@@ -20,7 +20,7 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 | AP05 | selector.py (allocation + adaptive) | done |
 | AP06 | workflow.py (state machine) | done |
 | AP07 | HA integration (init, config_flow, storage, coordinator) | done |
-| AP08 | ChoreOps research -> docs/choreops_api.md | pending |
+| AP08 | ChoreOps research -> docs/choreops_api.md | done |
 | AP09 | choreops_adapter.py + repair issue | pending |
 | AP10 | services.py + services.yaml + translations | pending |
 | AP11 | websocket_api.py + rights + payload filter | pending |
@@ -45,7 +45,7 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 
 ## Open
 
-- Which ChoreOps release/API surface -> AP08.
+- ChoreOps release/API surface: `ccpk1/ChoreOps` v1.6.0 (schema 160, HA ≥ 2025.6, domain `choreops`, storage key `choreops_data_<entry_id>`, no WebSocket; surface = HA services + dispatcher signals + entities) — resolved in `docs/choreops_api.md`.
 - Do children get their own HA login or only PIN on shared tablet? Both supported.
 - Frontend build tool choice (Vite vs Rollup) -> AP13.
 - Additional task types (fill-in-the-blank, photo) -> out of scope for v0.1.0.
@@ -57,4 +57,4 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 
 ## Next AP
 
-AP08: ChoreOps research -> `docs/choreops_api.md` (investigate the open-source Home Assistant "ChoreOps" custom integration on GitHub: features, data model, storage, API surface; write findings into `docs/choreops_api.md`).
+AP09: `choreops_adapter.py` (+ repair issue) reading `docs/choreops_api.md` + `logic` + `const`.
