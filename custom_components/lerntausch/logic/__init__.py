@@ -1,9 +1,10 @@
 """
-Public API of the LernTausch logic layer (AP02, checkers AP03, generators AP04).
+Public API of the LernTausch logic layer (AP02 through AP06).
 
 Re-exports the domain models, the JSON roundtrip helpers, the validation
-functions, the answer checkers, the math task generators and the task selector
-(allocation + adaptive grading) so that callers only import from
+functions, the answer checkers, the math task generators, the task selector
+(allocation + adaptive grading) and the challenge lifecycle state machine
+(``Workflow`` + ``ChallengePhase``) so that callers only import from
 ``custom_components.lerntausch.logic``.
 """
 
@@ -77,8 +78,14 @@ from .validation import (
     validate_text,
     validate_version,
 )
+from .workflow import (
+    ChallengePhase,
+    Workflow,
+)
 
 __all__ = [
+    "ChallengePhase",
+    "Workflow",
     "ADAPTIVE_STREAK",
     "MATH_TOLERANCE",
     "MAX_GRADE",
