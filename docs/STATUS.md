@@ -21,7 +21,7 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 | AP06 | workflow.py (state machine) | done |
 | AP07 | HA integration (init, config_flow, storage, coordinator) | done |
 | AP08 | ChoreOps research -> docs/choreops_api.md | done |
-| AP09 | choreops_adapter.py + repair issue | pending |
+| AP09 | choreops_adapter.py + repair issue | done |
 | AP10 | services.py + services.yaml + translations | pending |
 | AP11 | websocket_api.py + rights + payload filter | pending |
 | AP12 | sensors + actionable notifications | pending |
@@ -37,6 +37,7 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 - Repo is a HACS Custom Repository (integration + card), version `0.1.0`.
 - Domain `lerntausch`; issue tracker key `lerntausch`.
 - Storage key `lerntausch.data`, version `1`, migration hook reserved.
+- Storage `Store` call fixed in AP09 to the HA core argument order `Store(hass, version, key)` (was swapped in AP07); the key/version semantics are unchanged, only the binding.
 - iot_class: `local_push`.
 - integration_type: `device` (single config entry; children/tasks are internal entities).
 - Config-flow required (UI-only setup per overall Abnahme).
@@ -57,4 +58,4 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 
 ## Next AP
 
-AP09: `choreops_adapter.py` (+ repair issue) reading `docs/choreops_api.md` + `logic` + `const`.
+AP10: `services.py` + `services.yaml` + translations (reads `const.py` + the coordinator public API + the `docs/choreops_api.md` service surface).

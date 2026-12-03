@@ -44,11 +44,16 @@ class ConfigEntry:
 class Store:
     """In-memory JSON store: ``async_load``/``async_save`` against ``hass``."""
 
-    def __init__(self, hass: HomeAssistant, key: str, version: int | None = None) -> None:
-        """Point the store at a ``hass`` storage map under ``key``."""
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        version: int | None = None,
+        key: str | None = None,
+    ) -> None:
+        """Bind the store to ``hass`` under ``key`` (core ``Store(hass, version, key)``)."""
         self._hass = hass
-        self._key = key
         self._version = version
+        self._key = key
 
     async def async_load(self) -> object:
         """Return a fresh copy of the stored document, or ``None``."""

@@ -32,7 +32,7 @@ __all__ = [
 
 def new_store(hass: HomeAssistant) -> Store:
     """Return a JSON store bound to the LernTausch key and current version."""
-    return Store(hass, STORAGE_KEY, STORAGE_VERSION)
+    return Store(hass, STORAGE_VERSION, STORAGE_KEY)
 
 
 def migrate(data: object, from_version: int) -> object:
