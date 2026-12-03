@@ -17,7 +17,7 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 | AP02 | models.py + validation + roundtrip | done |
 | AP03 | checkers.py (math, mc, vocab) | done |
 | AP04 | generators.py (mathe) | done |
-| AP05 | selector.py (allocation + adaptive) | pending |
+| AP05 | selector.py (allocation + adaptive) | done |
 | AP06 | workflow.py (state machine) | pending |
 | AP07 | HA integration (init, config_flow, storage, coordinator) | pending |
 | AP08 | ChoreOps research -> docs/choreops_api.md | pending |
@@ -57,4 +57,4 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 
 ## Next AP
 
-AP05: pure logic selector in `custom_components/lerntausch/logic/selector.py`: task allocation and adaptive scheduling (which task/challenge to hand out next, adapting to recent results). Files to read: this STATUS.md + `logic/models.py` + `logic/checkers.py` + `logic/generators.py`.
+AP06: state machine in `custom_components/lerntausch/logic/workflow.py`: idle→challenge→result→lockout/repeat driven by the selector (allocation + adaptive) and generators. Files to read: this STATUS.md + all logic modules (`models.py`, `validation.py`, `task_kinds.py`, `json_helpers.py`, `checkers.py`, `generators.py`, `selector.py`).

@@ -2,8 +2,9 @@
 Public API of the LernTausch logic layer (AP02, checkers AP03, generators AP04).
 
 Re-exports the domain models, the JSON roundtrip helpers, the validation
-functions, the answer checkers and the math task generators so that callers only
-import from ``custom_components.lerntausch.logic``.
+functions, the answer checkers, the math task generators and the task selector
+(allocation + adaptive grading) so that callers only import from
+``custom_components.lerntausch.logic``.
 """
 
 from __future__ import annotations
@@ -50,6 +51,16 @@ from .models import (
     validate_task,
     validate_task_result,
 )
+from .selector import (
+    ADAPTIVE_STREAK,
+    Assignment,
+    allocate,
+    eligible_children,
+    generate_allocation,
+    next_grade,
+    results_for_child,
+    task_grade,
+)
 from .validation import (
     MAX_GRADE,
     MIN_EXPIRY_MINUTES,
@@ -68,6 +79,7 @@ from .validation import (
 )
 
 __all__ = [
+    "ADAPTIVE_STREAK",
     "MATH_TOLERANCE",
     "MAX_GRADE",
     "MAX_TABLE",
@@ -77,6 +89,7 @@ __all__ = [
     "MIN_MAX_ATTEMPTS",
     "MIN_STATE_VERSION",
     "MIN_TABLE",
+    "Assignment",
     "Challenge",
     "CheckResult",
     "Child",
@@ -104,6 +117,12 @@ __all__ = [
     "generate_math_task",
     "math_difficulty",
     "seeded_random",
+    "allocate",
+    "eligible_children",
+    "generate_allocation",
+    "next_grade",
+    "results_for_child",
+    "task_grade",
     "validate_attempt_count",
     "validate_expiry_minutes",
     "validate_grade",
