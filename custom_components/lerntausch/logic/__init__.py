@@ -1,9 +1,9 @@
 """
-Public API of the LernTausch logic layer (AP02, checkers added in AP03).
+Public API of the LernTausch logic layer (AP02, checkers AP03, generators AP04).
 
 Re-exports the domain models, the JSON roundtrip helpers, the validation
-functions and the answer checkers so that callers only import from
-``custom_components.lerntausch.logic``.
+functions, the answer checkers and the math task generators so that callers only
+import from ``custom_components.lerntausch.logic``.
 """
 
 from __future__ import annotations
@@ -15,6 +15,15 @@ from .checkers import (
     check_math,
     check_mc,
     check_vocab,
+)
+from .generators import (
+    MAX_TABLE,
+    MIN_TABLE,
+    MathDifficulty,
+    generate_math_batch,
+    generate_math_task,
+    math_difficulty,
+    seeded_random,
 )
 from .models import (
     Challenge,
@@ -61,14 +70,17 @@ from .validation import (
 __all__ = [
     "MATH_TOLERANCE",
     "MAX_GRADE",
+    "MAX_TABLE",
     "MIN_EXPIRY_MINUTES",
     "MIN_GRADE",
     "MIN_LOCKOUT_MINUTES",
     "MIN_MAX_ATTEMPTS",
     "MIN_STATE_VERSION",
+    "MIN_TABLE",
     "Challenge",
     "CheckResult",
     "Child",
+    "MathDifficulty",
     "Rule",
     "State",
     "Task",
@@ -88,6 +100,10 @@ __all__ = [
     "check_math",
     "check_mc",
     "check_vocab",
+    "generate_math_batch",
+    "generate_math_task",
+    "math_difficulty",
+    "seeded_random",
     "validate_attempt_count",
     "validate_expiry_minutes",
     "validate_grade",

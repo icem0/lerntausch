@@ -16,7 +16,7 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 | AP01 | Repo skeleton, manifest.json, hacs.json, pyproject, CI, docs | done |
 | AP02 | models.py + validation + roundtrip | done |
 | AP03 | checkers.py (math, mc, vocab) | done |
-| AP04 | generators.py (mathe) | pending |
+| AP04 | generators.py (mathe) | done |
 | AP05 | selector.py (allocation + adaptive) | pending |
 | AP06 | workflow.py (state machine) | pending |
 | AP07 | HA integration (init, config_flow, storage, coordinator) | pending |
@@ -57,4 +57,4 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 
 ## Next AP
 
-AP04: pure logic generators in `custom_components/lerntausch/logic/generators.py`: generating math tasks per grade/difficulty (mathe). Files to read: this STATUS.md + `logic/models.py` + `logic/checkers.py`.
+AP05: pure logic selector in `custom_components/lerntausch/logic/selector.py`: task allocation and adaptive scheduling (which task/challenge to hand out next, adapting to recent results). Files to read: this STATUS.md + `logic/models.py` + `logic/checkers.py` + `logic/generators.py`.
