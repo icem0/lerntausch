@@ -1,5 +1,90 @@
-"""Logic module."""
+"""
+Public API of the LernTausch logic layer (AP02).
+
+Re-exports the domain models, the JSON roundtrip helpers and the validation
+functions so that callers only import from ``custom_components.lerntausch.logic``.
+"""
 
 from __future__ import annotations
 
-PLACEHOLDER = None
+from .models import (
+    Challenge,
+    Child,
+    Rule,
+    State,
+    Task,
+    TaskKind,
+    TaskResult,
+    challenge_from_json,
+    child_from_json,
+    rule_from_json,
+    state_from_json,
+    state_from_json_text,
+    state_to_json,
+    state_to_json_text,
+    task_from_json,
+    task_result_from_json,
+    to_json,
+    validate_challenge,
+    validate_child,
+    validate_rule,
+    validate_state,
+    validate_task,
+    validate_task_result,
+)
+from .validation import (
+    MAX_GRADE,
+    MIN_EXPIRY_MINUTES,
+    MIN_GRADE,
+    MIN_LOCKOUT_MINUTES,
+    MIN_MAX_ATTEMPTS,
+    MIN_STATE_VERSION,
+    validate_attempt_count,
+    validate_expiry_minutes,
+    validate_grade,
+    validate_lockout_minutes,
+    validate_max_attempts,
+    validate_result_attempts,
+    validate_text,
+    validate_version,
+)
+
+__all__ = [
+    "MAX_GRADE",
+    "MIN_EXPIRY_MINUTES",
+    "MIN_GRADE",
+    "MIN_LOCKOUT_MINUTES",
+    "MIN_MAX_ATTEMPTS",
+    "MIN_STATE_VERSION",
+    "Challenge",
+    "Child",
+    "Rule",
+    "State",
+    "Task",
+    "TaskKind",
+    "TaskResult",
+    "challenge_from_json",
+    "child_from_json",
+    "rule_from_json",
+    "state_from_json",
+    "state_from_json_text",
+    "state_to_json",
+    "state_to_json_text",
+    "task_from_json",
+    "task_result_from_json",
+    "to_json",
+    "validate_attempt_count",
+    "validate_expiry_minutes",
+    "validate_grade",
+    "validate_lockout_minutes",
+    "validate_max_attempts",
+    "validate_result_attempts",
+    "validate_text",
+    "validate_version",
+    "validate_challenge",
+    "validate_child",
+    "validate_rule",
+    "validate_state",
+    "validate_task",
+    "validate_task_result",
+]

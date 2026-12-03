@@ -1,0 +1,189 @@
+"""
+Object validators for the LernTausch models (AP02).
+
+Each validator inspects a model instance, raises ``ValueError`` with a
+precise message on invalid data and returns the instance. The model classes
+are imported for typing only, so importing this module never triggers a
+round trip through ``models.py`` at runtime.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from .json_helpers import _require_iso, _require_unique
+from .task_kinds import TaskKind
+from .validation import (
+    validate_attempt_count,
+    validate_expiry_minutes,
+    validate_grade,
+    validate_lockout_minutes,
+    validate_max_attempts,
+    validate_optional_text,
+    validate_result_attempts,
+    validate_text,
+    validate_version,
+)
+
+if TYPE_CHECKING:
+    from .models import Challenge, Child, Rule, State, Task, TaskResult
+
+
+def validate_child(child: Child) -> Child:
+    """Check a child object and return it, raising ValueError on bad data."""
+    validate_text(child.child_id, "child.child_id")
+    validate_text(child.name, "child.name")
+    validate_grade(child.grade, "child.grade")
+    validate_optional_text(child.locked_until, "child.locked_until")
+    if child.locked_until is not None:
+        _require_iso(child.locked_until, "child.locked_until")
+    _require_unique("child.privileges", child.privileges)
+    return child
+
+
+def validate_task(task: Task) -> Task:
+    """
+    Check a task object and return it.
+
+    The basic payload sanity is enforced here; the kind-specific payload schema
+    belongs to the checkers and generators of the later APs.
+    """
+    validate_text(task.task_id, "task.task_id")
+    validate_text(task.payload.get("question"), "task.payload['question']")
+    if task.kind is TaskKind.MC:
+        options = task.payload.get("options")
+        if not isinstance(options, (list, tuple)) or not options:
+            msg = "task.payload['options']: multiple choice tasks need a non-empty option list"
+            raise ValueError(msg)
+        for index, option in enumerate(options):
+            validate_text(option, f"task.payload['options'][{index}]")
+    if task.kind is TaskKind.VOCAB:
+        validate_text(task.payload.get("word"), "task.payload['word']")
+    return task
+
+
+def validate_task_result(result: TaskResult) -> TaskResult:
+    """Check a task result object and return it."""
+    validate_text(result.challenge_id, "result.challenge_id")
+    validate_text(result.child_id, "result.child_id")
+    validate_text(result.task_id, "result.task_id")
+    validate_result_attempts(result.attempts, "result.attempts")
+    _require_iso(result.resolved_at, "result.resolved_at")
+    if result.correct and result.given_answer is None:
+        msg = "result: a correct result must record the given answer"
+        raise ValueError(msg)
+    return result
+
+
+def validate_challenge(challenge: Challenge) -> Challenge:
+    """Check a challenge object, including its embedded task, and return it."""
+    validate_text(challenge.challenge_id, "challenge.challenge_id")
+    validate_text(challenge.child_id, "challenge.child_id")
+    validate_task(challenge.task)
+    validate_max_attempts(challenge.max_attempts, "challenge.max_attempts")
+    validate_expiry_minutes(challenge.expiry_minutes, "challenge.expiry_minutes")
+    used = validate_attempt_count(challenge.attempts_used, "challenge.attempts_used")
+    if used > challenge.max_attempts:
+        msg = "challenge: more attempts used than allowed"
+        raise ValueError(msg)
+    _require_iso(challenge.issued_at, "challenge.issued_at")
+    return challenge
+
+
+def validate_rule(rule: Rule) -> Rule:
+    """Check a rule object and return it."""
+    validate_text(rule.rule_id, "rule.rule_id")
+    validate_text(rule.privilege, "rule.privilege")
+    if not rule.task_ids:
+        msg = "rule: at least one task id is required"
+        raise ValueError(msg)
+    _require_unique("rule.task_ids", rule.task_ids)
+    validate_max_attempts(rule.max_attempts, "rule.max_attempts")
+    validate_expiry_minutes(rule.expiry_minutes, "rule.expiry_minutes")
+    validate_lockout_minutes(rule.lockout_minutes, "rule.lockout_minutes")
+    return rule
+
+
+def _validate_members(state: State) -> None:
+    """Validate every member document of the state."""
+    for child in state.children:
+        validate_child(child)
+    for task in state.tasks:
+        validate_task(task)
+    for rule in state.rules:
+        validate_rule(rule)
+    for challenge in state.challenges:
+        validate_challenge(challenge)
+    for result in state.results:
+        validate_task_result(result)
+
+
+def _validate_unique_ids(state: State) -> None:
+    """Ensure identifiers are unique within each collection."""
+    _require_unique("state.child_id", tuple(child.child_id for child in state.children))
+    _require_unique("state.task_id", tuple(task.task_id for task in state.tasks))
+    _require_unique("state.rule_id", tuple(rule.rule_id for rule in state.rules))
+    _require_unique(
+        "state.challenge_id",
+        tuple(challenge.challenge_id for challenge in state.challenges),
+    )
+    _require_unique(
+        "state.result.challenge_id",
+        tuple(result.challenge_id for result in state.results),
+    )
+    _require_unique("state.privilege", tuple(rule.privilege for rule in state.rules))
+
+
+def _validate_challenge_refs(state: State, child_ids: set[str], task_ids: set[str]) -> None:
+    """Ensure challenges reference known children and tasks."""
+    for challenge in state.challenges:
+        if challenge.child_id not in child_ids:
+            msg = f"challenge {challenge.challenge_id}: unknown child_id {challenge.child_id!r}"
+            raise ValueError(msg)
+        if challenge.task.task_id not in task_ids:
+            msg = (
+                f"challenge {challenge.challenge_id}: unknown task_id {challenge.task.task_id!r}"
+            )
+            raise ValueError(msg)
+
+
+def _validate_rule_refs(state: State, task_ids: set[str]) -> None:
+    """Ensure rules reference known tasks."""
+    for rule in state.rules:
+        unknown = sorted(task_id for task_id in rule.task_ids if task_id not in task_ids)
+        if unknown:
+            msg = f"rule {rule.rule_id}: unknown task_ids {unknown}"
+            raise ValueError(msg)
+
+
+def _validate_result_refs(
+    state: State,
+    child_ids: set[str],
+    task_ids: set[str],
+    challenge_ids: set[str],
+) -> None:
+    """Ensure results reference a known challenge, child and task."""
+    for result in state.results:
+        if result.challenge_id not in challenge_ids:
+            msg = f"result {result.challenge_id}: unknown challenge_id {result.challenge_id!r}"
+            raise ValueError(msg)
+        if result.child_id not in child_ids:
+            msg = f"result for {result.challenge_id}: unknown child_id {result.child_id!r}"
+            raise ValueError(msg)
+        if result.task_id not in task_ids:
+            msg = f"result for {result.challenge_id}: unknown task_id {result.task_id!r}"
+            raise ValueError(msg)
+
+
+def validate_state(state: State) -> State:
+    """Validate a whole document: members valid, ids unique, references resolve."""
+    validate_version(state.version, "state.version")
+    _validate_members(state)
+    _validate_unique_ids(state)
+    child_ids = {child.child_id for child in state.children}
+    task_ids = {task.task_id for task in state.tasks}
+    challenge_ids = {challenge.challenge_id for challenge in state.challenges}
+    _validate_challenge_refs(state, child_ids, task_ids)
+    _validate_rule_refs(state, task_ids)
+    _validate_result_refs(state, child_ids, task_ids, challenge_ids)
+    return state

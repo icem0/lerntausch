@@ -14,7 +14,7 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 | AP | Content | Status |
 |----|---------|--------|
 | AP01 | Repo skeleton, manifest.json, hacs.json, pyproject, CI, docs | done |
-| AP02 | models.py + validation + roundtrip | pending |
+| AP02 | models.py + validation + roundtrip | done |
 | AP03 | checkers.py (math, mc, vocab) | pending |
 | AP04 | generators.py (mathe) | pending |
 | AP05 | selector.py (allocation + adaptive) | pending |
@@ -57,4 +57,4 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 
 ## Next AP
 
-AP02: pure logic in `custom_components/lerntausch/logic/models.py` (dataclasses, JSON roundtrip, validation). Files to read: this STATUS.md + section 7 of the Pflichtenheft.
+AP03: pure logic checkers in `custom_components/lerntausch/logic/checkers.py`: math, mc (multiple choice) and vocab (vocabulary) checkers that grade answers for `Task` instances (kind discriminator + payload) from `logic/models.py`. Files to read: this STATUS.md + `logic/models.py` (plus `logic/task_kinds.py`, `logic/validation.py` and `logic/json_helpers.py` as needed).
