@@ -1,5 +1,299 @@
-"""Module."""
+"""
+Home Assistant *services* surface for LernTausch (AP10).
+
+LernTausch reuses the ChoreOps service pattern documented in
+``docs/choreops_api.md`` (section 4: ``hass.services.async_register(DOMAIN, name, handler, ...)``)
+but exposes only the surface the ``coordinator`` public API can drive: offering
+a challenge, grading an answer, changing a child's grade, clearing a lockout and
+running the invariant repair. Handlers resolve the coordinator for a call from
+``hass.data[DOMAIN]`` -- either an explicit ``config_entry_id`` target or, when a
+single entry is set up, the implicit singleton.
+
+The environment ships neither Home Assistant nor ``volupta``, so the
+``schema=...`` arguments are *plain callable validators*: each takes the raw
+call-data mapping, raises ``ValueError`` with a precise message on bad input and
+returns a normalised mapping the handler then consumes (see the fake-hass
+conftest). Errors surface as ``ValueError`` rather than ``ServiceValidationError``
+because that core type is not installed here; this is noted as a deviation.
+
+Handlers are ``async`` functions of ``(hass, call_data)`` bound to a specific
+``hass`` with :func:`functools.partial` at registration time, mirroring how a
+component closes over ``hass`` for its per-entry services. ``register_services``
+is the single public entry point that performs the registrations.
+"""
 
 from __future__ import annotations
 
-PLACEHOLDER = None
+from dataclasses import replace
+from datetime import datetime
+from functools import partial
+from typing import TYPE_CHECKING
+
+from .choreops_adapter import repair_state
+from .const import DOMAIN
+from .coordinator import LernTauschCoordinator
+from .logic import Child, Workflow, validate_grade, validate_text
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from homeassistant import HomeAssistant
+
+__all__ = [
+    "SERVICE_NAMES",
+    "register_services",
+    "schema_offer_challenge",
+    "schema_repair_state",
+    "schema_reset_lockout",
+    "schema_set_child_grade",
+    "schema_submit_answer",
+    "svc_offer_challenge",
+    "svc_repair_state",
+    "svc_reset_lockout",
+    "svc_set_child_grade",
+    "svc_submit_answer",
+]
+
+SERVICE_NAMES = (
+    "lerntausch_offer_challenge",
+    "lerntausch_submit_answer",
+    "lerntausch_set_child_grade",
+    "lerntausch_reset_lockout",
+    "lerntausch_repair_state",
+)
+
+
+# --- schema helpers (plain callable validators) ------------------------------
+
+
+def _now_or_default(value: object) -> str:
+    """Return a validated ISO-8601 ``now`` or fall back to the wall clock."""
+    if value is None:
+        return datetime.now().isoformat(timespec="seconds")
+    return validate_text(value, "now")
+
+
+def _optional_int(value: object, label: str) -> int | None:
+    """Return ``value`` as an ``int`` when present, else ``None``."""
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int):
+        msg = f"{label}: expected an integer, got {type(value).__name__}"
+        raise ValueError(msg)
+    return value
+
+
+def _copy_target(out: dict[str, object], call_data: Mapping[str, object]) -> None:
+    """Copy an optional, non-blank ``config_entry_id`` targeting field."""
+    entry_id = call_data.get("config_entry_id")
+    if isinstance(entry_id, str) and entry_id.strip():
+        out["config_entry_id"] = entry_id.strip()
+
+
+def _require(call_data: Mapping[str, object], label: str) -> object:
+    """Return the value for ``label`` or raise when the key is absent."""
+    if label not in call_data:
+        msg = f"{label}: this field is required"
+        raise ValueError(msg)
+    return call_data[label]
+
+
+def schema_offer_challenge(call_data: Mapping[str, object]) -> dict[str, object]:
+    """Validate an ``offer_challenge`` call: ``child_id`` (+ optional now/seed)."""
+    out: dict[str, object] = {
+        "child_id": validate_text(_require(call_data, "child_id"), "child_id"),
+        "now": _now_or_default(call_data.get("now")),
+        "seed": _optional_int(call_data.get("seed"), "seed"),
+    }
+    _copy_target(out, call_data)
+    return out
+
+
+def schema_submit_answer(call_data: Mapping[str, object]) -> dict[str, object]:
+    """Validate a ``submit_answer`` call: ``challenge_id`` plus an ``answer``."""
+    out: dict[str, object] = {
+        "challenge_id": validate_text(_require(call_data, "challenge_id"), "challenge_id"),
+        "answer": _require(call_data, "answer"),
+        "now": _now_or_default(call_data.get("now")),
+    }
+    _copy_target(out, call_data)
+    return out
+
+
+def schema_set_child_grade(call_data: Mapping[str, object]) -> dict[str, object]:
+    """Validate a ``set_child_grade`` call: ``child_id`` plus a graded ``grade``."""
+    return {
+        "child_id": validate_text(_require(call_data, "child_id"), "child_id"),
+        "grade": validate_grade(_require(call_data, "grade"), "grade"),
+        "config_entry_id": call_data.get("config_entry_id"),
+    }
+
+
+def schema_reset_lockout(call_data: Mapping[str, object]) -> dict[str, object]:
+    """Validate a ``reset_lockout`` call: ``child_id`` to clear the penalty for."""
+    out: dict[str, object] = {
+        "child_id": validate_text(_require(call_data, "child_id"), "child_id"),
+    }
+    _copy_target(out, call_data)
+    return out
+
+
+def schema_repair_state(call_data: Mapping[str, object]) -> dict[str, object]:
+    """Validate a ``repair_state`` call: only an optional ``config_entry_id``."""
+    out: dict[str, object] = {}
+    _copy_target(out, call_data)
+    return out
+
+
+# --- coordinator resolution --------------------------------------------------
+
+
+def _resolve_coordinator(
+    hass: HomeAssistant,
+    call_data: Mapping[str, object],
+) -> LernTauschCoordinator:
+    """Return the coordinator a LernTausch service call targets."""
+    bucket = hass.data.get(DOMAIN)
+    if not isinstance(bucket, dict) or not bucket:
+        msg = "services: no LernTausch entry is set up on this Home Assistant"
+        raise ValueError(msg)
+    entry_id = call_data.get("config_entry_id")
+    if isinstance(entry_id, str) and entry_id.strip():
+        coordinator = bucket.get(entry_id.strip())
+    elif len(bucket) == 1:
+        coordinator = next(iter(bucket.values()))
+    else:
+        msg = (
+            "services: multiple LernTausch entries are set up; "
+            "a config_entry_id target is required"
+        )
+        raise ValueError(msg)
+    if coordinator is None:
+        msg = f"services: unknown config_entry_id {entry_id!r}"
+        raise ValueError(msg)
+    if not isinstance(coordinator, LernTauschCoordinator):
+        msg = "services: the targeted entry has no LernTausch coordinator"
+        raise ValueError(msg)
+    return coordinator
+
+
+# --- handlers -----------------------------------------------------------------
+
+
+async def svc_offer_challenge(
+    hass: HomeAssistant,
+    call_data: Mapping[str, object],
+) -> str:
+    """
+    Offer ``child_id`` a fresh challenge (idle -> offered) and return its id.
+
+    A bare offer only *opens* the challenge; grading happens later through
+    ``submit_answer``. This intentionally does **not** reuse
+    ``coordinator.async_request_challenge`` because that couples the offer with
+    a first graded attempt (see the module docstring's deviation note).
+    """
+    coordinator = _resolve_coordinator(hass, call_data)
+    now = str(call_data["now"])
+    before_ids = {challenge.challenge_id for challenge in coordinator.state.challenges}
+    offered = Workflow().start_challenge(
+        coordinator.state,
+        str(call_data["child_id"]),
+        now,
+        seed=call_data["seed"] if call_data["seed"] is not None else None,
+    )
+    fresh = [c for c in offered.challenges if c.challenge_id not in before_ids]
+    if not fresh:
+        msg = f"offer_challenge: child {call_data['child_id']!r} produced no new challenge"
+        raise ValueError(msg)
+    coordinator.state = offered
+    await coordinator.async_save()
+    return fresh[-1].challenge_id
+
+
+async def svc_submit_answer(
+    hass: HomeAssistant,
+    call_data: Mapping[str, object],
+) -> None:
+    """Grade ``answer`` against an already-open challenge and persist."""
+    coordinator = _resolve_coordinator(hass, call_data)
+    await coordinator.async_submit_answer(
+        str(call_data["challenge_id"]),
+        call_data["answer"],
+        str(call_data["now"]),
+    )
+
+
+async def svc_set_child_grade(
+    hass: HomeAssistant,
+    call_data: Mapping[str, object],
+) -> int:
+    """Set one child's grade in place, persist it and return the new grade."""
+    coordinator = _resolve_coordinator(hass, call_data)
+    grade = validate_grade(call_data["grade"], "grade")
+    child_id = str(call_data["child_id"])
+    found = False
+    children: list[Child] = []
+    for child in coordinator.state.children:
+        if child.child_id == child_id:
+            found = True
+            child = replace(child, grade=grade)
+        children.append(child)
+    if not found:
+        msg = f"services: unknown child_id {child_id!r}"
+        raise ValueError(msg)
+    coordinator.state = replace(coordinator.state, children=tuple(children))
+    await coordinator.async_save()
+    return grade
+
+
+async def svc_reset_lockout(
+    hass: HomeAssistant,
+    call_data: Mapping[str, object],
+) -> str | None:
+    """Clear one child's lockout, persist it and return the previous penalty."""
+    coordinator = _resolve_coordinator(hass, call_data)
+    child_id = str(call_data["child_id"])
+    previous: str | None = None
+    found = False
+    children: list[Child] = []
+    for child in coordinator.state.children:
+        if child.child_id == child_id:
+            found = True
+            previous = child.locked_until
+            if previous is not None:
+                child = replace(child, locked_until=None)
+        children.append(child)
+    if not found:
+        msg = f"services: unknown child_id {child_id!r}"
+        raise ValueError(msg)
+    coordinator.state = replace(coordinator.state, children=tuple(children))
+    await coordinator.async_save()
+    return previous
+
+
+async def svc_repair_state(
+    hass: HomeAssistant,
+    call_data: Mapping[str, object],
+) -> list[str]:
+    """Run the invariant repair on the coordinator's state, persist it and report fixes."""
+    coordinator = _resolve_coordinator(hass, call_data)
+    repaired, fixes = repair_state(coordinator.state)
+    coordinator.state = repaired
+    await coordinator.async_save()
+    return list(fixes)
+
+
+# --- registration -------------------------------------------------------------
+
+
+def register_services(hass: HomeAssistant) -> None:
+    """Register every LernTausch service on ``hass`` with its schema."""
+    registrations: tuple[tuple[str, object, object], ...] = (
+        (SERVICE_NAMES[0], svc_offer_challenge, schema_offer_challenge),
+        (SERVICE_NAMES[1], svc_submit_answer, schema_submit_answer),
+        (SERVICE_NAMES[2], svc_set_child_grade, schema_set_child_grade),
+        (SERVICE_NAMES[3], svc_reset_lockout, schema_reset_lockout),
+        (SERVICE_NAMES[4], svc_repair_state, schema_repair_state),
+    )
+    for name, handler, schema in registrations:
+        hass.services.async_register(DOMAIN, name, partial(handler, hass), schema=schema)

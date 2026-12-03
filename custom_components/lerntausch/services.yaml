@@ -1,2 +1,60 @@
-# Domain
+# LernTausch service surface (mirrors schemas.py in services.py).
 domain: lerntausch
+services:
+  - service: lerntausch_offer_challenge
+    selection: false
+    fields:
+      - name: child_id
+        type: str
+        required: true
+      - name: now
+        type: str
+        required: false
+      - name: seed
+        type: int
+        required: false
+      - name: config_entry_id
+        type: str
+        required: false
+  - service: lerntausch_submit_answer
+    selection: false
+    fields:
+      - name: challenge_id
+        type: str
+        required: true
+      - name: answer
+        type: str
+        required: true
+      - name: now
+        type: str
+        required: false
+      - name: config_entry_id
+        type: str
+        required: false
+  - service: lerntausch_set_child_grade
+    selection: false
+    fields:
+      - name: child_id
+        type: str
+        required: true
+      - name: grade
+        type: int
+        required: true
+      - name: config_entry_id
+        type: str
+        required: false
+  - service: lerntausch_reset_lockout
+    selection: false
+    fields:
+      - name: child_id
+        type: str
+        required: true
+      - name: config_entry_id
+        type: str
+        required: false
+  - service: lerntausch_repair_state
+    selection: false
+    fields:
+      - name: config_entry_id
+        type: str
+        required: false

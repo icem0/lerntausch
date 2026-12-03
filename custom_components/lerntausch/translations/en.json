@@ -1,1 +1,106 @@
-{}
+{
+  "config_step": {
+    "user": {
+      "title": "Set up LernTausch",
+      "description": "Give the device a display title and optionally name the enrolled children.",
+      "data": {
+        "title": {
+          "required": true,
+          "description": "The display title for the LernTausch device."
+        },
+        "children": {
+          "required": false,
+          "description": "Optional display names of the enrolled children."
+        }
+      }
+    }
+  },
+  "service": {
+    "lerntausch_offer_challenge": {
+      "name": "Offer challenge",
+      "description": "Offer a child a fresh learning challenge.",
+      "data": {
+        "child_id": {
+          "required": true,
+          "description": "The child id to offer a challenge to."
+        },
+        "now": {
+          "required": false,
+          "description": "ISO-8601 timestamp of the request."
+        },
+        "seed": {
+          "required": false,
+          "description": "Optional PRNG seed that selects the offered task."
+        },
+        "config_entry_id": {
+          "required": false,
+          "description": "Target LernTausch entry (when several are set up)."
+        }
+      }
+    },
+    "lerntausch_submit_answer": {
+      "name": "Submit answer",
+      "description": "Grade an answer against an already-open challenge.",
+      "data": {
+        "challenge_id": {
+          "required": true,
+          "description": "The open challenge id to answer."
+        },
+        "answer": {
+          "required": true,
+          "description": "The child's answer."
+        },
+        "now": {
+          "required": false,
+          "description": "ISO-8601 timestamp of the submission."
+        },
+        "config_entry_id": {
+          "required": false,
+          "description": "Target LernTausch entry (when several are set up)."
+        }
+      }
+    },
+    "lerntausch_set_child_grade": {
+      "name": "Set child grade",
+      "description": "Change a child's school grade.",
+      "data": {
+        "child_id": {
+          "required": true,
+          "description": "The child to update."
+        },
+        "grade": {
+          "required": true,
+          "description": "The new grade between 1 and 12."
+        },
+        "config_entry_id": {
+          "required": false,
+          "description": "Target LernTausch entry (when several are set up)."
+        }
+      }
+    },
+    "lerntausch_reset_lockout": {
+      "name": "Reset lockout",
+      "description": "Clear a child's lockout penalty.",
+      "data": {
+        "child_id": {
+          "required": true,
+          "description": "The child whose lockout is cleared."
+        },
+        "config_entry_id": {
+          "required": false,
+          "description": "Target LernTausch entry (when several are set up)."
+        }
+      }
+    },
+    "lerntausch_repair_state": {
+      "name": "Repair state",
+      "description": "Normalise broken stored state against the model invariants.",
+      "data": {
+        "config_entry_id": {
+          "required": false,
+          "description": "Target LernTausch entry (when several are set up)."
+        }
+      }
+    }
+  }
+}
