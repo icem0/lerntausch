@@ -22,6 +22,14 @@ known-first-party = ["custom_components"]
 strict = true
 python_version = "3.13"
 
+# The Home Assistant core is not installed in this environment (nor in CI); the
+# integration wrappers import it at runtime only. Silencing those imports keeps
+# ``mypy --strict custom_components/lerntausch/logic`` green while the logic layer
+# itself stays fully checked.
+[[tool.mypy.overrides]]
+module = ["homeassistant", "homeassistant.*"]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = ["test_*.py"]

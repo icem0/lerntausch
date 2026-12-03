@@ -19,7 +19,7 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 | AP04 | generators.py (mathe) | done |
 | AP05 | selector.py (allocation + adaptive) | done |
 | AP06 | workflow.py (state machine) | done |
-| AP07 | HA integration (init, config_flow, storage, coordinator) | pending |
+| AP07 | HA integration (init, config_flow, storage, coordinator) | done |
 | AP08 | ChoreOps research -> docs/choreops_api.md | pending |
 | AP09 | choreops_adapter.py + repair issue | pending |
 | AP10 | services.py + services.yaml + translations | pending |
@@ -57,4 +57,4 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 
 ## Next AP
 
-AP07: HA integration (`custom_components/lerntausch/{__init__,config_flow,storage,coordinator}.py`); reads STATUS.md + const.py + logic public API.
+AP08: ChoreOps research -> `docs/choreops_api.md` (investigate the open-source Home Assistant "ChoreOps" custom integration on GitHub: features, data model, storage, API surface; write findings into `docs/choreops_api.md`).
