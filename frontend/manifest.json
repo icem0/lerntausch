@@ -1,0 +1,8 @@
+{
+  "name": "LernTausch",
+  "icon": "mdi:school",
+  "description": "LernTausch cards",
+  "type": "widget",
+  "index": 0,
+  "manifestable": false
+}

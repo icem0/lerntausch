@@ -1,0 +1,33 @@
+name: validate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  manifest:
+    name: Validate manifest + hacs.json
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: JSON syntax + required manifest keys
+        run: |
+          python3 <<'PY'
+          import json, sys
+          REQUIRED = {
+              "domain", "name", "codeowners", "config_flow",
+              "documentation", "integration_type", "iot_class",
+          }
+          manifest = json.load(open("custom_components/lerntausch/manifest.json"))
+          hacs = json.load(open("hacs.json"))
+          missing = REQUIRED - set(manifest)
+          if missing:
+              sys.exit(f"manifest.json missing keys: {sorted(missing)}")
+          if "name" not in hacs:
+              sys.exit("hacs.json missing 'name'")
+          PY
