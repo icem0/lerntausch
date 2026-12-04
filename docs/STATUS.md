@@ -587,6 +587,39 @@ Untested glue and deliberate deviations, honestly listed (`docs/WORKINGPLAN.md` 
   pair plus the frontend integration's own `async_setup`, which is what puts the
   module-URL manager on `hass.data` before any custom integration runs).
 
+## AP18 CI fix (hassfest: `http` dependency)
+
+The hassfest build of the AP18 commit was red with one `[DEPENDENCIES]` error:
+`Using component http but it's not in 'dependencies' or 'after_dependencies'`.
+
+- **Why:** hassfest's `script/hassfest/dependencies.py` walks every `*.py` of the
+  integration with an `ast` `ImportCollector` and collects each
+  `from homeassistant.components.<domain> …` reference. A reference is only legal if
+  `<domain>` is in `ALLOWED_USED_COMPONENTS` or in the manifest's `dependencies` /
+  `after_dependencies`. AP18's `frontend_resources.py` imports
+  `StaticPathConfig` from `homeassistant.components.http` at module level (line 56, a
+  real runtime import, not a `TYPE_CHECKING` one), and `http` is in neither set: it is
+  not a `Platform` value and not one of hassfest's internal integrations.
+- **Fix:** `manifest.json` now declares `"after_dependencies": ["http"]`. `after_` and
+  not `dependencies`: `http` is a core component that is always loaded, so all this
+  import needs is a load-order statement. `dependencies` would satisfy
+  `calc_allowed_references` too, but it states a requirement the user has to satisfy,
+  and hassfest's `_validate_dependencies` keeps complaining about `dependencies` entries
+  that name an unconditionally loaded core integration (`CORE_INTEGRATIONS`).
+- **Not needed:** the other AP17/AP18 component imports are already whitelisted, so
+  they need no manifest entry -- `frontend` (also imported in `frontend_resources.py`)
+  and `persistent_notification` are in hassfest's internal/core lists
+  (`CORE_INTEGRATIONS = {"homeassistant", "persistent_notification"}`), and
+  `button`/`number`/`sensor` are `Platform` values. `homeassistant.websocket`,
+  `homeassistant.const`, `homeassistant.helpers` and `homeassistant.exceptions` imports
+  are not `homeassistant.components.*` at all and never enter the collector.
+- **Key order:** hassfest's `sort_manifest` sorts `domain`, `name`, then every other
+  key alphabetically, so `after_dependencies` sits directly after `name`.
+- Re-checked locally against the plugin's own rule: a 1:1 reimplementation of that
+  collector over `custom_components/lerntausch/**/*.py` with the new manifest reports
+  no unresolved component. `pytest -q`, `ruff check custom_components tests` and
+  `mypy --strict custom_components/lerntausch/logic` are green.
+
 ## Open
 
 - **Plan approved: `docs/WORKINGPLAN.md`** (missing config surface in **Settings >

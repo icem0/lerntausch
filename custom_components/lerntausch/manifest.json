@@ -1,6 +1,7 @@
 {
   "domain": "lerntausch",
   "name": "LernTausch",
+  "after_dependencies": ["http"],
   "categories": ["productivity_information"],
   "codeowners": ["@icem0"],
   "config_flow": true,
