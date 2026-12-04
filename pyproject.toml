@@ -21,6 +21,10 @@ known-first-party = ["custom_components"]
 [tool.mypy]
 strict = true
 python_version = "3.13"
+# CI checks only the pure logic package. Imported integration modules need the
+# Home Assistant core (not installed in CI), so follow them without reporting
+# their errors; the logic files themselves are still explicitly checked.
+follow_imports = "silent"
 
 # The Home Assistant core is not installed in this environment (nor in CI); the
 # integration wrappers import it at runtime only. Silencing those imports keeps
@@ -34,3 +38,4 @@ ignore_missing_imports = true
 testpaths = ["tests"]
 python_files = ["test_*.py"]
 addopts = "-q --tb=short"
+asyncio_default_fixture_loop_scope = "function"

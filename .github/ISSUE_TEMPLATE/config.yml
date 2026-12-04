@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Home Assistant community
+    url: https://community.home-assistant.io/
+    about: Ask usage questions and get help from the community.
+  - name: Security issue
+    url: https://github.com/lerntausch/lerntausch/security/advisories/new
+    about: Please report security vulnerabilities privately.

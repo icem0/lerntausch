@@ -1,0 +1,47 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Check tag matches manifest version
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import sys
+
+          tag = os.environ["GITHUB_REF_NAME"].removeprefix("v")
+          version = json.load(open("custom_components/lerntausch/manifest.json"))["version"]
+          if tag != version:
+              sys.exit(f"tag {tag!r} does not match manifest version {version!r}")
+          print(f"Releasing {version}")
+          PY
+
+      - name: Build integration zip
+        run: |
+          cd custom_components
+          zip -r ../lerntausch.zip lerntausch
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: lerntausch.zip
+          generate_release_notes: true
+          fail_on_unmatched_files: true

@@ -1,0 +1,17 @@
+# Normalise line endings in the repository, regardless of the OS used to edit.
+* text=auto eol=lf
+
+# Keep generated/vendored artefacts byte-for-byte.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+*.zip binary
+
+# GitHub language detection: do not count vendored frontend output.
+custom_components/lerntausch/frontend/** linguist-generated=true
+frontend/dist/** linguist-generated=true
