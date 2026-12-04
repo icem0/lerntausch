@@ -10,7 +10,7 @@ release on the `main` branch.
 Please do **not** open a public issue for security problems.
 
 Use GitHub's private vulnerability reporting:
-<https://github.com/lerntausch/lerntausch/security/advisories/new>
+<https://github.com/icem0/lerntausch/security/advisories/new>
 
 Include the affected version, a description of the impact and, if possible,
 steps to reproduce. You will receive an acknowledgement as soon as the report

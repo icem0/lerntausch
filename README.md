@@ -1,8 +1,8 @@
 # LernTausch
 
-[![tests](https://github.com/lerntausch/lerntausch/actions/workflows/tests.yml/badge.svg)](https://github.com/lerntausch/lerntausch/actions/workflows/tests.yml)
-[![hassfest](https://github.com/lerntausch/lerntausch/actions/workflows/hassfest.yml/badge.svg)](https://github.com/lerntausch/lerntausch/actions/workflows/hassfest.yml)
-[![hacs](https://github.com/lerntausch/lerntausch/actions/workflows/hacs.yml/badge.svg)](https://github.com/lerntausch/lerntausch/actions/workflows/hacs.yml)
+[![tests](https://github.com/icem0/lerntausch/actions/workflows/tests.yml/badge.svg)](https://github.com/icem0/lerntausch/actions/workflows/tests.yml)
+[![hassfest](https://github.com/icem0/lerntausch/actions/workflows/hassfest.yml/badge.svg)](https://github.com/icem0/lerntausch/actions/workflows/hassfest.yml)
+[![hacs](https://github.com/icem0/lerntausch/actions/workflows/hacs.yml/badge.svg)](https://github.com/icem0/lerntausch/actions/workflows/hacs.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 Home Assistant custom integration and Lovelace card. Kids solve learning tasks to
@@ -18,7 +18,7 @@ LernTausch is a **HACS custom repository**, not part of the HACS default store.
 1. Install [HACS](https://hacs.xyz/) if you have not already.
 2. In HACS open **Integrations**, use the three-dot menu and choose
    **Custom repositories**.
-3. Add `https://github.com/lerntausch/lerntausch` with category **Integration**.
+3. Add `https://github.com/icem0/lerntausch` with category **Integration**.
 4. Install **LernTausch**, then restart Home Assistant.
 5. Add the integration under **Settings > Devices & services > Add integration >
    LernTausch**.

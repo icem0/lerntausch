@@ -1,11 +1,11 @@
 {
   "domain": "lerntausch",
   "name": "LernTausch",
-  "codeowners": ["@lerntausch-maintainer"],
+  "codeowners": ["@icem0"],
   "config_flow": true,
-  "documentation": "https://github.com/lerntausch/lerntausch",
+  "documentation": "https://github.com/icem0/lerntausch",
   "integration_type": "device",
   "iot_class": "local_push",
-  "issue_tracker": "https://github.com/lerntausch/lerntausch/issues",
+  "issue_tracker": "https://github.com/icem0/lerntausch/issues",
   "version": "0.1.0"
 }
