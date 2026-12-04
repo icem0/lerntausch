@@ -32,6 +32,7 @@ from .logic import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from typing import Any
 
 
@@ -47,7 +48,7 @@ __all__ = [
 ]
 
 
-def _violates(validator: object, model: Any) -> bool:
+def _violates(validator: Callable[..., object], model: Any) -> bool:
     """Return ``True`` when the given model validator rejects ``model``."""
     try:
         validator(model)
@@ -58,7 +59,7 @@ def _violates(validator: object, model: Any) -> bool:
 
 def _repair_child(child: Any, fixes: list[str]) -> Child | None:
     """Normalise one child's grade, lockout and privileges; drop it if still bad."""
-    fixed = child
+    fixed: Child = child
     if _bad_int_below(fixed.grade, MIN_GRADE) or fixed.grade > MAX_GRADE:
         fixed = replace(fixed, grade=_clamp(fixed.grade, MIN_GRADE, MAX_GRADE))
         fixes.append("child_grade_out_of_range")
@@ -110,7 +111,7 @@ def normalize_tasks(tasks: tuple[Any, ...], fixes: list[str]) -> tuple[Task, ...
 
 def _repair_rule(rule: Any, fixes: list[str]) -> Rule | None:
     """Clamp a rule's numeric windows and unique task ids; drop it if still bad."""
-    fixed = rule
+    fixed: Rule = rule
     if _bad_int_below(fixed.max_attempts, 1):
         fixed = replace(fixed, max_attempts=DEFAULT_MAX_ATTEMPTS)
         fixes.append("rule_max_attempts_below_minimum")
@@ -149,7 +150,7 @@ def normalize_rules(rules: tuple[Any, ...], fixes: list[str]) -> tuple[Rule, ...
 
 def _repair_challenge(challenge: Any, fixes: list[str]) -> Challenge | None:
     """Clamp a challenge's windows; drop it when its issued_at or task is bad."""
-    fixed = challenge
+    fixed: Challenge = challenge
     if _bad_int_below(fixed.max_attempts, 1):
         fixed = replace(fixed, max_attempts=DEFAULT_MAX_ATTEMPTS)
         fixes.append("challenge_max_attempts_below_minimum")
@@ -190,7 +191,7 @@ def normalize_challenges(
 
 def _repair_result(result: Any, fixes: list[str]) -> TaskResult | None:
     """Clamp a result's attempts; drop it when timestamps or answers fail."""
-    fixed = result
+    fixed: TaskResult = result
     if _bad_int_below(fixed.attempts, 1):
         fixed = replace(fixed, attempts=1)
         fixes.append("result_attempts_below_minimum")

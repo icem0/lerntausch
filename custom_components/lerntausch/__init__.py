@@ -14,6 +14,8 @@ from typing import TYPE_CHECKING
 
 from .const import DOMAIN
 from .coordinator import LernTauschCoordinator
+from .services import register_services
+from .websocket_api import register_commands
 
 if TYPE_CHECKING:
     from homeassistant import ConfigEntry, HomeAssistant
@@ -41,6 +43,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     register_frontend(hass)
     bucket = hass.data.setdefault(DOMAIN, {})
     bucket[entry.entry_id] = coordinator
+    register_services(hass)
+    register_commands(hass)
     return True
 
 

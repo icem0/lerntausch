@@ -27,7 +27,7 @@ from __future__ import annotations
 from dataclasses import replace
 from datetime import datetime
 from functools import partial
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from .choreops_adapter import repair_state
 from .const import DOMAIN
@@ -35,7 +35,8 @@ from .coordinator import LernTauschCoordinator
 from .logic import Child, Workflow, validate_grade, validate_text
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Callable, Mapping
+    from typing import Any
 
     from homeassistant import HomeAssistant
 
@@ -199,7 +200,7 @@ async def svc_offer_challenge(
         coordinator.state,
         str(call_data["child_id"]),
         now,
-        seed=call_data["seed"] if call_data["seed"] is not None else None,
+        seed=cast("int | None", call_data["seed"] if call_data["seed"] is not None else None),
     )
     fresh = [c for c in offered.challenges if c.challenge_id not in before_ids]
     if not fresh:
@@ -288,7 +289,7 @@ async def svc_repair_state(
 
 def register_services(hass: HomeAssistant) -> None:
     """Register every LernTausch service on ``hass`` with its schema."""
-    registrations: tuple[tuple[str, object, object], ...] = (
+    registrations: tuple[tuple[str, Callable[..., Any], Callable[..., Any]], ...] = (
         (SERVICE_NAMES[0], svc_offer_challenge, schema_offer_challenge),
         (SERVICE_NAMES[1], svc_submit_answer, schema_submit_answer),
         (SERVICE_NAMES[2], svc_set_child_grade, schema_set_child_grade),

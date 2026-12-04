@@ -23,7 +23,7 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 | AP08 | ChoreOps research -> docs/choreops_api.md | done |
 | AP09 | choreops_adapter.py + repair issue | done |
 | AP10 | services.py + services.yaml + translations | done |
-| AP11 | websocket_api.py + rights + payload filter | pending |
+| AP11 | websocket_api.py + rights + payload filter | done |
 | AP12 | sensors + actionable notifications | pending |
 | AP13 | Frontend skeleton (Lit/TS, WS client) | pending |
 | AP14 | child card | pending |
@@ -51,6 +51,15 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 - `register_services(hass)` is the single public hook; wiring it into `async_setup_entry` (AP07 file) is left to the integration and is intentionally NOT edited here.
 - `offer_challenge` drives the pure `Workflow.start_challenge` (not `coordinator.async_request_challenge`, which couples offer+first-grade); grading stays in `submit_answer`. It advances the coordinator's in-memory state and persists via `async_save`.
 
+## AP11 notes (websocket surface)
+
+- `websocket_api.py` is a transport over the `services.py` surface: command handlers reuse the `schema_*` validators and the `svc_*` handlers (plus the coordinator's `async_save`), so no state transition is duplicated. Public commands: `lerntausch/subscribe_state`, `lerntausch/offer_challenge`, `lerntausch/submit_answer`, `lerntausch/get_state`, `lerntausch/set_child_grade`, `lerntausch/reset_lockout`.
+- `register_commands(hass)` is the single public hook; it is intentionally NOT wired into `async_setup_entry` (an AP07 file) -- the tests register it directly, mirroring `test_services.py` calling `register_services`. AP12+ wires it.
+- Rights come from the authenticated `msg["user"]` context: the privilege-holder token `PARENT_VIEWER` (in `ws_payload_filter.py`) is the parent; any other enrolled `child_id` is a child. The fake exception is `PermissionsRequiredError` exposed as `PermissionsRequired` on the shim's `homeassistant.websocket` module (ruff `N818` requires an `Error` suffix, so the shim class is suffixed and aliased).
+- `ws_payload_filter.py` (split from `websocket_api.py` for the line budget) holds the rights gate and payload sanitizer. Child views are **whitelist-serialised** (only `challenge_id`, `Task.kind.value`, `payload["question"]`), so `target`/`expected`/`operands`/`operator`, `correct`/`options`, `answers` and `task_id` are never read and cannot leak; a math `challenge_id` value exposes operands/operator but those are already in the question text, and the target is never present. `get_state` and the event stream never serialize task payloads for a child.
+- Subscriptions live in `hass.data[WS_REGISTRY_KEY]` (`"lerntausch.ws"`) -- a separate key from `DOMAIN` so it never disturbs `_resolve_coordinator`'s singleton/entry resolution. State-changing commands `diff`-emit `offered`/`graded`/`lockout` events to every subscribed connection; `visible_events` filters to the viewer (child: own only).
+- Protocol documented in `docs/ws_api.md` (was a stub).
+
 ## Open
 
 - ChoreOps release/API surface: `ccpk1/ChoreOps` v1.6.0 (schema 160, HA ≥ 2025.6, domain `choreops`, storage key `choreops_data_<entry_id>`, no WebSocket; surface = HA services + dispatcher signals + entities) — resolved in `docs/choreops_api.md`.
@@ -65,6 +74,5 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 
 ## Next AP
 
-AP11: `websocket_api.py` + rights + payload filter. Reads `docs/ws_api.md` (stub, to
-be documented here), the coordinator public API, `logic/models.py` + `const.py`. AP11
-will DOCUMENT the WS protocol in `docs/ws_api.md`.
+AP12: sensors + actionable notifications. Reads `const.py`, the coordinator
+public API and the logic public API (`workflow_phases` phases, selector grades).
