@@ -1,4 +1,4 @@
-"""Tests for the LernTausch coordinator (AP07)."""
+"""Tests for the LernTausch coordinator (AP07, options AP14, subentry AP15)."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import asyncio
 
 import pytest
 from homeassistant import ConfigEntry, HomeAssistant
+from homeassistant.config_entries import ConfigSubentry
 
 from custom_components.lerntausch.const import (
     DEFAULT_CHALLENGE_EXPIRY_MIN,
@@ -13,7 +14,13 @@ from custom_components.lerntausch.const import (
     DEFAULT_MAX_ATTEMPTS,
 )
 from custom_components.lerntausch.coordinator import LernTauschCoordinator
-from custom_components.lerntausch.logic import Child, Rule, State, generate_math_task
+from custom_components.lerntausch.logic import (
+    Challenge,
+    Child,
+    Rule,
+    State,
+    generate_math_task,
+)
 from custom_components.lerntausch.storage import async_load_state, async_save_state
 
 T0 = "2026-12-03T16:00:00"
@@ -105,3 +112,182 @@ def test_request_rejects_unknown_child() -> None:
     coordinator.state = STATE
     with pytest.raises(ValueError, match="unknown child_id"):
         asyncio.run(coordinator.async_request_challenge("missing", 0, T0, seed=17))
+
+
+# --- AP15: the children come from the entry's config subentries ---------------
+
+
+# --- AP15: the children come from the entry's config subentries ---------------
+
+
+def enroll(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    child_id: str,
+    name: str,
+    *,
+    grade: int | None = None,
+    ha_user_id: str | None = None,
+) -> ConfigSubentry:
+    """Add one child subentry to an entry the way core's manager does."""
+    subentry = ConfigSubentry(
+        data={
+            "name": name,
+            "grade": grade,
+            "privileges": (),
+            "ha_user_id": ha_user_id,
+            "pin": None,
+        },
+        subentry_type="child",
+        title=name,
+        unique_id=child_id,
+    )
+    hass.config_entries.async_add_subentry(entry, subentry)
+    return subentry
+
+
+def test_subentries_are_the_source_of_truth() -> None:
+    """With child subentries the entry, not ``entry.data``, names the children (Q3)."""
+    hass = HomeAssistant()
+    entry = ConfigEntry("eid", {"title": "Fam", "children": ["Ignored"]})
+    enroll(hass, entry, "ada", "Ada", grade=4)
+    enroll(hass, entry, "bo", "Bo", grade=2)
+    coordinator = LernTauschCoordinator(hass)
+    asyncio.run(coordinator.async_new(entry))
+    expect(
+        tuple(child.child_id for child in coordinator.state.children) == ("ada", "bo"),
+        "the subentry child ids are used",
+    )
+    expect(
+        tuple(child.name for child in coordinator.state.children) == ("Ada", "Bo"),
+        "the names come from the subentries, not from entry.data",
+    )
+    expect(coordinator.repair_issues == (), "nothing had to be repaired")
+
+
+def test_subentry_grade_wins_over_the_document() -> None:
+    """A configured grade replaces the stored one, an unnamed one keeps it."""
+    hass = HomeAssistant()
+    asyncio.run(
+        async_save_state(
+            hass,
+            State(children=(Child(child_id="ada", name="Ada", grade=7),)),
+        )
+    )
+    entry = ConfigEntry("eid")
+    named = enroll(hass, entry, "ada", "Ada", grade=3)
+    coordinator = LernTauschCoordinator(hass)
+    asyncio.run(coordinator.async_new(entry))
+    expect(coordinator.state.children[0].grade == 3, "the configured grade wins")
+    second = HomeAssistant()
+    unnamed = ConfigEntry("eid2")
+    enroll(second, unnamed, "ada", "Ada")
+    asyncio.run(
+        async_save_state(
+            second,
+            State(children=(Child(child_id="ada", name="Ada", grade=7),)),
+        )
+    )
+    other = LernTauschCoordinator(second)
+    asyncio.run(other.async_new(unnamed))
+    expect(other.state.children[0].grade == 7, "an unnamed grade keeps the stored one")
+    expect(named is not unnamed, "each entry carries its own subentries")
+
+
+def test_runtime_data_survives_a_reconfigure() -> None:
+    """A lockout and an unlocked privilege are kept for a still-configured child."""
+    hass = HomeAssistant()
+    asyncio.run(
+        async_save_state(
+            hass,
+            State(
+                children=(
+                    Child(
+                        child_id="ada",
+                        name="Ada",
+                        grade=5,
+                        privileges=("garden",),
+                        ha_user_id="user-1",
+                        locked_until=T1,
+                    ),
+                )
+            ),
+        )
+    )
+    entry = ConfigEntry("eid")
+    enroll(hass, entry, "ada", "Ada")
+    coordinator = LernTauschCoordinator(hass)
+    asyncio.run(coordinator.async_new(entry))
+    child = coordinator.state.children[0]
+    expect(child.locked_until == T1, "the lockout is runtime data, kept")
+    expect(child.privileges == ("garden",), "the workflow's unlock survives the subentry")
+    expect(child.ha_user_id == "user-1", "an account link stays when the form leaves it out")
+
+
+def test_state_child_without_subentry_is_dropped() -> None:
+    """A stored child nobody configures is dropped with its runtime data (rule 5)."""
+    hass = HomeAssistant()
+    asyncio.run(
+        async_save_state(
+            hass,
+            State(
+                children=(
+                    Child(child_id="ada", name="Ada", grade=3),
+                    Child(child_id="gone", name="Gone", grade=3),
+                ),
+                tasks=(TASK,),
+                challenges=(
+                    Challenge(
+                        challenge_id="ch1",
+                        child_id="gone",
+                        task=TASK,
+                        max_attempts=DEFAULT_MAX_ATTEMPTS,
+                        expiry_minutes=DEFAULT_CHALLENGE_EXPIRY_MIN,
+                        issued_at=T0,
+                    ),
+                ),
+            )
+        )
+    )
+    entry = ConfigEntry("eid")
+    enroll(hass, entry, "ada", "Ada")
+    coordinator = LernTauschCoordinator(hass)
+    asyncio.run(coordinator.async_new(entry))
+    expect(
+        tuple(child.child_id for child in coordinator.state.children) == ("ada",),
+        "the orphan is dropped",
+    )
+    expect(coordinator.state.challenges == (), "its open challenge is pruned, too")
+    dropped = list(coordinator.repair_issues)
+    expect(
+        any(issue.startswith("state_children_without_subentry") for issue in dropped),
+        "the drop is reported",
+    )
+    reloaded = asyncio.run(async_load_state(hass))
+    expect(reloaded == coordinator.state, "the pruned document is what is stored back")
+
+
+def test_entry_without_subentries_keeps_the_stored_children() -> None:
+    """An entry that configures no subentry leaves the document alone."""
+    hass = HomeAssistant()
+    asyncio.run(async_save_state(hass, STATE))
+    entry = ConfigEntry("eid", {"title": "Fam", "children": ["NotSeeded"]})
+    coordinator = LernTauschCoordinator(hass)
+    asyncio.run(coordinator.async_new(entry))
+    expect(coordinator.state == STATE, "the stored children stay authoritative")
+    expect(coordinator.repair_issues == (), "nothing was reported")
+
+
+def test_new_entry_seeds_from_subentries_only() -> None:
+    """First setup with an empty store and subentries takes the subentry names."""
+    hass = HomeAssistant()
+    entry = ConfigEntry("eid", {"title": "Fam", "children": ["Ada", "Bo"]})
+    enroll(hass, entry, "ada", "Ada")
+    coordinator = LernTauschCoordinator(hass)
+    asyncio.run(coordinator.async_new(entry))
+    expect(
+        tuple(child.child_id for child in coordinator.state.children) == ("ada",),
+        "one seeded child",
+    )
+    reloaded = asyncio.run(async_load_state(hass))
+    expect(reloaded == coordinator.state, "the seeded document was persisted")

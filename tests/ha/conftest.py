@@ -36,6 +36,27 @@ the attributes ``ActiveConnection.user`` exposes in core (``docs/config_ui.md``
 the shim exposes it on ``homeassistant.websocket`` next to the connection and
 aliases the connection class as ``ActiveConnection``; only the attribute names
 are pinned by the research notes.
+
+Since AP15 the shim covers the config **subentry** surface and child devices,
+still at real core paths: ``homeassistant.config_entries`` also exports
+``ConfigSubentry`` (core's frozen record: read-only ``data``, an auto-assigned
+``subentry_id`` -- a counter instead of a ULID -- plus ``subentry_type``,
+``title`` and ``unique_id``) and ``ConfigSubentryFlow`` (``handler`` being the
+``(entry_id, subentry_type)`` pair core sets, with the documented in-flow
+``_get_entry()``/``_get_reconfigure_subentry()`` helpers and
+``async_update_reload_and_abort(entry, subentry, ...)``), ``ConfigEntry`` carries
+``subentries`` plus ``get_subentries_of_type``, and the fake ``hass.config_entries``
+manager gained ``async_add``/``async_get_known_entry`` and
+``async_add_subentry``/``async_update_subentry``/``async_remove_subentry`` (core's
+public manager API, and removal takes the ``subentry_id``).
+``homeassistant.helpers.device_registry`` provides ``DeviceInfo``/``ChildDeviceInfo``
+with the fields core's dataclasses declare and a ``DeviceRegistry`` with
+``async_get_or_create``, ``async_get_or_create_child_from_info`` and
+``async_child_entries_for_config_entry``,
+plus the module-level ``async_get(hass)`` and core's ``DeviceInfoError`` for the
+parent-ordering rule; it hangs on the fake ``hass`` as a ``device_registry`` slot
+instead of ``hass.data[DATA_REGISTRY]``, because the fake ``data`` map is typed
+per-domain. Device and subentry ids are plain counters, not core's hashes/ULIDs.
 """
 
 from __future__ import annotations
@@ -44,8 +65,9 @@ import sys
 from collections.abc import Mapping
 from copy import deepcopy
 from inspect import isawaitable
+from itertools import count
 from pathlib import Path
-from types import ModuleType
+from types import MappingProxyType, ModuleType
 from typing import TYPE_CHECKING, TypedDict
 
 if TYPE_CHECKING:
@@ -66,6 +88,7 @@ class HomeAssistant:
         self.config_entries = _FakeConfigEntries()
         self.services = _FakeServices(self)
         self.websocket = _FakeWebSocket()
+        self.device_registry: DeviceRegistry | None = None
 
 
 class ConfigEntry:
@@ -79,16 +102,68 @@ class ConfigEntry:
     ) -> None:
         """Bind an entry id to its data and options maps, clear the runtime slot."""
         self.entry_id = entry_id
+        self.domain: str = ""
         self.title: str = ""
         self.data: dict[str, object] = data if data is not None else {}
         self.options: dict[str, object] = dict(options) if options is not None else {}
         self.update_listeners: list[object] = []
         self.runtime_data: object = None
+        self.subentries: dict[str, ConfigSubentry] = {}
+
+    def get_subentries_of_type(self, subentry_type: str) -> list[ConfigSubentry]:
+        """Return the subentries of one subentry type, in insertion order (core API)."""
+        return [
+            subentry
+            for subentry in self.subentries.values()
+            if subentry.subentry_type == subentry_type
+        ]
 
     def add_update_listener(self, listener: object) -> object:
         """Remember an update listener, return its unlisten callback (core API)."""
         self.update_listeners.append(listener)
         return lambda: self.update_listeners.remove(listener)
+
+
+class ConfigSubentry:
+    """
+    Core's frozen subentry record: read-only ``data`` plus ids and titles.
+
+    Core spells this out as a frozen ``kw_only`` dataclass whose ``subentry_id``
+    defaults to a fresh ULID (``config_entries.py``); a counter stands in for the
+    ULID here, which only has to be unique per run. ``data`` is a
+    ``MappingProxyType``, so the integration cannot mutate a stored subentry -- an
+    edit goes through ``hass.config_entries.async_update_subentry``, which mirrors
+    core by assigning through ``object.__setattr__``.
+    """
+
+    _SUBENTRY_IDS = count(1)
+
+    def __init__(
+        self,
+        data: Mapping[str, object],
+        subentry_type: str,
+        title: str,
+        unique_id: str | None = None,
+        subentry_id: str | None = None,
+    ) -> None:
+        """Bind the subentry's data, type, title and its (unique) ids."""
+        for name, value in (
+            ("data", MappingProxyType(dict(data))),
+            ("subentry_type", subentry_type),
+            ("title", title),
+            ("unique_id", unique_id),
+            ("subentry_id", subentry_id or f"sub{next(self._SUBENTRY_IDS):04d}"),
+        ):
+            object.__setattr__(self, name, value)
+
+    def __setattr__(self, name: str, value: object) -> None:
+        """Refuse to write a field, the way core's frozen dataclass does."""
+        msg = f"ConfigSubentry is immutable, use async_update_subentry: {name}"
+        raise AttributeError(msg)
+
+
+class AbortFlowError(Exception):
+    """Stand-in for ``data_entry_flow.AbortFlow``, raised for a duplicate subentry."""
 
 
 class Store:
@@ -116,6 +191,18 @@ class Store:
 
 class HomeAssistantError(Exception):
     """Base of the core error types the integration raises (``homeassistant.exceptions``)."""
+
+
+class ConfigError(HomeAssistantError):
+    """Core's base of the config-entry errors (``config_entries.py``)."""
+
+
+class UnknownEntryError(ConfigError):
+    """Core's ``UnknownEntry``, raised for an entry id the manager does not hold."""
+
+
+class UnknownSubEntryError(ConfigError):
+    """Core's ``UnknownSubEntry``, raised for a subentry id an entry does not hold."""
 
 
 class ConfigAuthFailedError(HomeAssistantError):
@@ -288,6 +375,18 @@ class ConfigFlowResult(TypedDict, total=False):
     description_placeholders: dict[str, str]
 
 
+class SubentryFlowResult(ConfigFlowResult, total=False):
+    """
+    Result of a config subentry flow step: the entry result plus ``unique_id``.
+
+    Core's ``SubentryFlowResult`` is a ``FlowResult`` over the same keys, extended
+    with ``unique_id``, which its subentry flow manager passes on as the
+    ``ConfigSubentry``'s ``unique_id``.
+    """
+
+    unique_id: str | None
+
+
 class ConfigEntryBaseFlow:
     """Base of config and options flows: the step-result helpers and ``hass``."""
 
@@ -350,6 +449,63 @@ class ConfigFlow(ConfigEntryBaseFlow):
         return {"type": "abort", "reason": "reload_required"}
 
 
+_UNCHANGED = object()
+
+
+class ConfigSubentryFlow(ConfigEntryBaseFlow):
+    """
+    Base of a config subentry flow: add one subentry, edit one subentry.
+
+    Core's :class:`ConfigSubentryFlow` extends ``data_entry_flow.FlowHandler`` with
+    ``handler`` being the ``(entry_id, subentry_type)`` pair core's subentry flow
+    manager fills, and its ``async_create_entry`` puts ``unique_id`` into the result,
+    which that manager hands to ``hass.config_entries.async_add_subentry`` together
+    with a fresh :class:`ConfigSubentry`. Removal has no step: core calls
+    ``async_remove_subentry`` itself. ``supported_subentry_types`` reports
+    ``supports_reconfigure`` from ``hasattr(handler, "async_step_reconfigure")``, so
+    the shim only has to expose the two in-flow helpers used here.
+    """
+
+    handler: tuple[str, str]
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        """Remember the hass instance and start without a flow context."""
+        super().__init__(hass)
+        self.context: dict[str, object] = {}
+
+    @property
+    def _entry_id(self) -> str:
+        """Return the config entry id this flow is bound to (core's ``handler[0]``)."""
+        return self.handler[0]
+
+    def _get_entry(self) -> ConfigEntry:
+        """Return the config entry linked to the current context (core helper)."""
+        return self.hass.config_entries.async_get_known_entry(self._entry_id)
+
+    def _get_reconfigure_subentry(self) -> ConfigSubentry:
+        """Return the subentry core put into this flow's context (core helper)."""
+        entry = self.hass.config_entries.async_get_known_entry(self._entry_id)
+        subentry_id = self.context["subentry_id"]
+        if subentry_id not in entry.subentries:
+            raise UnknownSubEntryError(subentry_id)
+        return entry.subentries[subentry_id]
+
+    def async_create_entry(self, **fields: object) -> dict[str, object]:
+        """Describe a finished subentry flow, carrying its ``unique_id``."""
+        return {"type": "create_entry", **fields}
+
+    def async_update_reload_and_abort(
+        self,
+        entry: ConfigEntry,
+        subentry: ConfigSubentry,
+        **changes: object,
+    ) -> dict[str, object]:
+        """Apply the subentry change through core's manager, then abort with a reload."""
+        self.hass.config_entries.async_update_subentry(entry, subentry, **changes)
+        self.hass.config_entries.async_schedule_reload(entry.entry_id)
+        return {"type": "abort", "reason": str(changes.get("reason", "reconfigure_successful"))}
+
+
 class OptionsFlow(ConfigEntryBaseFlow):
     """Base of an options flow: the entry being edited is set by core."""
 
@@ -389,12 +545,32 @@ class _FakeConfigEntries:
 
     ``async_update_entry`` writes the changed fields back onto the fake entry and
     ``async_schedule_reload`` records that core would reload it, which is what an
-    :class:`OptionsFlowWithReload` relies on instead of an update listener.
+    :class:`OptionsFlowWithReload` relies on instead of an update listener. Since
+    AP15 the manager also holds the subentry API core exposes on it --
+    ``async_add_subentry``/``async_update_subentry``/``async_remove_subentry`` (removal
+    keyed by the ``subentry_id``, not by the record) plus ``async_add`` and
+    ``async_get_known_entry``, which the in-flow ``_get_entry()`` resolves through,
+    plus ``async_get_entry`` that the registry resolves an owning entry through.
     """
 
     def __init__(self) -> None:
-        """Start with no reload scheduled."""
+        """Start with no reload scheduled and no entry handed over."""
         self._reloads: list[str] = []
+        self._known: dict[str, ConfigEntry] = {}
+
+    async def async_add(self, entry: ConfigEntry) -> None:
+        """Remember an entry (core additionally sets it up, which the shim skips)."""
+        self._known[entry.entry_id] = entry
+
+    def async_get_entry(self, entry_id: str) -> ConfigEntry | None:
+        """Return a remembered entry or ``None`` (core API)."""
+        return self._known.get(entry_id)
+
+    def async_get_known_entry(self, entry_id: str) -> ConfigEntry:
+        """Return a remembered entry, raising ``UnknownEntry`` when there is none."""
+        if (entry := self._known.get(entry_id)) is None:
+            raise UnknownEntryError(entry_id)
+        return entry
 
     def async_update_entry(self, entry: ConfigEntry, **changes: object) -> None:
         """Write the changed fields of an entry, rejecting unknown ones."""
@@ -407,6 +583,66 @@ class _FakeConfigEntries:
                 msg = f"config entries: cannot update the {key!r} field of an entry"
                 raise KeyError(msg)
 
+    def _raise_if_subentry_unique_id_exists(
+        self,
+        entry: ConfigEntry,
+        unique_id: object,
+    ) -> None:
+        """Refuse a second subentry carrying the same ``unique_id`` (core helper)."""
+        for existing in entry.subentries.values():
+            if existing.unique_id is not None and existing.unique_id == unique_id:
+                msg = f"Subentry unique_id {unique_id!r} is already added"
+                raise AbortFlowError(msg)
+
+    def async_add_subentry(
+        self,
+        entry: ConfigEntry,
+        subentry: ConfigSubentry,
+    ) -> bool:
+        """Add a subentry to an entry, refusing a duplicate ``unique_id`` (core API)."""
+        self._raise_if_subentry_unique_id_exists(entry, subentry.unique_id)
+        entry.subentries = entry.subentries | {subentry.subentry_id: subentry}
+        return True
+
+    def async_remove_subentry(
+        self,
+        entry: ConfigEntry,
+        subentry_id: str,
+    ) -> bool:
+        """Drop a subentry by its ``subentry_id`` (core API)."""
+        subentries = dict(entry.subentries)
+        try:
+            subentries.pop(subentry_id)
+        except KeyError as err:
+            raise UnknownSubEntryError from err
+        entry.subentries = subentries
+        return True
+
+    def async_update_subentry(
+        self,
+        entry: ConfigEntry,
+        subentry: ConfigSubentry,
+        *,
+        data: object = _UNCHANGED,
+        title: object = _UNCHANGED,
+        unique_id: object = _UNCHANGED,
+    ) -> bool:
+        """Write the changed fields of a subentry, as core assigns them (core API)."""
+        if subentry.subentry_id not in entry.subentries:
+            raise UnknownSubEntryError(subentry.subentry_id)
+        changed = False
+        if unique_id is not _UNCHANGED and subentry.unique_id != unique_id:
+            self._raise_if_subentry_unique_id_exists(entry, unique_id)
+            changed = True
+            object.__setattr__(subentry, "unique_id", unique_id)
+        if title is not _UNCHANGED and subentry.title != title:
+            changed = True
+            object.__setattr__(subentry, "title", title)
+        if data is not _UNCHANGED and dict(subentry.data) != data:
+            changed = True
+            object.__setattr__(subentry, "data", MappingProxyType(dict(data)))
+        return changed
+
     def async_schedule_reload(self, entry_id: str) -> None:
         """Record that the entry is going to be reloaded."""
         self._reloads.append(entry_id)
@@ -414,6 +650,223 @@ class _FakeConfigEntries:
     def reloads(self) -> list[str]:
         """Return the entry ids a reload was scheduled for."""
         return list(self._reloads)
+
+
+# --- Fake device registry (homeassistant.helpers.device_registry) -------------
+
+
+class DeviceInfoError(HomeAssistantError):
+    """Core's error for invalid device info, formatted with the same message shape."""
+
+    def __init__(self, domain: str, device_info: object, message: str) -> None:
+        """Bind the domain, the offending device info and the reason."""
+        super().__init__(
+            f"Invalid device info {device_info} for '{domain}' config entry: {message}"
+        )
+        self.device_info = device_info
+        self.domain = domain
+
+
+class DeviceInfo:
+    """Stand-in for core's ``DeviceInfo``: what identifies a plain device."""
+
+    def __init__(self, *, identifiers: set[tuple[str, str]], name: str = "") -> None:
+        """Bind the identifying pairs and the display name."""
+        self.identifiers = identifiers
+        self.name = name
+
+
+class ChildDeviceInfo:
+    """
+    Core's ``ChildDeviceInfo``: identifiers plus the parent device id.
+
+    Core's docstring pins the rules :meth:`DeviceRegistry.async_get_or_create_child_from_info`
+    enforces: "The parent is referenced by its device id, must already be registered
+    by the same config entry, and must belong to the same config subentry."
+    """
+
+    def __init__(
+        self,
+        *,
+        identifiers: set[tuple[str, str]],
+        name: str = "",
+        parent_device_id: str,
+    ) -> None:
+        """Bind the identifying pairs, the display name and the parent device."""
+        self.identifiers = identifiers
+        self.name = name
+        self.parent_device_id = parent_device_id
+
+
+class DeviceEntry:
+    """A registered device: the fields the registry hands back."""
+
+    def __init__(
+        self,
+        device_id: str,
+        config_entry_id: str,
+        identifiers: set[tuple[str, str]],
+        name: str,
+    ) -> None:
+        """Bind the device id, its owning entry and its identifiers."""
+        self.id = device_id
+        self.name = name
+        self.identifiers = identifiers
+        self.config_entry_id = config_entry_id
+        self.config_subentry_id: str | None = None
+
+
+class ChildDeviceEntry:
+    """A registered child device: the parent link plus the device fields."""
+
+    def __init__(
+        self,
+        device_id: str,
+        config_entry_id: str,
+        identifiers: set[tuple[str, str]],
+        name: str,
+        parent_device_id: str,
+    ) -> None:
+        """Bind the child device to its parent device and owning entry."""
+        self.id = device_id
+        self.name = name
+        self.identifiers = identifiers
+        self.config_entry_id = config_entry_id
+        self.config_subentry_id: str | None = None
+        self.parent_device_id = parent_device_id
+
+
+class DeviceRegistry:
+    """
+    Stand-in for core's ``DeviceRegistry``: main devices and child devices.
+
+    Only the creation path is modelled, since that is all AP15 needs:
+    ``async_get_or_create`` is idempotent per identifier set within a config entry,
+    and ``async_get_or_create_child_from_info`` keeps core's three rejections --
+    no identifier, an unregistered parent (the parent must be created first) and a
+    parent from another config entry or config subentry. Device ids are counters.
+    """
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        """Bind the registry to a hass instance and start without devices."""
+        self.hass = hass
+        self._devices: dict[str, DeviceEntry] = {}
+        self._child_devices: dict[str, ChildDeviceEntry] = {}
+        self._ids = count(1)
+
+    def _owner(self, config_entry_id: str) -> str:
+        """Return the domain of the owning entry, empty when the shim does not know it."""
+        entry = self.hass.config_entries.async_get_entry(config_entry_id)
+        return entry.domain if entry is not None else ""
+
+    def async_get(self, device_id: str) -> DeviceEntry | ChildDeviceEntry | None:
+        """Return a registered device or child device by its id (core API)."""
+        return self._devices.get(device_id) or self._child_devices.get(device_id)
+
+    def async_get_or_create(
+        self,
+        *,
+        config_entry_id: str,
+        identifiers: set[tuple[str, str]],
+        name: str = "",
+    ) -> DeviceEntry:
+        """Return the device for these identifiers, creating it when unknown."""
+        if not identifiers:
+            msg = "a device must have at least one identifier"
+            raise DeviceInfoError(self._owner(config_entry_id), DeviceInfo(), msg)
+        found = next(
+            (
+                device
+                for device in self._devices.values()
+                if device.config_entry_id == config_entry_id and device.identifiers & identifiers
+            ),
+            None,
+        )
+        if found is not None:
+            return found
+        device = DeviceEntry(f"dev{next(self._ids):04d}", config_entry_id, identifiers, name)
+        self._devices[device.id] = device
+        return device
+
+    def async_get_or_create_child_from_info(
+        self,
+        *,
+        config_entry_id: str,
+        device_info: ChildDeviceInfo,
+        config_subentry_id: str | None = None,
+    ) -> ChildDeviceEntry:
+        """Return the child device for these identifiers, creating it when unknown."""
+        domain = self._owner(config_entry_id)
+        if not device_info.identifiers:
+            msg = "a child device must have at least one identifier"
+            raise DeviceInfoError(domain, device_info, msg)
+        parent = self._devices.get(device_info.parent_device_id)
+        if parent is None:
+            msg = (
+                f"parent_device_id {device_info.parent_device_id} is not a registered "
+                "device id; the parent device must be created before its child devices"
+            )
+            raise DeviceInfoError(domain, device_info, msg)
+        if parent.config_entry_id != config_entry_id:
+            msg = (
+                "a child device must belong to the same config entry as its "
+                f"parent device {parent.id}"
+            )
+            raise DeviceInfoError(domain, device_info, msg)
+        if config_subentry_id != parent.config_subentry_id:
+            msg = (
+                "a child device must belong to the same config subentry as its "
+                f"parent device {parent.id}"
+            )
+            raise DeviceInfoError(domain, device_info, msg)
+        found = next(
+            (
+                child
+                for child in self._child_devices.values()
+                if child.config_entry_id == config_entry_id
+                and child.identifiers & device_info.identifiers
+            ),
+            None,
+        )
+        if found is not None:
+            return found
+        child = ChildDeviceEntry(
+            f"dev{next(self._ids):04d}",
+            config_entry_id,
+            set(device_info.identifiers),
+            device_info.name,
+            parent.id,
+        )
+        self._child_devices[child.id] = child
+        return child
+
+
+def async_get_device_registry(hass: HomeAssistant) -> DeviceRegistry:
+    """
+    Stand-in for the module-level ``device_registry.async_get(hass)``.
+
+    Core returns the registry it put on ``hass.data[DATA_REGISTRY]`` during its own
+    ``async_setup`` and raises ``RuntimeError`` when that is missing. The fake
+    ``hass.data`` map is typed per domain, so the shim keeps the registry on a
+    ``device_registry`` slot and installs it on first access instead.
+    """
+    registry = getattr(hass, "device_registry", None)
+    if registry is None:
+        registry = DeviceRegistry(hass)
+        hass.device_registry = registry
+    return registry
+
+
+def async_child_entries_for_config_entry(
+    registry: DeviceRegistry,
+    config_entry_id: str,
+) -> list[ChildDeviceEntry]:
+    """Return the child device entries of one config entry (core helper)."""
+    return [
+        child
+        for child in registry._child_devices.values()  # noqa: SLF001
+        if child.config_entry_id == config_entry_id
+    ]
 
 
 # --- Fake YAML-config schema helper (homeassistant.helpers.config_validation) --
@@ -452,6 +905,7 @@ def _install_homeassistant_shim() -> None:
         "homeassistant.exceptions",
         "homeassistant.helpers",
         "homeassistant.helpers.config_validation",
+        "homeassistant.helpers.device_registry",
         "homeassistant.helpers.storage",
         "homeassistant.websocket",
     ]
@@ -470,8 +924,13 @@ def _install_homeassistant_shim() -> None:
     config_entries.ConfigEntry = ConfigEntry
     config_entries.ConfigFlowResult = ConfigFlowResult
     config_entries.ConfigAuthFailed = ConfigAuthFailedError
+    config_entries.ConfigSubentry = ConfigSubentry
+    config_entries.ConfigSubentryFlow = ConfigSubentryFlow
+    config_entries.SubentryFlowResult = SubentryFlowResult
     config_entries.OptionsFlow = OptionsFlow
     config_entries.OptionsFlowWithReload = OptionsFlowWithReload
+    config_entries.UnknownEntry = UnknownEntryError
+    config_entries.UnknownSubEntry = UnknownSubEntryError
 
     exceptions = modules["homeassistant.exceptions"]
     exceptions.HomeAssistantError = HomeAssistantError
@@ -488,10 +947,21 @@ def _install_homeassistant_shim() -> None:
 
     helpers = modules["homeassistant.helpers"]
     helpers.config_validation = modules["homeassistant.helpers.config_validation"]
+    helpers.device_registry = modules["homeassistant.helpers.device_registry"]
     helpers.storage = modules["homeassistant.helpers.storage"]
 
     config_validation = modules["homeassistant.helpers.config_validation"]
     config_validation.config_entry_only_config_schema = config_entry_only_config_schema
+
+    devices = modules["homeassistant.helpers.device_registry"]
+    devices.DeviceInfo = DeviceInfo
+    devices.ChildDeviceInfo = ChildDeviceInfo
+    devices.DeviceEntry = DeviceEntry
+    devices.ChildDeviceEntry = ChildDeviceEntry
+    devices.DeviceRegistry = DeviceRegistry
+    devices.DeviceInfoError = DeviceInfoError
+    devices.async_get = async_get_device_registry
+    devices.async_child_entries_for_config_entry = async_child_entries_for_config_entry
 
     storage = modules["homeassistant.helpers.storage"]
     storage.Store = Store

@@ -4,8 +4,9 @@ Public API of the LernTausch logic layer (AP02 through AP06).
 Re-exports the domain models, the JSON roundtrip helpers, the validation
 functions, the answer checkers, the math task generators, the task selector
 (allocation + adaptive grading), the challenge lifecycle state machine
-(``Workflow`` + ``ChallengePhase``) and the config-entry options helpers
-(``options.py``) so that callers only import from
+(``Workflow`` + ``ChallengePhase``), the config-entry options helpers
+(``options.py``) and the child config-subentry helpers (``children.py``) so
+that callers only import from
 ``custom_components.lerntausch.logic``.
 """
 
@@ -18,6 +19,24 @@ from .checkers import (
     check_math,
     check_mc,
     check_vocab,
+)
+from .children import (
+    CHILD_DATA_KEYS,
+    CHILD_ID_KEY,
+    CHILD_REQUIRED_KEYS,
+    CHILD_SUBENTRY_TYPE,
+    GRADE_KEY,
+    HA_USER_ID_KEY,
+    NAME_KEY,
+    PIN_KEY,
+    PRIVILEGES_KEY,
+    child_from_subentry,
+    child_id_for,
+    child_id_from_name,
+    child_to_subentry,
+    children_from_subentries,
+    normalise_child_data,
+    reconcile_children,
 )
 from .generators import (
     MAX_TABLE,
@@ -163,4 +182,20 @@ __all__ = [
     "validate_state",
     "validate_task",
     "validate_task_result",
+    "CHILD_DATA_KEYS",
+    "CHILD_ID_KEY",
+    "CHILD_REQUIRED_KEYS",
+    "CHILD_SUBENTRY_TYPE",
+    "GRADE_KEY",
+    "HA_USER_ID_KEY",
+    "NAME_KEY",
+    "PIN_KEY",
+    "PRIVILEGES_KEY",
+    "child_from_subentry",
+    "child_id_for",
+    "child_id_from_name",
+    "child_to_subentry",
+    "children_from_subentries",
+    "normalise_child_data",
+    "reconcile_children",
 ]

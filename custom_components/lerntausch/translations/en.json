@@ -19,6 +19,40 @@
       }
     }
   },
+  "config_subentries": {
+    "child": {
+      "entry_type": "Child",
+      "initiate_flow": {
+        "user": "Add a child",
+        "reconfigure": "Change a child"
+      },
+      "step": {
+        "user": {
+          "title": "Add a child",
+          "description": "Enroll one child as an editable part of the LernTausch entry.",
+          "data": {
+            "name": "Name",
+            "child_id": "Child id (optional, derived from the name)",
+            "grade": "School grade (optional)",
+            "privileges": "Privileges (optional, comma separated)",
+            "ha_user_id": "Home Assistant account (optional)",
+            "pin": "Card PIN (optional, not a right)"
+          }
+        },
+        "reconfigure": {
+          "title": "Change a child",
+          "description": "Edit one enrolled child; its child id stays put.",
+          "data": {
+            "name": "Name",
+            "grade": "School grade",
+            "privileges": "Privileges (comma separated)",
+            "ha_user_id": "Home Assistant account",
+            "pin": "Card PIN"
+          }
+        }
+      }
+    }
+  },
   "options": {
     "step": {
       "init": {

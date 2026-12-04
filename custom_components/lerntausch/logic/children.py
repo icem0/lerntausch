@@ -1,0 +1,279 @@
+"""
+Shape, builders and reconciliation of the child config subentries (AP15).
+
+**Q3** of ``docs/WORKINGPLAN.md`` §6 makes a child's *config subentry* the source of
+truth for what a parent configures about that child, while the ``State`` document keeps
+the runtime data (open challenges, history, lockouts). This module owns that shape --
+the key names, the plain-callable validators that turn submitted form input into the
+mapping core stores as ``ConfigSubentry.data``, the two-way conversion to the AP02
+``Child`` model and the reconciliation of subentries against a stored ``State`` -- so
+``config_flow.py`` and ``coordinator.py`` stay thin transports (rule 1 and rule 5 in
+``docs/WORKINGPLAN.md`` §5).
+
+The module is Home-Assistant-free: a subentry is handled as the ``(unique_id, data)``
+pair the flow and the coordinator read through core's public ``ConfigSubentry``
+attributes (``docs/config_ui.md`` §2), never as a core object.
+
+What one child subentry configures (``docs/config_ui.md`` §3):
+
+* ``name`` -- required, trimmed, non-empty.
+* ``grade`` -- optional school grade (1..12). Absent means "not named by config",
+  which is what keeps a grade changed at runtime through
+  ``lerntausch_set_child_grade`` alive across a reload; an explicitly configured
+  grade still wins (config is the source of truth).
+* ``privileges`` -- optional tuple of privilege ids. Reconciled with the stored
+  document by *union*: the configured ones first, then whatever the workflow already
+  unlocked for that child (``logic/workflow.py`` appends to ``Child.privileges``).
+* ``ha_user_id`` -- optional account link of AP13's rights model; config wins over a
+  link that is already stored.
+* ``pin`` -- reserved placeholder only. It is accepted and kept in the subentry data,
+  never read here and never part of the rights model: the PIN is a card-level gate,
+  not a websocket identity (``docs/config_ui.md`` §5), and rights stay AP13's.
+
+The subentry's ``unique_id`` **is** the ``Child.child_id``: the add step derives it
+from the name (``child_id_for``) and core stores it on the subentry, so duplicate ids
+and duplicate account links are rejected here rather than in the flow.
+"""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from typing import TYPE_CHECKING
+
+from ..const import MIN_GRADE
+from .json_helpers import _as_mapping, _require_unique
+from .models import Child, State
+from .models_validation import validate_child, validate_state
+from .validation import validate_grade, validate_optional_text, validate_text
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+CHILD_SUBENTRY_TYPE = "child"
+CHILD_ID_KEY = "child_id"
+NAME_KEY = "name"
+GRADE_KEY = "grade"
+PRIVILEGES_KEY = "privileges"
+HA_USER_ID_KEY = "ha_user_id"
+PIN_KEY = "pin"
+
+CHILD_DATA_KEYS: tuple[str, ...] = (NAME_KEY, GRADE_KEY, PRIVILEGES_KEY, HA_USER_ID_KEY, PIN_KEY)
+CHILD_REQUIRED_KEYS: tuple[str, ...] = (NAME_KEY,)
+
+__all__ = [
+    "CHILD_DATA_KEYS",
+    "CHILD_ID_KEY",
+    "CHILD_REQUIRED_KEYS",
+    "CHILD_SUBENTRY_TYPE",
+    "GRADE_KEY",
+    "HA_USER_ID_KEY",
+    "NAME_KEY",
+    "PIN_KEY",
+    "PRIVILEGES_KEY",
+    "child_from_subentry",
+    "child_id_for",
+    "child_id_from_name",
+    "children_from_subentries",
+    "child_to_subentry",
+    "normalise_child_data",
+    "reconcile_children",
+]
+
+
+def _trimmed(value: object, label: str) -> str:
+    """Return a submitted text value trimmed, rejecting a non-string or a blank one."""
+    if isinstance(value, str):
+        return validate_text(value.strip(), label)
+    return validate_text(value, label)
+
+
+def child_id_from_name(name: object, label: str = CHILD_ID_KEY) -> str:
+    """Return the slug of a child name: lowercased letters/digits joined by dashes."""
+    text = _trimmed(name, label)
+    slug = "".join(char.lower() if char.isalnum() else "-" for char in text)
+    while "--" in slug:
+        slug = slug.replace("--", "-")
+    slug = slug.strip("-")
+    if not slug:
+        msg = f"{label}: a name without letters or digits gives no child id, got {text!r}"
+        raise ValueError(msg)
+    return slug
+
+
+def child_id_for(submitted: object, name: object) -> str:
+    """Return the ``unique_id`` a child subentry gets: an explicit id wins, else a slug."""
+    if submitted is not None:
+        return _trimmed(submitted, CHILD_ID_KEY)
+    return child_id_from_name(name, CHILD_ID_KEY)
+
+
+def _privileges(value: object, label: str = PRIVILEGES_KEY) -> tuple[str, ...]:
+    """Return privilege ids as a unique tuple, keeping the configured order."""
+    if value is None:
+        return ()
+    if not isinstance(value, (list, tuple)):
+        msg = f"{label}: expected a list of privileges, got {type(value).__name__}"
+        raise ValueError(msg)
+    names = tuple(_trimmed(item, f"{label}[{index}]") for index, item in enumerate(value))
+    _require_unique(label, names)
+    return names
+
+
+def _optional_name(value: object, label: str) -> str | None:
+    """Return a trimmed optional text value, ``None`` for an absent one."""
+    if value is None:
+        return None
+    return validate_optional_text(_trimmed(value, label), label)
+
+
+def _child_config(value: object) -> tuple[str, int | None, tuple[str, ...], str | None, str | None]:
+    """Return the validated ``(name, grade, privileges, ha_user_id, pin)`` of a subentry."""
+    mapping = _as_mapping(value, "child subentry")
+    missing = [key for key in CHILD_REQUIRED_KEYS if key not in mapping]
+    if missing:
+        msg = f"child subentry: missing keys {missing}"
+        raise ValueError(msg)
+    unknown = sorted(key for key in mapping if key not in CHILD_DATA_KEYS)
+    if unknown:
+        msg = f"child subentry: unknown keys {unknown}"
+        raise ValueError(msg)
+    grade = mapping.get(GRADE_KEY)
+    return (
+        _trimmed(mapping[NAME_KEY], NAME_KEY),
+        validate_grade(grade, GRADE_KEY) if grade is not None else None,
+        _privileges(mapping.get(PRIVILEGES_KEY)),
+        _optional_name(mapping.get(HA_USER_ID_KEY), HA_USER_ID_KEY),
+        _optional_name(mapping.get(PIN_KEY), PIN_KEY),
+    )
+
+
+def normalise_child_data(value: object) -> dict[str, object]:
+    """
+    Return the complete, validated config data of one child subentry.
+
+    ``grade``/``ha_user_id``/``pin`` stay ``None`` when the form leaves them out --
+    ``None`` grade means "not named by config", not "reset to the default grade".
+    An unknown key is rejected, so a typo in the child form cannot invent config data
+    the reconciliation does not know about.
+    """
+    name, grade, privileges, ha_user_id, pin = _child_config(value)
+    return {
+        NAME_KEY: name,
+        GRADE_KEY: grade,
+        PRIVILEGES_KEY: privileges,
+        HA_USER_ID_KEY: ha_user_id,
+        PIN_KEY: pin,
+    }
+
+
+def child_from_subentry(
+    child_id: object,
+    data: object,
+    runtime: Child | None = None,
+) -> Child:
+    """
+    Build a validated ``Child`` from one subentry, keeping the stored runtime data.
+
+    ``runtime`` is the ``Child`` the same ``child_id`` had in the loaded document, or
+    ``None`` for a newly added child. Identity fields come from the subentry (Q3):
+    ``grade``/``privileges``/``ha_user_id`` fall back to the stored child only when the
+    subentry does not name them, and ``locked_until`` is runtime-only, so it always
+    comes from the stored child. The configured ``pin`` placeholder is never read here.
+    """
+    identifier = validate_text(child_id, "child subentry unique_id")
+    name, grade, privileges, ha_user_id, _pin = _child_config(data)
+    if grade is None:
+        grade = runtime.grade if runtime is not None else MIN_GRADE
+    earned = (
+        tuple(privilege for privilege in runtime.privileges if privilege not in privileges)
+        if runtime is not None
+        else ()
+    )
+    if ha_user_id is None and runtime is not None:
+        ha_user_id = runtime.ha_user_id
+    child = Child(
+        child_id=identifier,
+        name=name,
+        grade=grade,
+        privileges=privileges + earned,
+        ha_user_id=ha_user_id,
+        locked_until=runtime.locked_until if runtime is not None else None,
+    )
+    validate_child(child)
+    return child
+
+
+def children_from_subentries(
+    pairs: Iterable[tuple[object, object]],
+    state: State | None = None,
+) -> tuple[Child, ...]:
+    """
+    Build every configured child from ``(unique_id, data)`` pairs, in subentry order.
+
+    ``state`` only supplies the runtime data of children that are still configured.
+    Duplicate child ids and duplicate account links are rejected here: the add step
+    must not be able to enroll the same child twice, and AP13 resolves a child role
+    through ``Child.ha_user_id``, which has to stay unique.
+    """
+    runtime = {child.child_id: child for child in (state.children if state else ())}
+    children: list[Child] = []
+    for child_id, data in pairs:
+        identifier = validate_text(child_id, "child subentry unique_id")
+        children.append(child_from_subentry(identifier, data, runtime.get(identifier)))
+    _require_unique("child subentry unique_id", tuple(child.child_id for child in children))
+    linked = tuple(child.ha_user_id for child in children if child.ha_user_id is not None)
+    _require_unique("child subentry ha_user_id", linked)
+    return tuple(children)
+
+
+def child_to_subentry(child: Child) -> dict[str, object]:
+    """
+    Return the config data the child subentry of ``child`` should carry.
+
+    The reverse of :func:`child_from_subentry`: every field it names is stored in the
+    subentry, so re-reading it yields the same child again (apart from
+    ``locked_until``, which is runtime data, and ``pin``, which is config-only and has
+    no counterpart on the model).
+    """
+    return {
+        NAME_KEY: child.name,
+        GRADE_KEY: child.grade,
+        PRIVILEGES_KEY: tuple(child.privileges),
+        HA_USER_ID_KEY: child.ha_user_id,
+    }
+
+
+def reconcile_children(state: State, children: tuple[Child, ...]) -> tuple[State, tuple[str, ...]]:
+    """
+    Replace the state's children with the configured ones, pruning orphaned runtime.
+
+    Rule 5 of ``docs/WORKINGPLAN.md`` §5: a ``State`` child without a matching
+    subentry is *dropped*, not kept alive. Its open challenges and recorded results
+    would otherwise reference an unknown child and fail ``validate_state``, so they
+    are pruned together with it and reported as a repair note -- the same named-invariant
+    summary shape ``adapter_repair.py`` returns for ``lerntausch_repair_state``.
+    """
+    keep = {child.child_id for child in children}
+    issues: list[str] = []
+    dropped = sorted(child.child_id for child in state.children if child.child_id not in keep)
+    if dropped:
+        issues.append(f"state_children_without_subentry: {dropped}")
+    challenges = tuple(
+        challenge for challenge in state.challenges if challenge.child_id in keep
+    )
+    results = tuple(result for result in state.results if result.child_id in keep)
+    lost_challenges = len(state.challenges) - len(challenges)
+    lost_results = len(state.results) - len(results)
+    if lost_challenges or lost_results:
+        issues.append(
+            f"pruned_runtime_of_dropped_children: {lost_challenges} challenges, "
+            f"{lost_results} results"
+        )
+    reconciled = replace(
+        state,
+        children=children,
+        challenges=challenges,
+        results=results,
+    )
+    validate_state(reconciled)
+    return reconciled, tuple(issues)

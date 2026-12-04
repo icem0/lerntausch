@@ -1,5 +1,5 @@
 """
-Config flow for the LernTausch integration (AP07, real 2026.x glue AP12, AP14).
+Config flow for the LernTausch integration (AP07, real 2026.x glue AP12, AP14, AP15).
 
 UI-only, single ``device`` entry (see ``manifest.json``). The user step asks for
 a display title plus optional child names, validates the input and creates the
@@ -21,21 +21,41 @@ AP14 adds the two editable halves of the entry:
   registered anywhere, the two mechanisms being mutually exclusive (core raises
   ``ValueError`` for that combination).
 
-The keys, defaults and validation of those knobs live in ``logic/options.py``
-(rule 1 in ``docs/config_ui.md`` §6 / ``docs/WORKINGPLAN.md`` §5); this file only
-moves values between the form and the entry. The children are seeded into the
-stored ``State`` by the coordinator on first setup; deeper configuration (tasks,
-rules, grades) lives in the frontend and services layers, not in this flow.
+AP15 adds the child **config subentries** (``docs/config_ui.md`` §2.2, core 2025.3+):
+``async_get_supported_subentry_types`` offers one ``child`` entry type backed by
+:class:`LernTauschChildSubentryFlow`, whose ``async_step_user`` adds a subentry with
+``unique_id`` = the child id, whose ``async_step_reconfigure`` edits it through
+``async_update_reload_and_abort(entry, subentry, ...)`` and whose removal core drives
+through ``hass.config_entries.async_remove_subentry`` -- there is no remove step to
+implement. A malformed child form is surfaced as a form **error** (like the options
+flow of AP14) so the user can fix it instead of losing the entry.
+
+The keys, defaults, validation and the ``Child`` conversion of that data live in
+``logic/children.py`` (rule 1 in ``docs/WORKINGPLAN.md`` §5); this file only moves
+values between the form and the entry/subentry. The children are seeded into the
+stored ``State`` by the coordinator on first setup and, once subentries exist,
+derived from them again (Q3: subentry is the source of truth). Deeper configuration
+(tasks, rules) is AP16's; grades/lockouts stay in the runtime ``State``.
 """
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from homeassistant.config_entries import ConfigAuthFailed, ConfigFlow, OptionsFlowWithReload
+from homeassistant.config_entries import (
+    ConfigAuthFailed,
+    ConfigFlow,
+    ConfigSubentryFlow,
+    OptionsFlowWithReload,
+)
 
 from .const import DOMAIN
 from .logic import (
+    CHILD_ID_KEY,
+    CHILD_SUBENTRY_TYPE,
+    NAME_KEY,
+    child_id_for,
+    normalise_child_data,
     normalise_options,
     options_defaults,
     options_suggestions,
@@ -44,9 +64,13 @@ from .logic import (
 
 if TYPE_CHECKING:
     from homeassistant import ConfigEntry
-    from homeassistant.config_entries import ConfigFlowResult
+    from homeassistant.config_entries import ConfigFlowResult, SubentryFlowResult
 
-__all__ = ["LernTauschConfigFlow", "LernTauschOptionsFlow"]
+__all__ = [
+    "LernTauschChildSubentryFlow",
+    "LernTauschConfigFlow",
+    "LernTauschOptionsFlow",
+]
 
 
 def _clean_title(title: object) -> str | None:
@@ -63,6 +87,11 @@ def _clean_children(children: object) -> list[str] | None:
     return [name.strip() for name in children if isinstance(name, str) and name.strip()]
 
 
+def _without_child_id(submitted: dict[str, object]) -> dict[str, object]:
+    """Drop the form's optional ``child_id`` key: it becomes the subentry's unique_id."""
+    return {key: value for key, value in submitted.items() if key != CHILD_ID_KEY}
+
+
 class LernTauschConfigFlow(ConfigFlow, domain=DOMAIN):
     """Single user-driven config step plus the reconfigure step of the device."""
 
@@ -70,6 +99,14 @@ class LernTauschConfigFlow(ConfigFlow, domain=DOMAIN):
     def async_get_options_flow(config_entry: ConfigEntry) -> LernTauschOptionsFlow:
         """Offer core the options flow whose result is stored in ``entry.options``."""
         return LernTauschOptionsFlow()
+
+    @classmethod
+    def async_get_supported_subentry_types(
+        cls,
+        config_entry: ConfigEntry,
+    ) -> dict[str, type[ConfigSubentryFlow]]:
+        """Offer core one child subentry type, keyed by its ``subentry_type``."""
+        return {CHILD_SUBENTRY_TYPE: LernTauschChildSubentryFlow}
 
     async def async_step_user(
         self,
@@ -110,6 +147,53 @@ class LernTauschConfigFlow(ConfigFlow, domain=DOMAIN):
 
         data = {"title": title, "children": children}
         return self.async_update_reload_and_abort(entry, data=data, title=title)
+
+
+class LernTauschChildSubentryFlow(ConfigSubentryFlow):
+    """One enrolled child as an editable subentry of the entry: add, change, remove."""
+
+    async def async_step_user(
+        self,
+        user_input: dict[str, object] | None = None,
+    ) -> SubentryFlowResult:
+        """Ask for one child and add it as a ``child`` subentry of the entry."""
+        if user_input is None:
+            return self.async_show_form(step_id="user", data_schema=None)
+
+        try:
+            data = normalise_child_data(_without_child_id(user_input))
+            child_id = child_id_for(user_input.get(CHILD_ID_KEY), data[NAME_KEY])
+        except ValueError as err:
+            return self.async_show_form(step_id="user", errors={"child": str(err)})
+
+        configured = {
+            subentry.unique_id
+            for subentry in self._get_entry().get_subentries_of_type(CHILD_SUBENTRY_TYPE)
+        }
+        if child_id in configured:
+            return self.async_show_form(
+                step_id="user",
+                errors={"child_id": f"Child id {child_id} is already enrolled"},
+            )
+        return self.async_create_entry(title=str(data[NAME_KEY]), data=data, unique_id=child_id)
+
+    async def async_step_reconfigure(
+        self,
+        user_input: dict[str, object] | None = None,
+    ) -> SubentryFlowResult:
+        """Change one child subentry, keeping its ``unique_id`` (its child id)."""
+        entry = self._get_entry()
+        subentry = self._get_reconfigure_subentry()
+        if user_input is None:
+            return self.async_show_form(step_id="reconfigure", data_schema=None)
+
+        merged = dict(subentry.data)
+        merged.update(_without_child_id(user_input))
+        try:
+            data = normalise_child_data(merged)
+        except ValueError as err:
+            return self.async_show_form(step_id="reconfigure", errors={"child": str(err)})
+        return self.async_update_reload_and_abort(entry, subentry, data=data)
 
 
 class LernTauschOptionsFlow(OptionsFlowWithReload):

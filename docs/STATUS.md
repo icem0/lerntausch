@@ -27,7 +27,7 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 | AP12 | Glue onto the real 2026.x API (imports, `async_setup`+`CONFIG_SCHEMA`, `async_setup_services`, `entry.runtime_data`, `ServiceValidationError`) | done |
 | AP13 | WS rights migration to `ActiveConnection.user` (`ha_user_id`, `is_admin`, no `PARENT_VIEWER`) | done |
 | AP14 | Reconfigure flow + options flow (global knobs -> `entry.options`) + translations | done |
-| AP15 | Child config subentries + child devices + subentry -> `State` derivation | pending |
+| AP15 | Child config subentries + child devices + subentry -> `State` derivation | done |
 | AP16 | Task + rule config subentries + `services.yaml`/`icons.json` upgrade | pending |
 | AP17 | Entities per child (sensor/number/button) + actionable notifications (old AP12) | pending |
 | AP18 | Frontend build (Lit/TS) + resource registration (static path + `add_extra_js_url`) (old AP13) | pending |
@@ -183,6 +183,95 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 - `translations/{en,de}.json` gained `config.step.reconfigure` and `options.step.init`
   (labels per knob, no grade bounds), sections kept in the file's alphabetical order.
 
+## AP15 notes (child config subentries + child devices)
+
+- **Subentry flow:** `LernTauschConfigFlow.async_get_supported_subentry_types` is a
+  `@classmethod` (core's declaration in `config_entries.py` @2026.11.3, `docs/config_ui.md`
+  §2.2) returning `{CHILD_SUBENTRY_TYPE: LernTauschChildSubentryFlow}` with
+  `CHILD_SUBENTRY_TYPE = "child"`. The flow is a plain `ConfigSubentryFlow`: its
+  `async_step_user` validates the submitted form and finishes with
+  `async_create_entry(title=<name>, data=<subentry data>, unique_id=<child_id>)`, which is
+  how core's `ConfigSubentryFlowManager.async_finish_flow` reads the id and calls
+  `hass.config_entries.async_add_subentry` -- **not** `async_set_unique_id`. Editing goes
+  through the documented in-flow helpers `_get_entry()` and `_get_reconfigure_subentry()`
+  (rule 4: public entry points only) plus
+  `async_update_reload_and_abort(entry, subentry, data=...)`; there is **no** remove step,
+  core drives `async_remove_subentry(entry, subentry_id)` -- keyed by the `subentry_id`,
+  not by the record. Having an `async_step_reconfigure` is what makes core report
+  `supports_reconfigure` for the subentry type. A malformed child form is surfaced as
+  `async_show_form(errors=...)` (like the options flow of AP14), so the user can fix it.
+- **Shape in `logic/`** (rule 1): the new `logic/children.py` owns the subentry keys
+  (`name` required; `grade`, `privileges`, `ha_user_id`, `pin` optional), `child_id_from_name`
+  / `child_id_for` (the `unique_id` is an explicit id or a slug of the name),
+  `normalise_child_data` (complete data, unknown keys rejected, `None` grade means
+  "not named by config"), `child_from_subentry` and `children_from_subentries` (duplicate
+  child ids **and** duplicate account links rejected -- AP13 resolves a child role through
+  a unique `Child.ha_user_id`), `child_to_subentry` and `reconcile_children`.
+  Merge rules, pinned by `tests/logic/test_children.py`: an explicitly configured grade
+  wins, an unnamed one keeps the stored grade (`lerntausch_set_child_grade` mutates it at
+  runtime, and a brand-new child falls back to `MIN_GRADE`); privileges are the *union*
+  configured-first-then-runtime-earned (`logic/workflow.py` appends unlocked privileges);
+  `locked_until` is runtime-only and always kept; `pin` is a **config-only placeholder**
+  that no rights code reads (**Q7** of `docs/WORKINGPLAN.md` §6: the PIN gates the card,
+  never the WS identity).
+- **Subentry = source of truth (Q3, rule 5):** `coordinator.py` derives `State.children`
+  through `configured_children(entry, state)` -- `entry.get_subentries_of_type("child")`
+  read via core's public `ConfigSubentry.unique_id`/`data` -- in `async_new` and in
+  `async_update(entry)`. A stored `State` child with no subentry is **dropped**, together
+  with its open challenges and results (which would otherwise reference an unknown child
+  and fail `validate_state`), and the drop is recorded in the new
+  `coordinator.repair_issues` as named notes (`state_children_without_subentry: [...]`,
+  `pruned_runtime_of_dropped_children: n challenges, m results`) -- the same named-invariant
+  summary shape `adapter_repair.py` reports for `lerntausch_repair_state`. An entry with
+  **no** child subentries at all keeps the AP07/AP14 shape: `entry.data`'s `children` seed
+  an empty document and never overwrite a populated one, so existing entries and the
+  AP10/AP11 callers stay working.
+- **Child devices:** the new `devices.py` seam registers one parent device per entry
+  (`{DOMAIN, entry_id}`) and one child device per child subentry
+  (`{DOMAIN, child_id}`) below it through `ChildDeviceInfo` +
+  `async_get_or_create_child_from_info`, called from `async_setup_entry`. It obeys core's
+  pinned rules (`docs/config_ui.md` §2.2: the parent must be registered first, by the same
+  config entry, and the child must share the parent's config subentry -- neither device has
+  one here, so `config_subentry_id` stays `UNDEFINED`, which core reads as `None`).
+  **No entities**: those stay AP17's job, tied to the subentry through
+  `config_subentry_id`; a child device is only the addressable slot one hangs below.
+- **Shim additions** (`tests/ha/conftest.py`, rule 3): `homeassistant.config_entries` also
+  exports `ConfigSubentry` (frozen: read-only `data` as a `MappingProxyType`, auto
+  `subentry_id` -- a counter, core uses `ulid_util.ulid_now` -- plus
+  `subentry_type`/`title`/`unique_id`), `SubentryFlowResult`, `UnknownEntry`/`UnknownSubEntry`
+  (suffixed classes aliased to core's names, ruff `N818`) and `ConfigSubentryFlow`
+  (`handler = (entry_id, subentry_type)`, `context["subentry_id"]`,
+  `_get_entry()`/`_get_reconfigure_subentry()`); `ConfigEntry` gained `domain`,
+  `subentries` and `get_subentries_of_type`, the fake `hass.config_entries` manager
+  `async_add`/`async_get_entry`/`async_get_known_entry` and
+  `async_add_subentry`/`async_update_subentry` (assigning through `object.__setattr__`, as
+  core does) / `async_remove_subentry`. `homeassistant.helpers.device_registry` now provides
+  `DeviceInfo`/`ChildDeviceInfo`, `DeviceEntry`/`ChildDeviceEntry`,
+  `DeviceRegistry` (`async_get_or_create`,
+  `async_get_or_create_child_from_info` with core's three rejections, `async_get`)
+  and the module-level `async_get(hass)` + `async_child_entries_for_config_entry`.
+  **Deviation from the line budget:** `tests/ha/conftest.py` is the single shim file the
+  rules name (rule 3), and growing it is the cheapest honest way to keep the fake core
+  surface coherent -- it was already over the 400-line convention since AP12 (505 lines),
+  now 975. Splitting it would move the shim away from the file rule 3 names, so the
+  deviation is recorded here instead.
+- Still untested glue, honestly: that core (not our tests) runs
+  `ConfigSubentryFlowManager`, sets `flow.handler`/`context["subentry_id"]` and drives
+  `async_remove_subentry`, that `unique_id` must be a string (core's `HomeAssistantError`),
+  that the duplicate-`unique_id` guard raises core's `data_entry_flow.AbortFlow` (the whole
+  of `data_entry_flow` is not faked here, so the flow's own guard is what the tests see),
+  that `entry.supported_subentry_types` reports the subentry type as editable, that the
+  registry lives on `hass.data[DATA_REGISTRY]` (the fake keeps it on a `device_registry`
+  slot, since the fake `hass.data` map is typed per domain), that child devices need core
+  ≥ 2026.9 (**Q8**: `hacs.json` stays `2026.11.0`) and that subentry `data` persists as
+  JSON. Needs a run on a real HA ≥ 2026.11 instance.
+- `translations/{en,de}.json` gained a `config_subentries.child` section (`entry_type`,
+  `initiate_flow.user`/`initiate_flow.reconfigure`, labels per child field in
+  `step.user`/`step.reconfigure`) in the files' alphabetical section order.
+- Tests: 160 -> 194 (new `tests/logic/test_children.py`, `tests/ha/test_devices.py`, plus
+  subentry add/reconfigure/remove in `tests/ha/test_config_flow.py` and subentry
+  derivation, runtime merge and orphan drop in `tests/ha/test_coordinator.py`).
+
 ## Open
 
 - **Plan approved: `docs/WORKINGPLAN.md`** (missing config surface in **Settings >
@@ -193,7 +282,10 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
   **subentry = source of truth** for children/tasks/rules (`State` keeps runtime data).
   Research facts: `docs/config_ui.md`, `docs/dashboard_integration.md`. The AP table
   above was rewritten at the start of AP12 (D2 accepted). Q4 and Q5 were answered at
-  AP14 (entry options are defaults, grade bounds stay fixed): still open Q6-Q9 + Q11 in WORKINGPLAN §6.
+  AP14 (entry options are defaults, grade bounds stay fixed). **Q3 is implemented at AP15**
+  for the child half (`State.children` is derived from the child subentries on load, an
+  orphan `State` child is dropped and reported in `coordinator.repair_issues`): still open
+  Q6-Q9 + Q11 in WORKINGPLAN §6.
 - ChoreOps release/API surface: `ccpk1/ChoreOps` v1.6.0 (schema 160, HA ≥ 2025.6, domain `choreops`, storage key `choreops_data_<entry_id>`, no WebSocket; surface = HA services + dispatcher signals + entities) — resolved in `docs/choreops_api.md`.
 - Do children get their own HA login or only PIN on shared tablet? Both supported.
 - Frontend build tool choice (Vite vs Rollup) -> AP18 (renumbered).
@@ -206,15 +298,21 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 
 ## Next AP
 
-AP15: **child config subentries** -- `async_get_supported_subentry_types` gives a
-`child` `ConfigSubentryFlow` (add via its own `user` step, change via `reconfigure`,
-remove through the manager), `unique_id` = the child id, subentry `data` = name / grade /
-privileges / `ha_user_id`. Subentries become the **source of truth** for children (Q3),
-so the coordinator derives `State.children` from `entry.subentries` on load and a `State`
-child without a matching subentry is dropped or repaired (rule 5 in `docs/WORKINGPLAN.md` §5),
-and each child also becomes a device (`DeviceInfo`, `ChildDeviceInfo` since core 2026.9).
-Reads `custom_components/lerntausch/{config_flow,coordinator,storage}.py`,
-`logic/models.py` + `logic/json_helpers.py`, `translations/*`, `tests/ha/test_config_flow.py`,
-`tests/ha/test_coordinator.py`, plus `docs/WORKINGPLAN.md` §4 (AP15 row), §5 rules 1/4/5 and
-`docs/config_ui.md` §2.2-§2.3. The `entry.options` knobs from AP14 and the reconfigure step
-stay as they are; still no entities (AP17) and no frontend (AP18).
+AP16: **task + rule config subentries** -- `async_get_supported_subentry_types` grows to
+`task` (kind + payload incl. the expected answer, plus `max_attempts`/`expiry_minutes`/
+`lockout_minutes`/`privilege` for a `rule`) next to `child`, each with its own add
+(`user`) and edit (`reconfigure`) step, `unique_id` = the `task_id`/`rule_id`, and removal
+through the manager. The shape belongs to `logic/` (rule 1): subentry data ⇄ the AP02
+`Task`/`Rule` models, duplicate ids and dangling `rule.task_ids` rejected, `State.tasks`/
+`State.rules` derived from the subentries exactly the way AP15 did it for children (rule 5),
+with the repair notes extended to the dropped tasks/rules. `services.yaml` is upgraded to
+core's real surface: `target` with a device/entity selector, collapsible `sections`,
+selectors (`SelectSelector`/`NumberSelector`/…) for the ids, names + descriptions for every
+service and selector in `translations/{en,de}.json` (`services` + `selector` sections) and
+`icons.json` for the action icons (**Q9**: icons ship here). Reads
+`custom_components/lerntausch/{config_flow,services,logic}.py`, `services.yaml`,
+`logic/models.py`, `logic/children.py`, `translations/*`, `tests/ha/test_config_flow.py`,
+`tests/ha/test_services.py`, plus `docs/WORKINGPLAN.md` §4 (AP16 row), §5 rules 1/3/5 and
+`docs/config_ui.md` §2.2-§2.3. The child subentries, child devices, the `entry.options`
+knobs and the reconfigure step from AP14/AP15 stay as they are; still no entities (AP17),
+no frontend (AP18) and no import/export (AP22).
