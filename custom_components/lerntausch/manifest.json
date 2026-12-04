@@ -1,12 +1,12 @@
 {
   "domain": "lerntausch",
   "name": "LernTausch",
+  "categories": ["productivity_information"],
   "codeowners": ["@icem0"],
   "config_flow": true,
   "documentation": "https://github.com/icem0/lerntausch",
   "integration_type": "device",
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/icem0/lerntausch/issues",
-  "version": "0.1.0",
-  "categories": ["productivity_information"]
+  "version": "0.1.0"
 }
