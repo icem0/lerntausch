@@ -1,1 +1,20 @@
-{ "name": "lerntausch-frontend", "version": "0.1.0", "description": "Lovelace card sources" }
+{
+  "name": "lerntausch-frontend",
+  "version": "0.1.0",
+  "description": "TypeScript sources of the LernTausch dashboard module; tsup (Rollup) builds one bundled JS file into custom_components/lerntausch/frontend/",
+  "license": "MIT",
+  "private": true,
+  "homepage": "https://github.com/icem0/lerntausch",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsup",
+    "build:watch": "tsup --watch src",
+    "check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "tsup": "^8.0.0",
+    "typescript": "^5.5.0"
+  }
+}

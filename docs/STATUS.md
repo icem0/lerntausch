@@ -30,7 +30,7 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 | AP15 | Child config subentries + child devices + subentry -> `State` derivation | done |
 | AP16 | Task + rule config subentries + `services.yaml`/`icons.json` upgrade | done |
 | AP17 | Entities per child (sensor/number/button) + actionable notifications (old AP12) | done |
-| AP18 | Frontend build (Lit/TS) + resource registration (static path + `add_extra_js_url`) (old AP13) | pending |
+| AP18 | Frontend build (Lit/TS) + resource registration (static path + `add_extra_js_url`) (old AP13) | done |
 | AP19 | Child dashboard card (picker entry, `getConfigForm`) (old AP14) | pending |
 | AP20 | Parent dashboard card (approvals + statistics) (old AP15) | pending |
 | AP21 | Config panel (`config_panel_domain`) task/rule editor + CSV + card features (old AP16) | pending |
@@ -49,6 +49,7 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 - Config-flow required (UI-only setup per overall Abnahme). Options flow + reconfigure flow + child/task/rule subentries per `docs/WORKINGPLAN.md` §3-§4.
 - Options knobs (AP14, Q4/Q5 of `docs/WORKINGPLAN.md` §6 answered): `entry.options` carries only the global knobs of `const.py` (`challenge_expiry_minutes`, `max_attempts`, `lockout_minutes`, `history_max_days`, `color_palette`) and they are **defaults**, never caps -- a `Rule`/`Task` naming its own budget still wins. `MIN_GRADE`/`MAX_GRADE` (1..12) stay fixed in `const.py` and the logic validators, because changing the bounds would invalidate stored `State` documents.
 - Dashboard strategy: one bundled JS module registered by the integration itself (`async_register_static_paths` + `add_extra_js_url`, dedicated prefix `/lerntausch/frontend/...`) + a config panel (`config_panel_domain`); Mushroom interop via card features + entities, not via nested cards. See `docs/WORKINGPLAN.md` §3 and `docs/dashboard_integration.md`.
+- **Frontend build tool: tsup (esbuild plus Rollup bundling), chosen at AP18** -- `docs/WORKINGPLAN.md` §6's open item "Frontend build tool choice (Vite vs Rollup) -> AP18" is resolved. The artifact is one browser module with no dev server, no component framework and no HTML to compile, so the smallest config that still gets Rollup's single-file bundling and treeshaking (`treeshake: true`) is the one to keep; Vite would add a dev server and an HTML layer nothing here consumes. Named `entry` writes `lerntausch-cards.js` straight into `custom_components/lerntausch/frontend/` (`docs/dashboard_integration.md` §9 item 1).
 - Marketplace-first distribution: single integration repository, bundled card/panel JS, static-path registration, and release tag `v0.1.0` when AP23 is reached.
 - WS rights (AP13): the authenticated user is read from the connection (`ActiveConnection.user`), never from `msg`; parent role = `is_admin` **or** an explicit approver-id list (Q6 answered: both supported), child role = `Child.ha_user_id` with a `child_id` fallback while no account link exists. The payload whitelist in `ws_payload_filter.py` stays the single filter for every frontend-visible path.
 - Python 3.13 target (Marketplace v0.1.0 requires HA ≥ 2026.11; the code itself is written against HA 2025.1+ APIs); env here is 3.13/3.14 - tooling uses `py313` for ruff and `python_version = 3.13` for mypy so local dev matches CI.
@@ -503,6 +504,89 @@ in `translations/{en,de}.json` and one CI import are now fixed:
 - `pytest -q`, `ruff check custom_components tests` and `mypy --strict custom_components/lerntausch/logic`
   are green locally after these fixes.
 
+## AP18 notes (frontend build + resource registration)
+
+New modules and their budget:
+`custom_components/lerntausch/frontend_resources.py` (228 lines) is the whole
+registration half; `frontend/src/lerntausch-cards.ts` (66) and `frontend/src/index.ts`
+(40) are the Lit/TS skeleton inside the 500-line TS budget; `frontend/tsup.config.ts`
+(57), `frontend/package.json` and `frontend/tsconfig.json` are the real build
+configuration (`npm run build` writes
+`custom_components/lerntausch/frontend/lerntausch-cards.js`, 43 lines);
+`tests/ha/test_frontend_registration.py` (12 tests, 339 lines) drives it, and
+`custom_components/lerntausch/const.py` owns every name of the layer
+(`FRONTEND_DIR`, `FRONTEND_MODULE_NAME`, `FRONTEND_URL_BASE`,
+`FRONTEND_MODULE_URL_PATH`, `FRONTEND_ASSET_URL_PATHS`, `FRONTEND_VERSION`).
+`__init__.py`'s reserved hook is gone: `async_setup_entry` awaits
+`async_register_frontend(hass)` and `async_unload_entry` calls `remove_frontend(hass)`,
+so the earlier `FRONTEND_REGISTERED`/`register_frontend` no-op and its test were
+replaced by `test_setup_entry_registers_frontend`.
+
+What is tested here (12 + 1 assertions sets):
+- serving uses the dedicated `/lerntausch/frontend/` prefix, never `/local/...`, and
+  every asset is served with `cache_headers=True`;
+- the frontend loads exactly one module URL, `…/lerntausch-cards.js?v=0.1.0`, and the
+  version -- the `manifest.json` version -- is the cache handle;
+- the served file is the per-process `TemporaryDirectory` copy, not the shipped folder
+  (`custom_components/…` appears in no served path), and a folder replaced in place
+  afterwards does not change what the run serves -- the browser_mod lesson;
+- a `.js.gz` sibling of the build travels with the snapshot;
+- registration is once per run: a second call reuses one snapshot object, one static
+  path and one module URL, and fires the frontend's reload point once;
+- an unload takes the module URL off the frontend (twice-running unload stays clean),
+  and re-adding the entry without a restart survives core's one-way static-path API --
+  the `RuntimeError` of re-registering one URL path is modelled and caught, the
+  snapshot still holds the file that serves;
+- an integration folder without the built asset registers nothing and still sets up;
+- firing `EVENT_HOMEASSISTANT_STOP` runs the listener the registration put on the bus
+  and removes the snapshot.
+
+Untested glue and deliberate deviations, honestly listed (`docs/WORKINGPLAN.md` §5 rule 3):
+- **The JS is never executed here** (`docs/WORKINGPLAN.md` §7). The 43-line committed
+  file is valid, registerable ES2017 ESM -- it parses (checked with esprima-4.0.1 in
+  this session) -- but nothing in CI runs it. **Manual test plan** once Node exists:
+  1. `cd frontend && npm i && npm run build`, then diff the produced
+  `custom_components/lerntausch/frontend/lerntausch-cards.js` against the committed one;
+  2. install the integration, open a dashboard: the picker must offer
+  `custom:lerntausch-cards` and DevTools must show
+  `GET /lerntausch/frontend/lerntausch-cards.js?v=0.1.0` with the long-lived
+  `Cache-Control` of core's `CachingStaticResource`;
+  3. a card without `child_id` must show core's error card (the module's `setConfig`
+  throws), one with `child_id` must render an empty element until AP19;
+  4. bump `FRONTEND_VERSION` and rebuild: the browser must fetch the new file at all,
+  which is what the `?v=` query is for.
+- **The committed JS is hand-authored, not generated** -- neither this workspace nor CI
+  ships Node, so `npm run build` and the tsup config are unrun. The options used
+  (`name`, named `entry` mapping, `outDir`, `format: ["esm"]`, `bundle`/`splitting`,
+  `treeshake`, `target`, `platform`, `minify`, `sourcemap`, `banner.js`) were read from
+  tsup's own `Options` type (`egoist/tsup` `src/options.ts`), not executed. `.gitattributes`
+  already marks `custom_components/lerntausch/frontend/**` as `linguist-generated`, so the
+  committed output stays reviewable and out of the language stats.
+- **No static-path removal exists in core** (`HomeAssistantHTTP` only adds routes), so an
+  unload removes the module URL and keeps the snapshot for the rest of the run --
+  browser_mod's exact shape, and the reason a re-add without a restart still serves. The
+  `TemporaryDirectory` is dropped by the `EVENT_HOMEASSISTANT_STOP` listener instead.
+- `hass.bus.async_listen_once`, `hass.async_add_executor_job` and `hass.config.path`
+  are not in the two fact files and were verified in core sources instead
+  (`core.py`: `async_listen_once` is a `@callback` that registers straight away and
+  returns the unsubscribe handle, which is why the precedents do not await it;
+  `async_add_executor_job` is a thread-pool future, the same one core's own
+  `async_register_static_paths` wraps its `os.path.isdir` work in). `async_listen_once`
+  being awaited -- as an `async def` -- would never register the listener at all, so the
+  shim keeps it synchronous and models the unsubscribe handle too.
+- aiohttp's duplicate-route failure is modelled, not executed (no aiohttp in CI):
+  `Resource.add_route` raises `RuntimeError("Added route will never be executed, method
+  GET is already registered")` when a route for that method on that path exists
+  (`aiohttp/web_urldispatcher.py`), which is the failure the guard catches.
+- `frontend/manifest.json` and the card's `window.customCards` entry are not consumed by
+  anything here; `hacs.json` ships no version key, so `manifest.json`'s `version` is the
+  only release-version source `FRONTEND_VERSION` mirrors.
+- `tests/ha/conftest.py` grew to 2234 lines: the AP15 budget deviation continues (the
+  shim now also models `hass.config`, `hass.bus`, `hass.http`, core's
+  `StaticPathConfig`/`UrlManager` and the frontend `add_extra_js_url`/`remove_extra_js_url`
+  pair plus the frontend integration's own `async_setup`, which is what puts the
+  module-URL manager on `hass.data` before any custom integration runs).
+
 ## Open
 
 - **Plan approved: `docs/WORKINGPLAN.md`** (missing config surface in **Settings >
@@ -520,7 +604,8 @@ in `translations/{en,de}.json` and one CI import are now fixed:
   Q6-Q8 + Q11 in WORKINGPLAN §6 (**Q9 answered and shipped: `icons.json` came with AP16**).
 - ChoreOps release/API surface: `ccpk1/ChoreOps` v1.6.0 (schema 160, HA ≥ 2025.6, domain `choreops`, storage key `choreops_data_<entry_id>`, no WebSocket; surface = HA services + dispatcher signals + entities) — resolved in `docs/choreops_api.md`.
 - Do children get their own HA login or only PIN on shared tablet? Both supported.
-- Frontend build tool choice (Vite vs Rollup) -> AP18 (renumbered).
+- ~~Frontend build tool choice (Vite vs Rollup) -> AP18~~ -- answered at AP18: **tsup**
+  (esbuild plus Rollup bundling), see the Decisions section.
 - **`calendar.due_windows` was not shipped at AP17**: only `sensor`/`number`/`button`
   were verified against core @2026.11.3, so no calendar platform is faked
   (`docs/entities_notifications.md` §4). The due-window facts live in `sensor.status`
@@ -535,18 +620,21 @@ in `translations/{en,de}.json` and one CI import are now fixed:
 
 ## Next AP
 
-AP18: **frontend build + resource registration** (old AP13 content, renumbered) --
-`frontend/package.json` gets the real Lit/TS build target (`frontend/src/` is still
-empty) and the built module ships **inside** the integration as resources: a static
-path `/lerntausch/frontend/...` plus `add_extra_js_url` with a `?v=` cache-bust, the
-snapshot copy browser_mod needs, and removal on unload. `__init__.py` already leaves
-the clean hook -- `register_frontend(hass)` and :data:`FRONTEND_REGISTERED`, currently
-a `False` no-op -- for AP18 to fill, and AP19's child card and AP21's config panel
-consume the same module, so the module boundary is decided here.
-Reads `docs/dashboard_integration.md` §2-§3 and §9 (packaging constraints, the loading
-mechanism, consequences for this repo), `docs/WORKINGPLAN.md` §4 (AP18 row), §5 rule 3
-and §7 (JS is never executed here -> needs a manual test plan), plus
-`custom_components/lerntausch/__init__.py` and `frontend/*`. The entity surface of
-AP17, the notification layer of `notify_helper.py` and the `hass.data[DOMAIN]` bucket
-stay as they are; still no dashboard card (AP19/AP20), no config panel (AP21) and no
-import/export (AP22).
+AP19: **child dashboard card** (old AP14 content, renumbered) -- the card the module
+`frontend/src/lerntausch-cards.ts` already fixes the boundary for. AP18 decided the
+module boundary and the resource registration; AP19 fills the card itself: `setConfig`
+plus `hass(hass)` lifecycle, a render driven by `hass.states` of AP17's per-child
+entities and one `subscribeMessage` subscription instead of a `callWS` per render
+(`docs/WORKINGPLAN.md` §5 rule 6, `docs/dashboard_integration.md` §5 and §9 item 7),
+the picker entry `getStubConfig` and the visual editor `getConfigForm` (§9 item 3),
+`hass.localize` translations, and the child-level PIN gate of `CardConfig` from
+`WORKINGPLAN` Q7 -- never the WebSocket identity.
+Reads `frontend/*`, `docs/dashboard_integration.md` §5 and §9, `docs/ws_api.md`
+(the payload whitelist stays the single filter, rule 2), `docs/WORKINGPLAN.md` §4
+(AP19 row) and §5 rules 2/3/6. `frontend_resources.py`'s registration, the version
+in its URL and the snapshot stay as they are; still no parent card (AP20), no config
+panel or `window.customCardFeatures` (AP21) and no import/export (AP22). The card stays
+a hand-written custom element until a render library is actually needed -- `lit-html`
+is not a dependency of the committed module and would only arrive with the render, so
+the AP19 build is the first point where `npm run build` output cannot be hand-authored
+anymore and a Node-capable environment is needed to keep the committed JS truthful.

@@ -13,19 +13,24 @@ import asyncio
 
 import pytest
 from homeassistant import ConfigEntry, HomeAssistant
+from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL
 
 from custom_components.lerntausch import (
     CONFIG_SCHEMA,
     DOMAIN,
-    FRONTEND_REGISTERED,
     async_setup,
     async_setup_entry,
     async_unload_entry,
-    register_frontend,
 )
 from custom_components.lerntausch.config_flow import LernTauschConfigFlow
-from custom_components.lerntausch.const import DEFAULT_LOCKOUT_MIN, STORAGE_KEY
+from custom_components.lerntausch.const import (
+    DEFAULT_LOCKOUT_MIN,
+    FRONTEND_ASSET_URL_PATHS,
+    FRONTEND_MODULE_URL_PATH,
+    STORAGE_KEY,
+)
 from custom_components.lerntausch.coordinator import LernTauschCoordinator
+from custom_components.lerntausch.frontend_resources import FRONTEND_SNAPSHOT_KEY
 from custom_components.lerntausch.services import SERVICE_NAMES
 from custom_components.lerntausch.websocket_api import COMMANDS
 
@@ -83,11 +88,35 @@ def test_config_schema_is_entry_only() -> None:
         CONFIG_SCHEMA({DOMAIN: {"title": "YAML is not supported"}})
 
 
-def test_frontend_hook_reserved() -> None:
-    """The card registration hook stays a no-op until AP18 fills it in."""
-    expect(FRONTEND_REGISTERED is False, "frontend hook reserved")
+def test_setup_entry_registers_frontend() -> None:
+    """A setup entry loads the bundled module on the frontend (AP18 fills the hook)."""
     hass = HomeAssistant()
-    expect(register_frontend(hass) is False, "hook returns False for now")
+    entry = ConfigEntry("eid", {"title": "Fam", "children": ["Ada"]})
+    asyncio.run(async_setup_entry(hass, entry))
+    snapshot = hass.data[FRONTEND_SNAPSHOT_KEY]
+    served = next(iter(hass.http.static_paths.values())).path
+    expect(
+        FRONTEND_MODULE_URL_PATH in {
+            url.partition("?")[0] for url in hass.data[DATA_EXTRA_MODULE_URL].urls
+        },
+        "the built module is loaded on the frontend",
+    )
+    expect(
+        list(hass.http.static_paths) == list(FRONTEND_ASSET_URL_PATHS),
+        "one static path serves the module",
+    )
+    expect(
+        served == snapshot.paths[FRONTEND_MODULE_URL_PATH],
+        "that path is the snapshot copy of the module",
+    )
+    expect(
+        served.startswith(snapshot.directory.name),
+        "the copy, not the shipped folder, is what gets served",
+    )
+    expect(
+        "custom_components" not in served,
+        "the served file is outside the folder Marketplace replaces",
+    )
 
 
 def test_unload_persists_and_drops() -> None:

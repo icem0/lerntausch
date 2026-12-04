@@ -102,16 +102,130 @@ if TYPE_CHECKING:
 
 __all__: list[str] = []
 
+# The repository root: the config directory a fake run reads integration folders
+# from, so ``hass.config.path("custom_components/<domain>/...")`` finds the JS a
+# build shipped inside the integration folder (the shipping precedents' call).
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+
 # --- Fake Home Assistant objects (exposed through the injected modules). -----
+
+
+class _FakeConfig:
+    """``hass.config`` stand-in: the config directory core's ``path()`` joins onto."""
+
+    def __init__(self, config_dir: Path = _REPO_ROOT) -> None:
+        """Bind the config directory this run reads integration folders from."""
+        self.config_dir: str = str(config_dir)
+
+    def path(self, *path: str) -> str:
+        """
+        Join onto the config directory (core's ``hass.config.path``).
+
+        This is how the shipping precedents find the folder their JS was built
+        into (``docs/dashboard_integration.md`` §3: ``bergfex`` and browser_mod
+        call ``hass.config.path(f"custom_components/{DOMAIN}/...")``).
+        """
+        return str(Path(self.config_dir).joinpath(*path))
+
+
+class _FakeEventBus:
+    """
+    ``hass.bus`` stand-in: one-shot listeners and firing an event.
+
+    ``async_listen_once`` is core's ``@callback`` method, which registers the
+    listener straight away and returns the unsubscribe callback -- which is why
+    the shipping precedents call it without awaiting it. ``async_fire`` runs the
+    listeners once and forgets them, like core's one-time listener; it awaits an
+    async listener here instead of scheduling it on a loop the shim does not have.
+    """
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        """Bind the bus to a ``hass`` instance and start without listeners (core's shape)."""
+        self.hass = hass
+        self._once: dict[str, list[object]] = {}
+
+    def async_listen_once(self, event_name: str, callback: object) -> object:
+        """Remember a one-shot listener, return its unsubscribe callback."""
+        listeners = self._once.setdefault(event_name, [])
+        listeners.append(callback)
+
+        def unsubscribe() -> None:
+            """Stop listening to this one callback."""
+            listeners.remove(callback)
+
+        return unsubscribe
+
+    async def async_fire(self, event_name: str, **event_data: object) -> None:
+        """Hand the event data to every listener of that event, once."""
+
+        async def async_run(callback: object) -> None:
+            """Call one listener and drive it if it is a coroutine."""
+            result = callback(event_data)  # type: ignore[object]
+            if isawaitable(result):
+                await result
+
+        for callback in self._once.pop(event_name, []):
+            await async_run(callback)
+
+
+class _FakeHTTP:
+    """
+    ``hass.http`` stand-in: the one static-path registration core offers.
+
+    Core's :meth:`HomeAssistantHTTP.async_register_static_paths` creates the
+    aiohttp resources in a thread and registers one route per
+    :class:`StaticPathConfig` (``components/http/server.py``) -- and it is all
+    there is: core has no API to unregister a path, which is what the
+    precedents' asset snapshot works around (``docs/dashboard_integration.md``
+    §3). Registering one URL path a second time fails the way aiohttp does it,
+    by reusing the resource of that path and raising
+    ``RuntimeError("Added route will never be executed, ...")``, so the
+    precedents' ``except RuntimeError`` is the guard that catches it.
+    """
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        """Bind the server to a ``hass`` instance and start without paths."""
+        self.hass = hass
+        self.static_paths: dict[str, StaticPathConfig] = {}
+
+    async def async_register_static_paths(self, configs: Iterable[StaticPathConfig]) -> None:
+        """Remember one served path per ``StaticPathConfig``, reject a re-add."""
+        for config in configs:
+            if config.url_path in self.static_paths:
+                raise RuntimeError(
+                    "Added route will never be executed, "
+                    "method GET is already registered"
+                )
+            self.static_paths[config.url_path] = config
 
 
 class HomeAssistant:
     """Minimal ``hass`` stand-in with the maps the integration touches."""
 
-    def __init__(self) -> None:
-        """Start with an empty ``data`` registry, an empty JSON store and services."""
+    def __init__(self, config_dir: str | None = None) -> None:
+        """
+        Bind a config directory, then the maps and services core wires up.
+
+        Core's constructor takes the config directory and hangs ``bus``,
+        ``services``, ``states`` and ``config`` on it -- which is how the
+        precedents resolve a ``custom_components/...`` path out of it -- and the
+        config directory is what decides which frontend assets the run ships.
+        Without one the shim uses this repository, i.e. the folder as the build
+        left it.
+        """
         self.data: dict[str, dict[str, object]] = {}
         self._storage: dict[str, object] = {}
+        self.frontend_changes: list[tuple[str, str]] = []
+        self.config = _FakeConfig(
+            Path(config_dir) if config_dir is not None else _REPO_ROOT
+        )
+        self.bus = _FakeEventBus(self)
+        # Core sets the frontend integration up before any custom integration runs,
+        # and that is what puts the module-URL manager on ``hass.data`` the
+        # ``add_extra_js_url``/``remove_extra_js_url`` pair adds to. The shim has
+        # no component-setup order, so its constructor runs it here.
+        async_setup_frontend(self, {})
+        self.http = _FakeHTTP(self)
         self.config_entries = _FakeConfigEntries(self)
         self.services = _FakeServices(self)
         self.websocket = _FakeWebSocket()
@@ -119,6 +233,23 @@ class HomeAssistant:
         self.entity_registry: EntityRegistry | None = None
         self.states = StateMachine(self)
         self._components: dict[str, EntityComponent] = {}
+
+    async def async_add_executor_job(
+        self,
+        target: Callable[..., object],
+        *args: object,
+    ) -> object:
+        """
+        Run a job the way core's method does (``core.py``: a thread-pool future).
+
+        The shim has no event loop and no pool, so it runs the callable straight
+        away and hands back an already-finished awaitable: the call shape the
+        integration uses, ``await hass.async_add_executor_job(work, arg)``, is the
+        same one core offers -- and the same one core's own
+        :meth:`HomeAssistantHTTP.async_register_static_paths` wraps its file work
+        in.
+        """
+        return target(*args)
 
     def entity_components(self) -> dict[str, EntityComponent]:
         """
@@ -1862,6 +1993,107 @@ def config_entry_only_config_schema(
     return validate
 
 
+# --- Fake frontend/http surface (homeassistant.components.*, AP18) ------------
+
+# Core's keys are ``HassKey`` values, a ``str`` subclass (``helpers/__init__.py``
+# and ``components/frontend/__init__.py``), so the shim keeps the plain string it
+# wraps and ``hass.data`` looks the same up.
+DATA_EXTRA_MODULE_URL = "frontend_extra_module_url"
+DATA_EXTRA_JS_URL_ES5 = "frontend_extra_js_url_es5"
+
+
+class StaticPathConfig:
+    """
+    Core's static-path record (``components/http/server.py``, a ``slots`` dataclass).
+
+    ``url_path`` is the path the browser asks for, ``path`` the file or folder
+    behind it -- a folder becomes an aiohttp ``StaticResource``, a single file a
+    GET route that serves exactly that URL, which is what a query like
+    ``?v=<version>`` still matches -- and ``cache_headers`` says whether to send
+    the long-lived headers of core's ``CachingStaticResource``.
+    """
+
+    def __init__(
+        self,
+        url_path: str,
+        path: str,
+        cache_headers: bool = True,
+    ) -> None:
+        """Bind one served path to the file or folder behind it."""
+        self.url_path = url_path
+        self.path = path
+        self.cache_headers = cache_headers
+
+
+class UrlManager:
+    """
+    Core's url manager (``components/frontend/__init__.py``).
+
+    A frozenset of the module URLs the frontend loads, plus the ``on_change``
+    point every add and remove fires -- that is what makes core tell the open
+    dashboards to reload their modules, and why a repeated ``add`` is not
+    harmless. ``hass.data[DATA_EXTRA_MODULE_URL]`` holds one per run.
+    """
+
+    def __init__(
+        self,
+        on_change: Callable[[str, str], None],
+        urls: list[str],
+    ) -> None:
+        """Bind the reload point to the set this run starts out with."""
+        self._on_change = on_change
+        self.urls = frozenset(urls)
+
+    def add(self, url: str) -> None:
+        """Add one url and fire the reload point."""
+        self.urls = frozenset([*self.urls, url])
+        self._on_change("added", url)
+
+    def remove(self, url: str) -> None:
+        """Remove one url and fire the reload point."""
+        self.urls = self.urls - {url}
+        self._on_change("removed", url)
+
+
+def add_extra_js_url(
+    hass: HomeAssistant,
+    url: str,
+    es5: bool = False,
+) -> None:
+    """Load one more module URL on the frontend (core's ``@callback``)."""
+    key = DATA_EXTRA_JS_URL_ES5 if es5 else DATA_EXTRA_MODULE_URL
+    hass.data[key].add(url)
+
+
+def remove_extra_js_url(
+    hass: HomeAssistant,
+    url: str,
+    es5: bool = False,
+) -> None:
+    """Stop loading one module URL on the frontend (core's ``@callback``)."""
+    key = DATA_EXTRA_JS_URL_ES5 if es5 else DATA_EXTRA_MODULE_URL
+    hass.data[key].remove(url)
+
+
+def async_setup_frontend(
+    hass: HomeAssistant,
+    config: dict[str, object],
+) -> bool:
+    """
+    Stand-in for the frontend integration's ``async_setup`` (core's own name).
+
+    Core puts a fresh :class:`UrlManager` per run on ``hass.data`` keyed by
+    :data:`DATA_EXTRA_MODULE_URL`, wired to a listener that tells the dashboards
+    about a change; the shim records the change into ``hass.frontend_changes``
+    so a test can see that a registration really fired the reload point.
+    """
+    hass.data[DATA_EXTRA_MODULE_URL] = UrlManager(
+        lambda change_type, url: hass.frontend_changes.append((change_type, url)),
+        list(config.get("extra_module_url", [])),  # type: ignore[assignment]
+    )
+    return True
+
+
 # --- Module injection --------------------------------------------------------
 
 
@@ -1871,6 +2103,8 @@ def _install_homeassistant_shim() -> None:
         "homeassistant",
         "homeassistant.components",
         "homeassistant.components.button",
+        "homeassistant.components.frontend",
+        "homeassistant.components.http",
         "homeassistant.components.number",
         "homeassistant.components.persistent_notification",
         "homeassistant.components.sensor",
@@ -1964,6 +2198,17 @@ def _install_homeassistant_shim() -> None:
 
     const = modules["homeassistant.const"]
     const.EntityCategory = EntityCategory
+    const.EVENT_HOMEASSISTANT_STOP = "homeassistant_stop"
+
+    http = modules["homeassistant.components.http"]
+    http.StaticPathConfig = StaticPathConfig
+
+    frontend = modules["homeassistant.components.frontend"]
+    frontend.async_setup = async_setup_frontend
+    frontend.DATA_EXTRA_MODULE_URL = DATA_EXTRA_MODULE_URL
+    frontend.UrlManager = UrlManager
+    frontend.add_extra_js_url = add_extra_js_url
+    frontend.remove_extra_js_url = remove_extra_js_url
 
     notifications = modules["homeassistant.components.persistent_notification"]
     notifications.DOMAIN = PERSISTENT_NOTIFICATION_DOMAIN

@@ -50,6 +50,25 @@ SERVICE_SET_CHILD_GRADE = "lerntausch_set_child_grade"
 SERVICE_RESET_LOCKOUT = "lerntausch_reset_lockout"
 SERVICE_REPAIR_STATE = "lerntausch_repair_state"
 
+# The frontend layer (AP18): one bundled JS module built out of the Lit/TS
+# sources in the repo's ``frontend/`` and shipped **inside** the integration
+# folder (``docs/marketplace.md``, ``docs/dashboard_integration.md`` §9 item 1).
+# The URL prefix is dedicated -- core registers ``/local`` as one aiohttp
+# ``StaticResource`` for ``www/``, so a later ``/local/...`` asset would be
+# shadowed by registration order (``docs/dashboard_integration.md`` §3).
+FRONTEND_DIR = "frontend"
+FRONTEND_MODULE_NAME = "lerntausch-cards"
+FRONTEND_URL_BASE = f"/{DOMAIN}/frontend"
+FRONTEND_MODULE_URL_PATH = f"{FRONTEND_URL_BASE}/{FRONTEND_MODULE_NAME}.js"
+# Everything the integration serves out of that folder: one module now, the
+# config panel's web component of AP21 travels with it.
+FRONTEND_ASSET_URL_PATHS: tuple[str, ...] = (FRONTEND_MODULE_URL_PATH,)
+# The cache handle: the module URL is registered as ``?v=<version>``, and the
+# asset is served with long-lived cache headers, so a new build only reaches a
+# browser once this version changes. It is the release version ``manifest.json``
+# ``manifest.json`` carries.
+FRONTEND_VERSION = "0.1.0"
+
 COLORS: list[str] = [
     "#e63946",
     "#f77f00",

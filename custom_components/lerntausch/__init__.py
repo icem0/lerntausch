@@ -16,9 +16,13 @@ subentry, see ``devices.py``), and since AP17 it forwards the entry to the entit
 platforms of :data:`custom_components.lerntausch.const.PLATFORMS` -- one status
 sensor, one grade knob and one offer button per **child config subentry** -- while
 keeping the child-facing notifications and the coordinator's notification push
-listener next to it. Frontend card registration is intentionally not done here: a
-single clean hook (``FRONTEND_REGISTERED`` plus a ``register_frontend`` no-op) is
-reserved for AP18.
+listener next to it. Since AP18 a setup entry also registers the frontend
+resources: the built module is copied into a per-process snapshot, served
+under the dedicated ``/lerntausch/frontend/`` prefix and loaded as an extra
+module URL with a ``?v=`` cache-bust, and unload takes it off the frontend while
+the files it was served from stay until the run stops
+(:mod:`custom_components.lerntausch.frontend_resources`,
+``docs/dashboard_integration.md`` §9 items 1-2).
 
 Forwarding is what makes the entity ids and the subentry linkage exist at all
 (``docs/entities_notifications.md`` §1), and the unload uses core's raising variant
@@ -37,6 +41,7 @@ from homeassistant.helpers.config_validation import config_entry_only_config_sch
 from .const import DOMAIN, PLATFORMS
 from .coordinator import LernTauschCoordinator
 from .devices import register_child_devices
+from .frontend_resources import async_register_frontend, remove_frontend
 from .notify_helper import LernTauschNotifier, dismiss_entry_notifications, push_child_notifications
 from .services import async_setup_services
 from .websocket_api import register_commands
@@ -48,21 +53,12 @@ if TYPE_CHECKING:
 __all__ = [
     "CONFIG_SCHEMA",
     "DOMAIN",
-    "FRONTEND_REGISTERED",
     "async_setup",
     "async_setup_entry",
     "async_unload_entry",
-    "register_frontend",
 ]
 
-FRONTEND_REGISTERED = False
-
 CONFIG_SCHEMA = config_entry_only_config_schema(DOMAIN)
-
-
-def register_frontend(hass: HomeAssistant) -> bool:
-    """Clean hook for frontend card registration, filled in by AP18."""
-    return FRONTEND_REGISTERED
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
@@ -82,11 +78,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     and hangs below the device AP15 created for the same child subentry. The
     notification listener is registered before the first push so a later
     transition is seen by the sidebar, and the child-facing notifications come
-    last, once the sensors exist and a child has something to act on.
+    last, once the sensors exist and a child has something to act on. The
+    frontend module of AP18 is registered next to the entry -- serving its
+    snapshot and loading it on the frontend -- and it is idempotent, so a
+    second entry of one run adds neither a second static path nor a second
+    module URL.
     """
     coordinator = LernTauschCoordinator(hass)
     await coordinator.async_new(entry)
-    register_frontend(hass)
+    await async_register_frontend(hass)
     register_child_devices(hass, entry)
     entry.runtime_data = coordinator
     bucket = hass.data.setdefault(DOMAIN, {})
@@ -115,10 +115,17 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     means an unload that did not work out never returns ``True``. The entry's
     notifications are dismissed by tag prefix, which is the entry id's contribution
     to every tag (:func:`notify_helper.dismiss_entry_notifications`), so one unload
-    leaves no notification of this entry on the approver's sidebar.
+    leaves no notification of this entry on the approver's sidebar. The
+    frontend module of AP18 is unloaded with the entry: its module URL comes
+    off the frontend, so no dashboard keeps a LernTausch card, while the asset
+    snapshot it was served from stays for the rest of the run -- core has no
+    static-path removal, and keeping the files is what makes re-adding the entry
+    without a restart still serve them (:func:`frontend_resources.remove_frontend`,
+    ``docs/dashboard_integration.md`` §9 item 2).
     """
     await hass.config_entries.async_unload_platforms_or_raise(entry, PLATFORMS)
     dismiss_entry_notifications(hass, entry.entry_id)
+    remove_frontend(hass)
     bucket = hass.data.get(DOMAIN)
     coordinator = bucket.pop(entry.entry_id, None) if bucket else None
     if coordinator is not None:
