@@ -34,15 +34,17 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 
 ## Decisions
 
-- Repo is a HACS Custom Repository (integration + card), version `0.1.0`.
+- Repo is a Marketplace/custom integration repository (integration + bundled card), version `0.1.0`; see `docs/marketplace.md`.
 - Domain `lerntausch`; issue tracker key `lerntausch`.
 - Storage key `lerntausch.data`, version `1`, migration hook reserved.
 - Storage `Store` call fixed in AP09 to the HA core argument order `Store(hass, version, key)` (was swapped in AP07); the key/version semantics are unchanged, only the binding.
 - iot_class: `local_push`.
+- Manifest category: `productivity_information` (closest available Marketplace category; no education category).
 - integration_type: `device` (single config entry; children/tasks are internal entities).
 - Config-flow required (UI-only setup per overall Abnahme).
 - Frontend resource auto-registered from Python in AP13; JS build output lives in `custom_components/lerntausch/frontend/`.
-- Python 3.13 target (HA ≥ 2025.1); env here is 3.14 - tooling uses `py313` for ruff and `python_version = 3.13` for mypy so local dev matches CI.
+- Marketplace-first distribution: single integration repository, bundled Lovelace card, static-path registration, and release tag `v0.1.0` when AP18 is reached.
+- Python 3.13 target (Marketplace v0.1.0 requires HA ≥ 2026.11; the code itself is written against HA 2025.1+ APIs); env here is 3.13/3.14 - tooling uses `py313` for ruff and `python_version = 3.13` for mypy so local dev matches CI.
 
 ## AP10 notes (services)
 
