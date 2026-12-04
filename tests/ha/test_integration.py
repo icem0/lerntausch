@@ -1,10 +1,10 @@
 """
-Tests for the LernTausch integration entrypoints (AP07, 2026.x glue AP12).
+Tests for the LernTausch integration entrypoints (AP07, 2026.x glue AP12, AP14).
 
 The fake hass from ``conftest.py`` drives ``async_setup`` (services + WebSocket
 commands, ``CONFIG_SCHEMA``), ``async_setup_entry`` (``entry.runtime_data`` plus
-the ``hass.data`` bucket the services/websocket handlers still resolve through)
-and ``async_unload_entry``.
+the ``hass.data`` bucket the services/websocket handlers still resolve through,
+and since AP14 the re-read ``entry.options``) and ``async_unload_entry``.
 """
 
 from __future__ import annotations
@@ -23,7 +23,8 @@ from custom_components.lerntausch import (
     async_unload_entry,
     register_frontend,
 )
-from custom_components.lerntausch.const import STORAGE_KEY
+from custom_components.lerntausch.config_flow import LernTauschConfigFlow
+from custom_components.lerntausch.const import DEFAULT_LOCKOUT_MIN, STORAGE_KEY
 from custom_components.lerntausch.coordinator import LernTauschCoordinator
 from custom_components.lerntausch.services import SERVICE_NAMES
 from custom_components.lerntausch.websocket_api import COMMANDS
@@ -99,3 +100,32 @@ def test_unload_persists_and_drops() -> None:
     expect("eid" not in hass.data[DOMAIN], "entry dropped from hass.data")
     expect(entry.runtime_data is None, "runtime_data cleared on unload")
     expect(hass._storage.get(STORAGE_KEY) is not None, "final state persisted on unload")
+
+
+def test_setup_entry_applies_options() -> None:
+    """The coordinator re-reads and normalises ``entry.options`` on setup."""
+    hass = HomeAssistant()
+    entry = ConfigEntry(
+        "eid",
+        {"title": "Fam", "children": ["Ada"]},
+        options={"max_attempts": 4, "color_palette": ["#06d6a0"]},
+    )
+    asyncio.run(async_setup_entry(hass, entry))
+    coordinator = hass.data[DOMAIN]["eid"]
+    expect(coordinator.options["max_attempts"] == 4, "the edited knob reached the coordinator")
+    expect(coordinator.options["color_palette"] == ("#06d6a0",), "the palette is normalised")
+    expect(
+        coordinator.options["lockout_minutes"] == DEFAULT_LOCKOUT_MIN,
+        "an untouched knob keeps its const default",
+    )
+
+
+def test_options_flow_reloads_without_listener() -> None:
+    """``OptionsFlowWithReload`` applies edits by reload: no update listener."""
+    hass = HomeAssistant()
+    entry = ConfigEntry("eid", {"title": "Fam", "children": ["Ada"]})
+    asyncio.run(async_setup_entry(hass, entry))
+    expect(entry.update_listeners == [], "the integration registered no listener")
+    flow = LernTauschConfigFlow.async_get_options_flow(entry)
+    expect(flow.automatic_reload is True, "the options flow reloads the entry")
+    expect(hass.config_entries.reloads() == [], "setup itself scheduled no reload")

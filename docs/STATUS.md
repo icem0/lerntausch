@@ -26,7 +26,7 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 | AP11 | websocket_api.py + rights + payload filter | done |
 | AP12 | Glue onto the real 2026.x API (imports, `async_setup`+`CONFIG_SCHEMA`, `async_setup_services`, `entry.runtime_data`, `ServiceValidationError`) | done |
 | AP13 | WS rights migration to `ActiveConnection.user` (`ha_user_id`, `is_admin`, no `PARENT_VIEWER`) | done |
-| AP14 | Reconfigure flow + options flow (global knobs -> `entry.options`) + translations | pending |
+| AP14 | Reconfigure flow + options flow (global knobs -> `entry.options`) + translations | done |
 | AP15 | Child config subentries + child devices + subentry -> `State` derivation | pending |
 | AP16 | Task + rule config subentries + `services.yaml`/`icons.json` upgrade | pending |
 | AP17 | Entities per child (sensor/number/button) + actionable notifications (old AP12) | pending |
@@ -47,6 +47,7 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 - Manifest category: `productivity_information` (closest available Marketplace category; no education category).
 - integration_type: `device` (single config entry per group; children/tasks/rules are **config subentries**, entities hang below them).
 - Config-flow required (UI-only setup per overall Abnahme). Options flow + reconfigure flow + child/task/rule subentries per `docs/WORKINGPLAN.md` §3-§4.
+- Options knobs (AP14, Q4/Q5 of `docs/WORKINGPLAN.md` §6 answered): `entry.options` carries only the global knobs of `const.py` (`challenge_expiry_minutes`, `max_attempts`, `lockout_minutes`, `history_max_days`, `color_palette`) and they are **defaults**, never caps -- a `Rule`/`Task` naming its own budget still wins. `MIN_GRADE`/`MAX_GRADE` (1..12) stay fixed in `const.py` and the logic validators, because changing the bounds would invalidate stored `State` documents.
 - Dashboard strategy: one bundled JS module registered by the integration itself (`async_register_static_paths` + `add_extra_js_url`, dedicated prefix `/lerntausch/frontend/...`) + a config panel (`config_panel_domain`); Mushroom interop via card features + entities, not via nested cards. See `docs/WORKINGPLAN.md` §3 and `docs/dashboard_integration.md`.
 - Marketplace-first distribution: single integration repository, bundled card/panel JS, static-path registration, and release tag `v0.1.0` when AP23 is reached.
 - WS rights (AP13): the authenticated user is read from the connection (`ActiveConnection.user`), never from `msg`; parent role = `is_admin` **or** an explicit approver-id list (Q6 answered: both supported), child role = `Child.ha_user_id` with a `child_id` fallback while no account link exists. The payload whitelist in `ws_payload_filter.py` stays the single filter for every frontend-visible path.
@@ -127,6 +128,61 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
   already carries the record, so no extra auth lookup is needed. Needs a run on a
   real HA >= 2026.11 instance.
 
+## AP14 notes (reconfigure + options flow)
+
+- **Reconfigure:** `async_step_reconfigure` reads the entry being edited through
+  the documented `_get_reconfigure_entry()` helper and writes the new display title
+  plus the child list through `async_update_reload_and_abort(entry, data=..., title=...)`
+  (`docs/config_ui.md` §2, core 2024.2+), so the step **aborts with a reload** instead of
+  creating a second entry. Omitting `children` keeps the entry's current list -- entry
+  values are the defaults (Q4); a blank title still aborts with `ConfigAuthFailed`.
+- **Options:** `LernTauschConfigFlow.async_get_options_flow` (a plain `@staticmethod`:
+  the `@callback` decorator shown in the docs snippet has no verified core module path
+  in `docs/config_ui.md`, so it is deliberately not imported) returns
+  `LernTauschOptionsFlow(OptionsFlowWithReload)`. `async_step_init` starts at
+  `step_id="init"`, shows `self.add_suggested_values_to_schema(options_defaults(),
+  options_suggestions(entry.options))` and returns `async_create_entry(data=...)`, which
+  core stores in `entry.options`. Invalid knobs are surfaced as `async_show_form(errors=...)`
+  so the user can fix them instead of aborting the entry.
+- **No update listener anywhere:** `OptionsFlowWithReload` reloads the entry itself and
+  core rejects the combination (`ValueError("Config entry update listeners should not be
+  used with OptionsFlowWithReload")`). `test_integration.py` pins
+  `entry.update_listeners == []` after `async_setup_entry` and
+  `async_get_options_flow(entry).automatic_reload is True`; `async_setup_entry` still
+  schedules no reload itself.
+- **Shape in `logic/`** (rule 1): `logic/options.py` owns the options keys
+  (`challenge_expiry_minutes`, `max_attempts`, `lockout_minutes`, `history_max_days`,
+  `color_palette`), their `const.py` defaults and plain callable validators
+  (`normalise_options`, `options_suggestions`, `validate_options`, `validate_history_days`,
+  `validate_palette`); a palette is normalised to a tuple of `#rrggbb` strings. Rejected:
+  unknown keys (which is how **Q5** is enforced -- `min_grade`/`max_grade` are not knobs),
+  non-mappings, out-of-range numbers (`max_attempts` 0, `lockout_minutes` -5, ...) and an
+  empty palette. Nothing clamps a value, which is what **Q4** means: a `Rule` with
+  `max_attempts=40` is still valid next to an entry default of 2.
+- `coordinator.py` re-reads and normalises `entry.options` in `async_new` (and in
+  `async_update(entry)`, whose `entry` argument stays optional so the AP07 callers
+  are untouched) into a new `self.options` field, initialised to `options_defaults()`.
+  `entry.runtime_data` plus the `hass.data[DOMAIN][entry_id]` bucket keep their AP12
+  semantics; the options live on the entry, the coordinator only mirrors them.
+- Shim additions (`tests/ha/conftest.py`): `homeassistant.config_entries` also exports
+  `OptionsFlow`/`OptionsFlowWithReload` (`automatic_reload`) over a shared
+  `ConfigEntryBaseFlow`, `ConfigEntry` gained `options`, `title`, `update_listeners` and
+  `add_update_listener`, `ConfigFlow` gained `_get_reconfigure_entry()` and
+  `async_update_reload_and_abort()` driving a fake `hass.config_entries` manager
+  (`async_update_entry`/`async_schedule_reload`, readable via `reloads()`), and
+  `OptionsFlow` carries the `config_entry` slot plus `add_suggested_values_to_schema`.
+  The tests set `_reconfigure_entry`/`config_entry` the way core's reconfigure and
+  options managers do before the first step runs.
+- Still untested glue, honestly: that core constructs `OptionsFlowWithReload()` without
+  arguments and binds `config_entry` itself (the pattern pinned in `docs/config_ui.md`
+  §2.1), that `add_suggested_values_to_schema` really rebuilds a **probatio** schema
+  (ours is the repo's plain-mapping stand-in, no voluptuous/probatio in this env), the
+  abort `reason` string, that `entry.options` persists as a JSON mapping and that core --
+  not our tests -- raises the listener/reload `ValueError`. Needs a run on a real
+  HA >= 2026.11 instance.
+- `translations/{en,de}.json` gained `config.step.reconfigure` and `options.step.init`
+  (labels per knob, no grade bounds), sections kept in the file's alphabetical order.
+
 ## Open
 
 - **Plan approved: `docs/WORKINGPLAN.md`** (missing config surface in **Settings >
@@ -136,7 +192,8 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
   + entities), **AP renumbering accepted** (AP12-AP23, old AP12 sensors -> AP17),
   **subentry = source of truth** for children/tasks/rules (`State` keeps runtime data).
   Research facts: `docs/config_ui.md`, `docs/dashboard_integration.md`. The AP table
-  above was rewritten at the start of AP12 (D2 accepted). Still open: Q4-Q9 + Q11 in WORKINGPLAN §6.
+  above was rewritten at the start of AP12 (D2 accepted). Q4 and Q5 were answered at
+  AP14 (entry options are defaults, grade bounds stay fixed): still open Q6-Q9 + Q11 in WORKINGPLAN §6.
 - ChoreOps release/API surface: `ccpk1/ChoreOps` v1.6.0 (schema 160, HA ≥ 2025.6, domain `choreops`, storage key `choreops_data_<entry_id>`, no WebSocket; surface = HA services + dispatcher signals + entities) — resolved in `docs/choreops_api.md`.
 - Do children get their own HA login or only PIN on shared tablet? Both supported.
 - Frontend build tool choice (Vite vs Rollup) -> AP18 (renumbered).
@@ -149,14 +206,15 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 
 ## Next AP
 
-AP14: config flow part 2 -- **reconfigure flow** (title, children list) plus the
-**options flow** for the global knobs from `const.py` (challenge expiry, max
-attempts, lockout minutes, `history_max_days`, grade bounds, colour palette) ->
-`entry.options`; the coordinator re-reads `entry.options` on load; `translations/{en,de}.json`
-gain the `config`/`options` sections. Reads `custom_components/lerntausch/{config_flow,const,coordinator}.py`,
-`translations/*.json`, `tests/ha/test_config_flow.py`, `tests/ha/test_coordinator.py`,
-plus `docs/WORKINGPLAN.md` §4 (AP14 row), §5 rule 1 (shapes in `logic/`) and
-`docs/config_ui.md` §2.1-§2.5. Answer Q4 (per-rule values win over entry options) and
-Q5 (keep `MIN_GRADE`/`MAX_GRADE` fixed) before starting; `OptionsFlowWithReload` must
-**not** be combined with an update listener. No subentries yet (AP15), no entities
-(AP17), no frontend (AP18).
+AP15: **child config subentries** -- `async_get_supported_subentry_types` gives a
+`child` `ConfigSubentryFlow` (add via its own `user` step, change via `reconfigure`,
+remove through the manager), `unique_id` = the child id, subentry `data` = name / grade /
+privileges / `ha_user_id`. Subentries become the **source of truth** for children (Q3),
+so the coordinator derives `State.children` from `entry.subentries` on load and a `State`
+child without a matching subentry is dropped or repaired (rule 5 in `docs/WORKINGPLAN.md` §5),
+and each child also becomes a device (`DeviceInfo`, `ChildDeviceInfo` since core 2026.9).
+Reads `custom_components/lerntausch/{config_flow,coordinator,storage}.py`,
+`logic/models.py` + `logic/json_helpers.py`, `translations/*`, `tests/ha/test_config_flow.py`,
+`tests/ha/test_coordinator.py`, plus `docs/WORKINGPLAN.md` §4 (AP15 row), §5 rules 1/4/5 and
+`docs/config_ui.md` §2.2-§2.3. The `entry.options` knobs from AP14 and the reconfigure step
+stay as they are; still no entities (AP17) and no frontend (AP18).

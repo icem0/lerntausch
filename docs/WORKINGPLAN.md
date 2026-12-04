@@ -1,10 +1,12 @@
 # WORKINGPLAN — Konfiguration-Surface und Dashboard-Layer
 
-Status: **Plan only, nothing implemented.** Approved by decision round on
-2026-12-04: **D1 = A + D + Mushroom-compatible**, **D2 = renumbering accepted**,
-**Q3 = subentry is the source of truth**. Remaining open items are Q4-Q9 and Q11
-(§6). Fact sources are pinned to core tag `2026.11.3` (our `hacs.json`
-minimum is HA 2026.11.0). Unverified items are marked **UNVERIFIED**.
+Status: **Plan only, nothing implemented** at the time of approval; AP12-AP14 have
+since been built on it. Approved by decision round on 2026-12-04: **D1 = A + D +
+Mushroom-compatible**, **D2 = renumbering accepted**, **Q3 = subentry is the source of
+truth**, and in the AP14 round **Q4 = entry options are defaults** and **Q5 = grade bounds
+stay fixed**. Remaining open items are Q6-Q9 and Q11 (§6). Fact sources are pinned to core
+tag `2026.11.3` (our `hacs.json` minimum is HA 2026.11.0). Unverified items are marked
+**UNVERIFIED**.
 Basis: `docs/config_ui.md` (API-Facts), `docs/dashboard_integration.md`
 (Frontend/Packaging), `docs/marketplace.md` (Distribution), `docs/ws_api.md`
 (Rights-Model).
@@ -83,7 +85,7 @@ real API names. Proposal: rename the pending range, keep the content.
 |--------|---------|---------------|--------|------|
 | AP12 | Glue onto the real 2026.x API: `config_flow.py` imports `homeassistant.config_entries` (`ConfigFlowResult`, `ConfigAuthFailed`); `__init__.py` adds `async_setup` + `CONFIG_SCHEMA` and calls `async_setup_services(hass)` (moves service registration out of `async_setup_entry`), `entry.runtime_data`; `services.py` raises `ServiceValidationError` instead of bare `ValueError`; shim extended with the real module paths | `__init__.py`, `config_flow.py`, `services.py`, `coordinator.py`, `tests/ha/conftest.py`, `tests/ha/test_*.py` | new | glue unverifiable here |
 | AP13 | Rights migration for the WS surface: `ActiveConnection.user` (`is_admin`, `id`), `hass.auth.async_get_users()`, `ha_user_id` per child, `ws_require_user`/`require_admin` semantics; drop `PARENT_VIEWER` token; payload whitelist stays the single filter | `websocket_api.py`, `ws_payload_filter.py`, `logic/models.py`, `docs/ws_api.md` | new | touches AP11 work; must keep `docs/ws_api.md` protocol truthful |
-| AP14 | Config flow part 2: **reconfigure flow** (title, children list) + **options flow** with the global knobs from `const.py` (expiry, attempts, lockout, `history_max_days`, grade bounds, palette) → `entry.options`; coordinator re-reads options on load; `translations/{en,de}.json` `config`/`options` sections | `config_flow.py`, `const.py`, `coordinator.py`, `translations/*` | new | `OptionsFlowWithReload` vs update listener: pick one (recommend options+reload) |
+| AP14 | Config flow part 2: **reconfigure flow** (title, children list) + **options flow** with the global knobs from `const.py` (expiry, attempts, lockout, `history_max_days`, palette -- **no** grade bounds per Q5) → `entry.options`; coordinator re-reads options on load; `translations/{en,de}.json` `config`/`options` sections | `config_flow.py`, `const.py`, `coordinator.py`, `translations/*` | new | decided at AP14: options + `OptionsFlowWithReload`, **no** update listener; entry options are defaults, a rule/task value wins (Q4) |
 | AP15 | **Child subentries**: `async_get_supported_subentry_types` → `child` flow (add / reconfigure / remove), `unique_id` = child id, data = name/grade/privileges/`ha_user_id`; subentries become the source of truth for children (`State` keeps runtime only, rule 5 in §5); child **devices** (`DeviceInfo`, `ChildDeviceInfo`) | `config_flow.py`, `logic/models.py`, `coordinator.py`, `storage.py`, `translations/*` | new | dual source of truth resolved by Q3: derive `State.children` from subentries on load |
 | AP16 | **Task + rule subentries** (`task`: kind+payload incl. answer; `rule`: privilege/task_ids/max_attempts/expiry/lockout) + `services.yaml` upgrade: `target` with entity/device filter, collapsible sections, real selectors, names/descriptions in `translations/*` `services` + `selector` sections, `icons.json` | `config_flow.py`, `services.yaml`, `services.py`, `logic/models.py`, `translations/*` | new | `services.yaml` shapes untested here (no hassfest run possible) |
 | AP17 | Entities per child: `sensor.status` (push, whitelist-safe), `number.grade` (`EntityCategory.CONFIG`), `button.offer_challenge`, optional `calendar.due_windows`; `async_forward_entry_setups` + `AddConfigEntryEntitiesCallback` + `config_subentry_id`; **actionable notifications** (old AP12 content) | `sensor.py`, `notify_helper.py`, `coordinator.py`, new `platform*.py` | old AP12 | entity attributes are visible to every browser user → no answer in attributes |
@@ -138,13 +140,13 @@ renumbering).**
 | D1 / Q1 | **A + D + Mushroom-compatible** | AP18–AP21 build the bundled JS module; AP21 becomes the **config panel** (task/rule editor + CSV) rather than a second parent card; our module additionally registers `window.customCardFeatures` so users can attach progress/controls to `mushroom-template-card` and `hui-tile-card` via `features:` |
 | D2 / Q2 | renumbering **accepted** | `docs/STATUS.md` AP table gets rewritten at the start of AP12 (the row content of old AP12–AP18 is preserved at AP17, AP18, AP19, AP20/21, AP22, AP23) |
 | Q3 | **subentry is the source of truth** | rule 5 above; import/export creates subentries |
+| Q4 | entry options are **defaults**, never caps | `logic/options.py` validates but never clamps; `logic/workflow_phases.rule_config_for` still returns a rule's own `max_attempts`/`expiry_minutes`/`lockout_minutes`, so the entry knobs only cover tasks no rule names (AP14 + AP16) |
+| Q5 | `MIN_GRADE`/`MAX_GRADE` (1..12) stay **fixed** in `const.py` | the Options dialog exposes no grade bounds; `logic/options.py` rejects `min_grade`/`max_grade` as unknown keys, so an edited bound can never invalidate a stored `State` |
 
 Still open (answer before the AP that needs it):
 
 | Q | Question | Why it matters | My default |
 |---|----------|----------------|------------|
-| Q4 | Options vs subentry-level settings: may a `rule` subentry override the entry's global `options`? `logic/models.py` already has per-rule `max_attempts`/`expiry`/`lockout` → is the global block a *default* or a *cap*? | options-flow schema (AP14), rule subentries (AP16) | rule value wins, entry options are defaults |
-| Q5 | Grades: keep `MIN_GRADE`/`MAX_GRADE` (1–12) fixed in `const.py`, or expose them as options? | grade bound changes invalidate existing `State` data | keep fixed, do not offer |
 | Q6 | Parent identity: is the parent always the HA user with `is_admin`, or also an explicit approver list per config entry (stored in `entry.data`)? | AP13 rights migration | admin **or** explicit `ha_user_id` list; both supported |
 | Q7 | Shared tablet: does the PIN only unlock the *card* (frontend), never the WS identity? | AP13, AP19 | confirmed: card-level gate |
 | Q8 | May `hacs.json` `homeassistant` stay `2026.11.0`? | AP23; child devices need ≥ 2026.9 (ok), ZIP/panel extras need 2026.12 | stay 2026.11.0, raise only when a feature needs it |

@@ -3,8 +3,9 @@ Public API of the LernTausch logic layer (AP02 through AP06).
 
 Re-exports the domain models, the JSON roundtrip helpers, the validation
 functions, the answer checkers, the math task generators, the task selector
-(allocation + adaptive grading) and the challenge lifecycle state machine
-(``Workflow`` + ``ChallengePhase``) so that callers only import from
+(allocation + adaptive grading), the challenge lifecycle state machine
+(``Workflow`` + ``ChallengePhase``) and the config-entry options helpers
+(``options.py``) so that callers only import from
 ``custom_components.lerntausch.logic``.
 """
 
@@ -52,6 +53,16 @@ from .models import (
     validate_task,
     validate_task_result,
 )
+from .options import (
+    MIN_HISTORY_DAYS,
+    OPTION_KEYS,
+    normalise_options,
+    options_defaults,
+    options_suggestions,
+    validate_history_days,
+    validate_options,
+    validate_palette,
+)
 from .selector import (
     ADAPTIVE_STREAK,
     Assignment,
@@ -92,10 +103,12 @@ __all__ = [
     "MAX_TABLE",
     "MIN_EXPIRY_MINUTES",
     "MIN_GRADE",
+    "MIN_HISTORY_DAYS",
     "MIN_LOCKOUT_MINUTES",
     "MIN_MAX_ATTEMPTS",
     "MIN_STATE_VERSION",
     "MIN_TABLE",
+    "OPTION_KEYS",
     "Assignment",
     "Challenge",
     "CheckResult",
@@ -130,11 +143,17 @@ __all__ = [
     "next_grade",
     "results_for_child",
     "task_grade",
+    "normalise_options",
+    "options_defaults",
+    "options_suggestions",
     "validate_attempt_count",
     "validate_expiry_minutes",
     "validate_grade",
+    "validate_history_days",
     "validate_lockout_minutes",
     "validate_max_attempts",
+    "validate_options",
+    "validate_palette",
     "validate_result_attempts",
     "validate_text",
     "validate_version",

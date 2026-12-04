@@ -1,5 +1,5 @@
 """
-Coordinator: the in-memory owner of the LernTausch state for HA (AP07).
+Coordinator: the in-memory owner of the LernTausch state for HA (AP07, options AP14).
 
 An ``AsyncUpdateCoordinator``-style entity that keeps the current logic ``State``
 in memory, reloads it from storage on demand and applies the AP06 ``Workflow``
@@ -8,6 +8,12 @@ nothing schedules itself on a timer -- callers push an event (a child requesting
 or answering) and the coordinator awaits the transition plus a save. The
 challenge id created by a request is returned so a later ``submit_answer`` can
 target an already-open challenge across calls.
+
+Since AP14 the coordinator also owns the entry's *options* (the global knobs of
+the Options dialog): they are re-read and normalised from ``entry.options`` on
+entry load/new, so an ``OptionsFlowWithReload`` reload -- not an update
+listener -- is what applies an edited value. They stay *defaults* (Q4 in
+``docs/WORKINGPLAN.md`` §6): a rule or task naming its own budget still wins.
 """
 
 from __future__ import annotations
@@ -15,7 +21,13 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from .const import MIN_GRADE, STORAGE_VERSION
-from .logic import Child, State, Workflow
+from .logic import (
+    Child,
+    State,
+    Workflow,
+    normalise_options,
+    options_defaults,
+)
 from .storage import async_load_state, async_save_state
 
 if TYPE_CHECKING:
@@ -37,29 +49,38 @@ def children_from_entry(entry: ConfigEntry) -> tuple[Child, ...]:
     return tuple(seeded)
 
 
+def options_from_entry(entry: ConfigEntry) -> dict[str, object]:
+    """Return the normalised options a config entry carries, defaults filling in."""
+    return normalise_options(getattr(entry, "options", None))
+
+
 class LernTauschCoordinator:
-    """Owns the current state and persists it through ``storage``."""
+    """Owns the current state, the entry's options and persists state via storage."""
 
     def __init__(self, hass: HomeAssistant) -> None:
         """Bind the coordinator to a Home Assistant instance with empty state."""
         self.hass = hass
         self.state: State = State()
+        self.options: dict[str, object] = options_defaults()
 
     def _challenge_ids(self, state: State) -> frozenset[str]:
         """Return the set of challenge ids already present in ``state``."""
         return frozenset(challenge.challenge_id for challenge in state.challenges)
 
     async def async_new(self, entry: ConfigEntry) -> None:
-        """Adopt the stored state, seeding enrolled children on first setup."""
+        """Adopt the stored state and the entry's options, seeding on first setup."""
+        self.options = options_from_entry(entry)
         state = await async_load_state(self.hass)
         if not state.children:
             state = State(version=STORAGE_VERSION, children=children_from_entry(entry))
             await async_save_state(self.hass, state)
         self.state = state
 
-    async def async_update(self) -> None:
-        """Reload the authoritative state from storage into memory."""
+    async def async_update(self, entry: ConfigEntry | None = None) -> None:
+        """Reload the state from storage and re-read ``entry.options`` when given."""
         self.state = await async_load_state(self.hass)
+        if entry is not None:
+            self.options = options_from_entry(entry)
 
     async def async_save(self) -> None:
         """Persist the current state through the storage layer."""

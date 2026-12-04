@@ -1,12 +1,35 @@
 {
   "config": {
     "step": {
+      "reconfigure": {
+        "title": "LernTausch: Change",
+        "description": "Adapt display title and the children of an existing entry.",
+        "data": {
+          "title": "Anzeigetitle",
+          "children": "Kinder (commaseparated)"
+        }
+      },
       "user": {
         "title": "LernTausch: Setup",
         "description": "Give the device a display title and optionally name the enrolled children.",
         "data": {
           "title": "Anzeigetitel",
           "children": "Kinder (optional, kommasepariert)"
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "LernTausch: Options",
+        "description": "Global defaults for every child; a task or rule that names its own value still wins.",
+        "data": {
+          "challenge_expiry_minutes": "Challenge expiry (minutes)",
+          "max_attempts": "Maximum attempts",
+          "lockout_minutes": "Lockout penalty (minutes)",
+          "history_max_days": "Retained results (days)",
+          "color_palette": "Colour palette"
         }
       }
     }

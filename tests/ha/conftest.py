@@ -17,6 +17,18 @@ The invented ``homeassistant.config`` module of AP07 is gone, because production
 code no longer imports it. The store is deliberately stateless per call so
 repeated loads reflect the last save.
 
+AP14 grew the config surface to what the reconfigure and options flows need,
+still at real core paths: ``homeassistant.config_entries`` also exports
+``OptionsFlow`` and ``OptionsFlowWithReload`` (``automatic_reload = True``) plus
+``add_suggested_values_to_schema`` and ``config_entry``, ``ConfigEntry`` carries
+``options``/``title``/``update_listeners``/``add_update_listener``, and
+``ConfigFlow`` gained the documented ``_get_reconfigure_entry()`` and
+``async_update_reload_and_abort`` helpers. The latter drive a fake
+``hass.config_entries`` manager (``async_update_entry``/``async_schedule_reload``),
+so a test can observe the entry change and the reload core would perform. The
+entry is handed to the reconfigure flow through the ``_reconfigure_entry`` slot
+core's own reconfigure manager fills before the first step runs.
+
 Since AP13 the fake ``Connection`` carries a fake core ``User`` record
 (``id``, ``name``, ``is_admin``, ``is_owner``, ``active``) on its ``user`` slot --
 the attributes ``ActiveConnection.user`` exposes in core (``docs/config_ui.md``
@@ -29,6 +41,7 @@ are pinned by the research notes.
 from __future__ import annotations
 
 import sys
+from collections.abc import Mapping
 from copy import deepcopy
 from inspect import isawaitable
 from pathlib import Path
@@ -50,18 +63,32 @@ class HomeAssistant:
         """Start with an empty ``data`` registry, an empty JSON store and services."""
         self.data: dict[str, dict[str, object]] = {}
         self._storage: dict[str, object] = {}
+        self.config_entries = _FakeConfigEntries()
         self.services = _FakeServices(self)
         self.websocket = _FakeWebSocket()
 
 
 class ConfigEntry:
-    """Minimal config-entry record: an id, a data map and ``runtime_data``."""
+    """Minimal config-entry record: an id, data/options maps and ``runtime_data``."""
 
-    def __init__(self, entry_id: str, data: dict[str, object] | None = None) -> None:
-        """Bind an entry id to its data map and clear the runtime slot."""
+    def __init__(
+        self,
+        entry_id: str,
+        data: dict[str, object] | None = None,
+        options: dict[str, object] | None = None,
+    ) -> None:
+        """Bind an entry id to its data and options maps, clear the runtime slot."""
         self.entry_id = entry_id
+        self.title: str = ""
         self.data: dict[str, object] = data if data is not None else {}
+        self.options: dict[str, object] = dict(options) if options is not None else {}
+        self.update_listeners: list[object] = []
         self.runtime_data: object = None
+
+    def add_update_listener(self, listener: object) -> object:
+        """Remember an update listener, return its unlisten callback (core API)."""
+        self.update_listeners.append(listener)
+        return lambda: self.update_listeners.remove(listener)
 
 
 class Store:
@@ -261,15 +288,11 @@ class ConfigFlowResult(TypedDict, total=False):
     description_placeholders: dict[str, str]
 
 
-class ConfigFlow:
-    """Config-flow base class: the subset of the real ``config_entries`` helper."""
-
-    def __init_subclass__(cls, *, domain: str | None = None, **_: object) -> None:
-        """Capture the ``domain=`` keyword on subclasses, like real HA."""
-        cls.domain = domain
+class ConfigEntryBaseFlow:
+    """Base of config and options flows: the step-result helpers and ``hass``."""
 
     def __init__(self, hass: HomeAssistant) -> None:
-        """Remember the hass instance for a flow."""
+        """Remember the hass instance a flow runs on."""
         self.hass = hass
 
     def async_show_form(self, **fields: object) -> dict[str, object]:
@@ -283,6 +306,114 @@ class ConfigFlow:
     def async_abort(self, **fields: object) -> dict[str, object]:
         """Describe an aborted flow as a plain result dict."""
         return {"type": "abort", **fields}
+
+
+class ConfigFlow(ConfigEntryBaseFlow):
+    """Config-flow base class: the subset of the real ``config_entries`` helper."""
+
+    def __init_subclass__(cls, *, domain: str | None = None, **_: object) -> None:
+        """Capture the ``domain=`` keyword on subclasses, like real HA."""
+        cls.domain = domain
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        """Remember the hass instance and start without an entry to reconfigure."""
+        super().__init__(hass)
+        self._reconfigure_entry: ConfigEntry | None = None
+
+    def _get_reconfigure_entry(self) -> ConfigEntry:
+        """Return the entry core handed the flow, or fail when there is none."""
+        if self._reconfigure_entry is None:
+            msg = "config flow: no entry to reconfigure"
+            raise RuntimeError(msg)
+        return self._reconfigure_entry
+
+    def async_show_form(self, **fields: object) -> dict[str, object]:
+        """Describe a form step as a plain result dict."""
+        return {"type": "form", **fields}
+
+    def async_create_entry(self, **fields: object) -> dict[str, object]:
+        """Describe a finished entry as a plain result dict."""
+        return {"type": "create_entry", **fields}
+
+    def async_abort(self, **fields: object) -> dict[str, object]:
+        """Describe an aborted flow as a plain result dict."""
+        return {"type": "abort", **fields}
+
+    def async_update_reload_and_abort(
+        self,
+        entry: ConfigEntry,
+        **changes: object,
+    ) -> dict[str, object]:
+        """Apply the changes through core's manager, then abort with a reload."""
+        self.hass.config_entries.async_update_entry(entry, **changes)
+        self.hass.config_entries.async_schedule_reload(entry.entry_id)
+        return {"type": "abort", "reason": "reload_required"}
+
+
+class OptionsFlow(ConfigEntryBaseFlow):
+    """Base of an options flow: the entry being edited is set by core."""
+
+    automatic_reload = False
+
+    def __init__(self) -> None:
+        """Start without an entry, core assigns ``config_entry`` before a step."""
+        self.config_entry: ConfigEntry | None = None
+
+    def add_suggested_values_to_schema(
+        self,
+        schema: dict[str, object],
+        suggested: Mapping[str, object] | None,
+    ) -> dict[str, object]:
+        """
+        Return the form shape with the suggested values filled in.
+
+        Core rebuilds a ``vol``/probatio schema whose keys default to the
+        suggestions; without a validation engine here the merged plain mapping
+        carries the same information.
+        """
+        merged = dict(schema)
+        if suggested is not None:
+            merged.update({key: suggested[key] for key in suggested if key in merged})
+        return merged
+
+
+class OptionsFlowWithReload(OptionsFlow):
+    """Options flow that reloads the entry afterwards, never an update listener."""
+
+    automatic_reload = True
+
+
+class _FakeConfigEntries:
+    """
+    Minimal ``hass.config_entries`` stand-in: update an entry, schedule reloads.
+
+    ``async_update_entry`` writes the changed fields back onto the fake entry and
+    ``async_schedule_reload`` records that core would reload it, which is what an
+    :class:`OptionsFlowWithReload` relies on instead of an update listener.
+    """
+
+    def __init__(self) -> None:
+        """Start with no reload scheduled."""
+        self._reloads: list[str] = []
+
+    def async_update_entry(self, entry: ConfigEntry, **changes: object) -> None:
+        """Write the changed fields of an entry, rejecting unknown ones."""
+        for key, value in changes.items():
+            if key == "options" and isinstance(value, Mapping):
+                entry.options = dict(value)
+            elif hasattr(entry, key):
+                setattr(entry, key, value)
+            else:
+                msg = f"config entries: cannot update the {key!r} field of an entry"
+                raise KeyError(msg)
+
+    def async_schedule_reload(self, entry_id: str) -> None:
+        """Record that the entry is going to be reloaded."""
+        self._reloads.append(entry_id)
+
+    def reloads(self) -> list[str]:
+        """Return the entry ids a reload was scheduled for."""
+        return list(self._reloads)
 
 
 # --- Fake YAML-config schema helper (homeassistant.helpers.config_validation) --
@@ -339,6 +470,8 @@ def _install_homeassistant_shim() -> None:
     config_entries.ConfigEntry = ConfigEntry
     config_entries.ConfigFlowResult = ConfigFlowResult
     config_entries.ConfigAuthFailed = ConfigAuthFailedError
+    config_entries.OptionsFlow = OptionsFlow
+    config_entries.OptionsFlowWithReload = OptionsFlowWithReload
 
     exceptions = modules["homeassistant.exceptions"]
     exceptions.HomeAssistantError = HomeAssistantError
