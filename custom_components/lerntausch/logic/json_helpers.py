@@ -20,10 +20,21 @@ if TYPE_CHECKING:
     from typing import Any
 
 
-def _expect_keys(data: Mapping[str, object], cls: type, label: str) -> None:
-    """Reject documents with missing or unknown keys for a dataclass."""
+def _expect_keys(
+    data: Mapping[str, object],
+    cls: type,
+    label: str,
+    optional: tuple[str, ...] = (),
+) -> None:
+    """
+    Reject documents with missing or unknown keys for a dataclass.
+
+    ``optional`` names keys a document may leave out; those fields keep the
+    model's default, which is how the optional ``Child.ha_user_id`` link of AP13
+    stays compatible with documents written before it existed.
+    """
     required = {field.name for field in fields(cls)}
-    missing = sorted(required - set(data))
+    missing = sorted(required - set(data) - set(optional))
     unknown = sorted(set(data) - required)
     if missing:
         msg = f"{label}: missing keys {missing}"
@@ -74,9 +85,13 @@ def _as_bool(data: Mapping[str, object], key: str) -> bool:
     return value
 
 
-def _as_optional_str(data: Mapping[str, object], key: str) -> str | None:
-    """Read an optional string field that may be ``null``."""
-    value = data[key]
+def _as_optional_str(
+    data: Mapping[str, object],
+    key: str,
+    default: str | None = None,
+) -> str | None:
+    """Read an optional string field that may be ``null`` or absent (``default``)."""
+    value = data.get(key, default)
     if value is None:
         return None
     if not isinstance(value, str):

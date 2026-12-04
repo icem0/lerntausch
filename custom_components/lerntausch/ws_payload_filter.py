@@ -1,53 +1,78 @@
 """
-Rights model and payload filter for the LernTausch WebSocket surface (AP11).
+Rights model and payload filter for the LernTausch WebSocket surface.
 
-Two viewer kinds are supported:
+AP11 built the filter and the rights gate; AP13 migrated the rights to core's
+model: the authenticated user comes from the **connection**, never from a field
+inside ``msg``. Core hands a command handler an ``ActiveConnection`` whose
+``user`` slot is a core ``User`` record (``id``, ``name``, ``is_admin``,
+``is_owner``, plus the active state -- see ``docs/config_ui.md`` §2.6), and the
+viewer is derived from that record together with the optional child config
+``Child.ha_user_id``:
 
-* **parent** -- the privilege-holder token :data:`PARENT_VIEWER`. A parent may
-  call every command and sees the whole ``State`` (answers, history, rules).
-* **child** -- a :class:`Child` instance (its ``child_id`` identifies it). A
-  child may only stream their own events, read their own open challenge and
-  submit answers to it.
+* **parent** (privilege holder) -- ``user.is_admin`` or ``user.id`` in the entry's
+  explicit approver ids; may call every command and sees the whole ``State``
+  (answers, history, rules).
+* **child** -- ``user.id`` equals a child's ``Child.ha_user_id`` when that account
+  link is set, else the child's ``child_id`` (the token a set-up entry without
+  account links produces); may only stream their own events, read their own open
+  challenge and submit answers to it.
+* missing / inactive / unknown connection user -- :exc:`PermissionsRequired`.
 
-Leakage is made impossible *by construction*: every serialiser for a child
-view is a **whitelist** that builds a fresh mapping from a fixed set of scalar
-fields. The answer-carrying payload keys (``target``/``expected``/``operands``/
-``operator`` for math, ``correct``/``options`` for multiple choice, ``answers``
-for vocabulary) and the ``task_id`` (which encodes operands/operator for math
-tasks) are never read, so they cannot appear unless explicitly copied -- and
-they never are. Child views additionally drop every other child, the task/rule
-catalogues and the result history.
+Core's own gates are the decorators ``require_admin`` (refuses a command when
+``not user.is_admin``) and ``ws_require_user`` (refuses until the user is active
+/owner/system user); neither expresses "admin **or** an explicit approver list",
+so the rights check is ours and runs on the resolved viewer.
+
+Leakage is made impossible *by construction*: every serialiser for a child view
+is a **whitelist** that builds a fresh mapping from a fixed set of scalar fields.
+The answer-carrying payload keys (``target``/``expected``/``operands``/``operator``
+for math, ``correct``/``options`` for multiple choice, ``answers`` for vocabulary)
+and the ``task_id`` (which encodes operands/operator for math tasks) are never
+read, so they cannot appear unless explicitly copied -- and they never are. Child
+views additionally drop every other child, the task/rule catalogues and the
+result history.
 """
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from homeassistant.websocket import PermissionsRequired
 
-from .logic import Child, State, state_to_json, validate_state
+from .logic import State, state_to_json, validate_state
 
 if TYPE_CHECKING:
-    from typing import Any
+    from typing import Any, Protocol
 
     from .logic import Challenge, Task
 
+    class ConnectionUser(Protocol):
+        """The core ``User`` record, as far as the rights model reads it."""
+
+        id: str
+        name: str
+        is_admin: bool
+        is_owner: bool
+        active: bool
+
 __all__ = [
-    "PARENT_VIEWER",
-    "CHILD_COMMANDS",
     "ANSWER_FIELDS",
+    "CHILD_COMMANDS",
+    "ROLE_CHILD",
+    "ROLE_PARENT",
+    "Viewer",
+    "child_open_challenge",
+    "filter_payload",
     "is_parent",
+    "require_challenge_owner",
     "require_role",
     "resolve_viewer",
-    "child_open_challenge",
     "sanitize_task_payload",
-    "filter_payload",
-    "require_challenge_owner",
     "transition_events",
+    "viewer_for_connection",
     "visible_events",
 ]
-
-PARENT_VIEWER = "parent"
 
 ANSWER_FIELDS: tuple[str, ...] = (
     "target",
@@ -59,7 +84,8 @@ ANSWER_FIELDS: tuple[str, ...] = (
     "answers",
 )
 
-# Commands a child may invoke. Everything else (offer, grade, reset) is parent-only.
+# Commands a child may invoke. Everything else (offer, grade, reset) needs the
+# parent (privilege-holder) role.
 CHILD_COMMANDS: frozenset[str] = frozenset(
     {
         "lerntausch/subscribe_state",
@@ -68,13 +94,25 @@ CHILD_COMMANDS: frozenset[str] = frozenset(
     }
 )
 
-
-def is_parent(viewer: Child | str) -> bool:
-    """Report whether ``viewer`` is the privilege-holder (parent) token."""
-    return viewer == PARENT_VIEWER
+ROLE_PARENT = "parent"
+ROLE_CHILD = "child"
 
 
-def require_role(command: str, viewer: Child | str) -> None:
+@dataclass(frozen=True)
+class Viewer:
+    """A resolved rights viewer: role, the core user id and the child link."""
+
+    role: str
+    user_id: str
+    child_id: str | None = None
+
+
+def is_parent(viewer: Viewer) -> bool:
+    """Report whether ``viewer`` holds the parent (privilege-holder) role."""
+    return viewer.role == ROLE_PARENT
+
+
+def require_role(command: str, viewer: Viewer) -> None:
     """Raise :exc:`PermissionsRequired` when a child calls a parent-only command."""
     if is_parent(viewer) or command in CHILD_COMMANDS:
         return
@@ -82,15 +120,43 @@ def require_role(command: str, viewer: Child | str) -> None:
     raise PermissionsRequired(msg)
 
 
-def resolve_viewer(state: State, token: str) -> Child | str:
-    """Map a ``user`` token to a :class:`Child` or the parent token."""
-    if token == PARENT_VIEWER:
-        return PARENT_VIEWER
+def resolve_viewer(
+    state: State,
+    user: ConnectionUser | None,
+    approver_ids: tuple[str, ...] = (),
+) -> Viewer:
+    """
+    Derive the rights viewer from a core ``User`` record.
+
+    ``user`` is ``ActiveConnection.user`` -- it is never a field inside ``msg``.
+    An admin or an explicitly approved user id gets the parent role; otherwise the
+    user must equal a child's ``ha_user_id``, falling back to the child's ``child_id``
+    while no account link exists. A missing or inactive user, and an unknown one,
+    has no rights at all.
+    """
+    if user is None:
+        msg = "websocket: the connection carries no authenticated user"
+        raise PermissionsRequired(msg)
+    if not user.active:
+        msg = f"websocket: user {user.id!r} is not active"
+        raise PermissionsRequired(msg)
+    if user.is_admin or user.id in approver_ids:
+        return Viewer(ROLE_PARENT, user.id)
     for child in state.children:
-        if child.child_id == token:
-            return child
-    msg = f"websocket: unknown user {token!r} is not an enrolled child"
+        linked = child.ha_user_id if child.ha_user_id is not None else child.child_id
+        if linked == user.id:
+            return Viewer(ROLE_CHILD, user.id, child.child_id)
+    msg = f"websocket: user {user.id!r} ({user.name!r}) is not an enrolled child"
     raise PermissionsRequired(msg)
+
+
+def viewer_for_connection(
+    connection: object,
+    state: State,
+    approver_ids: tuple[str, ...] = (),
+) -> Viewer:
+    """Resolve the viewer behind a websocket ``connection`` (``connection.user``)."""
+    return resolve_viewer(state, getattr(connection, "user", None), approver_ids)
 
 
 def child_open_challenge(challenge: Challenge) -> dict[str, Any]:
@@ -127,7 +193,7 @@ def sanitize_task_payload(task: Task) -> dict[str, Any]:
     }
 
 
-def filter_payload(viewer: Child | str, state: State) -> dict[str, Any]:
+def filter_payload(viewer: Viewer, state: State) -> dict[str, Any]:
     """
     Produce the view-appropriate document for ``viewer``.
 
@@ -138,15 +204,15 @@ def filter_payload(viewer: Child | str, state: State) -> dict[str, Any]:
     validate_state(state)
     if is_parent(viewer):
         return state_to_json(state)
-    child = viewer
+    child_id = viewer.child_id or ""
     resolved = {result.challenge_id for result in state.results}
     open_here = [
         child_open_challenge(challenge)
         for challenge in state.challenges
-        if challenge.child_id == child.child_id and challenge.challenge_id not in resolved
+        if challenge.child_id == child_id and challenge.challenge_id not in resolved
     ]
     return {
-        "viewer": child.child_id,
+        "viewer": child_id,
         "open_challenges": open_here,
     }
 
@@ -154,7 +220,7 @@ def filter_payload(viewer: Child | str, state: State) -> dict[str, Any]:
 def require_challenge_owner(
     state: State,
     challenge_id: str,
-    viewer: Child | str,
+    viewer: Viewer,
 ) -> None:
     """Allow submitting only to the viewer's own open challenge (parent: any)."""
     if is_parent(viewer):
@@ -184,9 +250,7 @@ def transition_events(before: State, after: State) -> list[dict[str, Any]]:
     """
     before_challenges = {challenge.challenge_id for challenge in before.challenges}
     before_results = {result.challenge_id for result in before.results}
-    before_locked = {
-        child.child_id: child.locked_until for child in before.children
-    }
+    before_locked = {child.child_id: child.locked_until for child in before.children}
     events: list[dict[str, Any]] = []
     for challenge in after.challenges:
         if challenge.challenge_id not in before_challenges:
@@ -223,9 +287,9 @@ def transition_events(before: State, after: State) -> list[dict[str, Any]]:
     return events
 
 
-def visible_events(viewer: Child | str, events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def visible_events(viewer: Viewer, events: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Filter events to those a viewer is allowed to see (parent: all)."""
     if is_parent(viewer):
         return list(events)
-    child_id = viewer.child_id if isinstance(viewer, Child) else viewer
+    child_id = viewer.child_id or ""
     return [event for event in events if event.get("child_id") == child_id]

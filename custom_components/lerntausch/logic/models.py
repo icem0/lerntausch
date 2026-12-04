@@ -7,6 +7,12 @@ deterministic key order (the field order of the dataclasses). Validation is
 explicit: every ``*_from_json`` and ``validate_*`` function raises ``ValueError``
 with a precise message on invalid input.
 
+``Child.ha_user_id`` (AP13) links a child to one Home Assistant account so the
+rights model can resolve ``ActiveConnection.user`` to that child. It is optional:
+``None``/absent means "no account link yet", and a document written without the
+key still decodes (see ``_expect_keys`` ``optional`` keys), which keeps the
+roundtrip lossless and deterministic.
+
 Task kinds (math, multiple choice, vocabulary) are modelled generically with a
 kind discriminator plus a free-form payload, so the checkers (AP03) and
 generators (AP04) can plug in their own payload schema. The module stays free
@@ -56,6 +62,7 @@ class Child:
     name: str
     grade: int
     privileges: tuple[str, ...] = ()
+    ha_user_id: str | None = None
     locked_until: str | None = None
 
 
@@ -166,12 +173,13 @@ def state_from_json_text(text: str) -> State:
 def child_from_json(data: object) -> Child:
     """Build a validated ``Child`` from a plain dict or raise ``ValueError``."""
     mapping = _as_mapping(data, "child")
-    _expect_keys(mapping, Child, "child")
+    _expect_keys(mapping, Child, "child", optional=("ha_user_id",))
     child = Child(
         child_id=_as_str(mapping, "child_id"),
         name=_as_str(mapping, "name"),
         grade=_as_int(mapping, "grade"),
         privileges=_as_str_tuple(mapping, "privileges"),
+        ha_user_id=_as_optional_str(mapping, "ha_user_id"),
         locked_until=_as_optional_str(mapping, "locked_until"),
     )
     validate_child(child)

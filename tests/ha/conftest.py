@@ -16,6 +16,14 @@ The config machinery lives at the **real core module paths** (AP12 shim honesty)
 The invented ``homeassistant.config`` module of AP07 is gone, because production
 code no longer imports it. The store is deliberately stateless per call so
 repeated loads reflect the last save.
+
+Since AP13 the fake ``Connection`` carries a fake core ``User`` record
+(``id``, ``name``, ``is_admin``, ``is_owner``, ``active``) on its ``user`` slot --
+the attributes ``ActiveConnection.user`` exposes in core (``docs/config_ui.md``
+§2.6). Where that record lives in core's module tree is **UNVERIFIED** here, so
+the shim exposes it on ``homeassistant.websocket`` next to the connection and
+aliases the connection class as ``ActiveConnection``; only the attribute names
+are pinned by the research notes.
 """
 
 from __future__ import annotations
@@ -140,11 +148,31 @@ class Command:
         self.async_handle_message = handler
 
 
-class Connection:
-    """A fake websocket connection that records delivered events/results."""
+class User:
+    """Fake core ``User`` record: what a connection's authenticated ``user`` is."""
 
-    def __init__(self, user: str | None = None) -> None:
-        """Bind an authenticated user token (the rights viewer) to the connection."""
+    def __init__(
+        self,
+        uid: str,
+        *,
+        name: str = "",
+        is_admin: bool = False,
+        is_owner: bool = False,
+        active: bool = True,
+    ) -> None:
+        """Bind the attributes the rights model reads (core ``User`` shape)."""
+        self.id = uid
+        self.name = name
+        self.is_admin = is_admin
+        self.is_owner = is_owner
+        self.active = active
+
+
+class Connection:
+    """A fake websocket connection: it carries the authenticated core ``User``."""
+
+    def __init__(self, user: User | None = None) -> None:
+        """Bind the authenticated user record (rights never come from ``msg``)."""
         self.user = user
         self.result: object = None
         self.events: list[object] = []
@@ -321,6 +349,8 @@ def _install_homeassistant_shim() -> None:
     websocket.Command = Command
     websocket.cmd = cmd
     websocket.Connection = Connection
+    websocket.ActiveConnection = Connection
+    websocket.User = User
     websocket.PermissionsRequired = PermissionsRequiredError
 
     helpers = modules["homeassistant.helpers"]

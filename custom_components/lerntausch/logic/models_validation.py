@@ -37,6 +37,8 @@ def validate_child(child: Child) -> Child:
     validate_optional_text(child.locked_until, "child.locked_until")
     if child.locked_until is not None:
         _require_iso(child.locked_until, "child.locked_until")
+    if child.ha_user_id is not None:
+        validate_text(child.ha_user_id, "child.ha_user_id")
     _require_unique("child.privileges", child.privileges)
     return child
 
@@ -132,6 +134,8 @@ def _validate_unique_ids(state: State) -> None:
         tuple(result.challenge_id for result in state.results),
     )
     _require_unique("state.privilege", tuple(rule.privilege for rule in state.rules))
+    linked = tuple(child.ha_user_id for child in state.children if child.ha_user_id is not None)
+    _require_unique("state.ha_user_id", linked)
 
 
 def _validate_challenge_refs(state: State, child_ids: set[str], task_ids: set[str]) -> None:

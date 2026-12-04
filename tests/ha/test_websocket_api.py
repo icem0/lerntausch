@@ -1,11 +1,13 @@
 """
-Tests for the LernTausch WebSocket API surface (AP11).
+Tests for the LernTausch WebSocket API surface (AP11, rights migrated AP13).
 
 These exercise the fake ``hass.websocket`` command registry from the conftest:
 ``register_commands`` registers every ``lerntausch/...`` command and dispatching
 a message drives the same coordinator/service handlers the services use (no
-duplicated transitions). The tests assert the rights model (parent vs child), a
-leak-free child payload, command round-trips that persist through storage, and
+duplicated transitions). The tests assert the rights model built on the
+**connection's** core ``User`` record (admin or explicitly approved -> parent
+role, ``Child.ha_user_id`` -> child role, unknown/missing/inactive -> rejected),
+a leak-free child payload, command round-trips that persist through storage, and
 that subscribed connections receive ``offered``/``graded``/``lockout`` events.
 """
 
@@ -16,8 +18,9 @@ import json
 
 import pytest
 from homeassistant import HomeAssistant
-from homeassistant.websocket import Connection, PermissionsRequired
+from homeassistant.websocket import Connection, PermissionsRequired, User
 
+from custom_components.lerntausch import ws_payload_filter
 from custom_components.lerntausch.const import DOMAIN
 from custom_components.lerntausch.coordinator import LernTauschCoordinator
 from custom_components.lerntausch.logic import (
@@ -36,19 +39,28 @@ from custom_components.lerntausch.websocket_api import (
     COMMANDS,
     WS_REGISTRY_KEY,
     register_commands,
+    set_approvers,
 )
-from custom_components.lerntausch.ws_payload_filter import PARENT_VIEWER
 
 T0 = "2026-12-03T16:00:00"
 T1 = "2026-12-03T16:01:00"
 TASK = generate_math_task(3, seed=17)
 STATE = State(
     children=(
-        Child(child_id="c1", name="Ada", grade=3),
+        Child(child_id="c1", name="Ada", grade=3, ha_user_id="u-c1"),
         Child(child_id="c2", name="Bo", grade=3),
     ),
     tasks=(TASK,),
 )
+
+# The connection's authenticated core user; nothing identifies the caller inside
+# ``msg``. ``c2`` has no ``ha_user_id`` link, so its ``child_id`` is the token.
+ADMIN = User("u-admin", name="Admin User", is_admin=True)
+APPROVER = User("u-approver", name="Approver User")
+ADA = User("u-c1", name="Ada")
+BO = User("c2", name="Bo")
+OUTSIDER = User("u-outsider", name="Stranger")
+INACTIVE = User("u-c1", name="Ada", active=False)
 
 ANSWER_KEYS = ("target", "expected", "operands", "operator", "correct", "options", "answers")
 
@@ -71,11 +83,10 @@ def _setup(hass: HomeAssistant) -> LernTauschCoordinator:
     return coordinator
 
 
-def _ws(hass: HomeAssistant, token: str, command: str, **fields: object) -> object:
-    """Dispatch a websocket message as ``token`` and return the command result."""
-    msg: dict[str, object] = {"type": command, "user": token, **fields}
-    connection = Connection(token)
-    return asyncio.run(hass.websocket.async_handle_message(hass, msg, connection))
+def _ws(hass: HomeAssistant, user: User | None, command: str, **fields: object) -> object:
+    """Dispatch a websocket message over a connection authenticated as ``user``."""
+    msg: dict[str, object] = {"type": command, **fields}
+    return asyncio.run(hass.websocket.async_handle_message(hass, msg, Connection(user)))
 
 
 def _persisted(hass: HomeAssistant, coordinator: LernTauschCoordinator) -> None:
@@ -93,28 +104,43 @@ def test_register_commands() -> None:
     expect(len(hass.websocket._commands) == len(COMMANDS), "all commands registered")  # type: ignore[attr-defined]
 
 
-def test_parent_get_state_full() -> None:
-    """A parent sees the whole state document, answers and history included."""
+def test_admin_get_state_full() -> None:
+    """An admin (``connection.user.is_admin``) sees the whole state document."""
     hass = HomeAssistant()
     _setup(hass)
-    payload = _ws(hass, PARENT_VIEWER, CMD_GET_STATE)
+    payload = _ws(hass, ADMIN, CMD_GET_STATE)
     expect(isinstance(payload, dict), "a document is returned")
     text = json.dumps(payload)
-    expect('"target"' in text, "the parent view carries the answer")
-    expect(len(payload["children"]) == 2, "both children visible to the parent")  # type: ignore[dict-item]
+    expect('"target"' in text, "the admin view carries the answer")
+    expect(len(payload["children"]) == 2, "both children visible to the admin")  # type: ignore[dict-item]
+
+
+def test_approver_get_state_full() -> None:
+    """A non-admin listed as approver gets the same rights as an admin."""
+    hass = HomeAssistant()
+    _setup(hass)
+    with pytest.raises(PermissionsRequired, match="not an enrolled child"):
+        _ws(hass, APPROVER, CMD_GET_STATE)
+    set_approvers(hass, (APPROVER.id,))
+    payload = _ws(hass, APPROVER, CMD_GET_STATE)
+    expect('"target"' in json.dumps(payload), "the approver view carries the answer")
+    expect(
+        set(hass.data[DOMAIN]) == {"eid"},
+        "the approver registry lives outside the domain bucket",
+    )
 
 
 def test_child_get_state_leak_free() -> None:
-    """A child sees only their own open challenge, never the answer fields."""
+    """A child (``connection.user.id == Child.ha_user_id``) sees no answer field."""
     hass = HomeAssistant()
     coordinator = _setup(hass)
-    offer = _ws(hass, PARENT_VIEWER, CMD_OFFER_CHALLENGE, child_id="c1", now=T0, seed=17)
+    offer = _ws(hass, ADMIN, CMD_OFFER_CHALLENGE, child_id="c1", now=T0, seed=17)
     expect(isinstance(offer, dict), "offer returns an acknowledgement")
     open_here = [c for c in coordinator.state.challenges if c.child_id == "c1"]
     expect(len(open_here) == 1, "one open challenge for c1")
-    payload = _ws(hass, "c1", CMD_GET_STATE)
+    payload = _ws(hass, ADA, CMD_GET_STATE)
     expect(set(payload.keys()) == {"viewer", "open_challenges"}, "minimal child document")  # type:ignore[dict-item]
-    expect(payload["viewer"] == "c1", "the child is identified as viewer")  # type:ignore[dict-item]
+    expect(payload["viewer"] == "c1", "the child is identified by their child_id")  # type:ignore[dict-item]
     challenges = payload["open_challenges"]  # type:ignore[dict-item]
     expect(len(challenges) == 1, "only their own open challenge")
     for entry in challenges:
@@ -125,35 +151,79 @@ def test_child_get_state_leak_free() -> None:
         expect(f'"{key}"' not in text, f"no {key} field leaks to a child")
     expect('"task_id"' not in text, "the task id (encodes the answer) never leaks")
     expect('"results"' not in text, "the child view has no history")
+    expect('"ha_user_id"' not in text, "the account link is not part of a child view")
 
 
-def test_child_cannot_offer() -> None:
+def test_child_without_ha_user_id_falls_back() -> None:
+    """Without an account link the child is resolved from their ``child_id``."""
+    hass = HomeAssistant()
+    _setup(hass)
+    payload = _ws(hass, BO, CMD_GET_STATE)
+    expect(set(payload.keys()) == {"viewer", "open_challenges"}, "minimal child document")  # type:ignore[dict-item]
+    expect(payload["viewer"] == "c2", "the fallback token is the child_id")  # type:ignore[dict-item]
+
+
+def test_child_cannot_offer_or_grade() -> None:
     """A child calling a parent-only command is rejected by the rights gate."""
     hass = HomeAssistant()
     _setup(hass)
     with pytest.raises(PermissionsRequired, match="requires the parent"):
-        _ws(hass, "c1", CMD_OFFER_CHALLENGE, child_id="c1", now=T0)
+        _ws(hass, ADA, CMD_OFFER_CHALLENGE, child_id="c1", now=T0)
     with pytest.raises(PermissionsRequired, match="requires the parent"):
-        _ws(hass, "c1", CMD_SET_CHILD_GRADE, child_id="c1", grade=5)
+        _ws(hass, ADA, CMD_SET_CHILD_GRADE, child_id="c1", grade=5)
 
 
-def test_missing_user_is_rejected() -> None:
-    """A message without a user context has no rights and is rejected."""
+def test_unknown_user_is_rejected() -> None:
+    """A connection user that matches nobody has no rights."""
+    hass = HomeAssistant()
+    _setup(hass)
+    with pytest.raises(PermissionsRequired, match="not an enrolled child"):
+        _ws(hass, OUTSIDER, CMD_GET_STATE)
+
+
+def test_missing_connection_user_is_rejected() -> None:
+    """A connection without an authenticated user is rejected (nothing in ``msg``)."""
     hass = HomeAssistant()
     _setup(hass)
     msg = {"type": CMD_GET_STATE}
-    with pytest.raises(PermissionsRequired, match="user context"):
+    with pytest.raises(PermissionsRequired, match="no authenticated user"):
         asyncio.run(hass.websocket.async_handle_message(hass, msg, Connection()))
+
+
+def test_inactive_user_is_rejected() -> None:
+    """An inactive user record has no rights (core gates on the active state)."""
+    hass = HomeAssistant()
+    _setup(hass)
+    with pytest.raises(PermissionsRequired, match="not active"):
+        _ws(hass, INACTIVE, CMD_GET_STATE)
+
+
+def test_user_field_in_msg_has_no_rights() -> None:
+    """Rights never come from ``msg``: a legacy user field cannot grant anything."""
+    hass = HomeAssistant()
+    _setup(hass)
+    msg = {"type": CMD_GET_STATE, "user": "parent"}
+    with pytest.raises(PermissionsRequired, match="no authenticated user"):
+        asyncio.run(hass.websocket.async_handle_message(hass, msg, Connection(None)))
+    payload = _ws(hass, ADA, CMD_GET_STATE, **{})
+    expect(payload["viewer"] == "c1", "the connection user decides, not msg")  # type:ignore[dict-item]
+
+
+def test_no_magic_parent_token() -> None:
+    """The privilege-holder token of AP11 is gone from the rights filter."""
+    exported = {name for name in dir(ws_payload_filter) if not name.startswith("_")}
+    expect("PARENT_VIEWER" not in exported, "no magic parent token is exported")
+    expect("ROLE_PARENT" in exported, "the role constant replaced it")
 
 
 def test_child_submits_own_challenge() -> None:
     """A child may grade their own open challenge; it persists through storage."""
     hass = HomeAssistant()
     coordinator = _setup(hass)
-    offer = _ws(hass, PARENT_VIEWER, CMD_OFFER_CHALLENGE, child_id="c1", now=T0, seed=17)
+    offer = _ws(hass, ADMIN, CMD_OFFER_CHALLENGE, child_id="c1", now=T0, seed=17)
     challenge_id = offer["challenge_id"]  # type:ignore[dict-item]
     target = coordinator.state.challenges[-1].task.payload["target"]
-    ack = _ws(hass, "c1", CMD_SUBMIT_ANSWER, challenge_id=challenge_id, answer=target, now=T1)
+    ack = _ws(hass, ADA, CMD_SUBMIT_ANSWER, challenge_id=challenge_id, answer=target, now=T1)
     expect(ack["ack"] == "submitted", "submit acknowledged")  # type:ignore[dict-item]
     expect(len(coordinator.state.results) == 1, "a result was recorded")
     expect(coordinator.state.results[0].correct is True, "the graded answer was correct")
@@ -164,52 +234,53 @@ def test_child_cannot_submit_others_challenge() -> None:
     """A child may only submit to their own open challenge (challenge owner check)."""
     hass = HomeAssistant()
     _setup(hass)
-    offer = _ws(hass, PARENT_VIEWER, CMD_OFFER_CHALLENGE, child_id="c1", now=T0, seed=17)
+    offer = _ws(hass, ADMIN, CMD_OFFER_CHALLENGE, child_id="c1", now=T0, seed=17)
     challenge_id = offer["challenge_id"]  # type: ignore[dict-item]
     with pytest.raises(PermissionsRequired, match="belongs to"):
-        _ws(hass, "c2", CMD_SUBMIT_ANSWER, challenge_id=challenge_id, answer=0, now=T1)
+        _ws(hass, BO, CMD_SUBMIT_ANSWER, challenge_id=challenge_id, answer=0, now=T1)
 
 
-def test_parent_set_grade_and_reset_lockout_persist() -> None:
-    """Parent grade/reset commands mutate and persist the coordinator state."""
+def test_admin_set_grade_and_reset_lockout_persist() -> None:
+    """Admin grade/reset commands mutate and persist the coordinator state."""
     hass = HomeAssistant()
     coordinator = _setup(hass)
-    grade = _ws(hass, PARENT_VIEWER, CMD_SET_CHILD_GRADE, child_id="c1", grade=7)
+    grade = _ws(hass, ADMIN, CMD_SET_CHILD_GRADE, child_id="c1", grade=7)
     expect(grade["grade"] == 7, "the new grade is reported")  # type:ignore[dict-item]
     _persisted(hass, coordinator)
     expect(coordinator.state.children[0].grade == 7, "grade updated in memory")
+    expect(coordinator.state.children[0].ha_user_id == "u-c1", "the account link survives")
 
 
 def test_subscribe_state_streams_events() -> None:
     """Subscribed connections receive lifecycle events for the viewer's rights."""
     hass = HomeAssistant()
     _setup(hass)
-    parent_conn = Connection(PARENT_VIEWER)
-    child_conn = Connection("c1")
+    admin_conn = Connection(ADMIN)
+    child_conn = Connection(ADA)
     with_sub = asyncio.run(
         hass.websocket.async_handle_message(
             hass,
-            {"type": CMD_SUBSCRIBE_STATE, "user": PARENT_VIEWER},
-            parent_conn,
+            {"type": CMD_SUBSCRIBE_STATE},
+            admin_conn,
         )
     )
     expect(isinstance(with_sub, dict), "subscribe acknowledges")
     asyncio.run(
         hass.websocket.async_handle_message(
             hass,
-            {"type": CMD_SUBSCRIBE_STATE, "user": "c1"},
+            {"type": CMD_SUBSCRIBE_STATE},
             child_conn,
         )
     )
-    offer = _ws(hass, PARENT_VIEWER, CMD_OFFER_CHALLENGE, child_id="c1", now=T0, seed=17)
+    offer = _ws(hass, ADMIN, CMD_OFFER_CHALLENGE, child_id="c1", now=T0, seed=17)
     challenge_id = offer["challenge_id"]  # type: ignore[dict-item]
-    parent_offered = [e for e in parent_conn.events if e.get("event") == "offered"]  # type: ignore[list-item]
+    admin_offered = [e for e in admin_conn.events if e.get("event") == "offered"]  # type: ignore[list-item]
     child_offered = [e for e in child_conn.events if e.get("event") == "offered"]  # type: ignore[list-item]
-    expect(len(parent_offered) == 1, "the parent stream sees the offer")
+    expect(len(admin_offered) == 1, "the admin stream sees the offer")
     expect(len(child_offered) == 1, "the child stream sees their own offer")
     expect(child_offered[0]["child_id"] == "c1", "no foreign-child event leaks")  # type: ignore[dict-item]
     target = hass.data[DOMAIN]["eid"].state.challenges[-1].task.payload["target"]  # type: ignore[literal-required]
-    _ws(hass, "c1", CMD_SUBMIT_ANSWER, challenge_id=challenge_id, answer=target, now=T1)
+    _ws(hass, ADA, CMD_SUBMIT_ANSWER, challenge_id=challenge_id, answer=target, now=T1)
     graded = [e for e in child_conn.events if e.get("event") == "graded"]  # type: ignore[list-item]
     expect(len(graded) == 1, "the child gets graded feedback for their own challenge")
     allowed = {"type", "event", "challenge_id", "child_id", "kind", "correct"}
@@ -218,10 +289,10 @@ def test_subscribe_state_streams_events() -> None:
 
 
 def test_registry_is_separate_from_domain() -> None:
-    """The websocket subscription registry never pollutes the coordinator domain."""
+    """The websocket subscription/approver registry never disturbs the entry data."""
     hass = HomeAssistant()
     _setup(hass)
-    _ws(hass, "c1", CMD_SUBSCRIBE_STATE)
-    _ws(hass, "c1", CMD_GET_STATE)
+    _ws(hass, BO, CMD_SUBSCRIBE_STATE)
+    _ws(hass, BO, CMD_GET_STATE)
     expect(set(hass.data[DOMAIN].keys()) == {"eid"}, "domain still holds only the entry")
     expect(WS_REGISTRY_KEY in hass.data, "subscriptions tracked under their own key")

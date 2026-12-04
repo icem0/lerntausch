@@ -1,5 +1,5 @@
 """
-Home Assistant WebSocket API surface for LernTausch (AP11).
+Home Assistant WebSocket API surface for LernTausch (AP11, rights AP13).
 
 Registers ``lerntausch/...`` websocket commands that mirror the service
 semantics of ``services.py`` -- they reuse the same schema validators and
@@ -10,17 +10,21 @@ Commands:
 
 * ``lerntausch/subscribe_state`` -- stream ``offered``/``graded``/``lockout``
   events to the connection.
-* ``lerntausch/offer_challenge`` -- open a challenge (parent only).
+* ``lerntausch/offer_challenge`` -- open a challenge (parent role only).
 * ``lerntausch/submit_answer`` -- grade one attempt on the viewer's own
-  open challenge (or any for a parent).
+  open challenge (or any for a parent role).
 * ``lerntausch/get_state`` -- the rights-filtered state view (see
   :mod:`ws_payload_filter`).
-* ``lerntausch/set_child_grade`` and ``lerntausch/reset_lockout`` -- parent-only
+* ``lerntausch/set_child_grade`` and ``lerntausch/reset_lockout`` -- parent-role
   adjustments.
 
-Rights come from the authenticated ``user`` context carried on the message
-(``msg["user"]``); a missing/unknown viewer raises :exc:`PermissionsRequired`.
-See ``docs/ws_api.md`` for the full wire protocol.
+Rights come from the authenticated user **on the connection** (core's
+``ActiveConnection.user``, a ``User`` record with ``id``/``name``/``is_admin``/
+``is_owner``) -- never from a field inside ``msg``, which a real frontend cannot
+populate anyway. :func:`ws_payload_filter.viewer_for_connection` resolves that
+record (plus the optional ``Child.ha_user_id`` link) to a viewer; a missing,
+inactive or unknown user raises :exc:`PermissionsRequired`. See
+``docs/ws_api.md`` for the full wire protocol.
 """
 
 from __future__ import annotations
@@ -44,11 +48,12 @@ from .services import (
     svc_submit_answer,
 )
 from .ws_payload_filter import (
+    Viewer,
     filter_payload,
     require_challenge_owner,
     require_role,
-    resolve_viewer,
     transition_events,
+    viewer_for_connection,
     visible_events,
 )
 
@@ -56,8 +61,6 @@ if TYPE_CHECKING:
     from typing import Any
 
     from homeassistant import HomeAssistant
-
-    from .logic import Child
 
 __all__ = [
     "CMD_GET_STATE",
@@ -67,8 +70,11 @@ __all__ = [
     "CMD_SUBSCRIBE_STATE",
     "CMD_SUBMIT_ANSWER",
     "COMMANDS",
+    "WS_APPROVERS_KEY",
+    "WS_CONNECTIONS_KEY",
     "WS_REGISTRY_KEY",
     "register_commands",
+    "set_approvers",
 ]
 
 CMD_GET_STATE = "lerntausch/get_state"
@@ -88,31 +94,58 @@ COMMANDS: tuple[str, ...] = (
 )
 
 WS_REGISTRY_KEY = f"{DOMAIN}.ws"
+WS_CONNECTIONS_KEY = "connections"
+WS_APPROVERS_KEY = "approvers"
 
 
 def _call_data(msg: dict[str, Any]) -> dict[str, Any]:
-    """Strip the routing keys (``type``/``user``) to build raw service data."""
-    return {key: value for key, value in msg.items() if key not in ("type", "user")}
+    """
+    Strip the routing key (``type``) to build raw service data.
+
+    The message carries no user/rights field at all: the authenticated user is
+    on the connection. Any other stray key is ignored downstream, because every
+    ``schema_*`` validator rebuilds a fresh mapping from its known fields.
+    """
+    return {key: value for key, value in msg.items() if key != "type"}
 
 
-def _viewer(hass: HomeAssistant, msg: dict[str, Any]) -> Child | str:
-    """Return the :class:`Child` or parent token behind ``msg['user']``."""
-    token = msg.get("user")
-    if not isinstance(token, str) or not token.strip():
-        msg = "websocket: a user context (msg['user']) is required"
-        raise PermissionsRequired(msg)
-    coordinator = _resolve_coordinator(hass, {})
-    return resolve_viewer(coordinator.state, token)
-
-
-def _registry(hass: HomeAssistant) -> list[tuple[Any, str]]:
-    """Return the per-hass list of subscribed ``(connection, token)`` pairs."""
+def _registry(hass: HomeAssistant) -> list[tuple[Any, Viewer]]:
+    """Return the per-hass list of subscribed ``(connection, viewer)`` pairs."""
     bucket = hass.data.setdefault(WS_REGISTRY_KEY, {})
-    connections = bucket.setdefault("connections", [])
+    connections = bucket.setdefault(WS_CONNECTIONS_KEY, [])
     if not isinstance(connections, list):
         msg = "websocket: subscription registry is malformed"
         raise PermissionsRequired(msg)
     return connections
+
+
+def _approvers(hass: HomeAssistant) -> tuple[str, ...]:
+    """Return the explicitly approved (parent-role) user ids recorded on ``hass``."""
+    bucket = hass.data.setdefault(WS_REGISTRY_KEY, {})
+    recorded = bucket.get(WS_APPROVERS_KEY, ())
+    if not isinstance(recorded, tuple):
+        msg = "websocket: approver registry is malformed"
+        raise PermissionsRequired(msg)
+    return recorded
+
+
+def set_approvers(hass: HomeAssistant, user_ids: tuple[str, ...]) -> None:
+    """
+    Record the explicit parent/approver Home Assistant user ids for this run.
+
+    ``ws_payload_filter`` grants the parent role to those ids as well as to every
+    ``user.is_admin``. The config surface that stores such links (entry options in
+    AP14, child subentries in AP15) writes through this hook; reading it back
+    defaults to the empty tuple, i.e. admins only.
+    """
+    bucket = hass.data.setdefault(WS_REGISTRY_KEY, {})
+    bucket[WS_APPROVERS_KEY] = tuple(user_id for user_id in user_ids if user_id.strip())
+
+
+def _viewer(hass: HomeAssistant, connection: Any) -> Viewer:
+    """Resolve the rights viewer behind ``connection`` (core ``ActiveConnection.user``)."""
+    coordinator = _resolve_coordinator(hass, {})
+    return viewer_for_connection(connection, coordinator.state, _approvers(hass))
 
 
 async def _broadcast(hass: HomeAssistant, before: State, after: State) -> None:
@@ -120,8 +153,8 @@ async def _broadcast(hass: HomeAssistant, before: State, after: State) -> None:
     events = transition_events(before, after)
     if not events:
         return
-    for connection, token in _registry(hass):
-        for event in visible_events(token, events):
+    for connection, viewer in _registry(hass):
+        for event in visible_events(viewer, events):
             connection.send_json(event)
 
 
@@ -132,7 +165,7 @@ async def _handle_subscribe_state(
     connection: Any,
 ) -> dict[str, Any]:
     """Subscribe ``connection`` and emit the current lifecycle events."""
-    viewer = _viewer(hass, msg)
+    viewer = _viewer(hass, connection)
     coordinator = _resolve_coordinator(hass, _call_data(msg))
     events = visible_events(
         viewer,
@@ -140,8 +173,7 @@ async def _handle_subscribe_state(
     )
     for event in events:
         connection.send_json(event)
-    token = str(msg["user"])
-    _registry(hass).append((connection, token))
+    _registry(hass).append((connection, viewer))
     return {"ack": "subscribed", "events": events}
 
 
@@ -151,8 +183,8 @@ async def _handle_offer_challenge(
     msg: dict[str, Any],
     connection: Any,
 ) -> dict[str, Any]:
-    """Offer a fresh challenge to a child (parent only); persist it."""
-    viewer = _viewer(hass, msg)
+    """Offer a fresh challenge to a child (parent role only); persist it."""
+    viewer = _viewer(hass, connection)
     require_role(CMD_OFFER_CHALLENGE, viewer)
     call_data = schema_offer_challenge(_call_data(msg))
     coordinator = _resolve_coordinator(hass, call_data)
@@ -169,7 +201,7 @@ async def _handle_submit_answer(
     connection: Any,
 ) -> dict[str, Any]:
     """Grade an answer on the viewer's own open challenge and persist it."""
-    viewer = _viewer(hass, msg)
+    viewer = _viewer(hass, connection)
     call_data = schema_submit_answer(_call_data(msg))
     coordinator = _resolve_coordinator(hass, call_data)
     require_challenge_owner(coordinator.state, str(call_data["challenge_id"]), viewer)
@@ -186,7 +218,7 @@ async def _handle_get_state(
     connection: Any,
 ) -> dict[str, Any]:
     """Return the rights-filtered state document for the viewer."""
-    viewer = _viewer(hass, msg)
+    viewer = _viewer(hass, connection)
     coordinator = _resolve_coordinator(hass, _call_data(msg))
     return filter_payload(viewer, coordinator.state)
 
@@ -197,8 +229,8 @@ async def _handle_set_child_grade(
     msg: dict[str, Any],
     connection: Any,
 ) -> dict[str, Any]:
-    """Set one child's grade (parent only) and persist it."""
-    viewer = _viewer(hass, msg)
+    """Set one child's grade (parent role only) and persist it."""
+    viewer = _viewer(hass, connection)
     require_role(CMD_SET_CHILD_GRADE, viewer)
     call_data = schema_set_child_grade(_call_data(msg))
     coordinator = _resolve_coordinator(hass, call_data)
@@ -214,8 +246,8 @@ async def _handle_reset_lockout(
     msg: dict[str, Any],
     connection: Any,
 ) -> dict[str, Any]:
-    """Clear one child's lockout penalty (parent only) and persist it."""
-    viewer = _viewer(hass, msg)
+    """Clear one child's lockout penalty (parent role only) and persist it."""
+    viewer = _viewer(hass, connection)
     require_role(CMD_RESET_LOCKOUT, viewer)
     call_data = schema_reset_lockout(_call_data(msg))
     coordinator = _resolve_coordinator(hass, call_data)

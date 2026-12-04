@@ -25,7 +25,7 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 | AP10 | services.py + services.yaml + translations | done |
 | AP11 | websocket_api.py + rights + payload filter | done |
 | AP12 | Glue onto the real 2026.x API (imports, `async_setup`+`CONFIG_SCHEMA`, `async_setup_services`, `entry.runtime_data`, `ServiceValidationError`) | done |
-| AP13 | WS rights migration to `ActiveConnection.user` (`ha_user_id`, `is_admin`, no `PARENT_VIEWER`) | pending |
+| AP13 | WS rights migration to `ActiveConnection.user` (`ha_user_id`, `is_admin`, no `PARENT_VIEWER`) | done |
 | AP14 | Reconfigure flow + options flow (global knobs -> `entry.options`) + translations | pending |
 | AP15 | Child config subentries + child devices + subentry -> `State` derivation | pending |
 | AP16 | Task + rule config subentries + `services.yaml`/`icons.json` upgrade | pending |
@@ -49,6 +49,7 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 - Config-flow required (UI-only setup per overall Abnahme). Options flow + reconfigure flow + child/task/rule subentries per `docs/WORKINGPLAN.md` §3-§4.
 - Dashboard strategy: one bundled JS module registered by the integration itself (`async_register_static_paths` + `add_extra_js_url`, dedicated prefix `/lerntausch/frontend/...`) + a config panel (`config_panel_domain`); Mushroom interop via card features + entities, not via nested cards. See `docs/WORKINGPLAN.md` §3 and `docs/dashboard_integration.md`.
 - Marketplace-first distribution: single integration repository, bundled card/panel JS, static-path registration, and release tag `v0.1.0` when AP23 is reached.
+- WS rights (AP13): the authenticated user is read from the connection (`ActiveConnection.user`), never from `msg`; parent role = `is_admin` **or** an explicit approver-id list (Q6 answered: both supported), child role = `Child.ha_user_id` with a `child_id` fallback while no account link exists. The payload whitelist in `ws_payload_filter.py` stays the single filter for every frontend-visible path.
 - Python 3.13 target (Marketplace v0.1.0 requires HA ≥ 2026.11; the code itself is written against HA 2025.1+ APIs); env here is 3.13/3.14 - tooling uses `py313` for ruff and `python_version = 3.13` for mypy so local dev matches CI.
 
 ## AP10 notes (services)
@@ -62,7 +63,7 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 
 - `websocket_api.py` is a transport over the `services.py` surface: command handlers reuse the `schema_*` validators and the `svc_*` handlers (plus the coordinator's `async_save`), so no state transition is duplicated. Public commands: `lerntausch/subscribe_state`, `lerntausch/offer_challenge`, `lerntausch/submit_answer`, `lerntausch/get_state`, `lerntausch/set_child_grade`, `lerntausch/reset_lockout`.
 - `register_commands(hass)` is the single public hook; it is intentionally NOT wired into `async_setup_entry` (an AP07 file) -- the tests register it directly, mirroring `test_services.py` calling `register_services`. AP12 wires it in `async_setup`.
-- Rights come from the authenticated `msg["user"]` context: the privilege-holder token `PARENT_VIEWER` (in `ws_payload_filter.py`) is the parent; any other enrolled `child_id` is a child. The fake exception is `PermissionsRequiredError` exposed as `PermissionsRequired` on the shim's `homeassistant.websocket` module (ruff `N818` requires an `Error` suffix, so the shim class is suffixed and aliased).
+- Rights come from the authenticated `msg["user"]` context: the privilege-holder token `PARENT_VIEWER` (in `ws_payload_filter.py`) is the parent; any other enrolled `child_id` is a child. **(superseded by AP13 -- core puts the user on the connection, not in `msg`; see the AP13 notes below.)** The fake exception is `PermissionsRequiredError` exposed as `PermissionsRequired` on the shim's `homeassistant.websocket` module (ruff `N818` requires an `Error` suffix, so the shim class is suffixed and aliased).
 - `ws_payload_filter.py` (split from `websocket_api.py` for the line budget) holds the rights gate and payload sanitizer. Child views are **whitelist-serialised** (only `challenge_id`, `Task.kind.value`, `payload["question"]`), so `target`/`expected`/`operands`/`operator`, `correct`/`options`, `answers` and `task_id` are never read and cannot leak; a math `challenge_id` value exposes operands/operator but those are already in the question text, and the target is never present. `get_state` and the event stream never serialize task payloads for a child.
 - Subscriptions live in `hass.data[WS_REGISTRY_KEY]` (`"lerntausch.ws"`) -- a separate key from `DOMAIN` so it never disturbs `_resolve_coordinator`'s singleton/entry resolution. State-changing commands `diff`-emit `offered`/`graded`/`lockout` events to every subscribed connection; `visible_events` filters to the viewer (child: own only).
 - Protocol documented in `docs/ws_api.md` (was a stub).
@@ -75,6 +76,56 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 - `entry.runtime_data` carries the coordinator (2026.x convention) and `hass.data[DOMAIN][entry_id]` **stays** as the bucket the AP10/AP11 services + WS handlers resolve through, so the singleton/entry resolution semantics are unchanged; `async_unload_entry` clears `runtime_data`.
 - `services.py` raises `ServiceValidationError` (imported from `homeassistant.exceptions`) for user-facing failures: missing/bad call data (via the `_text`/`_grade` wrappers, which convert the `logic` validators' `ValueError`) and coordinator resolution (no entry, ambiguous singleton, unknown `config_entry_id`, entry without a coordinator) plus an unknown `child_id` looked up by `svc_set_child_grade`/`svc_reset_lockout`. Workflow rejections (offer for an unknown child, an offer that produced no new challenge) keep the logic layer's `ValueError`. `docs/ws_api.md` states the same split.
 - Untested glue, honestly: the real probatio shape of `CONFIG_SCHEMA`, that core (not our tests) calls `async_setup`/`async_setup_services` and catches `ConfigAuthFailed`/`ServiceValidationError`, and that `runtime_data` survives a core reload. Needs a run on a real HA ≥ 2026.11 instance.
+
+## AP13 notes (WS rights via `ActiveConnection.user`)
+
+- Rights come from the **connection**, not from `msg`: every `websocket_api.py`
+  handler resolves `viewer_for_connection(connection, state, approver_ids)` from
+  `connection.user` (core's `ActiveConnection.user`, a `User` with `id`, `name`,
+  `is_admin`, `is_owner`, `active`) and `_call_data(msg)` now only strips `type`.
+  The wire schema shapes stay `type` + call fields; no HA user field is required
+  or read inside `msg`, so a real frontend (`hass.callWS({type: ...})`) works.
+- `ws_payload_filter.py` is the rights/serialiser pair for a viewer derived from
+  a core `User` plus the optional child config `Child.ha_user_id`: a frozen
+  `Viewer(role, user_id, child_id)` with `ROLE_PARENT`/`ROLE_CHILD` replaces the
+  magic token, and **`PARENT_VIEWER` no longer exists in the code or tests** (the test
+  `test_no_magic_parent_token` asserts the module exports `ROLE_PARENT`, not the
+  token). `require_role`/`require_challenge_owner`/`filter_payload`/`visible_events`
+  all read that viewer instead of a token.
+- Parent role: `connection.user.is_admin` **or** `user.id` in the entry's explicit
+  approver ids (Q6 of `docs/WORKINGPLAN.md` §6 -> both supported). Until the config
+  surface stores them (AP14 options/reconfigure, AP15 child subentries),
+  `websocket_api.set_approvers(hass, ids)` writes the seam
+  `hass.data[WS_REGISTRY_KEY]["approvers"]`; the default is the empty tuple, i.e.
+  admins only. Subscriptions now live under `["connections"]` as
+  `(connection, Viewer)` pairs.
+- Child role: `user.id == child.ha_user_id` when the link is set, else the
+  fallback token `child.child_id` while no account link exists -- that keeps the
+  current single-child-token tests truthful; `test_child_without_ha_user_id_falls_back`
+  pins the fallback, `test_child_get_state_leak_free` pins the linked path. A
+  missing (`Connection.user is None`), inactive (`not user.active`) or unknown user
+  raises `PermissionsRequired` -- no rights at all.
+- `logic/models.py`: `Child.ha_user_id: str | None = None`, round-tripped
+  deterministically in the field order. `json_helpers._expect_keys` gained an
+  `optional` key tuple (used for `ha_user_id`) and `_as_optional_str` a `default`,
+  so a stored document written before AP13 still decodes to `None` -- `STORAGE_VERSION`
+  stays 1 and no migration hook is needed for that additive change.
+  `validate_child` rejects a blank link, `validate_state` rejects two children
+  sharing one link (`state.ha_user_id: duplicate entries`).
+- Shim: `tests/ha/conftest.py` `Connection` carries a fake core `User` (`id`,
+  `name`, `is_admin`, `is_owner`, `active`), and the module aliases the connection
+  class as `ActiveConnection` on `homeassistant.websocket`. **UNVERIFIED**: where
+  core keeps the `User` class in its module tree (only the attribute names are
+  pinned, `docs/config_ui.md` §2.6) -- the shim puts it next to the connection.
+- Still untested glue, honestly: that core really hands the handler an
+  `ActiveConnection` with the browser session's user, that core's `require_admin`
+  / `ws_require_user` decorators are the simple cases we replace
+  (`docs/dashboard_integration.md` §5 quotes them), and that `PermissionsRequired`
+  is our shim symbol rather than a core one (`docs/config_ui.md` §2.6 says it is
+  **not** a core symbol; core closes the socket with `ERR_UNAUTHORIZED`/`ERR_NOT_ALLOWED`).
+  `hass.auth.async_get_users()` is deliberately **not** used here -- the connection
+  already carries the record, so no extra auth lookup is needed. Needs a run on a
+  real HA >= 2026.11 instance.
 
 ## Open
 
@@ -98,9 +149,14 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 
 ## Next AP
 
-AP13: rights migration for the WS surface (`ActiveConnection.user` with `id`/`is_admin`,
-`ha_user_id` per child, `ws_require_user`/`require_admin`, drop the `PARENT_VIEWER` token;
-payload whitelist stays the single filter). Reads `custom_components/lerntausch/{websocket_api,ws_payload_filter}.py`,
-`logic/models.py`, `docs/ws_api.md`, `tests/ha/test_websocket_api.py`, `tests/ha/conftest.py`,
-plus `docs/WORKINGPLAN.md` §4 (AP13 row) and `docs/config_ui.md` §2.6 (verified WS surface) +
-§5 (rights model). Deliverable per the AP13 row in the table above; no frontend, no entities yet.
+AP14: config flow part 2 -- **reconfigure flow** (title, children list) plus the
+**options flow** for the global knobs from `const.py` (challenge expiry, max
+attempts, lockout minutes, `history_max_days`, grade bounds, colour palette) ->
+`entry.options`; the coordinator re-reads `entry.options` on load; `translations/{en,de}.json`
+gain the `config`/`options` sections. Reads `custom_components/lerntausch/{config_flow,const,coordinator}.py`,
+`translations/*.json`, `tests/ha/test_config_flow.py`, `tests/ha/test_coordinator.py`,
+plus `docs/WORKINGPLAN.md` §4 (AP14 row), §5 rule 1 (shapes in `logic/`) and
+`docs/config_ui.md` §2.1-§2.5. Answer Q4 (per-rule values win over entry options) and
+Q5 (keep `MIN_GRADE`/`MAX_GRADE` fixed) before starting; `OptionsFlowWithReload` must
+**not** be combined with an update listener. No subentries yet (AP15), no entities
+(AP17), no frontend (AP18).

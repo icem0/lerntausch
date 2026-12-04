@@ -25,6 +25,7 @@ from custom_components.lerntausch.logic import (
     task_from_json,
     task_result_from_json,
     to_json,
+    validate_child,
     validate_state,
 )
 
@@ -53,6 +54,8 @@ VOCAB_TASK = Task(
 )
 CHILD = Child(child_id="c1", name="Ada", grade=3, privileges=("garden",))
 OTHER_CHILD = Child(child_id="c2", name="Ben", grade=12, locked_until="2026-12-04T08:00:00")
+LINKED_CHILD = Child(child_id="c3", name="Cora", grade=2, ha_user_id="u-c3")
+LINKED_OTHER = Child(child_id="c4", name="Cai", grade=2, ha_user_id="u-c3")
 RULE = Rule(
     rule_id="r1",
     privilege="garden",
@@ -109,6 +112,26 @@ def test_child_roundtrip() -> None:
     """Single models roundtrip through plain dicts as well."""
     expect(child_from_json(to_json(CHILD)) == CHILD, "child roundtrip must be lossless")
     expect(child_from_json(to_json(OTHER_CHILD)) == OTHER_CHILD, "locked child roundtrip")
+
+
+def test_child_ha_user_link() -> None:
+    """The optional ``Child.ha_user_id`` account link roundtrips and validates."""
+    expect(child_from_json(to_json(LINKED_CHILD)) == LINKED_CHILD, "link roundtrip is lossless")
+    expect(list(to_json(LINKED_CHILD)) == [f.name for f in fields(Child)], "child key order")
+    unlinked = to_json(CHILD)
+    expect(child_from_json(unlinked) == CHILD, "a null link decodes to None")
+    del unlinked["ha_user_id"]
+    expect(child_from_json(unlinked) == CHILD, "a document without the key still decodes")
+    with pytest.raises(ValueError, match="child.ha_user_id"):
+        validate_child(child_from_json({**unlinked, "ha_user_id": "  "}))
+    with pytest.raises(ValueError, match="state.ha_user_id"):
+        validate_state(
+            State(
+                version=1,
+                children=(CHILD, LINKED_CHILD, LINKED_OTHER),
+                tasks=(MATH_TASK,),
+            )
+        )
 
 
 def test_all_task_kinds_roundtrip() -> None:
