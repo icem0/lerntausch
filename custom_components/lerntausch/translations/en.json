@@ -1,39 +1,35 @@
 {
-  "config_step": {
-    "user": {
-      "title": "Set up LernTausch",
-      "description": "Give the device a display title and optionally name the enrolled children.",
-      "data": {
-        "title": {
-          "required": true,
-          "description": "The display title for the LernTausch device."
-        },
-        "children": {
-          "required": false,
-          "description": "Optional display names of the enrolled children."
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up LernTausch",
+        "description": "Give the device a display title and optionally name the enrolled children.",
+        "data": {
+          "title": "Display title",
+          "children": "Children (optional, comma separated)"
         }
       }
     }
   },
-  "service": {
+  "services": {
     "lerntausch_offer_challenge": {
       "name": "Offer challenge",
       "description": "Offer a child a fresh learning challenge.",
-      "data": {
+      "fields": {
         "child_id": {
-          "required": true,
+          "name": "Child",
           "description": "The child id to offer a challenge to."
         },
         "now": {
-          "required": false,
+          "name": "Timestamp",
           "description": "ISO-8601 timestamp of the request."
         },
         "seed": {
-          "required": false,
+          "name": "Seed",
           "description": "Optional PRNG seed that selects the offered task."
         },
         "config_entry_id": {
-          "required": false,
+          "name": "Config entry",
           "description": "Target LernTausch entry (when several are set up)."
         }
       }
@@ -41,21 +37,21 @@
     "lerntausch_submit_answer": {
       "name": "Submit answer",
       "description": "Grade an answer against an already-open challenge.",
-      "data": {
+      "fields": {
         "challenge_id": {
-          "required": true,
+          "name": "Challenge",
           "description": "The open challenge id to answer."
         },
         "answer": {
-          "required": true,
+          "name": "Answer",
           "description": "The child's answer."
         },
         "now": {
-          "required": false,
+          "name": "Timestamp",
           "description": "ISO-8601 timestamp of the submission."
         },
         "config_entry_id": {
-          "required": false,
+          "name": "Config entry",
           "description": "Target LernTausch entry (when several are set up)."
         }
       }
@@ -63,17 +59,17 @@
     "lerntausch_set_child_grade": {
       "name": "Set child grade",
       "description": "Change a child's school grade.",
-      "data": {
+      "fields": {
         "child_id": {
-          "required": true,
+          "name": "Child",
           "description": "The child to update."
         },
         "grade": {
-          "required": true,
+          "name": "Grade",
           "description": "The new grade between 1 and 12."
         },
         "config_entry_id": {
-          "required": false,
+          "name": "Config entry",
           "description": "Target LernTausch entry (when several are set up)."
         }
       }
@@ -81,13 +77,13 @@
     "lerntausch_reset_lockout": {
       "name": "Reset lockout",
       "description": "Clear a child's lockout penalty.",
-      "data": {
+      "fields": {
         "child_id": {
-          "required": true,
+          "name": "Child",
           "description": "The child whose lockout is cleared."
         },
         "config_entry_id": {
-          "required": false,
+          "name": "Config entry",
           "description": "Target LernTausch entry (when several are set up)."
         }
       }
@@ -95,9 +91,9 @@
     "lerntausch_repair_state": {
       "name": "Repair state",
       "description": "Normalise broken stored state against the model invariants.",
-      "data": {
+      "fields": {
         "config_entry_id": {
-          "required": false,
+          "name": "Config entry",
           "description": "Target LernTausch entry (when several are set up)."
         }
       }

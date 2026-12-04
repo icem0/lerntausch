@@ -1,104 +1,100 @@
 {
-  "config_step": {
-    "user": {
-      "title": "LernTausch: Setup",
-      "description": "Give the device a display title and optionally name the enrolled children.",
-      "data": {
-        "title": {
-          "required": true,
-          "description": "The display title for the LernTausch device."
-        },
-        "children": {
-          "required": false,
-          "description": "Optional display names of the enrolled children."
+  "config": {
+    "step": {
+      "user": {
+        "title": "LernTausch: Setup",
+        "description": "Give the device a display title and optionally name the enrolled children.",
+        "data": {
+          "title": "Anzeigetitel",
+          "children": "Kinder (optional, kommasepariert)"
         }
       }
     }
   },
-  "service": {
+  "services": {
     "lerntausch_offer_challenge": {
-      "name": "Offer challenge",
-      "description": "Offer a child a fresh learning challenge.",
-      "data": {
+      "name": "Challenge anbieten",
+      "description": "Einem Kind eine neue Lernaufgabe anbieten.",
+      "fields": {
         "child_id": {
-          "required": true,
-          "description": "The child id to offer a challenge to."
+          "name": "Kind",
+          "description": "Die ID des Kindes, dem eine Aufgabe angeboten wird."
         },
         "now": {
-          "required": false,
-          "description": "ISO-8601 timestamp of the request."
+          "name": "Zeitstempel",
+          "description": "ISO-8601-Zeitstempel der Anfrage."
         },
         "seed": {
-          "required": false,
-          "description": "Optional PRNG seed that selects the offered task."
+          "name": "Seed",
+          "description": "Optionaler PRNG-Seed zur Auswahl der Aufgabe."
         },
         "config_entry_id": {
-          "required": false,
-          "description": "Target LernTausch entry (when several are set up)."
+          "name": "Konfigurationseintrag",
+          "description": "Ziel-LernTausch-Eintrag (bei mehreren Einrichtungen)."
         }
       }
     },
     "lerntausch_submit_answer": {
-      "name": "Submit answer",
-      "description": "Grade an answer against an already-open challenge.",
-      "data": {
+      "name": "Antwort abgeben",
+      "description": "Eine Antwort für eine offene Challenge bewerten.",
+      "fields": {
         "challenge_id": {
-          "required": true,
-          "description": "The open challenge id to answer."
+          "name": "Challenge",
+          "description": "Die ID der offenen Challenge."
         },
         "answer": {
-          "required": true,
-          "description": "The child's answer."
+          "name": "Antwort",
+          "description": "Die Antwort des Kindes."
         },
         "now": {
-          "required": false,
-          "description": "ISO-8601 timestamp of the submission."
+          "name": "Zeitstempel",
+          "description": "ISO-8601-Zeitstempel der Abgabe."
         },
         "config_entry_id": {
-          "required": false,
-          "description": "Target LernTausch entry (when several are set up)."
+          "name": "Konfigurationseintrag",
+          "description": "Ziel-LernTausch-Eintrag (bei mehreren Einrichtungen)."
         }
       }
     },
     "lerntausch_set_child_grade": {
-      "name": "Set child grade",
-      "description": "Change a child's school grade.",
-      "data": {
+      "name": "Klassenstufe setzen",
+      "description": "Die Klassenstufe eines Kindes ändern.",
+      "fields": {
         "child_id": {
-          "required": true,
-          "description": "The child to update."
+          "name": "Kind",
+          "description": "Das zu ändernde Kind."
         },
         "grade": {
-          "required": true,
-          "description": "The new grade between 1 and 12."
+          "name": "Klassenstufe",
+          "description": "Die neue Klassenstufe zwischen 1 und 12."
         },
         "config_entry_id": {
-          "required": false,
-          "description": "Target LernTausch entry (when several are set up)."
+          "name": "Konfigurationseintrag",
+          "description": "Ziel-LernTausch-Eintrag (bei mehreren Einrichtungen)."
         }
       }
     },
     "lerntausch_reset_lockout": {
-      "name": "Reset lockout",
-      "description": "Clear a child's lockout penalty.",
-      "data": {
+      "name": "Sperre zurücksetzen",
+      "description": "Die Sperre eines Kindes aufheben.",
+      "fields": {
         "child_id": {
-          "required": true,
-          "description": "The child whose lockout is cleared."
+          "name": "Kind",
+          "description": "Das Kind, dessen Sperre aufgehoben wird."
         },
         "config_entry_id": {
-          "required": false,
-          "description": "Target LernTausch entry (when several are set up)."
+          "name": "Konfigurationseintrag",
+          "description": "Ziel-LernTausch-Eintrag (bei mehreren Einrichtungen)."
         }
       }
     },
     "lerntausch_repair_state": {
-      "name": "Repair state",
-      "description": "Normalise broken stored state against the model invariants.",
-      "data": {
+      "name": "Zustand reparieren",
+      "description": "Gespeicherten Zustand an die Modellinvarianten anpassen.",
+      "fields": {
         "config_entry_id": {
-          "required": false,
-          "description": "Target LernTausch entry (when several are set up)."
+          "name": "Konfigurationseintrag",
+          "description": "Ziel-LernTausch-Eintrag (bei mehreren Einrichtungen)."
         }
       }
     }

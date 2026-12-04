@@ -1,60 +1,77 @@
-# LernTausch service surface (mirrors schemas.py in services.py).
-domain: lerntausch
-services:
-  - service: lerntausch_offer_challenge
-    selection: false
-    fields:
-      - name: child_id
-        type: str
-        required: true
-      - name: now
-        type: str
-        required: false
-      - name: seed
-        type: int
-        required: false
-      - name: config_entry_id
-        type: str
-        required: false
-  - service: lerntausch_submit_answer
-    selection: false
-    fields:
-      - name: challenge_id
-        type: str
-        required: true
-      - name: answer
-        type: str
-        required: true
-      - name: now
-        type: str
-        required: false
-      - name: config_entry_id
-        type: str
-        required: false
-  - service: lerntausch_set_child_grade
-    selection: false
-    fields:
-      - name: child_id
-        type: str
-        required: true
-      - name: grade
-        type: int
-        required: true
-      - name: config_entry_id
-        type: str
-        required: false
-  - service: lerntausch_reset_lockout
-    selection: false
-    fields:
-      - name: child_id
-        type: str
-        required: true
-      - name: config_entry_id
-        type: str
-        required: false
-  - service: lerntausch_repair_state
-    selection: false
-    fields:
-      - name: config_entry_id
-        type: str
-        required: false
+# LernTausch service surface (mirrors services.py).
+lerntausch_offer_challenge:
+  fields:
+    child_id:
+      required: true
+      selector:
+        text:
+    now:
+      required: false
+      selector:
+        text:
+    seed:
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 4294967295
+          mode: box
+    config_entry_id:
+      required: false
+      selector:
+        text:
+
+lerntausch_submit_answer:
+  fields:
+    challenge_id:
+      required: true
+      selector:
+        text:
+    answer:
+      required: true
+      selector:
+        text:
+    now:
+      required: false
+      selector:
+        text:
+    config_entry_id:
+      required: false
+      selector:
+        text:
+
+lerntausch_set_child_grade:
+  fields:
+    child_id:
+      required: true
+      selector:
+        text:
+    grade:
+      required: true
+      selector:
+        number:
+          min: 1
+          max: 12
+          mode: box
+    config_entry_id:
+      required: false
+      selector:
+        text:
+
+lerntausch_reset_lockout:
+  fields:
+    child_id:
+      required: true
+      selector:
+        text:
+    config_entry_id:
+      required: false
+      selector:
+        text:
+
+lerntausch_repair_state:
+  fields:
+    config_entry_id:
+      required: false
+      selector:
+        text:
