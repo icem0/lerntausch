@@ -128,13 +128,19 @@
   },
   "entity": {
     "sensor": {
-      "status": "Status"
+      "status": {
+        "name": "Status"
+      }
     },
     "number": {
-      "grade": "Grade"
+      "grade": {
+        "name": "Grade"
+      }
     },
     "button": {
-      "offer_challenge": "Offer challenge"
+      "offer_challenge": {
+        "name": "Offer challenge"
+      }
     }
   },
   "services": {
@@ -149,22 +155,20 @@
         "config_entry_id": {
           "name": "Config entry",
           "description": "Target LernTausch entry (when several are set up)."
+        },
+        "now": {
+          "name": "Timestamp",
+          "description": "ISO-8601 timestamp of the request."
+        },
+        "seed": {
+          "name": "Seed",
+          "description": "Optional PRNG seed that selects the offered task."
         }
       },
       "sections": {
         "section_challenge_run": {
           "name": "One offer",
-          "description": "Advanced: pin the timestamp or the seed of one challenge.",
-          "fields": {
-            "now": {
-              "name": "Timestamp",
-              "description": "ISO-8601 timestamp of the request."
-            },
-            "seed": {
-              "name": "Seed",
-              "description": "Optional PRNG seed that selects the offered task."
-            }
-          }
+          "description": "Advanced: pin the timestamp or the seed of one challenge."
         }
       }
     },

@@ -128,13 +128,19 @@
   },
   "entity": {
     "sensor": {
-      "status": "Status"
+      "status": {
+        "name": "Status"
+      }
     },
     "number": {
-      "grade": "Klassenstufe"
+      "grade": {
+        "name": "Klassenstufe"
+      }
     },
     "button": {
-      "offer_challenge": "Challenge anbieten"
+      "offer_challenge": {
+        "name": "Challenge anbieten"
+      }
     }
   },
   "services": {
@@ -149,22 +155,20 @@
         "config_entry_id": {
           "name": "Konfigurationseintrag",
           "description": "Ziel-LernTausch-Eintrag (bei mehreren Einrichtungen)."
+        },
+        "now": {
+          "name": "Zeitstempel",
+          "description": "ISO-8601-Zeitstempel der Anfrage."
+        },
+        "seed": {
+          "name": "Seed",
+          "description": "Optionaler PRNG-Seed zur Auswahl der Aufgabe."
         }
       },
       "sections": {
         "section_challenge_run": {
           "name": "One offer",
-          "description": "Advanced: pin the timestamp or the seed of one challenge.",
-          "fields": {
-            "now": {
-              "name": "Zeitstempel",
-              "description": "ISO-8601-Zeitstempel der Anfrage."
-            },
-            "seed": {
-              "name": "Seed",
-              "description": "Optionaler PRNG-Seed zur Auswahl der Aufgabe."
-            }
-          }
+          "description": "Advanced: pin the timestamp or the seed of one challenge."
         }
       }
     },

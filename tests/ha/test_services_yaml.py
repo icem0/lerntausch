@@ -254,8 +254,11 @@ def test_names_and_descriptions_live_in_the_language_files() -> None:
             block = translated[service_name]
             expect(isinstance(block.get("name"), str), f"{service_name} is named")
             expect(isinstance(block.get("description"), str), f"{service_name} is described")
-            fields = plain_fields(service["fields"])
-            expect(set(block["fields"]) == set(fields), "the fields of the block match")
+            fields = all_fields(service)
+            expect(
+                set(block["fields"]) == set(fields),
+                "every field of the menu is translated up top",
+            )
             for field in block["fields"].values():
                 expect(isinstance(field.get("name"), str), "a field has a name")
                 expect(isinstance(field.get("description"), str), "a field is described")
@@ -268,8 +271,14 @@ def test_names_and_descriptions_live_in_the_language_files() -> None:
                     isinstance(labels.get("description"), str),
                     f"section {section_name} is described",
                 )
-                inner = set(plain_fields(section["fields"]))
-                expect(set(labels.get("fields", {})) == inner, "the section translates its fields")
+                # hassfest keeps `sections` as {name, description} only; the section's
+                # own fields are translated up top, together with the service's.
+                expect("fields" not in labels, "a section names only; its fields live up top")
+                for field_name in plain_fields(section["fields"]):
+                    expect(
+                        field_name in block["fields"],
+                        f"section field {field_name} is translated up top",
+                    )
 
 
 def test_task_and_rule_subentries_are_translated() -> None:

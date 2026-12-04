@@ -480,6 +480,29 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
   `tests/ha/test_notifications.py`, 327 lines, split at the 400-line budget rather
   than grown; research notes added as `docs/entities_notifications.md`).
 
+## AP16/AP17 CI fixes (translation schema + test tooling)
+
+The GitHub Actions build for the AP16/AP17 commit was not green. Two hassfest rejections
+in `translations/{en,de}.json` and one CI import are now fixed:
+
+- **Section field labels live up top.** hassfest's `services` schema keeps a section as
+  `{name, description}` only (`cv.schema_with_slug_keys` with no `fields`), so AP16's
+  nesting of the `now`/`seed` labels under `services.offer_challenge.sections.section_challenge_run.fields`
+  is invalid. Those labels moved into the service's top-level `fields` (hassfest
+  collects a section's own fields from `services.yaml` and accepts them there), and the
+  section keeps just its `name`/`description`.
+- **Entity names are `entity.<platform>.<key> -> {name}`.** The `entity` translation
+  schema keys each entity by platform then translation key with a `{name, …}` mapping, so
+  AP17's bare strings (`entity.sensor.status: "Status"`) became
+  `entity.sensor.status: { "name": "Status" }` for `status`/`grade`/`offer_challenge`.
+- **Test dependency.** `tests/ha/test_services_yaml.py` parses `services.yaml` with
+  `yaml.safe_load` (mirroring hassfest's `load_yaml_dict`), so CI `tests.yml` now installs
+  PyYAML: `pytest pytest-asyncio ruff mypy pyyaml`. That test was updated to pin the
+  corrected structure -- every menu field (section fields included) translated up top, and
+  a section translating nothing itself.
+- `pytest -q`, `ruff check custom_components tests` and `mypy --strict custom_components/lerntausch/logic`
+  are green locally after these fixes.
+
 ## Open
 
 - **Plan approved: `docs/WORKINGPLAN.md`** (missing config surface in **Settings >
