@@ -24,13 +24,18 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 | AP09 | choreops_adapter.py + repair issue | done |
 | AP10 | services.py + services.yaml + translations | done |
 | AP11 | websocket_api.py + rights + payload filter | done |
-| AP12 | sensors + actionable notifications | pending |
-| AP13 | Frontend skeleton (Lit/TS, WS client) | pending |
-| AP14 | child card | pending |
-| AP15 | parent card pt. 1 (approvals + stats) | pending |
-| AP16 | parent card pt. 2 (task/template/rule editor, CSV) | pending |
-| AP17 | Import/export JSON + CSV backend | pending |
-| AP18 | Docs, README, samples, release v0.1.0 | pending |
+| AP12 | Glue onto the real 2026.x API (imports, `async_setup`+`CONFIG_SCHEMA`, `async_setup_services`, `entry.runtime_data`, `ServiceValidationError`) | pending |
+| AP13 | WS rights migration to `ActiveConnection.user` (`ha_user_id`, `is_admin`, no `PARENT_VIEWER`) | pending |
+| AP14 | Reconfigure flow + options flow (global knobs -> `entry.options`) + translations | pending |
+| AP15 | Child config subentries + child devices + subentry -> `State` derivation | pending |
+| AP16 | Task + rule config subentries + `services.yaml`/`icons.json` upgrade | pending |
+| AP17 | Entities per child (sensor/number/button) + actionable notifications (old AP12) | pending |
+| AP18 | Frontend build (Lit/TS) + resource registration (static path + `add_extra_js_url`) (old AP13) | pending |
+| AP19 | Child dashboard card (picker entry, `getConfigForm`) (old AP14) | pending |
+| AP20 | Parent dashboard card (approvals + statistics) (old AP15) | pending |
+| AP21 | Config panel (`config_panel_domain`) task/rule editor + CSV + card features (old AP16) | pending |
+| AP22 | Import/export JSON + CSV backend (old AP17) | pending |
+| AP23 | Docs, README, samples, release `v0.1.0` (old AP18) | pending |
 
 ## Decisions
 
@@ -40,10 +45,10 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 - Storage `Store` call fixed in AP09 to the HA core argument order `Store(hass, version, key)` (was swapped in AP07); the key/version semantics are unchanged, only the binding.
 - iot_class: `local_push`.
 - Manifest category: `productivity_information` (closest available Marketplace category; no education category).
-- integration_type: `device` (single config entry; children/tasks are internal entities).
-- Config-flow required (UI-only setup per overall Abnahme).
-- Frontend resource auto-registered from Python in AP13; JS build output lives in `custom_components/lerntausch/frontend/`.
-- Marketplace-first distribution: single integration repository, bundled Lovelace card, static-path registration, and release tag `v0.1.0` when AP18 is reached.
+- integration_type: `device` (single config entry per group; children/tasks/rules are **config subentries**, entities hang below them).
+- Config-flow required (UI-only setup per overall Abnahme). Options flow + reconfigure flow + child/task/rule subentries per `docs/WORKINGPLAN.md` §3-§4.
+- Dashboard strategy: one bundled JS module registered by the integration itself (`async_register_static_paths` + `add_extra_js_url`, dedicated prefix `/lerntausch/frontend/...`) + a config panel (`config_panel_domain`); Mushroom interop via card features + entities, not via nested cards. See `docs/WORKINGPLAN.md` §3 and `docs/dashboard_integration.md`.
+- Marketplace-first distribution: single integration repository, bundled card/panel JS, static-path registration, and release tag `v0.1.0` when AP23 is reached.
 - Python 3.13 target (Marketplace v0.1.0 requires HA ≥ 2026.11; the code itself is written against HA 2025.1+ APIs); env here is 3.13/3.14 - tooling uses `py313` for ruff and `python_version = 3.13` for mypy so local dev matches CI.
 
 ## AP10 notes (services)
@@ -64,6 +69,14 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 
 ## Open
 
+- **Plan approved: `docs/WORKINGPLAN.md`** (missing config surface in **Settings >
+  Devices & services** + dashboard layer). Decisions on 2026-12-04: dashboard strategy
+  **A + D** (own bundled JS module: dashboard cards + config panel via
+  `config_panel_domain`, Mushroom-compatible through `window.customCardFeatures`
+  + entities), **AP renumbering accepted** (AP12-AP23, old AP12 sensors -> AP17),
+  **subentry = source of truth** for children/tasks/rules (`State` keeps runtime data).
+  Research facts: `docs/config_ui.md`, `docs/dashboard_integration.md`. The AP table
+  above is rewritten at the start of AP12. Still open: Q4-Q9 + Q11 in WORKINGPLAN §6.
 - ChoreOps release/API surface: `ccpk1/ChoreOps` v1.6.0 (schema 160, HA ≥ 2025.6, domain `choreops`, storage key `choreops_data_<entry_id>`, no WebSocket; surface = HA services + dispatcher signals + entities) — resolved in `docs/choreops_api.md`.
 - Do children get their own HA login or only PIN on shared tablet? Both supported.
 - Frontend build tool choice (Vite vs Rollup) -> AP13.
@@ -76,5 +89,7 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 
 ## Next AP
 
-AP12: sensors + actionable notifications. Reads `const.py`, the coordinator
-public API and the logic public API (`workflow_phases` phases, selector grades).
+AP12: glue onto the real 2026.x API surface. Reads `custom_components/lerntausch/{__init__,config_flow,services,coordinator}.py`,
+`tests/ha/conftest.py`, `tests/ha/test_config_flow.py`, `tests/ha/test_services.py`,
+plus `docs/WORKINGPLAN.md` §4 and `docs/config_ui.md` §1 (gap table) + §2 (verified
+API names). Deliverable per AP12 row in the table above; no frontend, no entities yet.

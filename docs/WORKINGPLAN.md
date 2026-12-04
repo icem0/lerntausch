@@ -1,0 +1,183 @@
+# WORKINGPLAN — Konfiguration-Surface und Dashboard-Layer
+
+Status: **Plan only, nothing implemented.** Approved by decision round on
+2026-12-04: **D1 = A + D + Mushroom-compatible**, **D2 = renumbering accepted**,
+**Q3 = subentry is the source of truth**. Remaining open items are Q4-Q9 and Q11
+(§6). Fact sources are pinned to core tag `2026.11.3` (our `hacs.json`
+minimum is HA 2026.11.0). Unverified items are marked **UNVERIFIED**.
+Basis: `docs/config_ui.md` (API-Facts), `docs/dashboard_integration.md`
+(Frontend/Packaging), `docs/marketplace.md` (Distribution), `docs/ws_api.md`
+(Rights-Model).
+
+## 1. Problem
+
+LernTausch currently has
+
+1. **no configuration surface**: After the one `async_step_user` step, nothing can be
+   changed in *Settings > Devices & services*. Children/tasks/rules are not UI objects,
+   global knobs (`const.py`) are not configurable, the entry cannot be reconfigured.
+2. **no dashboard integration**: `sensor.py` is a placeholder, no device/entity exists,
+   `register_frontend()` is a no-op, `frontend/lerntausch-cards.js` is a stub. Therefore
+   neither a custom card, nor Mushroom, nor an automation can see a LernTausch child.
+
+Additionally two latent defects block the dashboard layer and must be repaired before it:
+
+3. `config_flow.py` imports `homeassistant.config` and raises `InvalidAuth`;
+   **neither exists in core** (real: `homeassistant.config_entries`,
+   `ConfigFlowResult`, `ConfigAuthFailed`). The names only exist in our test shim, so
+   the glue has never been checked against the real API.
+4. `websocket_api.py` derives rights from `msg["user"]` plus the magic token
+   `PARENT_VIEWER`. Core puts the authenticated user on the **connection**
+   (`ActiveConnection.user` with `id`, `is_admin`), never inside `msg`. A real
+   frontend cannot authenticate as "parent" with the current model.
+
+## 2. Research summary (facts, with source in the two notes files)
+
+| Topic | Verdict |
+|---|---|
+| Options flow | `OptionsFlowWithReload` is the intended class since core 2025.8; stores `entry.options`, reloads the entry automatically. Must **not** be combined with an update listener (`ValueError`; listener+reload deprecated 2026.6, error 2026.12). |
+| Reconfigure flow | `async_step_reconfigure` + `_get_reconfigure_entry()` + `async_update_reload_and_abort` — since 2024.2. |
+| Children/tasks/rules as UI objects | **Config subentries** (`ConfigSubentry`, `ConfigSubentryFlow`, `async_get_supported_subentry_types`), core 2025.3+. They give add/change/delete per object, own `unique_id`, own translations (`config_subentries` block), and entities can be tied to a subentry (`config_subentry_id`). |
+| Child as device | `ChildDeviceInfo` / `async_get_or_create_child` since core 2026.9 → each child becomes a real device with its own entities. |
+| "Pick a child" in a form | `SelectSelector(options=<from state>, mode=DROPDOWN)` is legal. `services.yaml` cannot enumerate dynamic values → static `options` or `target`+entity/device filters. |
+| No `companion` selector | Confirmed: 46 selector types in `helpers/selector.py`, none named `companion`. `services.yaml` gets validated by `selector.validate_selector` → an invented selector is a hassfest error. |
+| Actions | Must be registered from `services.py::async_setup_services` called by `async_setup` (pylint + quality scale). `async_setup` requires a `CONFIG_SCHEMA` (`cv.config_entry_only_config_schema(DOMAIN)`). Errors: `ServiceValidationError`. |
+| Validation engine | Probatio since 2026.9; `import voluptuous as vol` still works for custom integrations. Our plain-callable validators stay valid as env workaround. |
+| JS inside an integration folder | Precedents verified: `scene_presets`, `browser_mod`, `theme_studio`, core `dynalite/panel.py`. Mechanism: `hass.http.async_register_static_paths([StaticPathConfig(url, path, cache)])` + `frontend.add_extra_js_url(hass, url)` (+ `remove_extra_js_url`, `async_register_panel`/`async_remove_panel` for a panel). Use a **dedicated URL prefix** (`/lerntausch/frontend/...`), not `/local/...`, because core already registered `/local` for `www/`. |
+| Dashboard plugin repos | Marketplace knows 4 types; "a repository holds one item of one type". A dashboard plugin needs `dist/<repo>.js` (or `filename`) from a release asset → installs to `www/community/<repo>/` as a module resource. **Panels cannot be installed as dashboard plugins.** |
+| Card/panel data path | `hass.states`, `hass.entities`, `hass.devices`, `hass.callService(domain, action, …)`, `hass.callWS({type: …})`, `hass.callApi`, `hass.localize`, `formatEntity*`. Picker: `window.customCards` + `getStubConfig()` + `getConfigForm()`; features: `window.customCardFeatures` + `isSupported(hass, context)`. |
+| Security-relevant | Dashboard resources load on **every** dashboard, `www/` and static files are served **without authentication**, `hass.states` exposes all entity **attributes** to every logged-in browser user, and HA "safe mode" loads no resources at all. → an entity must never carry a task answer, and our payload whitelist (`ws_payload_filter.py`) must also protect the entity/panel/WS paths. |
+| Mushroom | v5.3.0 = 19 cards + 1 badge; **no list/grid container**, `chips-card` children are a **closed** union (`mushroom-<type>-chip`), so no third-party card can be nested; **no `customCardFeatures`** in Mushroom at all. Interop = our **card features** go into `features:` of `mushroom-template-card`/`hui-tile-card`, plus our entities. |
+
+## 3. D1 — Dashboard-Strategie (**decided: A + D + Mushroom-compatible**)
+
+| # | Strategy | How | Pros | Cons / Risks |
+|---|----------|-----|------|--------------|
+| **A** | **Own card(s) bundled in the integration repo** (recommended) | JS stays at `custom_components/lerntausch/frontend/*.js`; integration serves it via `async_register_static_paths` under `/lerntausch/frontend/` and registers it via `add_extra_js_url? v=<version>`; JS registers `window.customCards` (+ `customCardFeatures`) | one install, one version, one release; card works in the dashboard picker and in the visual editor; no second catalog PR; matches `docs/marketplace.md` | risk: static path points into a folder Marketplace/HACS replaces in place → copy browser_mod's snapshot approach; risk: `hass.data`-based registration must survive reload (remove+add idempotently); risk: not listed in the Marketplace "Dashboard" section |
+| **B** | Separate **dashboard plugin** repo for the cards | second repo, `dist/lerntausch-cards.js` as release asset, `hacs.json filename` | visible in the Dashboard section, visual editor support comes free, independent updates | violates "one repo = one item": two installs, two catalog PRs, version coupling, card useless without the integration; rejected for v0.1.0 (kept in `docs/marketplace.md`) |
+| **C** | **Mushroom-only**, no own JS | expose LernTausch as entities only; users build `mushroom-template-card`/`mushroom-chips-card` on top of our sensors/buttons/numbers | smallest frontend: zero JS, zero build chain, Mushroom gives the editor; users keep one known ecosystem | no parent/approvals/task-editor UI at all; nesting a `custom:` card in Mushroom is **impossible** (closed chip union, §8 in `docs/dashboard_integration.md`); answers/privileges can only be modeled as entities (risk of exposing attributes); rejected as primary, kept as a **fallback layer** |
+| **D** | **Config panel** in addition to A | `panel_custom.async_register_panel(..., config_panel_domain=DOMAIN)` with JS from the same folder (Dynalite/scene_presets precedent) → a LernTausch page *opened from the config entry* in **Settings**, `require_admin` optional | the only sanctioned way to ship a panel; ideal for the task/rule editor and CSV import; gets full `hass` | Marketplace cannot install a panel alone (only via this integration route = A anyway); extra JS surface; panel is not a dashboard card → not usable on a wall-display |
+| **E** | Core **built-in panel** (`async_register_built_in_panel`) instead of `panel_custom` | used by Lovelace dashboards; `component_name="custom"` + `_panel_custom.module_url` (scene_presets precedent) | no need to import `panel_custom` | works, but `panel_custom` is the documented integration route → prefer panel_custom |
+
+**Decision (Q1):** **A** as the base, plus **D** for the parent/task/rule editor.
+**Mushroom-compatible by design:** our module also registers **card features**
+(`window.customCardFeatures` + `isSupported(hass, context)`), which users can put into
+the `features:` option of `mushroom-template-card` and of HA's `hui-tile-card`; plus our
+entities remain usable from Mushroom's entity-driven cards without our JS. Nesting our
+card inside a Mushroom container is **not** possible (closed chip set), so our cards are
+**top-level** dashboard cards and nest only under HA's built-in
+`vertical-stack`/`horizontal-stack`/`grid`. B stays rejected, E is an implementation
+detail of D.
+
+Decided as well: **one** JS module for everything (`lerntausch-cards.js`), since
+`docs/dashboard_integration.md` §2 confirms one module may register cards + features +
+badges; built from TS sources under `frontend/src/` (≤ 500 lines per TS file).
+
+## 4. D2 — New AP sequence (needs decision)
+
+`docs/STATUS.md` currently has AP12 sensors … AP18 release. The new items must go
+**before** sensors and frontend, because both consume the config surface and the
+real API names. Proposal: rename the pending range, keep the content.
+
+| New AP | Content | Reads (files) | Old AP | Risk |
+|--------|---------|---------------|--------|------|
+| AP12 | Glue onto the real 2026.x API: `config_flow.py` imports `homeassistant.config_entries` (`ConfigFlowResult`, `ConfigAuthFailed`); `__init__.py` adds `async_setup` + `CONFIG_SCHEMA` and calls `async_setup_services(hass)` (moves service registration out of `async_setup_entry`), `entry.runtime_data`; `services.py` raises `ServiceValidationError` instead of bare `ValueError`; shim extended with the real module paths | `__init__.py`, `config_flow.py`, `services.py`, `coordinator.py`, `tests/ha/conftest.py`, `tests/ha/test_*.py` | new | glue unverifiable here |
+| AP13 | Rights migration for the WS surface: `ActiveConnection.user` (`is_admin`, `id`), `hass.auth.async_get_users()`, `ha_user_id` per child, `ws_require_user`/`require_admin` semantics; drop `PARENT_VIEWER` token; payload whitelist stays the single filter | `websocket_api.py`, `ws_payload_filter.py`, `logic/models.py`, `docs/ws_api.md` | new | touches AP11 work; must keep `docs/ws_api.md` protocol truthful |
+| AP14 | Config flow part 2: **reconfigure flow** (title, children list) + **options flow** with the global knobs from `const.py` (expiry, attempts, lockout, `history_max_days`, grade bounds, palette) → `entry.options`; coordinator re-reads options on load; `translations/{en,de}.json` `config`/`options` sections | `config_flow.py`, `const.py`, `coordinator.py`, `translations/*` | new | `OptionsFlowWithReload` vs update listener: pick one (recommend options+reload) |
+| AP15 | **Child subentries**: `async_get_supported_subentry_types` → `child` flow (add / reconfigure / remove), `unique_id` = child id, data = name/grade/privileges/`ha_user_id`; subentries become the source of truth for children (`State` keeps runtime only, rule 5 in §5); child **devices** (`DeviceInfo`, `ChildDeviceInfo`) | `config_flow.py`, `logic/models.py`, `coordinator.py`, `storage.py`, `translations/*` | new | dual source of truth resolved by Q3: derive `State.children` from subentries on load |
+| AP16 | **Task + rule subentries** (`task`: kind+payload incl. answer; `rule`: privilege/task_ids/max_attempts/expiry/lockout) + `services.yaml` upgrade: `target` with entity/device filter, collapsible sections, real selectors, names/descriptions in `translations/*` `services` + `selector` sections, `icons.json` | `config_flow.py`, `services.yaml`, `services.py`, `logic/models.py`, `translations/*` | new | `services.yaml` shapes untested here (no hassfest run possible) |
+| AP17 | Entities per child: `sensor.status` (push, whitelist-safe), `number.grade` (`EntityCategory.CONFIG`), `button.offer_challenge`, optional `calendar.due_windows`; `async_forward_entry_setups` + `AddConfigEntryEntitiesCallback` + `config_subentry_id`; **actionable notifications** (old AP12 content) | `sensor.py`, `notify_helper.py`, `coordinator.py`, new `platform*.py` | old AP12 | entity attributes are visible to every browser user → no answer in attributes |
+| AP18 | Frontend build (Lit/TS, WS client) + **resource registration**: static path `/lerntausch/frontend/...` + `add_extra_js_url` with `?v=` cache-bust, snapshot copy (browser_mod lesson), removal on unload, `frontend/package.json` build target | `__init__.py` (`register_frontend`), `frontend/*`, `docs/dashboard_integration.md` | old AP13 | JS never executed here → needs a manual test plan |
+| AP19 | Child card (dashboard custom card): `setConfig`, `hass`-driven render from `hass.states`, `window.customCards` picker entry, `getStubConfig`, `getConfigForm`, translations via `hass.localize` | `frontend/*`, `docs/ws_api.md` | old AP14 | card must not fetch answers; render discipline §5 rule 6 |
+| AP20 | Parent card: approvals + statistics (top-level dashboard card, `hass.user.is_admin` gate) | `frontend/*` | old AP15 | — |
+| AP21 | **Config panel** instead of the second parent card: `panel_custom.async_register_panel(..., config_panel_domain=DOMAIN)`, JS for the panel from the same folder; task/template/rule editor + CSV surface; removal via `async_remove_panel` on unload; **card features** (`window.customCardFeatures` + `isSupported`) for progress/controls attachable to `mushroom-template-card`/`hui-tile-card` | `__init__.py`, `frontend/*`, `docs/dashboard_integration.md` §4 | old AP16 | panel cannot be installed as a plugin (fine: it ships inside the integration); extra JS asset budget |
+| AP22 | Import/export JSON + CSV backend | `logic/*`, `storage.py`, `coordinator.py` | old AP17 | — |
+| AP23 | Docs, README, samples, release `v0.1.0` + catalog PR checklist | `README.md`, `docs/*`, `hacs.json` | old AP18 | — |
+
+Kept: AP01–AP11 unchanged, AP12 (old sensors) renumbered to AP17.
+Conventions stay: one AP per session, `pytest` + `ruff check` + `mypy --strict
+custom_components/lerntausch/logic` green, STATUS update, commit `APxx: <summary>`,
+Python ≤ 400 lines, TS ≤ 500 lines.
+
+Alternative if renumbering must be avoided: keep AP12…AP18 as-is and add AP19–AP24
+for the config surface + dashboard; downside: sensors/frontend get built against
+an unfinished config surface and would be reworked once. **Not chosen (Q2 approved the
+renumbering).**
+
+## 5. Implementation rules the plan implies
+
+1. **Shapes in `logic/`, glue in the integration.** Subentry-data builders, options
+   normalisation, `ha_user_id` validation and subentry⇄`State` reconciliation get a
+   `logic/` module each (unit-tested); only the thin flow/registry calls live in
+   `config_flow.py`/`__init__.py`.
+2. **One rights filter for every frontend-visible path.** `ws_payload_filter.py`
+   remains the only serialiser for child views; entities, `get_state` and the panel
+   reuse it, so a task answer can never reach `hass.states`.
+3. **Shim honesty.** Extend `tests/ha/conftest.py` with real core module paths and
+   class names; whatever glue stays untested is listed in `docs/STATUS.md` per AP
+   (like AP10/AP11 do today). No invented symbols: anything not in the two fact
+   files is forbidden.
+4. **No core-private APIs.** Subentry/entity flows use only public documented entry
+   points; `_get_entry()`/`_get_reconfigure_subentry()` are the documented helpers for
+   subentry flows.
+5. **Subentry = source of truth (Q3):** `State` only carries runtime data
+   (open/closed challenges, history, lockouts). Import/export (AP22) therefore has to
+   create/update **subentries**, and the coordinator must derive `State.children/tasks/rules`
+   from `entry.subentries` on load. A `State` child without a matching subentry is
+   dropped (or repaired as an issue) rather than kept alive.
+6. **Frontend render discipline:** cards read `hass.states` or subscribe once
+   (`hass.connection.subscribeMessage` + unsubscribe); a `callWS` per render is ruled out
+   (see `docs/dashboard_integration.md` §5).
+
+## 6. Decided and still open
+
+**Decided on 2026-12-04:**
+
+| Item | Decision | Consequence |
+|------|----------|-------------|
+| D1 / Q1 | **A + D + Mushroom-compatible** | AP18–AP21 build the bundled JS module; AP21 becomes the **config panel** (task/rule editor + CSV) rather than a second parent card; our module additionally registers `window.customCardFeatures` so users can attach progress/controls to `mushroom-template-card` and `hui-tile-card` via `features:` |
+| D2 / Q2 | renumbering **accepted** | `docs/STATUS.md` AP table gets rewritten at the start of AP12 (the row content of old AP12–AP18 is preserved at AP17, AP18, AP19, AP20/21, AP22, AP23) |
+| Q3 | **subentry is the source of truth** | rule 5 above; import/export creates subentries |
+
+Still open (answer before the AP that needs it):
+
+| Q | Question | Why it matters | My default |
+|---|----------|----------------|------------|
+| Q4 | Options vs subentry-level settings: may a `rule` subentry override the entry's global `options`? `logic/models.py` already has per-rule `max_attempts`/`expiry`/`lockout` → is the global block a *default* or a *cap*? | options-flow schema (AP14), rule subentries (AP16) | rule value wins, entry options are defaults |
+| Q5 | Grades: keep `MIN_GRADE`/`MAX_GRADE` (1–12) fixed in `const.py`, or expose them as options? | grade bound changes invalidate existing `State` data | keep fixed, do not offer |
+| Q6 | Parent identity: is the parent always the HA user with `is_admin`, or also an explicit approver list per config entry (stored in `entry.data`)? | AP13 rights migration | admin **or** explicit `ha_user_id` list; both supported |
+| Q7 | Shared tablet: does the PIN only unlock the *card* (frontend), never the WS identity? | AP13, AP19 | confirmed: card-level gate |
+| Q8 | May `hacs.json` `homeassistant` stay `2026.11.0`? | AP23; child devices need ≥ 2026.9 (ok), ZIP/panel extras need 2026.12 | stay 2026.11.0, raise only when a feature needs it |
+| Q9 | Do we ship `icons.json` (action icons) in AP16 or in AP23? | hassfest cleanliness | AP16 |
+| Q11 | Where does the **config panel** live in the AP list: replace AP21 content (parent card pt.2) or add AP21b? | AP20/AP21 split | replace: parent editing = panel, one parent **card** (approvals + stats) remains in AP20 |
+
+## 7. Risks to watch (research-side, not yet code)
+
+- **Unverifiable glue**: no `homeassistant` package, no probatio/voluptuous → the
+  config surface can only be smoke-tested through our own shim. Countermeasure: rule 1+3
+  above, plus a `tests/ha/test_config_flow.py` that drives the real flow-step contract
+  (form → create_entry → reconfigure → options → subentry add/update).
+- **hassfest cannot validate** our `services.yaml`/selectors here (`hassfest` step is
+  best-effort, skipped when HA cannot be pip-installed) → a wrong selector name only
+  shows up as CI failure after the catalog PR. Countermeasure: copy only
+  names verified in `helpers/selector.py`.
+- **Frontend never runs in this env** → AP18–AP21 need a manual "test on a real HA
+  2026.11 instance" checklist as part of AP23's docs, plus README screenshots
+  (Marketplace catalog review requires README images).
+- **Caching/asset replacement** (browser_mod lesson): Marketplace replaces the
+  integration folder in place; aiohttp static resources may hold the replaced
+  file → snapshot + cache-bust query + `.js.gz` sibling handling.
+- **Answer leak** through `hass.states` (all entity attributes) and through
+  unauthenticated static files → whitelist serialiser + attribute discipline.
+- **Safe mode**: with no resources loaded, our cards disappear → the README must state
+  that a dashboard card is not the primary safety net; the actions/entities remain.
+
+## 8. What changes in the docs/decision base
+
+- `docs/marketplace.md` stays valid; its loading plan (static path + module URL) is
+  now backed by sources and gets the snapshot caveat added in
+  `docs/dashboard_integration.md` §3.
+- `docs/STATUS.md` "Decisions" gets a line for the chosen dashboard strategy (only
+  after Q1), and "Next AP" points at the new AP12.
+- `docs/ws_api.md` must be corrected where it documents `msg["user"]`/`PARENT_VIEWER`
+  (AP13).
