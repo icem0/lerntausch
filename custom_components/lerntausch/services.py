@@ -1,5 +1,5 @@
 """
-Home Assistant *services* surface for LernTausch (AP10).
+Home Assistant *services* surface for LernTausch (AP10, 2026.x glue AP12).
 
 LernTausch reuses the ChoreOps service pattern documented in
 ``docs/choreops_api.md`` (section 4: ``hass.services.async_register(DOMAIN, name, handler, ...)``)
@@ -11,15 +11,22 @@ single entry is set up, the implicit singleton.
 
 The environment ships neither Home Assistant nor ``volupta``, so the
 ``schema=...`` arguments are *plain callable validators*: each takes the raw
-call-data mapping, raises ``ValueError`` with a precise message on bad input and
-returns a normalised mapping the handler then consumes (see the fake-hass
-conftest). Errors surface as ``ValueError`` rather than ``ServiceValidationError``
-because that core type is not installed here; this is noted as a deviation.
+call-data mapping, raises a precise message on bad input and returns a
+normalised mapping the handler then consumes (see the fake-hass conftest).
+Since AP12 the user-facing errors -- bad call data, an unresolvable entry or an
+unknown ``child_id`` a handler looks up -- are raised as :exc:`ServiceValidationError`
+from ``homeassistant.exceptions``, the type the actions UI shows a user can act
+on. The pure ``logic`` validators underneath still raise ``ValueError`` and are
+converted by the wrappers; a workflow rejection (an offer for an unknown child,
+an offer that produced no new challenge) keeps that ``ValueError``, so the layer
+boundary stays visible.
 
 Handlers are ``async`` functions of ``(hass, call_data)`` bound to a specific
 ``hass`` with :func:`functools.partial` at registration time, mirroring how a
 component closes over ``hass`` for its per-entry services. ``register_services``
-is the single public entry point that performs the registrations.
+performs the registrations; :func:`async_setup_services` is the core hook that
+wraps it and is called from the integration's :func:`async_setup` (AP12), not
+from ``async_setup_entry``.
 """
 
 from __future__ import annotations
@@ -28,6 +35,8 @@ from dataclasses import replace
 from datetime import datetime
 from functools import partial
 from typing import TYPE_CHECKING, cast
+
+from homeassistant.exceptions import ServiceValidationError
 
 from .choreops_adapter import repair_state
 from .const import DOMAIN
@@ -42,6 +51,7 @@ if TYPE_CHECKING:
 
 __all__ = [
     "SERVICE_NAMES",
+    "async_setup_services",
     "register_services",
     "schema_offer_challenge",
     "schema_repair_state",
@@ -67,11 +77,27 @@ SERVICE_NAMES = (
 # --- schema helpers (plain callable validators) ------------------------------
 
 
+def _text(value: object, label: str) -> str:
+    """Validate non-blank text and surface a rejection as a service error."""
+    try:
+        return validate_text(value, label)
+    except ValueError as err:
+        raise ServiceValidationError(str(err)) from err
+
+
+def _grade(value: object, label: str) -> int:
+    """Validate a grade and surface a rejection as a service error."""
+    try:
+        return validate_grade(value, label)
+    except ValueError as err:
+        raise ServiceValidationError(str(err)) from err
+
+
 def _now_or_default(value: object) -> str:
     """Return a validated ISO-8601 ``now`` or fall back to the wall clock."""
     if value is None:
         return datetime.now().isoformat(timespec="seconds")
-    return validate_text(value, "now")
+    return _text(value, "now")
 
 
 def _optional_int(value: object, label: str) -> int | None:
@@ -80,7 +106,7 @@ def _optional_int(value: object, label: str) -> int | None:
         return None
     if isinstance(value, bool) or not isinstance(value, int):
         msg = f"{label}: expected an integer, got {type(value).__name__}"
-        raise ValueError(msg)
+        raise ServiceValidationError(msg)
     return value
 
 
@@ -95,14 +121,14 @@ def _require(call_data: Mapping[str, object], label: str) -> object:
     """Return the value for ``label`` or raise when the key is absent."""
     if label not in call_data:
         msg = f"{label}: this field is required"
-        raise ValueError(msg)
+        raise ServiceValidationError(msg)
     return call_data[label]
 
 
 def schema_offer_challenge(call_data: Mapping[str, object]) -> dict[str, object]:
     """Validate an ``offer_challenge`` call: ``child_id`` (+ optional now/seed)."""
     out: dict[str, object] = {
-        "child_id": validate_text(_require(call_data, "child_id"), "child_id"),
+        "child_id": _text(_require(call_data, "child_id"), "child_id"),
         "now": _now_or_default(call_data.get("now")),
         "seed": _optional_int(call_data.get("seed"), "seed"),
     }
@@ -113,7 +139,7 @@ def schema_offer_challenge(call_data: Mapping[str, object]) -> dict[str, object]
 def schema_submit_answer(call_data: Mapping[str, object]) -> dict[str, object]:
     """Validate a ``submit_answer`` call: ``challenge_id`` plus an ``answer``."""
     out: dict[str, object] = {
-        "challenge_id": validate_text(_require(call_data, "challenge_id"), "challenge_id"),
+        "challenge_id": _text(_require(call_data, "challenge_id"), "challenge_id"),
         "answer": _require(call_data, "answer"),
         "now": _now_or_default(call_data.get("now")),
     }
@@ -124,8 +150,8 @@ def schema_submit_answer(call_data: Mapping[str, object]) -> dict[str, object]:
 def schema_set_child_grade(call_data: Mapping[str, object]) -> dict[str, object]:
     """Validate a ``set_child_grade`` call: ``child_id`` plus a graded ``grade``."""
     return {
-        "child_id": validate_text(_require(call_data, "child_id"), "child_id"),
-        "grade": validate_grade(_require(call_data, "grade"), "grade"),
+        "child_id": _text(_require(call_data, "child_id"), "child_id"),
+        "grade": _grade(_require(call_data, "grade"), "grade"),
         "config_entry_id": call_data.get("config_entry_id"),
     }
 
@@ -133,7 +159,7 @@ def schema_set_child_grade(call_data: Mapping[str, object]) -> dict[str, object]
 def schema_reset_lockout(call_data: Mapping[str, object]) -> dict[str, object]:
     """Validate a ``reset_lockout`` call: ``child_id`` to clear the penalty for."""
     out: dict[str, object] = {
-        "child_id": validate_text(_require(call_data, "child_id"), "child_id"),
+        "child_id": _text(_require(call_data, "child_id"), "child_id"),
     }
     _copy_target(out, call_data)
     return out
@@ -153,11 +179,17 @@ def _resolve_coordinator(
     hass: HomeAssistant,
     call_data: Mapping[str, object],
 ) -> LernTauschCoordinator:
-    """Return the coordinator a LernTausch service call targets."""
+    """
+    Return the coordinator a LernTausch service call targets.
+
+    A missing entry, an ambiguous singleton, an unknown ``config_entry_id`` or an
+    entry without a coordinator raises :exc:`ServiceValidationError` (AP12), the
+    user-facing core error the actions UI reports.
+    """
     bucket = hass.data.get(DOMAIN)
     if not isinstance(bucket, dict) or not bucket:
         msg = "services: no LernTausch entry is set up on this Home Assistant"
-        raise ValueError(msg)
+        raise ServiceValidationError(msg)
     entry_id = call_data.get("config_entry_id")
     if isinstance(entry_id, str) and entry_id.strip():
         coordinator = bucket.get(entry_id.strip())
@@ -168,13 +200,13 @@ def _resolve_coordinator(
             "services: multiple LernTausch entries are set up; "
             "a config_entry_id target is required"
         )
-        raise ValueError(msg)
+        raise ServiceValidationError(msg)
     if coordinator is None:
         msg = f"services: unknown config_entry_id {entry_id!r}"
-        raise ValueError(msg)
+        raise ServiceValidationError(msg)
     if not isinstance(coordinator, LernTauschCoordinator):
         msg = "services: the targeted entry has no LernTausch coordinator"
-        raise ValueError(msg)
+        raise ServiceValidationError(msg)
     return coordinator
 
 
@@ -230,7 +262,7 @@ async def svc_set_child_grade(
 ) -> int:
     """Set one child's grade in place, persist it and return the new grade."""
     coordinator = _resolve_coordinator(hass, call_data)
-    grade = validate_grade(call_data["grade"], "grade")
+    grade = _grade(call_data["grade"], "grade")
     child_id = str(call_data["child_id"])
     found = False
     children: list[Child] = []
@@ -241,7 +273,7 @@ async def svc_set_child_grade(
         children.append(child)
     if not found:
         msg = f"services: unknown child_id {child_id!r}"
-        raise ValueError(msg)
+        raise ServiceValidationError(msg)
     coordinator.state = replace(coordinator.state, children=tuple(children))
     await coordinator.async_save()
     return grade
@@ -266,7 +298,7 @@ async def svc_reset_lockout(
         children.append(child)
     if not found:
         msg = f"services: unknown child_id {child_id!r}"
-        raise ValueError(msg)
+        raise ServiceValidationError(msg)
     coordinator.state = replace(coordinator.state, children=tuple(children))
     await coordinator.async_save()
     return previous
@@ -298,3 +330,8 @@ def register_services(hass: HomeAssistant) -> None:
     )
     for name, handler, schema in registrations:
         hass.services.async_register(DOMAIN, name, partial(handler, hass), schema=schema)
+
+
+async def async_setup_services(hass: HomeAssistant) -> None:
+    """Core hook called by the integration's ``async_setup``: register the actions."""
+    register_services(hass)

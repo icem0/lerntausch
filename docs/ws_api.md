@@ -34,7 +34,9 @@ subscribed.
 | `lerntausch/set_child_grade`    | parent  | `child_id` (req), `grade` (req), `config_entry_id`       | `{"child_id":"<id>","grade":<int>}`                      |
 | `lerntausch/reset_lockout`      | parent  | `child_id` (req), `config_entry_id`                      | `{"child_id":"<id>","locked_until":<str|null>}`          |
 
-Bad input raises the same `ValueError` messages the service validators raise; a
+Bad call data and an unresolvable entry raise `ServiceValidationError` with the
+same precise messages the service validators build (AP12); a workflow rejection
+such as an unknown child still surfaces the logic layer's `ValueError`. A
 missing/unknown `"user"` or a rights violation raises `PermissionsRequired`
 (`PermissionsRequiredError` in the shim) instead.
 

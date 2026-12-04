@@ -1,4 +1,10 @@
-"""Tests for the LernTausch config flow (AP07)."""
+"""
+Tests for the LernTausch config flow (AP07, real 2026.x glue in AP12).
+
+The flow raises ``ConfigAuthFailed``, which production code imports from
+``homeassistant.config_entries``; these tests import it from its canonical home
+``homeassistant.exceptions``, so they also prove both paths resolve to one class.
+"""
 
 from __future__ import annotations
 
@@ -6,7 +12,7 @@ import asyncio
 
 import pytest
 from homeassistant import HomeAssistant
-from homeassistant.config import InvalidAuth
+from homeassistant.exceptions import ConfigAuthFailed
 
 from custom_components.lerntausch.config_flow import LernTauschConfigFlow
 
@@ -38,16 +44,16 @@ def test_user_step_creates_entry() -> None:
 
 
 def test_blank_title_is_rejected() -> None:
-    """A missing or blank display title aborts with ``InvalidAuth``."""
+    """A missing or blank display title aborts with ``ConfigAuthFailed``."""
     flow = LernTauschConfigFlow(HomeAssistant())
-    with pytest.raises(InvalidAuth, match="display title"):
+    with pytest.raises(ConfigAuthFailed, match="display title"):
         asyncio.run(flow.async_step_user({}))
-    with pytest.raises(InvalidAuth, match="display title"):
+    with pytest.raises(ConfigAuthFailed, match="display title"):
         asyncio.run(flow.async_step_user({"title": "   "}))
 
 
 def test_non_list_children_is_rejected() -> None:
-    """Malformed child names abort with ``InvalidAuth``."""
+    """Malformed child names abort with ``ConfigAuthFailed``."""
     flow = LernTauschConfigFlow(HomeAssistant())
-    with pytest.raises(InvalidAuth, match="list"):
+    with pytest.raises(ConfigAuthFailed, match="list"):
         asyncio.run(flow.async_step_user({"title": "X", "children": "Ada"}))

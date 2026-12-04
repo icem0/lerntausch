@@ -1,19 +1,32 @@
-"""Tests for the LernTausch integration entrypoints (AP07)."""
+"""
+Tests for the LernTausch integration entrypoints (AP07, 2026.x glue AP12).
+
+The fake hass from ``conftest.py`` drives ``async_setup`` (services + WebSocket
+commands, ``CONFIG_SCHEMA``), ``async_setup_entry`` (``entry.runtime_data`` plus
+the ``hass.data`` bucket the services/websocket handlers still resolve through)
+and ``async_unload_entry``.
+"""
 
 from __future__ import annotations
 
 import asyncio
 
+import pytest
 from homeassistant import ConfigEntry, HomeAssistant
 
 from custom_components.lerntausch import (
+    CONFIG_SCHEMA,
     DOMAIN,
     FRONTEND_REGISTERED,
+    async_setup,
     async_setup_entry,
     async_unload_entry,
     register_frontend,
 )
 from custom_components.lerntausch.const import STORAGE_KEY
+from custom_components.lerntausch.coordinator import LernTauschCoordinator
+from custom_components.lerntausch.services import SERVICE_NAMES
+from custom_components.lerntausch.websocket_api import COMMANDS
 
 
 def expect(condition: object, message: str) -> None:
@@ -36,19 +49,53 @@ def test_setup_registers_coordinator() -> None:
     expect(hass._storage.get(STORAGE_KEY) is not None, "state persisted under the storage key")
 
 
+def test_setup_entry_stores_runtime_data() -> None:
+    """The coordinator hangs on ``entry.runtime_data`` and on the hass.data bucket."""
+    hass = HomeAssistant()
+    entry = ConfigEntry("eid", {"title": "Fam", "children": ["Ada"]})
+    asyncio.run(async_setup_entry(hass, entry))
+    expect(isinstance(entry.runtime_data, LernTauschCoordinator), "coordinator on runtime_data")
+    expect(hass.data[DOMAIN]["eid"] is entry.runtime_data, "the bucket still resolves it")
+
+
+def test_async_setup_registers_actions_before_entry() -> None:
+    """Services and WS commands exist before any config entry was created."""
+    hass = HomeAssistant()
+    ok = asyncio.run(async_setup(hass, {}))
+    expect(ok is True, "async_setup reports success")
+    expect(hass.services.names() == set(SERVICE_NAMES), "actions registered without an entry")
+    expect(len(hass.websocket._commands) == len(COMMANDS), "WS commands registered too")  # type: ignore[attr-defined]
+    expect(DOMAIN not in hass.data, "async_setup created no entry data")
+
+
+def test_config_schema_is_entry_only() -> None:
+    """
+    ``async_setup`` needs a CONFIG_SCHEMA: no YAML options for the domain.
+
+    The shim models only the acceptance shape (``docs/STATUS.md`` keeps this glue
+    on the untested list), so this asserts the schema exists and is a validator.
+    """
+    expect(callable(CONFIG_SCHEMA), "CONFIG_SCHEMA is a schema validator")
+    expect(CONFIG_SCHEMA({}) == {}, "an empty YAML config is accepted")
+    expect(CONFIG_SCHEMA({DOMAIN: {}}) == {DOMAIN: {}}, "a bare domain key is accepted")
+    with pytest.raises(ValueError, match="not supported"):
+        CONFIG_SCHEMA({DOMAIN: {"title": "YAML is not supported"}})
+
+
 def test_frontend_hook_reserved() -> None:
-    """The card registration hook stays a no-op until AP13 fills it in."""
+    """The card registration hook stays a no-op until AP18 fills it in."""
     expect(FRONTEND_REGISTERED is False, "frontend hook reserved")
     hass = HomeAssistant()
     expect(register_frontend(hass) is False, "hook returns False for now")
 
 
 def test_unload_persists_and_drops() -> None:
-    """Unloading saves the state and removes the entry from the registry."""
+    """Unloading saves the state, clears runtime data and drops the entry."""
     hass = HomeAssistant()
     entry = ConfigEntry("eid", {"title": "Fam", "children": ["Ada"]})
     asyncio.run(async_setup_entry(hass, entry))
     done = asyncio.run(async_unload_entry(hass, entry))
     expect(done is True, "unload reports success")
     expect("eid" not in hass.data[DOMAIN], "entry dropped from hass.data")
+    expect(entry.runtime_data is None, "runtime_data cleared on unload")
     expect(hass._storage.get(STORAGE_KEY) is not None, "final state persisted on unload")

@@ -1,14 +1,21 @@
 """
-Home Assistant shim so AP07 integration tests run without HA installed.
+Home Assistant shim so AP07+ integration tests run without HA installed.
 
 The CI/workspace environment ships no ``homeassistant`` package, so this
 conftest injects a minimal but faithful stand-in into ``sys.modules`` before any
 test module imports the integration. It provides a fake ``HomeAssistant`` (a
-``data`` map plus an in-memory JSON store), ``ConfigEntry`` for setup entries,
-``homeassistant.helpers.storage.Store`` with async ``load``/``save`` backed by
-that store, and the ``homeassistant.config`` config-flow machinery (``ConfigFlow``
-with the ``domain=`` keyword, ``ConfigResult`` and ``InvalidAuth``). The store is
-deliberately stateless per call so repeated loads reflect the last save.
+``data`` map plus an in-memory JSON store and fake services/websocket registries)
+and ``ConfigEntry`` for setup entries, which carries ``runtime_data``, backed by
+``homeassistant.helpers.storage`` ``Store`` with async ``load``/``save``.
+
+The config machinery lives at the **real core module paths** (AP12 shim honesty):
+``homeassistant.config_entries`` (``ConfigFlow`` with the ``domain=`` keyword,
+``ConfigEntry``, ``ConfigFlowResult``), ``homeassistant.exceptions``
+(``HomeAssistantError``, ``ConfigAuthFailed``, ``ServiceValidationError``) and
+``homeassistant.helpers.config_validation`` (``config_entry_only_config_schema``).
+The invented ``homeassistant.config`` module of AP07 is gone, because production
+code no longer imports it. The store is deliberately stateless per call so
+repeated loads reflect the last save.
 """
 
 from __future__ import annotations
@@ -18,6 +25,10 @@ from copy import deepcopy
 from inspect import isawaitable
 from pathlib import Path
 from types import ModuleType
+from typing import TYPE_CHECKING, TypedDict
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 __all__: list[str] = []
 
@@ -36,12 +47,13 @@ class HomeAssistant:
 
 
 class ConfigEntry:
-    """Minimal config-entry record: an id, a data map and a title."""
+    """Minimal config-entry record: an id, a data map and ``runtime_data``."""
 
     def __init__(self, entry_id: str, data: dict[str, object] | None = None) -> None:
-        """Bind an entry id to its data map."""
+        """Bind an entry id to its data map and clear the runtime slot."""
         self.entry_id = entry_id
         self.data: dict[str, object] = data if data is not None else {}
+        self.runtime_data: object = None
 
 
 class Store:
@@ -67,8 +79,16 @@ class Store:
         self._hass._storage[self._key] = deepcopy(data)
 
 
-class InvalidAuthError(Exception):
+class HomeAssistantError(Exception):
+    """Base of the core error types the integration raises (``homeassistant.exceptions``)."""
+
+
+class ConfigAuthFailedError(HomeAssistantError):
     """Raised by a config flow when submitted input cannot create an entry."""
+
+
+class ServiceValidationError(HomeAssistantError):
+    """Raised by a service/action when user-supplied call data is invalid."""
 
 
 class PermissionsRequiredError(Exception):
@@ -200,8 +220,21 @@ class _FakeServices:
         return {name for (domain, name) in self._registry}
 
 
+class ConfigFlowResult(TypedDict, total=False):
+    """Result of a config flow step: core spells this out as a ``TypedDict``."""
+
+    type: str
+    reason: str
+    step_id: str
+    last_step_id: str
+    title: str
+    data: dict[str, object]
+    errors: dict[str, str]
+    description_placeholders: dict[str, str]
+
+
 class ConfigFlow:
-    """Config-flow base class: the subset of the real helper used by tests."""
+    """Config-flow base class: the subset of the real ``config_entries`` helper."""
 
     def __init_subclass__(cls, *, domain: str | None = None, **_: object) -> None:
         """Capture the ``domain=`` keyword on subclasses, like real HA."""
@@ -224,6 +257,31 @@ class ConfigFlow:
         return {"type": "abort", **fields}
 
 
+# --- Fake YAML-config schema helper (homeassistant.helpers.config_validation) --
+
+
+def config_entry_only_config_schema(
+    key: str,
+) -> Callable[[dict[str, object]], dict[str, object]]:
+    """
+    Stand-in for ``cv.config_entry_only_config_schema``: accept no YAML config.
+
+    Core returns a probatio schema that logs an error and opens a repair issue
+    when the domain is configured in YAML anyway. Only the acceptance shape
+    matters here, so the validator takes ``{}`` or a bare ``{key: {}}`` and
+    rejects any other document the way a schema failure would.
+    """
+
+    def validate(config: dict[str, object]) -> dict[str, object]:
+        """Accept an empty config or a bare domain key, reject other YAML keys."""
+        if config in ({}, {key: {}}):
+            return config
+        msg = f"{key}: configured in YAML is not supported, set it up in the UI"
+        raise ValueError(msg)
+
+    return validate
+
+
 # --- Module injection --------------------------------------------------------
 
 
@@ -231,8 +289,10 @@ def _install_homeassistant_shim() -> None:
     """Insert the fake ``homeassistant`` package tree into ``sys.modules``."""
     names = [
         "homeassistant",
-        "homeassistant.config",
+        "homeassistant.config_entries",
+        "homeassistant.exceptions",
         "homeassistant.helpers",
+        "homeassistant.helpers.config_validation",
         "homeassistant.helpers.storage",
         "homeassistant.websocket",
     ]
@@ -241,14 +301,21 @@ def _install_homeassistant_shim() -> None:
     root = modules["homeassistant"]
     root.HomeAssistant = HomeAssistant
     root.ConfigEntry = ConfigEntry
-    root.config = modules["homeassistant.config"]
+    root.config_entries = modules["homeassistant.config_entries"]
+    root.exceptions = modules["homeassistant.exceptions"]
     root.helpers = modules["homeassistant.helpers"]
     root.websocket = modules["homeassistant.websocket"]
 
-    config = modules["homeassistant.config"]
-    config.ConfigFlow = ConfigFlow
-    config.ConfigResult = object
-    config.InvalidAuth = InvalidAuthError
+    config_entries = modules["homeassistant.config_entries"]
+    config_entries.ConfigFlow = ConfigFlow
+    config_entries.ConfigEntry = ConfigEntry
+    config_entries.ConfigFlowResult = ConfigFlowResult
+    config_entries.ConfigAuthFailed = ConfigAuthFailedError
+
+    exceptions = modules["homeassistant.exceptions"]
+    exceptions.HomeAssistantError = HomeAssistantError
+    exceptions.ConfigAuthFailed = ConfigAuthFailedError
+    exceptions.ServiceValidationError = ServiceValidationError
 
     websocket = modules["homeassistant.websocket"]
     websocket.Command = Command
@@ -257,7 +324,11 @@ def _install_homeassistant_shim() -> None:
     websocket.PermissionsRequired = PermissionsRequiredError
 
     helpers = modules["homeassistant.helpers"]
+    helpers.config_validation = modules["homeassistant.helpers.config_validation"]
     helpers.storage = modules["homeassistant.helpers.storage"]
+
+    config_validation = modules["homeassistant.helpers.config_validation"]
+    config_validation.config_entry_only_config_schema = config_entry_only_config_schema
 
     storage = modules["homeassistant.helpers.storage"]
     storage.Store = Store

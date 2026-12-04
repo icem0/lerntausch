@@ -1,9 +1,12 @@
 """
-Tests for the LernTausch HA *services* surface (AP10).
+Tests for the LernTausch HA *services* surface (AP10, 2026.x glue AP12).
 
-These exercise the fake ``hass.services`` registry from the conftest: ``register_services``
-must register every service, and calling a handler through ``hass.services.async_call``
+These exercise the fake ``hass.services`` registry from the conftest: registration
+through ``async_setup_services`` (the core hook) or ``register_services`` must
+register every service, and calling a handler through ``hass.services.async_call``
 must drive the coordinator's state and persist it through the storage layer.
+User-facing validation/resolution failures are ``ServiceValidationError`` (AP12);
+only a workflow rejection keeps the logic layer's ``ValueError``.
 """
 
 from __future__ import annotations
@@ -12,6 +15,7 @@ import asyncio
 
 import pytest
 from homeassistant import HomeAssistant
+from homeassistant.exceptions import ServiceValidationError
 
 from custom_components.lerntausch.const import DOMAIN
 from custom_components.lerntausch.coordinator import LernTauschCoordinator
@@ -23,7 +27,11 @@ from custom_components.lerntausch.logic import (
     generate_math_task,
     validate_state,
 )
-from custom_components.lerntausch.services import SERVICE_NAMES, register_services
+from custom_components.lerntausch.services import (
+    SERVICE_NAMES,
+    async_setup_services,
+    register_services,
+)
 from custom_components.lerntausch.storage import async_load_state, async_save_state
 
 T0 = "2026-12-03T16:00:00"
@@ -72,6 +80,15 @@ def test_register_services() -> None:
     hass = HomeAssistant()
     _setup(hass)
     expect(hass.services.names() == set(SERVICE_NAMES), "all services registered")
+
+
+def test_async_setup_services_registers_without_an_entry() -> None:
+    """The core hook registers the actions before any coordinator entry exists."""
+    hass = HomeAssistant()
+    asyncio.run(async_setup_services(hass))
+    expect(hass.services.names() == set(SERVICE_NAMES), "actions registered without an entry")
+    with pytest.raises(ServiceValidationError, match="no LernTausch entry"):
+        _call(hass, "lerntausch_repair_state", {})
 
 
 def test_offer_then_submit_unlocks() -> None:
@@ -153,14 +170,14 @@ def test_repair_state_fixes_and_persists() -> None:
 
 
 def test_schema_rejects_missing_and_bad_input() -> None:
-    """Schema validators raise before any handler runs."""
+    """Schema validators raise ``ServiceValidationError`` before any handler runs."""
     hass = HomeAssistant()
     _setup(hass)
-    with pytest.raises(ValueError, match="child_id"):
+    with pytest.raises(ServiceValidationError, match="child_id"):
         _call(hass, "lerntausch_offer_challenge", {"now": T0})
-    with pytest.raises(ValueError, match="grade must be between"):
+    with pytest.raises(ServiceValidationError, match="grade must be between"):
         _call(hass, "lerntausch_set_child_grade", {"child_id": "c1", "grade": 99})
-    with pytest.raises(ValueError, match="answer"):
+    with pytest.raises(ServiceValidationError, match="answer"):
         _call(hass, "lerntausch_submit_answer", {"challenge_id": "ch", "now": T0})
 
 
@@ -173,8 +190,16 @@ def test_multiple_entries_require_a_target() -> None:
         asyncio.run(coordinator.async_update())
         hass.data.setdefault(DOMAIN, {})[entry_id] = coordinator
     register_services(hass)
-    with pytest.raises(ValueError, match="multiple LernTausch entries"):
+    with pytest.raises(ServiceValidationError, match="multiple LernTausch entries"):
         _call(hass, "lerntausch_repair_state", {})
+    with pytest.raises(ServiceValidationError, match="unknown config_entry_id"):
+        _call(
+            hass,
+            "lerntausch_repair_state",
+            {"config_entry_id": "missing"},
+        )
+    # An unknown child is rejected by the workflow, so it stays a logic-layer
+    # ValueError (only schema/resolution errors became service errors).
     with pytest.raises(ValueError, match="unknown child"):
         _call(
             hass,
