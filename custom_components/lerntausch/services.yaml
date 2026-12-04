@@ -1,77 +1,142 @@
-# LernTausch service surface (mirrors services.py).
+# LernTausch actions menu (AP16) -- the declarative twin of services.py.
+#
+# This file states the *shape* of the menu only. Every user-visible string lives in
+# translations/{en,de}.json under `services` and every icon in icons.json, so a
+# language file stays the only place a label is written down (Q9 of docs/WORKINGPLAN.md
+# section 6) and a name cannot drift between the two languages.
+#
+# Shapes verified in docs/config_ui.md 2.4 against script/hassfest/services.py @2026.11
+# and helpers/selector.py @2026.11.3:
+#   * a custom integration keeps `cv.slug` service names (no dotted names) and may not
+#     use service_type / write_sample / language / icon;
+#   * `target` is TargetSelector.CONFIG_SCHEMA, whose `device` filter hassfest rejects
+#     ("Services do not support device filters on target, use a device selector instead")
+#     -> entity filters only, and those name the per-child entities AP17 sets up;
+#   * a field-level `filter` is singular and filters *entity-valued* fields, which none
+#     of ours is -> no `filter` key here;
+#   * a collapsible section is a sibling of `fields` with `collapsed` + `fields`, and
+#     field names must be unique per service (hassfest `unique_field_validator`);
+#   * NumberSelectorConfig is min/max/step/unit_of_measurement/mode(box|slider), and a
+#     slider needs min+max -> the budgets and the seed stay `box`.
+#
+# The three child-addressing actions carry a `target:` so the actions UI can offer the
+# child's own entity; `child_id` remains the authoritative field of the handlers, which
+# is documented as a deviation in docs/STATUS.md.
+
 lerntausch_offer_challenge:
+  target:
+    entity:
+      - integration: lerntausch
+        domain: sensor
   fields:
+    config_entry_id:
+      required: false
+      advanced: true
+      selector:
+        config_entry:
+          integration: lerntausch
     child_id:
       required: true
       selector:
         text:
-    now:
-      required: false
-      selector:
-        text:
-    seed:
-      required: false
-      selector:
-        number:
-          min: 0
-          max: 4294967295
-          mode: box
-    config_entry_id:
-      required: false
-      selector:
-        text:
+          multiline: false
+    section_challenge_run:
+      collapsed: true
+      fields:
+        now:
+          required: false
+          advanced: true
+          selector:
+            text:
+              multiline: false
+        seed:
+          required: false
+          advanced: true
+          selector:
+            number:
+              min: 1
+              max: 4294967295
+              step: 1
+              mode: box
 
 lerntausch_submit_answer:
+  target:
+    entity:
+      - integration: lerntausch
+        domain: sensor
   fields:
+    config_entry_id:
+      required: false
+      advanced: true
+      selector:
+        config_entry:
+          integration: lerntausch
     challenge_id:
       required: true
       selector:
         text:
+          multiline: false
     answer:
       required: true
       selector:
         text:
+          multiline: false
     now:
       required: false
+      advanced: true
       selector:
         text:
-    config_entry_id:
-      required: false
-      selector:
-        text:
+          multiline: false
 
 lerntausch_set_child_grade:
+  target:
+    entity:
+      - integration: lerntausch
+        domain: number
   fields:
+    config_entry_id:
+      required: false
+      advanced: true
+      selector:
+        config_entry:
+          integration: lerntausch
     child_id:
       required: true
       selector:
         text:
+          multiline: false
     grade:
       required: true
       selector:
         number:
           min: 1
           max: 12
+          step: 1
           mode: box
-    config_entry_id:
-      required: false
-      selector:
-        text:
 
 lerntausch_reset_lockout:
+  target:
+    entity:
+      - integration: lerntausch
+        domain: sensor
   fields:
+    config_entry_id:
+      required: false
+      advanced: true
+      selector:
+        config_entry:
+          integration: lerntausch
     child_id:
       required: true
       selector:
         text:
-    config_entry_id:
-      required: false
-      selector:
-        text:
+          multiline: false
 
 lerntausch_repair_state:
   fields:
     config_entry_id:
       required: false
+      advanced: true
       selector:
-        text:
+        config_entry:
+          integration: lerntausch

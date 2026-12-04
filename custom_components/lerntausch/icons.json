@@ -1,0 +1,9 @@
+{
+  "services": {
+    "lerntausch_offer_challenge": "mdi:puzzle",
+    "lerntausch_submit_answer": "mdi:edit-note",
+    "lerntausch_set_child_grade": "mdi:school",
+    "lerntausch_reset_lockout": "mdi:lock-open",
+    "lerntausch_repair_state": "mdi:wrench"
+  }
+}

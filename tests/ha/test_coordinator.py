@@ -19,6 +19,8 @@ from custom_components.lerntausch.logic import (
     Child,
     Rule,
     State,
+    Task,
+    TaskKind,
     generate_math_task,
 )
 from custom_components.lerntausch.storage import async_load_state, async_save_state
@@ -34,6 +36,8 @@ RULE = Rule(
     expiry_minutes=DEFAULT_CHALLENGE_EXPIRY_MIN,
     lockout_minutes=DEFAULT_LOCKOUT_MIN,
 )
+ORPHAN = Task(task_id="t-old", kind=TaskKind.VOCAB, payload={"question": "Old?", "word": "old"})
+CONFIGURED = {"kind": "math", "payload": {"question": "7 - 3 = ?", "target": 4}}
 STATE = State(
     children=(Child(child_id="c1", name="Ada", grade=3),),
     tasks=(TASK,),
@@ -112,9 +116,6 @@ def test_request_rejects_unknown_child() -> None:
     coordinator.state = STATE
     with pytest.raises(ValueError, match="unknown child_id"):
         asyncio.run(coordinator.async_request_challenge("missing", 0, T0, seed=17))
-
-
-# --- AP15: the children come from the entry's config subentries ---------------
 
 
 # --- AP15: the children come from the entry's config subentries ---------------

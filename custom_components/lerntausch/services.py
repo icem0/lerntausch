@@ -21,6 +21,13 @@ converted by the wrappers; a workflow rejection (an offer for an unknown child,
 an offer that produced no new challenge) keeps that ``ValueError``, so the layer
 boundary stays visible.
 
+Since AP16 the same surface is declared a second time, declaratively, in
+``services.yaml`` (the actions UI: which fields one may fill in, which selector
+offers them, collapsible sections and a ``target:`` with entity filters), and the
+names/descriptions of that menu live in ``translations/*.json`` while its icons
+live in ``icons.json``. :data:`ACTION_FIELDS` is the one map both halves are
+checked against, so the YAML menu and the validators here cannot drift apart.
+
 Handlers are ``async`` functions of ``(hass, call_data)`` bound to a specific
 ``hass`` with :func:`functools.partial` at registration time, mirroring how a
 component closes over ``hass`` for its per-entry services. ``register_services``
@@ -50,7 +57,9 @@ if TYPE_CHECKING:
     from homeassistant import HomeAssistant
 
 __all__ = [
+    "ACTION_FIELDS",
     "SERVICE_NAMES",
+    "TARGET_KEYS",
     "async_setup_services",
     "register_services",
     "schema_offer_challenge",
@@ -71,6 +80,41 @@ SERVICE_NAMES = (
     "lerntausch_set_child_grade",
     "lerntausch_reset_lockout",
     "lerntausch_repair_state",
+)
+
+# Since AP16 the same surface is declared a second time, for the *actions UI*, in
+# ``services.yaml`` -- which fields one may fill in and which selector offers them.
+# This map is the one place both sides are checked against: a test parses
+# ``services.yaml`` and asserts its field names are exactly these (see
+# ``tests/ha/test_services_yaml.py``), so the YAML menu and the validators below
+# cannot drift apart.
+ACTION_FIELDS: dict[str, tuple[str, ...]] = {
+    "lerntausch_offer_challenge": ("child_id", "config_entry_id", "now", "seed"),
+    "lerntausch_submit_answer": (
+        "answer",
+        "challenge_id",
+        "config_entry_id",
+        "now",
+    ),
+    "lerntausch_set_child_grade": ("child_id", "config_entry_id", "grade"),
+    "lerntausch_reset_lockout": ("child_id", "config_entry_id"),
+    "lerntausch_repair_state": ("config_entry_id",),
+}
+
+# The keys core merges into the call data of a service that declares ``target:`` in
+# ``services.yaml``: :meth:`ServiceRegistry.async_call` does ``service_data.update(target)``
+# (core ``core.py``) and that mapping is validated by ``cv._TARGET_SERVICE_FIELDS_TEMPLATED``,
+# i.e. it holds the keys of :class:`homeassistant.const.TargetKey` (``entity_id``,
+# ``device_id``, ``area_id``, ``floor_id``, ``label_id``) and ``exclude`` next to the
+# fields the user filled in -- and :data:`homeassistant.const.ATTR_CONFIG_ENTRY_ID`,
+# the value of the ``config_entry`` selector, which is what selects an entry here.
+# (Note the asymmetry: a *device filter* is rejected inside ``target:`` by hassfest,
+# yet a ``device_id`` can still arrive as a call-data key.) LernTausch addresses an
+# entry by ``config_entry_id`` alone, so these keys are tolerated and ignored:
+# resolving an ``entity_id`` back to an entry needs the per-child entities of AP17
+# and :func:`homeassistant.helpers.service.async_get_config_entry`.
+TARGET_KEYS: frozenset[str] = frozenset(
+    {"entity_id", "device_id", "area_id", "floor_id", "label_id", "exclude"}
 )
 
 
@@ -111,7 +155,15 @@ def _optional_int(value: object, label: str) -> int | None:
 
 
 def _copy_target(out: dict[str, object], call_data: Mapping[str, object]) -> None:
-    """Copy an optional, non-blank ``config_entry_id`` targeting field."""
+    """
+    Copy an optional, non-blank ``config_entry_id`` targeting field.
+
+    Since AP16 the same services are declared in ``services.yaml`` with a ``target:``,
+    so core may merge its resolved target (the keys of :data:`TARGET_KEYS`) into the
+    call data on top of what the user filled in. Only ``config_entry_id`` selects an
+    entry here; the entity-side keys are ignored, and a test covers that they neither
+    break a schema nor change what an entry gets (``tests/ha/test_services_yaml.py``).
+    """
     entry_id = call_data.get("config_entry_id")
     if isinstance(entry_id, str) and entry_id.strip():
         out["config_entry_id"] = entry_id.strip()

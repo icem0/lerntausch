@@ -1,5 +1,5 @@
 """
-Config flow for the LernTausch integration (AP07, real 2026.x glue AP12, AP14, AP15).
+Config flow for the LernTausch integration (AP07, real 2026.x glue AP12, AP14, AP15, AP16).
 
 UI-only, single ``device`` entry (see ``manifest.json``). The user step asks for
 a display title plus optional child names, validates the input and creates the
@@ -21,21 +21,35 @@ AP14 adds the two editable halves of the entry:
   registered anywhere, the two mechanisms being mutually exclusive (core raises
   ``ValueError`` for that combination).
 
-AP15 adds the child **config subentries** (``docs/config_ui.md`` §2.2, core 2025.3+):
-``async_get_supported_subentry_types`` offers one ``child`` entry type backed by
-:class:`LernTauschChildSubentryFlow`, whose ``async_step_user`` adds a subentry with
-``unique_id`` = the child id, whose ``async_step_reconfigure`` edits it through
-``async_update_reload_and_abort(entry, subentry, ...)`` and whose removal core drives
-through ``hass.config_entries.async_remove_subentry`` -- there is no remove step to
-implement. A malformed child form is surfaced as a form **error** (like the options
-flow of AP14) so the user can fix it instead of losing the entry.
+AP15/AP16 add the **config subentries** (``docs/config_ui.md`` §2.2, core 2025.3+),
+which **Q3** of ``docs/WORKINGPLAN.md`` §6 makes the source of truth for everything
+a parent entry configures. ``async_get_supported_subentry_types`` offers three
+entry types, each backed by its own flow:
 
-The keys, defaults, validation and the ``Child`` conversion of that data live in
-``logic/children.py`` (rule 1 in ``docs/WORKINGPLAN.md`` §5); this file only moves
-values between the form and the entry/subentry. The children are seeded into the
-stored ``State`` by the coordinator on first setup and, once subentries exist,
-derived from them again (Q3: subentry is the source of truth). Deeper configuration
-(tasks, rules) is AP16's; grades/lockouts stay in the runtime ``State``.
+=========================  ==========================================
+``subentry_type``          ``unique_id``
+=========================  ==========================================
+``child`` (:class:`LernTauschChildSubentryFlow`)   child id
+``task``  (:class:`LernTauschTaskSubentryFlow`)    task id
+``rule``  (:class:`LernTauschRuleSubentryFlow`)    rule id
+=========================  ==========================================
+
+Every flow has the two documented steps -- ``async_step_user`` adds a subentry
+through ``async_create_entry(title=..., data=..., unique_id=...)`` and
+``async_step_reconfigure`` edits one through
+``async_update_reload_and_abort(entry, subentry, data=...)`` -- and there is
+**no** remove step: core drives removal of a subentry itself
+(``hass.config_entries.async_remove_subentry``, ``docs/config_ui.md`` §2.2).
+A malformed form is surfaced as a form **error** (``async_show_form(errors=...)``),
+the same way the options flow of AP14 does it, so the user can fix the typo
+instead of losing the entry.
+
+The keys, the defaults, the validation and the conversion into the ``Child``/
+``Task``/``Rule`` models all live in ``logic/children.py``, ``logic/tasks.py``
+and ``logic/rules.py`` (rule 1 in ``docs/WORKINGPLAN.md`` §5); this file only
+moves values between the form and the entry/subentry. Budgets of a ``rule`` stay
+*defaults* the other way round (**Q4**): a subentry value wins over the stored
+rule, which wins over the entry knobs -- nothing here clamps.
 """
 
 from __future__ import annotations
@@ -53,12 +67,24 @@ from .const import DOMAIN
 from .logic import (
     CHILD_ID_KEY,
     CHILD_SUBENTRY_TYPE,
+    KIND_KEY,
     NAME_KEY,
+    PAYLOAD_KEY,
+    PRIVILEGE_KEY,
+    RULE_ID_KEY,
+    RULE_SUBENTRY_TYPE,
+    TASK_ID_KEY,
+    TASK_SUBENTRY_TYPE,
     child_id_for,
     normalise_child_data,
     normalise_options,
+    normalise_rule_data,
+    normalise_task_data,
     options_defaults,
     options_suggestions,
+    rule_id_for,
+    task_id_for,
+    task_title,
     validate_options,
 )
 
@@ -70,6 +96,8 @@ __all__ = [
     "LernTauschChildSubentryFlow",
     "LernTauschConfigFlow",
     "LernTauschOptionsFlow",
+    "LernTauschRuleSubentryFlow",
+    "LernTauschTaskSubentryFlow",
 ]
 
 
@@ -87,9 +115,9 @@ def _clean_children(children: object) -> list[str] | None:
     return [name.strip() for name in children if isinstance(name, str) and name.strip()]
 
 
-def _without_child_id(submitted: dict[str, object]) -> dict[str, object]:
-    """Drop the form's optional ``child_id`` key: it becomes the subentry's unique_id."""
-    return {key: value for key, value in submitted.items() if key != CHILD_ID_KEY}
+def _without_key(submitted: dict[str, object], key: str) -> dict[str, object]:
+    """Drop one form key: its value becomes the subentry's ``unique_id`` instead."""
+    return {key_name: value for key_name, value in submitted.items() if key_name != key}
 
 
 class LernTauschConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -105,8 +133,12 @@ class LernTauschConfigFlow(ConfigFlow, domain=DOMAIN):
         cls,
         config_entry: ConfigEntry,
     ) -> dict[str, type[ConfigSubentryFlow]]:
-        """Offer core one child subentry type, keyed by its ``subentry_type``."""
-        return {CHILD_SUBENTRY_TYPE: LernTauschChildSubentryFlow}
+        """Offer core the child, task and rule subentry types of the entry."""
+        return {
+            CHILD_SUBENTRY_TYPE: LernTauschChildSubentryFlow,
+            TASK_SUBENTRY_TYPE: LernTauschTaskSubentryFlow,
+            RULE_SUBENTRY_TYPE: LernTauschRuleSubentryFlow,
+        }
 
     async def async_step_user(
         self,
@@ -161,7 +193,7 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
             return self.async_show_form(step_id="user", data_schema=None)
 
         try:
-            data = normalise_child_data(_without_child_id(user_input))
+            data = normalise_child_data(_without_key(user_input, CHILD_ID_KEY))
             child_id = child_id_for(user_input.get(CHILD_ID_KEY), data[NAME_KEY])
         except ValueError as err:
             return self.async_show_form(step_id="user", errors={"child": str(err)})
@@ -175,7 +207,11 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
                 step_id="user",
                 errors={"child_id": f"Child id {child_id} is already enrolled"},
             )
-        return self.async_create_entry(title=str(data[NAME_KEY]), data=data, unique_id=child_id)
+        return self.async_create_entry(
+            title=str(data[NAME_KEY]),
+            data=data,
+            unique_id=child_id,
+        )
 
     async def async_step_reconfigure(
         self,
@@ -188,11 +224,128 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
             return self.async_show_form(step_id="reconfigure", data_schema=None)
 
         merged = dict(subentry.data)
-        merged.update(_without_child_id(user_input))
+        merged.update(_without_key(user_input, CHILD_ID_KEY))
         try:
             data = normalise_child_data(merged)
         except ValueError as err:
             return self.async_show_form(step_id="reconfigure", errors={"child": str(err)})
+        return self.async_update_reload_and_abort(entry, subentry, data=data)
+
+
+class LernTauschTaskSubentryFlow(ConfigSubentryFlow):
+    """One learning task as an editable subentry: ``unique_id`` = the task id."""
+
+    async def async_step_user(
+        self,
+        user_input: dict[str, object] | None = None,
+    ) -> SubentryFlowResult:
+        """Ask for one task (kind + payload) and add it as a ``task`` subentry."""
+        if user_input is None:
+            return self.async_show_form(step_id="user", data_schema=None)
+
+        try:
+            data = normalise_task_data(_without_key(user_input, TASK_ID_KEY))
+            task_id = task_id_for(
+                user_input.get(TASK_ID_KEY),
+                data[KIND_KEY],
+                data[PAYLOAD_KEY],
+            )
+        except ValueError as err:
+            return self.async_show_form(step_id="user", errors={"task": str(err)})
+
+        configured = {
+            subentry.unique_id
+            for subentry in self._get_entry().get_subentries_of_type(TASK_SUBENTRY_TYPE)
+        }
+        if task_id in configured:
+            return self.async_show_form(
+                step_id="user",
+                errors={"task_id": f"Task id {task_id} is already configured"},
+            )
+        return self.async_create_entry(
+            title=task_title(data),
+            data=data,
+            unique_id=task_id,
+        )
+
+    async def async_step_reconfigure(
+        self,
+        user_input: dict[str, object] | None = None,
+    ) -> SubentryFlowResult:
+        """Change one task subentry, keeping its ``unique_id`` (its task id)."""
+        entry = self._get_entry()
+        subentry = self._get_reconfigure_subentry()
+        if user_input is None:
+            return self.async_show_form(step_id="reconfigure", data_schema=None)
+
+        merged = dict(subentry.data)
+        merged.update(_without_key(user_input, TASK_ID_KEY))
+        try:
+            data = normalise_task_data(merged)
+        except ValueError as err:
+            return self.async_show_form(step_id="reconfigure", errors={"task": str(err)})
+        return self.async_update_reload_and_abort(entry, subentry, data=data)
+
+
+class LernTauschRuleSubentryFlow(ConfigSubentryFlow):
+    """One privilege rule as an editable subentry: ``unique_id`` = the rule id."""
+
+    async def async_step_user(
+        self,
+        user_input: dict[str, object] | None = None,
+    ) -> SubentryFlowResult:
+        """Ask for one rule (privilege + task ids + budgets) and add it as a subentry."""
+        if user_input is None:
+            return self.async_show_form(step_id="user", data_schema=None)
+
+        try:
+            data = normalise_rule_data(_without_key(user_input, RULE_ID_KEY))
+            rule_id = rule_id_for(user_input.get(RULE_ID_KEY), data[PRIVILEGE_KEY])
+        except ValueError as err:
+            return self.async_show_form(step_id="user", errors={"rule": str(err)})
+
+        entry = self._get_entry()
+        configured = {
+            subentry.unique_id for subentry in entry.get_subentries_of_type(RULE_SUBENTRY_TYPE)
+        }
+        if rule_id in configured:
+            return self.async_show_form(
+                step_id="user",
+                errors={"rule_id": f"Rule id {rule_id} is already configured"},
+            )
+        privileges = {
+            str(subentry.data.get(PRIVILEGE_KEY, ""))
+            for subentry in entry.get_subentries_of_type(RULE_SUBENTRY_TYPE)
+        }
+        if str(data[PRIVILEGE_KEY]) in privileges:
+            return self.async_show_form(
+                step_id="user",
+                errors={
+                    "privilege": f"Privilege {data[PRIVILEGE_KEY]!r} is already unlocked by a rule"
+                },
+            )
+        return self.async_create_entry(
+            title=str(data[PRIVILEGE_KEY]),
+            data=data,
+            unique_id=rule_id,
+        )
+
+    async def async_step_reconfigure(
+        self,
+        user_input: dict[str, object] | None = None,
+    ) -> SubentryFlowResult:
+        """Change one rule subentry, keeping its ``unique_id`` (its rule id)."""
+        entry = self._get_entry()
+        subentry = self._get_reconfigure_subentry()
+        if user_input is None:
+            return self.async_show_form(step_id="reconfigure", data_schema=None)
+
+        merged = dict(subentry.data)
+        merged.update(_without_key(user_input, RULE_ID_KEY))
+        try:
+            data = normalise_rule_data(merged)
+        except ValueError as err:
+            return self.async_show_form(step_id="reconfigure", errors={"rule": str(err)})
         return self.async_update_reload_and_abort(entry, subentry, data=data)
 
 

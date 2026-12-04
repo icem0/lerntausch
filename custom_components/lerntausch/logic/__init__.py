@@ -5,7 +5,8 @@ Re-exports the domain models, the JSON roundtrip helpers, the validation
 functions, the answer checkers, the math task generators, the task selector
 (allocation + adaptive grading), the challenge lifecycle state machine
 (``Workflow`` + ``ChallengePhase``), the config-entry options helpers
-(``options.py``) and the child config-subentry helpers (``children.py``) so
+(``options.py``), the child config-subentry helpers (``children.py``) and the
+task/rule config-subentry helpers (``tasks.py`` + ``rules.py``) so
 that callers only import from
 ``custom_components.lerntausch.logic``.
 """
@@ -82,6 +83,24 @@ from .options import (
     validate_options,
     validate_palette,
 )
+from .rules import (
+    EXPIRY_MINUTES_KEY,
+    LOCKOUT_MINUTES_KEY,
+    MAX_ATTEMPTS_KEY,
+    PRIVILEGE_KEY,
+    RULE_DATA_KEYS,
+    RULE_ID_KEY,
+    RULE_REQUIRED_KEYS,
+    RULE_SUBENTRY_TYPE,
+    TASK_IDS_KEY,
+    budgets_from_options,
+    normalise_rule_data,
+    reconcile_tasks_and_rules,
+    rule_from_subentry,
+    rule_id_for,
+    rule_to_subentry,
+    rules_from_subentries,
+)
 from .selector import (
     ADAPTIVE_STREAK,
     Assignment,
@@ -91,6 +110,22 @@ from .selector import (
     next_grade,
     results_for_child,
     task_grade,
+)
+from .tasks import (
+    KIND_KEY,
+    PAYLOAD_KEY,
+    QUESTION_KEY,
+    TASK_DATA_KEYS,
+    TASK_ID_KEY,
+    TASK_REQUIRED_KEYS,
+    TASK_SUBENTRY_TYPE,
+    normalise_task_data,
+    task_from_subentry,
+    task_id_for,
+    task_id_from_payload,
+    task_title,
+    task_to_subentry,
+    tasks_from_subentries,
 )
 from .validation import (
     MAX_GRADE,
@@ -198,4 +233,34 @@ __all__ = [
     "children_from_subentries",
     "normalise_child_data",
     "reconcile_children",
+    "EXPIRY_MINUTES_KEY",
+    "LOCKOUT_MINUTES_KEY",
+    "MAX_ATTEMPTS_KEY",
+    "PRIVILEGE_KEY",
+    "RULE_DATA_KEYS",
+    "RULE_ID_KEY",
+    "RULE_REQUIRED_KEYS",
+    "RULE_SUBENTRY_TYPE",
+    "TASK_IDS_KEY",
+    "budgets_from_options",
+    "normalise_rule_data",
+    "reconcile_tasks_and_rules",
+    "rule_from_subentry",
+    "rule_id_for",
+    "rule_to_subentry",
+    "rules_from_subentries",
+    "KIND_KEY",
+    "PAYLOAD_KEY",
+    "QUESTION_KEY",
+    "TASK_DATA_KEYS",
+    "TASK_ID_KEY",
+    "TASK_REQUIRED_KEYS",
+    "TASK_SUBENTRY_TYPE",
+    "normalise_task_data",
+    "task_from_subentry",
+    "task_id_for",
+    "task_id_from_payload",
+    "task_title",
+    "task_to_subentry",
+    "tasks_from_subentries",
 ]

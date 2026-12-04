@@ -51,6 +51,64 @@
           }
         }
       }
+    },
+    "task": {
+      "entry_type": "Task",
+      "initiate_flow": {
+        "user": "Task adden",
+        "reconfigure": "Task change"
+      },
+      "step": {
+        "user": {
+          "title": "Task adden",
+          "description": "Configure one learning task, its answer included.",
+          "data": {
+            "task_id": "Task ID (optional, derived from kind and question)",
+            "kind": "Kind",
+            "payload": "Task data (question, answer, ...)"
+          }
+        },
+        "reconfigure": {
+          "title": "Task change",
+          "description": "Adapt one configured task; its task ID stays put.",
+          "data": {
+            "kind": "Kind",
+            "payload": "Task data (question, answer, ...)"
+          }
+        }
+      }
+    },
+    "rule": {
+      "entry_type": "Rule",
+      "initiate_flow": {
+        "user": "Rule adden",
+        "reconfigure": "Rule change"
+      },
+      "step": {
+        "user": {
+          "title": "Rule adden",
+          "description": "Configure one rule: which privilege is unlocked by solving the named tasks.",
+          "data": {
+            "rule_id": "Rule ID (optional, the privilege by default)",
+            "privilege": "Unlocks",
+            "task_ids": "Task IDs (commaseparated)",
+            "max_attempts": "Maximum attempts (optional)",
+            "expiry_minutes": "Challenge expiry (minutes, optional)",
+            "lockout_minutes": "Lockout (minutes, optional)"
+          }
+        },
+        "reconfigure": {
+          "title": "Rule change",
+          "description": "Adapt one configured rule; its rule ID stays put.",
+          "data": {
+            "privilege": "Unlocks",
+            "task_ids": "Task IDs (commaseparated)",
+            "max_attempts": "Maximum attempts",
+            "expiry_minutes": "Challenge expiry (minutes)",
+            "lockout_minutes": "Lockout (minutes)"
+          }
+        }
+      }
     }
   },
   "options": {
@@ -77,17 +135,25 @@
           "name": "Kind",
           "description": "Die ID des Kindes, dem eine Aufgabe angeboten wird."
         },
-        "now": {
-          "name": "Zeitstempel",
-          "description": "ISO-8601-Zeitstempel der Anfrage."
-        },
-        "seed": {
-          "name": "Seed",
-          "description": "Optionaler PRNG-Seed zur Auswahl der Aufgabe."
-        },
         "config_entry_id": {
           "name": "Konfigurationseintrag",
           "description": "Ziel-LernTausch-Eintrag (bei mehreren Einrichtungen)."
+        }
+      },
+      "sections": {
+        "section_challenge_run": {
+          "name": "One offer",
+          "description": "Advanced: pin the timestamp or the seed of one challenge.",
+          "fields": {
+            "now": {
+              "name": "Zeitstempel",
+              "description": "ISO-8601-Zeitstempel der Anfrage."
+            },
+            "seed": {
+              "name": "Seed",
+              "description": "Optionaler PRNG-Seed zur Auswahl der Aufgabe."
+            }
+          }
         }
       }
     },

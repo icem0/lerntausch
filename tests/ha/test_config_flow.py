@@ -40,7 +40,12 @@ from custom_components.lerntausch.config_flow import (
     LernTauschConfigFlow,
     LernTauschOptionsFlow,
 )
-from custom_components.lerntausch.logic import CHILD_SUBENTRY_TYPE, options_defaults
+from custom_components.lerntausch.logic import (
+    CHILD_SUBENTRY_TYPE,
+    RULE_SUBENTRY_TYPE,
+    TASK_SUBENTRY_TYPE,
+    options_defaults,
+)
 
 DEFAULTS = options_defaults()
 
@@ -224,13 +229,16 @@ def subentry_flow(hass: HomeAssistant, entry: ConfigEntry) -> ConfigSubentryFlow
     return flow
 
 
-def test_entry_supports_one_child_subentry_type() -> None:
-    """The flow offers one subentry type and its edit step makes it reconfigurable."""
+def test_entry_supports_three_subentry_types() -> None:
+    """The flow offers child, task and rule subentry types, keyed by their type."""
     flows = LernTauschConfigFlow.async_get_supported_subentry_types(ConfigEntry("eid"))
-    expect(set(flows) == {CHILD_SUBENTRY_TYPE}, "one subentry type is offered: child")
+    expect(
+        set(flows) == {CHILD_SUBENTRY_TYPE, TASK_SUBENTRY_TYPE, RULE_SUBENTRY_TYPE},
+        "three subentry types are offered: child, task, rule",
+    )
     expect(flows[CHILD_SUBENTRY_TYPE] is LernTauschChildSubentryFlow, "it is the child flow")
     expect(
-        hasattr(LernTauschChildSubentryFlow, "async_step_reconfigure"),
+        all(hasattr(flow, "async_step_reconfigure") for flow in flows.values()),
         "core derives supports_reconfigure from that step",
     )
 

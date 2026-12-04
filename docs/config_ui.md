@@ -121,6 +121,13 @@ own `unique_id`, own flows (user-add + reconfigure) and its own entity grouping
               "reconfigure": { "title": "Change child" } } } } }
 ```
 
+Shipped from AP16: the entry answers `async_get_supported_subentry_types` with three types
+-- `child` (AP15), `task` and `rule` -- and a subentry's `unique_id` **is** the model id
+(`child_id`/`task_id`/`rule_id`), so that id is never repeated as a data key of the
+subentry; `translations/{en,de}.json` carries one block per type in the shape above, with
+the id offered as an optional field (`task_id` defaults to a slug of kind + question,
+`rule_id` to the privilege the rule unlocks).
+
 ### 2.3 Selectors in flows and in `services.yaml` (core `helpers/selector.py` @2026.11.3)
 
 Registered types (46): `action addon app area assist_pipeline attribute automation_behavior
@@ -139,6 +146,17 @@ Config keys verified: `SelectSelectorConfig` = `options` (required), `multiple`,
 (new) plus legacy top-level filters; `DeviceSelectorConfig` = `entity`, `filter`,
 `multiple`; `ChooseSelectorConfig` = `choices` + `translation_key`.
 `BaseSelectorConfig` adds only `read_only: bool`.
+
+Re-verified at AP16 against `master`: `BaseSelectorConfig` is a `TypedDict, total=False`
+with the single key `read_only`; `NumberSelector.CONFIG_SCHEMA` accepts `min`, `max`,
+`step` (default 1), `unit_of_measurement`, `mode` (`box`|`slider`) and `translation_key`,
+and `validate_slider` picks `slider` **when both `min` and `max` are given** -- so a
+free-range number must say `mode: box` explicitly, a slider without bounds is rejected
+("min and max are required in slider mode"). `ConfigEntrySelector` accepts only
+`integration: str`. `TargetSelector.CONFIG_SCHEMA` = `entity` (a list of
+`ENTITY_FILTER_SELECTOR_CONFIG_SCHEMA`: `integration` one str, `domain`/`device_class`/
+`unit_of_measurement` each `EnsureList` of str, `supported_features` a list), `device`
+and `primary_entities_only: bool`.
 
 "Picking one of the currently enrolled children":
 
@@ -176,6 +194,36 @@ Config keys verified: `SelectSelectorConfig` = `options` (required), `multiple`,
 - `SupportsResponse` ∈ {`NONE`, `OPTIONAL`, `ONLY`} (`core.py`:2607) makes a **query**
   action; user errors must be raised as `ServiceValidationError`, others as
   `HomeAssistantError`, with `translation_domain`/`translation_key`.
+
+Re-verified at AP16 against `master` (the file is small and current, ~330 lines):
+
+- The schemas are *built* by `_field_schema(targeted, custom)` / `_section_schema` /
+  `_service_schema`, so a field `filter` (`{attribute: {<name>: [...]}}` **XOR**
+  `supported_features: [...]`, never both) only exists for **targeted** services and only
+  a **service** may carry `target` -- a section may not. `sections` is not a key of its
+  own: a section is a *sibling of `fields`* whose body has `fields` (plus optional
+  `collapsed`, and for a custom integration `name`/`description`).
+- `unique_field_validator` runs **per service** and puts section names and field names
+  into one namespace, so a section may not be named like a field of the same service and
+  a section's fields may not shadow its siblings.
+- `CUSTOM_INTEGRATION_SERVICES_SCHEMA` is `Schema({cv.slug: …|None})` -- a service body
+  may be `None` -- and unlike core's it has no `Remove(…starts_with_dot)` arm, so a dotted
+  service name is simply invalid here.
+- `validate_services` guards the name/description and the icon checks with
+  `integration.core` and runs `check_extraneous_translation_fields` for core only: for a
+  **custom** integration a missing service name, a missing field name or a missing icon
+  does **not** fail CI. The lookup paths it uses are still the ones to fill in --
+  `translations/en.json` at `services.<service>.name|description`,
+  `services.<service>.fields.<field>.name`, `services.<service>.sections.<section>.name`
+  -- and `icons.json` at `services.<service>`, which is what `icons.json` holds from AP16.
+- A resolved target reaches the handler as **call data**, not as a new argument:
+  `ServiceRegistry.async_call` does `service_data.update(target)` (`core.py`) and that
+  mapping is `cv._TARGET_SERVICE_FIELDS_TEMPLATED`, whose keys are
+  `homeassistant.const.TargetKey` (`entity_id`, `device_id`, `area_id`, `floor_id`,
+  `label_id`) plus `exclude` -- next to the `config_entry_id` the `config_entry` selector
+  fills in (`ATTR_CONFIG_ENTRY_ID`). So `integration`/`domain`/`device_class`/
+  `supported_features`/`unit_of_measurement` are filter *declarations* in the YAML, never
+  keys a handler sees, and a service schema has to tolerate the five `TargetKey` slots.
 
 ### 2.5 Validation engine
 

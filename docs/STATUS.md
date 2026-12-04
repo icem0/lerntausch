@@ -28,7 +28,7 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 | AP13 | WS rights migration to `ActiveConnection.user` (`ha_user_id`, `is_admin`, no `PARENT_VIEWER`) | done |
 | AP14 | Reconfigure flow + options flow (global knobs -> `entry.options`) + translations | done |
 | AP15 | Child config subentries + child devices + subentry -> `State` derivation | done |
-| AP16 | Task + rule config subentries + `services.yaml`/`icons.json` upgrade | pending |
+| AP16 | Task + rule config subentries + `services.yaml`/`icons.json` upgrade | done |
 | AP17 | Entities per child (sensor/number/button) + actionable notifications (old AP12) | pending |
 | AP18 | Frontend build (Lit/TS) + resource registration (static path + `add_extra_js_url`) (old AP13) | pending |
 | AP19 | Child dashboard card (picker entry, `getConfigForm`) (old AP14) | pending |
@@ -272,6 +272,98 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
   subentry add/reconfigure/remove in `tests/ha/test_config_flow.py` and subentry
   derivation, runtime merge and orphan drop in `tests/ha/test_coordinator.py`).
 
+## AP16 notes (task + rule config subentries + the declarative action menu)
+
+- **Two more subentry flows:** `LernTauschConfigFlow.async_get_supported_subentry_types`
+  returns `{child: …, task: LernTauschTaskSubentryFlow, rule: LernTauschRuleSubentryFlow}`
+  with the type names owned by `logic/tasks.py`/`logic/rules.py` (`TASK_SUBENTRY_TYPE =
+  "task"`, `RULE_SUBENTRY_TYPE = "rule"`, rule 1). Both keep AP15's contract verbatim --
+  add through `async_create_entry(title=…, data=…, unique_id=…)`, edit through
+  `async_update_reload_and_abort(entry, subentry, data=…)`, removal is core's own
+  `async_remove_subentry(entry, subentry_id)` (**no** remove step), a malformed form
+  returns `async_show_form(step_id, errors=…)` -- and add what AP16 needs: the
+  **`unique_id` is the model id**, `task_id` (an omitted one is `task_id_for(...)`, the
+  slug of kind + question, so a task is addressable without one) and `rule_id` (an
+  omitted one is the privilege the rule unlocks, since one rule unlocks one privilege).
+  A second subentry with the same id is refused with a form error, and for a rule a
+  second rule unlocking one privilege is refused too -- `logic/workflow.py` collects
+  unlocked privileges per privilege, so a duplicate would silently overwrite one.
+- **Shape in `logic/`** (rule 1, rule 5): `logic/tasks.py` owns the task subentry keys
+  (`kind` and `payload` required, `task_id` never a data key since it is the
+  `unique_id`; the payload is validated per kind through AP02's `validate_task`, so an
+  unknown kind or a payload without a question is a form error) and `logic/rules.py`
+  owns the rule keys (`privilege` required, `task_ids` a unique **non-empty** tuple,
+  the three budgets optional through AP02's `validate_max_attempts`/
+  `validate_expiry_minutes`/`validate_lockout_minutes`, an unknown key rejected).
+  `logic/rules.py` ends at exactly 400 lines, the file budget of §4 conventions.
+- **Subentries are the source of truth for all three halves (Q3, rule 5):**
+  `logic/rules.reconcile_tasks_and_rules(state, tasks, rules)` takes both halves at once,
+  because a `Rule.task_ids` references a `Task`: it drops a stored task nobody configures
+  -- but keeps one an open challenge or a result still references, so `validate_state`
+  cannot be broken -- prunes the challenges/results of the tasks it did drop, repairs a
+  rule whose `task_ids` name no longer configured tasks (and drops a rule that then names
+  none), and keeps the AP07 shape when a half is `None` (= the entry names no such
+  subentries, so a stored document stays runtime data). Every drop/repair is a named note
+  in `coordinator.repair_issues` (`state_tasks_without_subentry`,
+  `pruned_runtime_of_dropped_tasks`, `state_rules_without_subentry`,
+  `rule_task_ids_without_task`, `dropped_rule_without_known_tasks`), the same summary
+  shape AP15 introduced for children.
+- **The declarative twin of the handlers:** `services.py` gains
+  :data:`ACTION_FIELDS` -- service name -> the field names its schema reads -- and
+  `services.yaml` declares exactly those, so `tests/ha/test_services_yaml.py` fails the
+  moment the two drift. `services.yaml` now uses the real 2026.x surface: a
+  `target:` with entity filters (`integration: lerntausch`, `domain: sensor`/`number`)
+  on the four child-addressing services, a collapsible section
+  (`section_challenge_run`, `collapsed: true`) holding `now`/`seed`, `advanced: true`
+  on the expert knobs and `config_entry` selectors (`integration: lerntausch`)
+  everywhere `config_entry_id` is offered, plus `number` selectors that are bounded
+  (`grade` 1..12 per **Q5**, `seed` bounded, `mode: box`) instead of free text.
+  `icons.json` ships here (**Q9** approved): one `mdi:` icon per service.
+- **Deviations from the WORKINGPLAN row, recorded:** (a) the row said "entity/device
+  filter", but hassfest rejects a `device` filter inside `target:`
+  (`raise_on_target_device_filter`, "Services do not support device filters on target,
+  use a device selector instead") -> entity filters only, whose keys are core's
+  `ENTITY_FILTER_SELECTOR_CONFIG_SCHEMA`; (b) the row said `filters`, the YAML key is
+  **singular** `filter` and it filters *entity-valued* fields, which none of ours is
+  (ids, a grade, a seed) -> no `filter` key here at all; what has to be tolerated instead
+  is the *resolved* target core merges into call data (`service_data.update(target)`,
+  core `core.py`; the keys are `TargetKey` + `exclude` + `config_entry_id`), which
+  :data:`TARGET_KEYS` documents and a test pins; (c) resolving an `entity_id` back to an
+  entry is deliberately **not** done here -- that needs `async_get_config_entry` and the
+  per-child entities of AP17, so `child_id` and `config_entry_id` stay the
+  authoritative fields and `target:` only says *what the actions UI may offer*; (d) the
+  row listed a `select` selector and a `selector` translations section: no LernTausch
+  service field is a choice out of a *static* option list (a dropdown of the entry's
+  tasks/children is not expressible in `services.yaml`, `docs/config_ui.md` §2.3), and
+  adding a `task_kind` field would mean a field the handlers ignore -> no `select`
+  selector and no `selector` section shipped; the kind dropdown belongs to the config
+  panel (AP21) / an AP17 entity where real options exist.
+- **Names and descriptions stay in the language files** (Q9): `services.yaml` is purely
+  structural, although hassfest's `CUSTOM_INTEGRATION_EXTRA_SCHEMA_DICT` would allow an
+  inline `name`/`description` for a custom integration -- one language file then stays
+  the only place a label is written down. `translations/{en,de}.json` gained
+  `config_subentries.task`/`config_subentries.rule` (`entry_type`,
+  `initiate_flow.user`/`initiate_flow.reconfigure`, `step.user`/`step.reconfigure`
+  labels) and moved the `now`/`seed` labels of `offer_challenge` under
+  `services.…sections.section_challenge_run.fields`, the path hassfest itself looks a
+  section name up in (`strings["services"][name]["sections"][section]["name"]`).
+- **Still untested glue, honestly:** that core (not our tests) runs
+  `async_get_supported_subentry_types` for the Settings > Devices & services menu and
+  reads the `config_subentries`/`services`/`icons` files at all -- hassfest cannot run
+  here (no `probatio`), so `tests/ha/test_services_yaml.py` validates the YAML
+  *literally* against the shapes in `docs/config_ui.md` §2.3/§2.4, (d) above and
+  `helpers/selector.py`; that the subentry forms really offer the labelled fields --
+  they still pass `data_schema=None`, AP15's convention here, since the fake
+  `data_entry_flow` has no `Form2`, so the `step.*.data` labels of the two new
+  subentry types are unverified; and that `entry.get_subentries_of_type(...)` and
+  `ConfigSubentry.unique_id`/`data` are the way core hands subentries to a coordinator.
+  Needs a run on a real HA ≥ 2026.11 instance. `tests/ha/conftest.py` stays the one
+  file above the ≤ 400-line budget (975 lines) -- AP15's recorded deviation.
+- Tests: 194 -> 244 (new `tests/logic/test_tasks.py`, `tests/logic/test_rules.py`,
+  `tests/ha/test_subentry_flows.py`, `tests/ha/test_coordinator_tasks.py`,
+  `tests/ha/test_services_yaml.py`; `test_coordinator.py` was split at its 400-line
+  budget rather than grown).
+
 ## Open
 
 - **Plan approved: `docs/WORKINGPLAN.md`** (missing config surface in **Settings >
@@ -282,10 +374,11 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
   **subentry = source of truth** for children/tasks/rules (`State` keeps runtime data).
   Research facts: `docs/config_ui.md`, `docs/dashboard_integration.md`. The AP table
   above was rewritten at the start of AP12 (D2 accepted). Q4 and Q5 were answered at
-  AP14 (entry options are defaults, grade bounds stay fixed). **Q3 is implemented at AP15**
-  for the child half (`State.children` is derived from the child subentries on load, an
-  orphan `State` child is dropped and reported in `coordinator.repair_issues`): still open
-  Q6-Q9 + Q11 in WORKINGPLAN §6.
+  AP14 (entry options are defaults, grade bounds stay fixed). **Q3 is fully implemented at AP16**
+  for all three halves (`State.children`, `State.tasks` and `State.rules` are derived from
+  the entry's config subentries on load, an orphan `State` task/rule is dropped with its
+  open challenges and results and reported in `coordinator.repair_issues`): still open
+  Q6-Q8 + Q11 in WORKINGPLAN §6 (**Q9 answered and shipped: `icons.json` came with AP16**).
 - ChoreOps release/API surface: `ccpk1/ChoreOps` v1.6.0 (schema 160, HA ≥ 2025.6, domain `choreops`, storage key `choreops_data_<entry_id>`, no WebSocket; surface = HA services + dispatcher signals + entities) — resolved in `docs/choreops_api.md`.
 - Do children get their own HA login or only PIN on shared tablet? Both supported.
 - Frontend build tool choice (Vite vs Rollup) -> AP18 (renumbered).
@@ -298,21 +391,19 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 
 ## Next AP
 
-AP16: **task + rule config subentries** -- `async_get_supported_subentry_types` grows to
-`task` (kind + payload incl. the expected answer, plus `max_attempts`/`expiry_minutes`/
-`lockout_minutes`/`privilege` for a `rule`) next to `child`, each with its own add
-(`user`) and edit (`reconfigure`) step, `unique_id` = the `task_id`/`rule_id`, and removal
-through the manager. The shape belongs to `logic/` (rule 1): subentry data ⇄ the AP02
-`Task`/`Rule` models, duplicate ids and dangling `rule.task_ids` rejected, `State.tasks`/
-`State.rules` derived from the subentries exactly the way AP15 did it for children (rule 5),
-with the repair notes extended to the dropped tasks/rules. `services.yaml` is upgraded to
-core's real surface: `target` with a device/entity selector, collapsible `sections`,
-selectors (`SelectSelector`/`NumberSelector`/…) for the ids, names + descriptions for every
-service and selector in `translations/{en,de}.json` (`services` + `selector` sections) and
-`icons.json` for the action icons (**Q9**: icons ship here). Reads
-`custom_components/lerntausch/{config_flow,services,logic}.py`, `services.yaml`,
-`logic/models.py`, `logic/children.py`, `translations/*`, `tests/ha/test_config_flow.py`,
-`tests/ha/test_services.py`, plus `docs/WORKINGPLAN.md` §4 (AP16 row), §5 rules 1/3/5 and
-`docs/config_ui.md` §2.2-§2.3. The child subentries, child devices, the `entry.options`
-knobs and the reconfigure step from AP14/AP15 stay as they are; still no entities (AP17),
-no frontend (AP18) and no import/export (AP22).
+AP17: **entities per child** (old AP12 content, renumbered) -- `async_forward_entry_setups`
+from `async_setup_entry` and one entity platform per kind, each child addressed through its
+config subentry with `AddConfigEntryEntitiesCallback` + `config_subentry_id`
+(`docs/config_ui.md` §2.1): `sensor.status` (the child's phase, push-safe because
+`ws_payload_filter.py` stays the only serialiser -- rule 2), `number.grade`
+(`EntityCategory.CONFIG`, so the child's grade becomes editable), `button.offer_challenge`
+and the optional `calendar.due_windows`; plus **actionable notifications** for the frontend
+(`notify_helper.py`, old AP12). Entity attributes are visible to **every** browser user, so
+no expected answer may ever be one -- the whitelist discipline of `docs/ws_api.md` applies
+unchanged, and `target:` in `services.yaml` can finally be resolved with
+`homeassistant.helpers.service.async_get_config_entry`. Reads
+`custom_components/lerntausch/{__init__,coordinator,ws_payload_filter}.py`, the AP15/AP16
+subentry surface and `docs/ws_api.md`, plus `docs/WORKINGPLAN.md` §4 (AP17 row), §5 rule 2
+and §7 (answer-leak risk). The subentries of AP15/AP16, the `entry.options` knobs and the
+services surface of AP16 stay as they are; still no frontend build (AP18), no config panel
+(AP21) and no import/export (AP22).
