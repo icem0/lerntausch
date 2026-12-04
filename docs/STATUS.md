@@ -29,7 +29,7 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 | AP14 | Reconfigure flow + options flow (global knobs -> `entry.options`) + translations | done |
 | AP15 | Child config subentries + child devices + subentry -> `State` derivation | done |
 | AP16 | Task + rule config subentries + `services.yaml`/`icons.json` upgrade | done |
-| AP17 | Entities per child (sensor/number/button) + actionable notifications (old AP12) | pending |
+| AP17 | Entities per child (sensor/number/button) + actionable notifications (old AP12) | done |
 | AP18 | Frontend build (Lit/TS) + resource registration (static path + `add_extra_js_url`) (old AP13) | pending |
 | AP19 | Child dashboard card (picker entry, `getConfigForm`) (old AP14) | pending |
 | AP20 | Parent dashboard card (approvals + statistics) (old AP15) | pending |
@@ -364,6 +364,122 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
   `tests/ha/test_services_yaml.py`; `test_coordinator.py` was split at its 400-line
   budget rather than grown).
 
+## AP17 notes (per-child entities + actionable notifications)
+
+- **The forward and the unload pair:** `async_setup_entry` awaits
+  `hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)` **after** the
+  coordinator and AP15's child devices exist -- an entity resolves its coordinator
+  from `entry.runtime_data` and hangs below the device of the same child subentry --
+  and `async_unload_entry` awaits core's raising twin
+  `async_unload_platforms_or_raise(entry, PLATFORMS)` **first** (`config_entries.py`:2977
+  /`:2983`), so a failed unload never returns `True`.
+  `const.PLATFORMS = ("sensor", "number", "button")` is both halves of one fact: the
+  forward list *and* the module file names core's loader imports
+  (`Integration.async_get_platforms` imports `f"{pkg_path}.{platform_name}"`), which is
+  why `sensor.py`/`number.py`/`button.py` own the entity classes and `entities.py` --
+  which can name no entity -- holds only the shared walk.
+- **One entity per kind per child *config subentry*, not per child of the state**:
+  `entities.child_subentries(entry)` returns `(child_id, subentry_id)` pairs from
+  `entry.get_subentries_of_type(CHILD_SUBENTRY_TYPE)` and each platform passes the
+  second as `config_subentry_id=` to `async_add_entities` -- the fake
+  `EntityPlatform` rejects an unknown one (`helpers/entity_platform.py`:752), so a test
+  cannot fake the linkage: `test_an_entity_is_tied_to_its_subentry_and_device` reads
+  `config_entry_id`, `config_subentry_id`, `device_id` and `translation_key` back from
+  the entity registry. The child device is looked up, never re-declared:
+  `entity.device_entry = DeviceRegistry.async_get_child_device_by_identifier((DOMAIN, child_id), entry_id)`,
+  because a `device_info` would re-create -- and silently move -- AP15's device. An
+  entry in the AP07 seeding shape (no child subentry) gets **no** entity at all.
+- **`sensor.status`** writes only what `ws_payload_filter.entity_status_view` says
+  (rule 2: that stays the one serialiser), `_attr_native_value` being the child's
+  `ChallengePhase` and the extra state attributes the due-window facts
+  (`challenge_issued_at`, `challenge_due_at`, `attempts_used`, `max_attempts`, `expired`)
+  plus name/grade/lockout -- no `challenge_id`, no `task_id`, no answer, since an AP02
+  math `task_id` *is* a slug of its operands (`docs/entities_notifications.md` §5).
+  `_unrecorded_attributes` names exactly those fields, `_should_poll` is False and the
+  sensor adds/removes its own listener (`async_added_to_hass`/`async_will_remove_from_hass`).
+- **`number.grade`** is `EntityCategory.CONFIG` (`_whole_number`, bounds from
+  `const.MIN_GRADE`/`MAX_GRADE`, Q5) and overrides only `async_set_native_value`
+  -- core marks `set_value`/`async_set_value` `@final`. A turn goes to the
+  `lerntausch_set_child_grade` *service*, never to a second grade rule and never by
+  mutating the frozen `MappingProxyType` subentry; out-of-bounds or fractional values
+  raise `ServiceValidationError` before a service is called (`logic/validation._as_int`
+  rejects floats, which is why `_whole_number` is set).
+- **`button.offer_challenge`** overrides only `async_press` -- core's
+  `_async_press_action` is `@final` and records the press timestamp before awaiting it,
+  which `test_press_offers_through_the_service` reads back -- and calls the
+  `lerntausch_offer_challenge` service with `child_id`/`config_entry_id`, the same
+  handler an action from the actions UI and a WS `challenge_offer` reach, so the three
+  cannot drift apart.
+  No `available` gate: what a press may do is decided once, in the workflow.
+- **Notifications (`notify_helper.py`)**: tag namespace
+  `lerntausch_<entry_id>_<kind>[_<child_id>]` (ChoreOps' replace-instead-of-grow handle,
+  `docs/choreops_api.md` §2) and two delivery halves of `const.NOTIFICATION_KINDS`.
+  The approver-facing ones (`lockout`, `result`, `repair`) are core
+  `persistent_notification.async_create`/`async_dismiss` -- both a `@callback`, keyed by
+  `notification_id`, so re-creating a tag is an update and a sidebar never grows -- and
+  the child-facing ones (`offer`, `pending`) are `notify.<name>` *service* calls
+  discovered through `async_services_for_domain(NOTIFY_DOMAIN)` with `blocking=True`
+  and no `return_response` (core answers only a `SupportsResponse` service).
+  `LernTauschNotifier` re-places the notes a state implies and dismisses the rest, and
+  `_note` refuses a kind of the other half (`const.NOTIFICATION_KINDS_APPROVER` vs
+  `notify_helper.CHILD_FACING_KINDS`).
+- **The push seam (`coordinator.py`)**: `state` became a **property** --
+  `property(_state_get, _state_set)`, the way core builds its `_attr_` ones
+  (`helpers/entity.py`:359 `_make_attr_property`). A second plain `def state` (mypy's
+  write-only idiom) would replace the getter at runtime, i.e. publish nothing and make
+  every read return a method. The setter hands a *changed* assignment to every listener
+  from `add_state_listener`, in core's `AsyncUpdateCoordinator.async_add_listener` shape
+  -- a `@callback` that takes no argument and reads `state` after the assignment -- so
+  every AP07-AP16 transition (the AP12 services and the AP13 WebSocket handlers) is
+  seen and **neither file had to change**. `async_new`/`async_update` assign
+  `repair_issues` *before* the state so a listener reports the notes of the same
+  transition, and `clear_state_listeners()` runs on unload, where the entity platforms
+  already removed their own listeners. Core's `helpers.dispatcher` is deliberately not
+  used: it schedules tasks, which makes the tests nondeterministic; and nothing polls,
+  since `manifest.json` says `iot_class: local_push`.
+- **Deviations, recorded:** (a) `calendar.due_windows` is **omitted** -- the calendar
+  platform's callback API was not read against core sources at this tag, so no fake is
+  shipped (`docs/entities_notifications.md` §4); the due-window facts stay in the status
+  snapshot and in the `pending` notification. (b) the asymmetry the two halves cannot
+  escape: the approver half is synchronous and sees *every* transition, the child half
+  needs a coroutine, so `push_child_notifications` is awaited only from
+  `async_setup_entry`, `async_press` and `async_set_native_value` -- an answer
+  submitted over the WebSocket refreshes the sensors and the approver notes, not the
+  child-facing ones. (c) `const.py` now owns the service names
+  (`SERVICE_OFFER_CHALLENGE`, …): `services.py` sits at the 400-line budget (399) and
+  the entity modules needed a handle for two of them instead of a third copy of the
+  literals. (d) `services.yaml`'s `target:` entity filters are untouched and now do
+  resolve to the real per-child `sensor`/`number` entities; resolving an `entity_id`
+  back to a config entry is still not done, so `child_id`/`config_entry_id` stay the
+  authoritative fields (AP16's deviation (c)).
+- **Translations:** `translations/{en,de}.json` gained an `entity` section
+  (`sensor.status`, `number.grade`, `button.offer_challenge` names), because
+  `_attr_has_entity_name` + `_attr_translation_key` are the only naming path a
+  per-child entity has -- `hassfest/translations.py` requires one name per
+  translation key. No `state`-value translations are shipped: the sensor's phase
+  values are the workflow's, not labels for a user.
+- **Still untested glue, honestly:** that core -- not our tests -- imports the three
+  platform modules by file name and runs the forward/unload pair at all; that the
+  shim's `suggested_object_id` stands in for core's `_async_get_full_entity_name`/
+  `EntityNamePart`, i.e. that a real entity id is `sensor.<device-name>_status` -- the
+  shim uses the *translation key* as the object-id base, adds entities synchronously
+  instead of as tasks, and forgets an unloaded entry's entities rather than keeping
+  them orphaned; that `entity.device_entry` is the non-deprecated path below an
+  existing child device; that a real notify integration registers its services in the
+  `notify` domain and accepts our `message`/`title`/`data` payload
+  (`NOTIFY_SERVICE_SCHEMA` has no importance field, so none is sent); and that core
+  shows a `persistent_notification` in the sidebar. Needs a run on a real HA >= 2026.11
+  instance. `tests/ha/conftest.py` stays the one file above the <= 400-line budget
+  (1989 lines) -- AP15's recorded deviation, grown again here for the entity chain
+  (`Entity`/`SensorEntity`/`NumberEntity`/`ButtonEntity`, `EntityRegistry`,
+  `EntityPlatform`, `EntityComponent`, `AddConfigEntryEntitiesCallback`,
+  `PersistentNotification`, `DeviceRegistry.async_get_child_device_by_identifier`,
+  `hass.config_entries.async_forward_entry_setups`/`async_unload_platforms_or_raise`
+  and the fake `hass.states`); AP12's actions/services/WS registration stayed intact.
+- Tests: 244 -> 287 (new `tests/ha/test_entities.py`, 351 lines, and
+  `tests/ha/test_notifications.py`, 327 lines, split at the 400-line budget rather
+  than grown; research notes added as `docs/entities_notifications.md`).
+
 ## Open
 
 - **Plan approved: `docs/WORKINGPLAN.md`** (missing config surface in **Settings >
@@ -382,6 +498,11 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 - ChoreOps release/API surface: `ccpk1/ChoreOps` v1.6.0 (schema 160, HA ≥ 2025.6, domain `choreops`, storage key `choreops_data_<entry_id>`, no WebSocket; surface = HA services + dispatcher signals + entities) — resolved in `docs/choreops_api.md`.
 - Do children get their own HA login or only PIN on shared tablet? Both supported.
 - Frontend build tool choice (Vite vs Rollup) -> AP18 (renumbered).
+- **`calendar.due_windows` was not shipped at AP17**: only `sensor`/`number`/`button`
+  were verified against core @2026.11.3, so no calendar platform is faked
+  (`docs/entities_notifications.md` §4). The due-window facts live in `sensor.status`
+  and in the `pending` notification; a calendar surface belongs to a later AP once its
+  callback API is read.
 - Additional task types (fill-in-the-blank, photo) -> out of scope for v0.1.0.
 
 ## Environment notes
@@ -391,19 +512,18 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 
 ## Next AP
 
-AP17: **entities per child** (old AP12 content, renumbered) -- `async_forward_entry_setups`
-from `async_setup_entry` and one entity platform per kind, each child addressed through its
-config subentry with `AddConfigEntryEntitiesCallback` + `config_subentry_id`
-(`docs/config_ui.md` §2.1): `sensor.status` (the child's phase, push-safe because
-`ws_payload_filter.py` stays the only serialiser -- rule 2), `number.grade`
-(`EntityCategory.CONFIG`, so the child's grade becomes editable), `button.offer_challenge`
-and the optional `calendar.due_windows`; plus **actionable notifications** for the frontend
-(`notify_helper.py`, old AP12). Entity attributes are visible to **every** browser user, so
-no expected answer may ever be one -- the whitelist discipline of `docs/ws_api.md` applies
-unchanged, and `target:` in `services.yaml` can finally be resolved with
-`homeassistant.helpers.service.async_get_config_entry`. Reads
-`custom_components/lerntausch/{__init__,coordinator,ws_payload_filter}.py`, the AP15/AP16
-subentry surface and `docs/ws_api.md`, plus `docs/WORKINGPLAN.md` §4 (AP17 row), §5 rule 2
-and §7 (answer-leak risk). The subentries of AP15/AP16, the `entry.options` knobs and the
-services surface of AP16 stay as they are; still no frontend build (AP18), no config panel
-(AP21) and no import/export (AP22).
+AP18: **frontend build + resource registration** (old AP13 content, renumbered) --
+`frontend/package.json` gets the real Lit/TS build target (`frontend/src/` is still
+empty) and the built module ships **inside** the integration as resources: a static
+path `/lerntausch/frontend/...` plus `add_extra_js_url` with a `?v=` cache-bust, the
+snapshot copy browser_mod needs, and removal on unload. `__init__.py` already leaves
+the clean hook -- `register_frontend(hass)` and :data:`FRONTEND_REGISTERED`, currently
+a `False` no-op -- for AP18 to fill, and AP19's child card and AP21's config panel
+consume the same module, so the module boundary is decided here.
+Reads `docs/dashboard_integration.md` §2-§3 and §9 (packaging constraints, the loading
+mechanism, consequences for this repo), `docs/WORKINGPLAN.md` §4 (AP18 row), §5 rule 3
+and §7 (JS is never executed here -> needs a manual test plan), plus
+`custom_components/lerntausch/__init__.py` and `frontend/*`. The entity surface of
+AP17, the notification layer of `notify_helper.py` and the `hass.data[DOMAIN]` bucket
+stay as they are; still no dashboard card (AP19/AP20), no config panel (AP21) and no
+import/export (AP22).

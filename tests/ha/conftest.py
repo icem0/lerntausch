@@ -57,18 +57,45 @@ plus the module-level ``async_get(hass)`` and core's ``DeviceInfoError`` for the
 parent-ordering rule; it hangs on the fake ``hass`` as a ``device_registry`` slot
 instead of ``hass.data[DATA_REGISTRY]``, because the fake ``data`` map is typed
 per-domain. Device and subentry ids are plain counters, not core's hashes/ULIDs.
+
+Since AP17 the shim drives core's **entity chain**: ``homeassistant.helpers.entity``
+(``Entity`` plus ``SensorEntity``/``NumberEntity``/``ButtonEntity`` and the
+``AddConfigEntryEntitiesCallback``/``AddEntitiesCallback`` protocols),
+``homeassistant.helpers.entity_registry`` (``EntityRegistry.async_get_or_create``
+keeping ``config_entry_id``/``config_subentry_id``/``device_id``/``translation_key``
+per record), ``helpers.entity_platform`` (``_async_schedule_add_entities_for_entry``
+and ``async_add_entities``, which *refuses* an unknown ``config_subentry_id``),
+``helpers.entity_component`` (``EntityComponent`` plus core's ``Integration``),
+``homeassistant.components.{sensor,number,button}`` (those bases),
+``homeassistant.components.persistent_notification`` (``async_create``/``async_dismiss``
+as ``@callback`` and core's ``dict[str, Notification]`` keyed by ``notification_id``)
+and ``hass.states`` (``State``/``StateMachine``, the record an entity writes).
+``hass.config_entries`` gained ``async_forward_entry_setups`` and core's raising
+``async_unload_platforms_or_raise`` -- a failing unload raises rather than returning
+``False`` -- and ``homeassistant.exceptions`` ``ConfigEntryError``. One
+``EntityComponent`` per domain is cached on an ``entity_components()`` slot of the fake
+``hass``, because core caches it inside its ``loader.Integration`` and the fake ``data``
+map is typed per domain; ``EntityComponent.entities_for_entry`` is a shim convenience
+core has no equivalent of (an integration keeps its own objects instead).
+Simplifications, recorded in ``docs/STATUS.md``: an entity's object-id base is its
+*translation key* rather than core's translated full name, entities are added
+synchronously rather than as tasks, and unloading a config entry forgets its entities
+outright instead of keeping core's orphaned ones.
 """
 
 from __future__ import annotations
 
+import importlib
 import sys
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from copy import deepcopy
+from datetime import datetime
+from enum import StrEnum
 from inspect import isawaitable
 from itertools import count
 from pathlib import Path
 from types import MappingProxyType, ModuleType
-from typing import TYPE_CHECKING, TypedDict
+from typing import TYPE_CHECKING, Protocol, TypedDict
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -85,10 +112,24 @@ class HomeAssistant:
         """Start with an empty ``data`` registry, an empty JSON store and services."""
         self.data: dict[str, dict[str, object]] = {}
         self._storage: dict[str, object] = {}
-        self.config_entries = _FakeConfigEntries()
+        self.config_entries = _FakeConfigEntries(self)
         self.services = _FakeServices(self)
         self.websocket = _FakeWebSocket()
         self.device_registry: DeviceRegistry | None = None
+        self.entity_registry: EntityRegistry | None = None
+        self.states = StateMachine(self)
+        self._components: dict[str, EntityComponent] = {}
+
+    def entity_components(self) -> dict[str, EntityComponent]:
+        """
+        Return this run's entity component per platform domain (the shim's loader).
+
+        Core keeps a component inside its :class:`loader.Integration`, which the
+        forward path resolves once per domain and run -- which is what lets an
+        unload find the platforms a setup created. The fake ``data`` map is typed
+        per domain and is not that, so the cache sits on the fake ``hass`` itself.
+        """
+        return self._components
 
 
 class ConfigEntry:
@@ -122,6 +163,28 @@ class ConfigEntry:
         """Remember an update listener, return its unlisten callback (core API)."""
         self.update_listeners.append(listener)
         return lambda: self.update_listeners.remove(listener)
+
+    async def async_setup(self, hass: HomeAssistant, *, integration: Integration) -> None:
+        """
+        Set this entry up through an integration's component (core's forward path).
+
+        :meth:`hass.config_entries.async_forward_entry_setups` ends here
+        (``config_entries.py``:3060 ``entry.async_setup(self.hass, integration=...)``),
+        where the integration is the *target domain's* -- ``sensor``, not
+        ``lerntausch``. Core's ``ConfigEntryState`` bookkeeping and the entry's
+        ``setup_lock``, which make a forward that was not awaited visible, are not
+        modelled.
+        """
+        component = await integration.async_get_component()
+        await component.async_setup_entry(self)
+
+    async def async_unload(self, hass: HomeAssistant, *, integration: Integration) -> bool:
+        """Unload through the component, then forget this entry's entities."""
+        component = await integration.async_get_component()
+        if not await component.async_unload_entry(self):
+            return False
+        async_get_entity_registry(hass).async_clear_config_entry(self.entry_id)
+        return True
 
 
 class ConfigSubentry:
@@ -203,6 +266,10 @@ class UnknownEntryError(ConfigError):
 
 class UnknownSubEntryError(ConfigError):
     """Core's ``UnknownSubEntry``, raised for a subentry id an entry does not hold."""
+
+
+class ConfigEntryError(ConfigError):
+    """Core's ``ConfigEntryError``: an entry that cannot be set up (AP17 platforms)."""
 
 
 class ConfigAuthFailedError(HomeAssistantError):
@@ -326,13 +393,21 @@ class _FakeServices:
     Minimal ``hass.services`` stand-in: register handlers and call them.
 
     ``async_register`` records ``(handler, schema)`` under ``domain.name``;
-    ``async_call`` applies the schema (a plain callable validator in this repo,
-    not ``volupta``) to the raw call data and then awaits the registered handler.
+    ``async_call`` keeps core's full signature (``core.py``:2923) -- ``blocking=True``
+    is what makes a caller wait, and a ``target`` mapping, the ``target:`` of an
+    action in ``services.yaml``, is merged over the data the user filled in
+    (``service_data.update(target)``, ``core.py``:2969). The schema (a plain callable
+    validator in this repo, not ``volupta``) is applied to that merged data, the
+    handler is awaited, and the call is recorded so a test can see which service ran
+    with which data. ``has_service`` and ``async_services_for_domain`` are core's
+    registration-discovery API, which is what ``notify_helper`` discovers the
+    ``notify.*`` targets through.
     """
 
     def __init__(self, hass: HomeAssistant) -> None:
         """Bind the registry to a ``hass`` instance and start empty."""
         self._registry: dict[tuple[str, str], tuple[object, object | None]] = {}
+        self._calls: list[tuple[str, str, dict[str, object]]] = []
 
     def async_register(
         self,
@@ -345,17 +420,56 @@ class _FakeServices:
         self._registry[(domain, name)] = (handler, schema)
         return f"{domain}.{name}"
 
-    async def async_call(self, domain: str, name: str, call_data: dict[str, object]) -> object:
-        """Validate with the schema, then invoke the handler and await if needed."""
+    async def async_call(
+        self,
+        domain: str,
+        name: str,
+        call_data: dict[str, object] | None = None,
+        blocking: bool = False,
+        context: object = None,
+        target: dict[str, object] | None = None,
+        return_response: bool = False,
+    ) -> object:
+        """
+        Validate with the schema, then invoke the handler and await if needed.
+
+        Core's signature (``core.py``:2923) is kept: ``blocking=True`` is what makes
+        a caller wait for the handler, and a ``target`` mapping -- what the actions
+        UI resolved from a ``target:`` declaration in ``services.yaml`` -- is merged
+        over the data the user filled in (``service_data.update(target)``,
+        ``core.py``:2969). The shim runs the handler in place either way, since it has
+        no event loop to schedule a task on, and it records the call so a test can see
+        both that a service was reached and with which data.
+        """
         if (domain, name) not in self._registry:
             msg = f"no service registered for {domain}.{name}"
             raise KeyError(msg)
         handler, schema = self._registry[(domain, name)]
-        data = schema(call_data) if schema is not None else dict(call_data)
+        data = dict(call_data or {})
+        if target is not None:
+            data.update(target)
+        self._calls.append((domain, name, data))
+        data = schema(data) if schema is not None else data
         result = handler(data)  # type: ignore[call-arg]
         if isawaitable(result):
             result = await result
         return result
+
+    def calls(self) -> list[tuple[str, str, dict[str, object]]]:
+        """Return the calls made so far as ``(domain, name, data)``."""
+        return list(self._calls)
+
+    def has_service(self, domain: str, name: str) -> bool:
+        """Say whether one service is registered (core API, async friendly)."""
+        return (domain, name) in self._registry
+
+    def async_services_for_domain(self, domain: str) -> dict[str, object]:
+        """Return the services of one domain, a copy (core's is a ``@callback``)."""
+        return {
+            name: handler
+            for (known, name), handler in self._registry.items()
+            if known == domain
+        }
 
     def names(self) -> set[str]:
         """Return the registered service names for this domain."""
@@ -553,8 +667,9 @@ class _FakeConfigEntries:
     plus ``async_get_entry`` that the registry resolves an owning entry through.
     """
 
-    def __init__(self) -> None:
-        """Start with no reload scheduled and no entry handed over."""
+    def __init__(self, hass: HomeAssistant) -> None:
+        """Bind the manager to a ``hass`` instance and start without entries."""
+        self.hass = hass
         self._reloads: list[str] = []
         self._known: dict[str, ConfigEntry] = {}
 
@@ -642,6 +757,49 @@ class _FakeConfigEntries:
             changed = True
             object.__setattr__(subentry, "data", MappingProxyType(dict(data)))
         return changed
+
+    async def async_forward_entry_setups(
+        self,
+        entry: ConfigEntry,
+        platforms: Iterable[str],
+    ) -> None:
+        """
+        Hand the entry to every platform integration, as core's forward does.
+
+        Core resolves an :class:`Integration` per platform name through the loader and
+        ends at ``entry.async_setup(hass, integration=integration)``
+        (``config_entries.py``:3060), where the integration is the *platform's* --
+        ``sensor``, not ``lerntausch`` -- which is what pins the rule that an
+        integration's platform needs a module file of that name. The shim awaits each
+        platform in the given order instead of scheduling tasks, so a test sees the
+        entities once setup returned.
+        """
+        for platform in platforms:
+            await entry.async_setup(
+                self.hass,
+                integration=async_get_integration(self.hass, platform),
+            )
+
+    async def async_unload_platforms_or_raise(
+        self,
+        entry: ConfigEntry,
+        platforms: Iterable[str],
+    ) -> None:
+        """
+        Unload every platform, failing as a whole when one refuses (core API).
+
+        Core's raising variant of ``async_unload_platforms``, which reports the
+        failure as a translated :exc:`ConfigEntryError` -- the shape the config-entry
+        manager shows in the UI -- instead of leaving a half-unloaded entry behind.
+        """
+        for platform in platforms:
+            if await entry.async_unload(
+                self.hass,
+                integration=async_get_integration(self.hass, platform),
+            ):
+                continue
+            msg = f"Platforms failed to unload for entry {entry.entry_id}"
+            raise ConfigEntryError(msg)
 
     def async_schedule_reload(self, entry_id: str) -> None:
         """Record that the entry is going to be reloaded."""
@@ -740,11 +898,14 @@ class DeviceRegistry:
     """
     Stand-in for core's ``DeviceRegistry``: main devices and child devices.
 
-    Only the creation path is modelled, since that is all AP15 needs:
-    ``async_get_or_create`` is idempotent per identifier set within a config entry,
-    and ``async_get_or_create_child_from_info`` keeps core's three rejections --
-    no identifier, an unregistered parent (the parent must be created first) and a
-    parent from another config entry or config subentry. Device ids are counters.
+    The creation path is what AP15 needs, and since AP17 the lookup path an
+    entity uses: ``async_get_or_create`` is idempotent per identifier set within a
+    config entry, ``async_get_or_create_child_from_info`` keeps core's three
+    rejections -- no identifier, an unregistered parent (the parent must be
+    created first) and a parent from another config entry or config subentry --
+    and ``async_get_child_device_by_identifier`` is core's scoped lookup
+    (``helpers/device_registry.py``:2252), the non-deprecated way of hanging an
+    entity below an existing child device. Device ids are counters.
     """
 
     def __init__(self, hass: HomeAssistant) -> None:
@@ -762,6 +923,29 @@ class DeviceRegistry:
     def async_get(self, device_id: str) -> DeviceEntry | ChildDeviceEntry | None:
         """Return a registered device or child device by its id (core API)."""
         return self._devices.get(device_id) or self._child_devices.get(device_id)
+
+    def async_get_child_device_by_identifier(
+        self,
+        identifier: tuple[str, str],
+        config_entry_id: str,
+    ) -> ChildDeviceEntry | None:
+        """
+        Return one config entry's child device with that identifier (core API).
+
+        Core's own docstring is the reason the entry id is a parameter: "identifiers
+        are unique within a config entry, so the lookup cannot be ambiguous"
+        (``helpers/device_registry.py``:2254). The deprecated module-level
+        ``async_get_device_id_by_identifier`` searches all entries and is not used.
+        """
+        return next(
+            (
+                child
+                for child in self._child_devices.values()
+                if child.config_entry_id == config_entry_id
+                and identifier in child.identifiers
+            ),
+            None,
+        )
 
     def async_get_or_create(
         self,
@@ -869,6 +1053,790 @@ def async_child_entries_for_config_entry(
     ]
 
 
+# --- Fake entity surface (helpers.entity, entity_registry, entity_platform) ---
+
+STATE_UNKNOWN = "unknown"
+PERSISTENT_NOTIFICATION_DOMAIN = "persistent_notification"
+
+
+class EntityCategory(StrEnum):
+    """Core's ``homeassistant/const.py``:1026 ``EntityCategory``, its two members."""
+
+    CONFIG = "config"
+    DIAGNOSTIC = "diagnostic"
+
+
+def _slugify(text: str) -> str:
+    """Return an object-id slug: lowercased letters/digits joined by single dashes."""
+    slug = "".join(char.lower() if char.isalnum() else "-" for char in text)
+    while "--" in slug:
+        slug = slug.replace("--", "-")
+    return slug.strip("-")
+
+
+class State:
+    """
+    Core's state-machine state record (``core.py``:1920 ``State``).
+
+    Not to be confused with the integration's ``logic/models.State``: this is one
+    entity's row in the state machine. Only the fields an entity writes are modelled
+    -- ``state`` plus ``attributes`` -- not core's ``last_changed``/``last_reported``
+    timestamps nor the friendly-name machinery.
+    """
+
+    def __init__(self, entity_id: str, state: str, attributes: dict[str, object]) -> None:
+        """Bind one state string plus its attributes to an entity id."""
+        self.entity_id = entity_id
+        self.domain = entity_id.partition(".")[0]
+        self.object_id = entity_id.partition(".")[2]
+        self.state = state
+        self.attributes = attributes
+
+
+class StateMachine:
+    """
+    Core's ``hass.states`` (``core.py``:2268 ``StateMachine``): the entity state store.
+
+    ``async_set`` and ``async_remove`` are core's callbacks, i.e. synchronous, and
+    ``get`` is the plain read. Core additionally fires a state event onto its event
+    bus for every write and has ``async_block_set`` hand out a future to wait for;
+    neither is modelled, so a test reads the store instead of observing an event.
+    """
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        """Bind the store to a ``hass`` instance and start without states."""
+        self.hass = hass
+        self._states: dict[str, State] = {}
+
+    def async_set(
+        self,
+        entity_id: str,
+        state: str,
+        attributes: dict[str, object] | None = None,
+    ) -> None:
+        """Store one state write, replacing that entity id's record (core API)."""
+        self._states[entity_id] = State(entity_id, state, dict(attributes or {}))
+
+    def async_remove(self, entity_id: str, context: object = None) -> bool:
+        """Drop one state record, saying whether it was there (core API)."""
+        return self._states.pop(entity_id, None) is not None
+
+    def get(self, entity_id: str) -> State | None:
+        """Return a state record by entity id (core API)."""
+        return self._states.get(entity_id)
+
+    def entity_ids(self, domain_filter: str | None = None) -> list[str]:
+        """Return the entity ids written, optionally of one domain (core API)."""
+        if domain_filter is None:
+            return list(self._states)
+        return [
+            entity_id
+            for entity_id, state in self._states.items()
+            if state.domain == domain_filter
+        ]
+
+
+def _attr_read(name: str, default: object = None) -> property:
+    """
+    Return a read-only property for one ``_attr_`` slot, as core generates them.
+
+    Core's ``helpers/entity.py``:359 ``_make_attr_property`` builds a get/set/delete
+    property over a ``__attr_`` slot so writing the property itself is caught; the
+    shim needs only the read, which is what an integration and the platform code
+    consume.
+    """
+    return property(lambda entity: getattr(entity, f"_attr_{name}", default))
+
+
+class Entity:
+    """
+    Core's ``helpers.entity.Entity``: the ``_attr_`` slots and the platform handshake.
+
+    :meth:`async_write_ha_state` is a ``@callback`` (``helpers/entity.py``:1093), so
+    an integration calls it *without* awaiting. The force-refresh variants,
+    ``async_update_ha_state``, polling and ``async_device_update`` are not modelled,
+    which is what a ``local_push`` integration that never polls leaves unused.
+    """
+
+    entity_id: str | None = None
+    hass: HomeAssistant | None = None
+    platform: EntityPlatform | None = None
+    registry_entry: RegistryEntry | None = None
+    device_entry: DeviceEntry | ChildDeviceEntry | None = None
+    device_info: None = None
+    available = _attr_read("available", True)
+    capability_attributes = _attr_read("capability_attributes")
+    entity_category = _attr_read("entity_category")
+    extra_state_attributes = _attr_read("extra_state_attributes")
+    has_entity_name = _attr_read("has_entity_name", False)
+    icon = _attr_read("icon")
+    name = _attr_read("name")
+    should_poll = _attr_read("should_poll", True)
+    state = _attr_read("state")
+    suggested_object_id = _attr_read("suggested_object_id")
+    supported_features = _attr_read("supported_features")
+    translation_key = _attr_read("translation_key")
+    unit_of_measurement = _attr_read("unit_of_measurement")
+    unique_id = _attr_read("unique_id")
+
+    def async_write_ha_state(self) -> None:
+        """Write this entity's state and attributes into ``hass.states`` (core API)."""
+        if self.hass is None or self.entity_id is None:
+            return
+        attributes: dict[str, object] = {}
+        available = self.available
+        value = self.state
+        if available:
+            if extra := self.extra_state_attributes:
+                attributes |= dict(extra)
+        if (unit := self.unit_of_measurement) is not None:
+            attributes["unit_of_measurement"] = unit
+        self.hass.states.async_set(
+            self.entity_id,
+            STATE_UNKNOWN if value is None else str(value),
+            attributes,
+        )
+
+    def add_to_platform_start(
+        self,
+        hass: HomeAssistant,
+        platform: EntityPlatform,
+        parallel_updates: object = None,
+    ) -> None:
+        """Bind the entity to hass and the platform, as core's add path does."""
+        self.hass = hass
+        self.platform = platform
+
+    def add_to_platform_abort(self) -> None:
+        """Unbind an entity whose add was aborted (core API)."""
+        self.hass = None
+        self.platform = None
+
+    async def add_to_platform_finish(self) -> None:
+        """Run the integration hooks and write the first state (core API)."""
+        await self.async_internal_added_to_hass()
+        await self.async_added_to_hass()
+        self.async_write_ha_state()
+
+    async def async_prepare_to_add_to_hass(self) -> None:
+        """Run before the entity is registered -- empty base for integrations."""
+
+    async def async_internal_added_to_hass(self) -> None:
+        """Run when the entity is registered -- empty base for integrations."""
+
+    async def async_added_to_hass(self) -> None:
+        """Run once the entity is added to hass -- to be extended by integrations."""
+
+    async def async_internal_will_remove_from_hass(self) -> None:
+        """Run before removal -- empty base for integrations."""
+
+    async def async_will_remove_from_hass(self) -> None:
+        """Run when the entity is about to be removed -- extended by integrations."""
+
+    async def async_remove(self) -> None:
+        """Remove this entity from hass and drop its state record (core API)."""
+        await self.async_internal_will_remove_from_hass()
+        await self.async_will_remove_from_hass()
+        if self.hass is not None and self.entity_id is not None:
+            self.hass.states.async_remove(self.entity_id)
+        self.registry_entry = None
+        self.hass = None
+
+
+class SensorEntity(Entity):
+    """Core's ``components/sensor.entity.SensorEntity``, only the read side."""
+
+    native_value = _attr_read("native_value")
+    # core's ``state`` performs unit conversions and device-class checks
+    # (``components/sensor/entity.py``:528); the shim reports the native value.
+    state = property(lambda entity: getattr(entity, "_attr_native_value", None))
+
+
+class NumberEntity(Entity):
+    """
+    Core's ``components/number/entity.NumberEntity``, only the write side.
+
+    ``set_value``/``async_set_value`` are ``@final`` there (``:383`` and ``:392``), so
+    a subclass overrides ``set_native_value``/``async_set_native_value`` instead --
+    and only the latter is overridden in this repo, from an async caller.
+    """
+
+    native_value = _attr_read("native_value")
+    native_max_value = _attr_read("native_max_value")
+    native_min_value = _attr_read("native_min_value")
+    native_step = _attr_read("native_step")
+    state = property(lambda entity: getattr(entity, "_attr_native_value", None))
+
+    def set_native_value(self, value: float) -> None:
+        """Set the value -- to be overridden by an integration."""
+        msg = "NumberEntity: set_native_value not implemented"
+        raise NotImplementedError(msg)
+
+    async def async_set_native_value(self, value: float) -> None:
+        """Set the value asynchronously (core's base defers to an executor job)."""
+        self.set_native_value(value)
+
+
+class ButtonEntity(Entity):
+    """
+    Core's ``components/button/entity.ButtonEntity``, only the press path.
+
+    :meth:`_async_press_action` is ``@final`` and records the press timestamp as the
+    button's state *before* awaiting :meth:`async_press`
+    (``components/button/entity.py``:88). Restoring a button's last state through
+    ``async_get_last_state`` is core's ``RestoreButton`` plumbing and is not modelled.
+    """
+
+    last_pressed = _attr_read("last_pressed")
+    state = property(lambda entity: getattr(entity, "_attr_last_pressed", None))
+
+    async def _async_press_action(self) -> None:
+        """Record the press and write it, then press (core's final path)."""
+        self._attr_last_pressed = datetime.now().isoformat(timespec="seconds")
+        self.async_write_ha_state()
+        await self.async_press()
+
+    async def async_press(self) -> None:
+        """Press the button -- to be overridden by an integration."""
+        msg = "ButtonEntity: async_press not implemented"
+        raise NotImplementedError(msg)
+
+
+class RegistryEntry:
+    """
+    Core's ``helpers.entity_registry.RegistryEntry``, the fields this AP reads.
+
+    Core spells it out as an ``attr`` object (``:264``) with a UUID id, aliases,
+    categories, labels and entity options; the shim carries the identity, the
+    linkage -- ``config_entry_id``, ``config_subentry_id``, ``device_id`` -- and the
+    object-id parts that make the entity id.
+    """
+
+    def __init__(
+        self,
+        entity_id: str,
+        unique_id: str,
+        domain: str,
+        platform: str,
+        *,
+        config_entry_id: str | None,
+        config_subentry_id: str | None,
+        device_id: str | None,
+        entity_category: object,
+        has_entity_name: bool,
+        translation_key: str | None,
+        object_id_base: str | None,
+        suggested_object_id: str | None,
+        original_name: str | None,
+    ) -> None:
+        """Bind one registered entity: its ids and everything it is linked to."""
+        self.entity_id = entity_id
+        self.unique_id = unique_id
+        self.domain = domain
+        self.platform = platform
+        self.config_entry_id = config_entry_id
+        self.config_subentry_id = config_subentry_id
+        self.device_id = device_id
+        self.entity_category = entity_category
+        self.has_entity_name = has_entity_name
+        self.translation_key = translation_key
+        self.object_id_base = object_id_base
+        self.suggested_object_id = suggested_object_id
+        self.original_name = original_name
+        self.disabled_by: object = None
+
+    def __repr__(self) -> str:
+        """Return the entity id, which is what a test names an entry by."""
+        return f"<RegistryEntry {self.entity_id}>"
+
+
+class EntityRegistry:
+    """
+    Core's ``helpers.entity_registry.EntityRegistry``: unique id to entity id.
+
+    ``async_get_or_create`` takes the keywords ``EntityPlatform`` passes down
+    (``helpers/entity_platform.py``, ``_async_add_entity_impl``) and keeps core's
+    idempotence on ``(domain, platform, unique_id)``, which is what lets entities
+    survive a config-entry reload. Entity ids follow core's device-prefixed shape
+    (:meth:`_object_id`) with a documented simplification: the translation key stands
+    in for the translated name core reads through ``_async_derive_object_ids``, since
+    the shim has no translation layer. Orphaned entities, entity-id conflicts against
+    aliases and core's per-entry entity limit are not modelled.
+    """
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        """Bind the registry to a ``hass`` instance and start without entries."""
+        self.hass = hass
+        self._entries: dict[str, RegistryEntry] = {}
+
+    def async_get(self, entity_id: str) -> RegistryEntry | None:
+        """Return a registered entry by entity id (core API)."""
+        return self._entries.get(entity_id)
+
+    def async_get_entity_id(self, domain: str, platform: str, unique_id: str) -> str | None:
+        """Return the entity id registered for one unique id (core API)."""
+        return next(
+            (
+                entry.entity_id
+                for entry in self._entries.values()
+                if (entry.domain, entry.platform, entry.unique_id) == (domain, platform, unique_id)
+            ),
+            None,
+        )
+
+    def _object_id(self, entry: RegistryEntry) -> str:
+        """
+        Return an entry's object id: the device's slug, then the entity's part.
+
+        Core composes it from its ``EntityNamePart`` device/area/parent parts
+        (``entity_registry.py``:1518 ``_async_generate_entity_id``); the shim's rule
+        is the same shape for this integration -- an entity with ``has_entity_name``
+        below a named device reads as ``<device>_<entity>``, otherwise it stands
+        alone. ``logic/children.child_id_from_name`` uses the same slug rule for ids.
+        """
+        if entry.device_id and entry.has_entity_name:
+            device = async_get_device_registry(self.hass).async_get(entry.device_id)
+            if device is not None and device.name:
+                entity_part = _slugify(
+                    entry.object_id_base or entry.suggested_object_id or entry.unique_id
+                )
+                return f"{_slugify(device.name)}_{entity_part}"
+        return _slugify(entry.suggested_object_id or entry.object_id_base or entry.unique_id)
+
+    def async_get_or_create(
+        self,
+        domain: str,
+        platform: str,
+        unique_id: str,
+        *,
+        config_entry: ConfigEntry | None = None,
+        config_subentry_id: str | None = None,
+        device_id: str | None = None,
+        entity_category: object = None,
+        has_entity_name: bool = False,
+        object_id_base: str | None = None,
+        original_name: str | None = None,
+        suggested_object_id: str | None = None,
+        translation_key: str | None = None,
+    ) -> RegistryEntry:
+        """Return the entry for this triple, creating and naming it when unknown."""
+        if (entity_id := self.async_get_entity_id(domain, platform, unique_id)) is not None:
+            entry = self._entries[entity_id]
+            entry.config_entry_id = config_entry.entry_id if config_entry else None
+            entry.config_subentry_id = config_subentry_id
+            entry.device_id = device_id
+            return entry
+        created = RegistryEntry(
+            "",
+            unique_id,
+            domain,
+            platform,
+            config_entry_id=config_entry.entry_id if config_entry else None,
+            config_subentry_id=config_subentry_id,
+            device_id=device_id,
+            entity_category=entity_category,
+            has_entity_name=has_entity_name,
+            translation_key=translation_key,
+            object_id_base=object_id_base,
+            suggested_object_id=suggested_object_id,
+            original_name=original_name,
+        )
+        created.entity_id = f"{domain}.{self._object_id(created)}"
+        self._entries[created.entity_id] = created
+        return created
+
+    def async_remove(self, entity_id: str) -> None:
+        """Drop one registered entry (core API)."""
+        self._entries.pop(entity_id, None)
+
+    def async_clear_config_entry(self, config_entry_id: str) -> None:
+        """Forget every entry of one config entry (core API)."""
+        for entity_id in [
+            entity_id
+            for entity_id, entry in self._entries.items()
+            if entry.config_entry_id == config_entry_id
+        ]:
+            self.async_remove(entity_id)
+
+    def async_entries_for_config_entry(self, config_entry_id: str) -> list[RegistryEntry]:
+        """Return one config entry's registered entities, in order (core API)."""
+        return [
+            entry for entry in self._entries.values() if entry.config_entry_id == config_entry_id
+        ]
+
+
+def async_get_entity_registry(hass: HomeAssistant) -> EntityRegistry:
+    """
+    Stand-in for the module-level ``entity_registry.async_get(hass)``.
+
+    Core returns the registry it keeps on ``hass.data[DATA_REGISTRY]``; the fake
+    ``hass.data`` map is typed per domain, so -- like the device registry -- the shim
+    hangs it on an ``entity_registry`` slot of the fake ``hass`` and creates it on
+    first access.
+    """
+    registry = getattr(hass, "entity_registry", None)
+    if registry is None:
+        registry = EntityRegistry(hass)
+        hass.entity_registry = registry  # type: ignore[attr-defined]
+    return registry
+
+
+def async_entries_for_config_entry(
+    registry: EntityRegistry,
+    config_entry_id: str,
+) -> list[RegistryEntry]:
+    """Return one config entry's registered entities (core's module-level helper)."""
+    return registry.async_entries_for_config_entry(config_entry_id)
+
+
+class EntityPlatform:
+    """
+    Core's ``helpers.entity_platform.EntityPlatform``: one platform's entities.
+
+    A platform module gets core's ``_async_schedule_add_entities_for_entry`` -- which
+    in core *schedules a task* per batch (``helpers/entity_platform.py``:633) -- and
+    a test has to see the entities once the platform module returned, so the shim
+    records what was asked for and :meth:`async_setup_entry` awaits it: the entities
+    are added in the order the platform asked for them, just not as tasks.
+
+    :meth:`async_add_entities` keeps core's rejection of an unknown
+    ``config_subentry_id`` (``:752``), which is what makes the subentry linkage of an
+    entity testable at all, and :meth:`_async_add_entity` walks core's own chain:
+    device first, then the registry, then the hooks.
+    """
+
+    def __init__(
+        self,
+        *,
+        hass: HomeAssistant,
+        domain: str,
+        platform_name: str,
+        platform: ModuleType,
+        scan_interval: object = None,
+        entity_namespace: str | None = None,
+    ) -> None:
+        """Bind the platform to a component domain, its module and hass."""
+        self.hass = hass
+        self.domain = domain
+        self.platform_name = platform_name
+        self.platform = platform
+        self.entity_namespace = entity_namespace
+        self.config_entry: ConfigEntry | None = None
+        self.entities: dict[str, Entity] = {}
+        self._pending: list[tuple[Entity, str | None]] = []
+
+    async def async_setup_entry(self, config_entry: ConfigEntry) -> bool:
+        """Hand the entry to the platform module, then add what it asked for."""
+        self.config_entry = config_entry
+        await self.platform.async_setup_entry(
+            self.hass,
+            config_entry,
+            self._async_schedule_add_entities_for_entry,
+        )
+        for entity, config_subentry_id in self._pending:
+            await self.async_add_entities(
+                [entity],
+                config_subentry_id=config_subentry_id,
+            )
+        self._pending.clear()
+        return True
+
+    def _async_schedule_add_entities_for_entry(
+        self,
+        new_entities: Iterable[Entity],
+        update_before_add: bool = False,
+        *,
+        config_subentry_id: str | None = None,
+    ) -> None:
+        """Remember what a platform module asked to add (core schedules it instead)."""
+        for entity in new_entities:
+            self._pending.append((entity, config_subentry_id))
+
+    async def async_add_entities(
+        self,
+        new_entities: Iterable[Entity],
+        update_before_add: bool = False,
+        *,
+        config_subentry_id: str | None = None,
+    ) -> None:
+        """Add entities to this platform, refusing an unknown subentry (core API)."""
+        if self.config_entry is None:
+            msg = f"no config entry to add entities to for {self.domain}.{self.platform_name}"
+            raise HomeAssistantError(msg)
+        if config_subentry_id and config_subentry_id not in self.config_entry.subentries:
+            msg = (
+                f"Can't add entities to unknown subentry {config_subentry_id} "
+                f"of config entry {self.config_entry.entry_id}"
+            )
+            raise HomeAssistantError(msg)
+        registry = async_get_entity_registry(self.hass)
+        for entity in new_entities:
+            await self._async_add_entity(entity, registry, config_subentry_id)
+
+    async def _async_add_entity(
+        self,
+        entity: Entity,
+        registry: EntityRegistry,
+        config_subentry_id: str | None,
+    ) -> None:
+        """Register one entity below this platform: device, registry, then hooks."""
+        config_entry = self.config_entry
+        if config_entry is None:
+            msg = f"no config entry to add entities to for {self.domain}.{self.platform_name}"
+            raise HomeAssistantError(msg)
+        known = self._async_find_entity_id(entity, registry)
+        if known in self.entities:
+            msg = f"Entity id already exists - ignoring: {known}"
+            raise HomeAssistantError(msg)
+        entity.add_to_platform_start(self.hass, self, None)
+        try:
+            await entity.async_prepare_to_add_to_hass()
+            device = self._async_get_entity_device(
+                entity,
+                config_entry.entry_id,
+                config_subentry_id,
+            )
+            entity.device_entry = device
+            entry = registry.async_get_or_create(
+                self.domain,
+                self.platform_name,
+                entity.unique_id,
+                config_entry=config_entry,
+                config_subentry_id=config_subentry_id,
+                device_id=device.id if device is not None else None,
+                entity_category=entity.entity_category,
+                has_entity_name=entity.has_entity_name,
+                # core derives the object-id base from the translated name
+                # (``helpers/entity_platform.py``:1105 ``_async_derive_object_ids``);
+                # the shim has no translation layer to read, so the key stands in.
+                object_id_base=entity.translation_key,
+                original_name=entity.name,
+                suggested_object_id=entity.suggested_object_id,
+                translation_key=entity.translation_key,
+            )
+            entity.registry_entry = entry
+            entity.entity_id = entry.entity_id
+            await entity.add_to_platform_finish()
+        except BaseException:
+            entity.add_to_platform_abort()
+            raise
+        self.entities[entity.entity_id] = entity
+
+    def _async_get_entity_device(
+        self,
+        entity: Entity,
+        config_entry_id: str,
+        config_subentry_id: str | None,
+    ) -> DeviceEntry | ChildDeviceEntry | None:
+        """Return the entity's device (core would create one from a ``device_info``)."""
+        if entity.device_info is None:
+            return entity.device_entry
+        msg = "the shim models no device_info creation: an entity carries a device entry"
+        raise HomeAssistantError(msg)
+
+    def _async_find_entity_id(self, entity: Entity, registry: EntityRegistry) -> str | None:
+        """Return the entity id this entity's unique id is registered under already."""
+        if entity.unique_id is None:
+            return entity.entity_id
+        return registry.async_get_entity_id(self.domain, self.platform_name, entity.unique_id)
+
+    async def async_reset(self) -> None:
+        """Remove every entity of this platform (core API)."""
+        for entity in list(self.entities.values()):
+            await entity.async_remove()
+        self.entities.clear()
+
+    async def async_destroy(self) -> None:
+        """Destroy this platform, removing its entities (core API)."""
+        await self.async_reset()
+
+
+class EntityComponent:
+    """
+    Core's ``helpers.entity_component.EntityComponent``: the component of a domain.
+
+    ``async_setup_entry`` keeps core's resolution order (``helpers/entity_component.py``:165
+    and :414): the *component* domain is the entity's domain -- ``sensor`` -- while the
+    platform key is ``entry.domain``, and the platform module is the integration's
+    file named after the platform domain, exactly as ``loader.py``:1271 imports it.
+    One ``EntityPlatform`` per entry id is what core keys its ``_platforms`` map by,
+    and unloading destroys it.
+    """
+
+    def __init__(self, hass: HomeAssistant, domain: str) -> None:
+        """Bind the component to a component domain (``sensor``, ``number``, ...)."""
+        self.hass = hass
+        self.domain = domain
+        self._platforms: dict[str, EntityPlatform] = {}
+
+    async def async_setup_entry(self, config_entry: ConfigEntry) -> bool:
+        """Set up this component's platform for one config entry (core API)."""
+        key = config_entry.entry_id
+        if key in self._platforms:
+            msg = (
+                f"Config entry {config_entry.title} ({key}) for "
+                f"{config_entry.domain}.{self.domain} has already been set up!"
+            )
+            raise ValueError(msg)
+        platform = await _async_prepare_setup_platform(
+            self.hass,
+            self.domain,
+            config_entry.domain,
+        )
+        if platform is None:
+            return False
+        entity_platform = self._platforms[key] = EntityPlatform(
+            hass=self.hass,
+            domain=self.domain,
+            platform_name=config_entry.domain,
+            platform=platform,
+        )
+        return await entity_platform.async_setup_entry(config_entry)
+
+    async def async_unload_entry(self, config_entry: ConfigEntry) -> bool:
+        """Unload this component's platform for one config entry (core API)."""
+        key = config_entry.entry_id
+        if key not in self._platforms:
+            return True
+        await self._async_destroy_platform(key)
+        return True
+
+    async def _async_destroy_platform(self, key: str) -> None:
+        """Remove one platform this component owns (core's private helper)."""
+        await self._platforms.pop(key).async_destroy()
+
+    def entities_for_entry(self, config_entry_id: str) -> tuple[Entity, ...]:
+        """
+        Return the entities this component set up for one config entry.
+
+        Shim convenience, not a core method: core keeps an integration's entities in
+        :attr:`EntityPlatform.entities` and hands an integration no public handle on
+        them -- an integration that needs one keeps the object itself, which LernTausch
+        does not, since its entities live only on the platform. A test that has to
+        *press* a button or turn a knob reads them through here.
+        """
+        platform = self._platforms.get(config_entry_id)
+        if platform is None:
+            return ()
+        return tuple(platform.entities.values())
+
+
+async def _async_prepare_setup_platform(
+    hass: HomeAssistant,
+    component_domain: str,
+    platform_type: str,
+) -> ModuleType | None:
+    """
+    Return an integration's platform module, or ``None`` when it has none.
+
+    Core's ``async_prepare_setup_platform`` imports
+    ``f"{pkg_path}.{platform_name}"`` after
+    :meth:`Integration.async_get_platforms` (``loader.py``:1271); the shim resolves
+    the same file name from the integration's package, which pins the rule that a
+    platform listed in ``PLATFORMS`` needs a module file of that name. An entry whose
+    domain names no integration package -- an entry the older AP07 tests build without
+    one -- gets no platform at all, the way an unknown integration does in core.
+    """
+    if not platform_type:
+        return None
+    return importlib.import_module(f"custom_components.{platform_type}.{component_domain}")
+
+
+class Integration:
+    """Stand-in for ``loader.Integration``, only what a config entry hands over."""
+
+    def __init__(self, domain: str, component: EntityComponent) -> None:
+        """Bind a domain to the component core would resolve for it."""
+        self.domain = domain
+        self._component = component
+
+    async def async_get_component(self) -> EntityComponent:
+        """Return this domain's component (core's loader hook)."""
+        return self._component
+
+
+def _async_get_component(hass: HomeAssistant, domain: str) -> EntityComponent:
+    """
+    Return the one component of a domain per ``hass`` run, creating it once.
+
+    Core caches a component inside its :class:`Integration` (``loader.py``), which is
+    what lets the unload of a platform find the setup it already did; the shim caches
+    it on the fake ``hass`` (:meth:`HomeAssistant.entity_components`) instead.
+    """
+    cache = hass.entity_components()
+    component = cache.get(domain)
+    if component is None:
+        component = cache[domain] = EntityComponent(hass, domain)
+    return component
+
+
+def async_get_integration(hass: HomeAssistant, domain: str) -> Integration:
+    """Return one entry's platform's integration, component included (core's loader)."""
+    return Integration(domain, _async_get_component(hass, domain))
+
+
+class PersistentNotification(TypedDict):
+    """Core's ``components/persistent_notification/const.py``:8 ``Notification``."""
+
+    created_at: datetime
+    message: str
+    notification_id: str
+    title: str | None
+
+
+_NOTIFICATION_IDS = count(1)
+
+
+def async_create(
+    hass: HomeAssistant,
+    message: str,
+    title: str | None = None,
+    notification_id: str | None = None,
+) -> str:
+    """
+    Add or replace one persistent notification, return its id (core's ``@callback``).
+
+    Core keys its ``dict[str, Notification]`` by the notification id and reports an
+    id it already has as ``UpdateType.UPDATED`` instead of ``ADDED``
+    (``components/persistent_notification/helpers.py``:66) -- a notification of one
+    id replaces the previous one, which is the handle ``notify_helper`` builds its
+    tags from. The dispatcher signal that makes core redraw the sidebar is not modelled.
+    """
+    notifications = hass.data.setdefault(PERSISTENT_NOTIFICATION_DOMAIN, {})
+    notification_id = notification_id or f"n{next(_NOTIFICATION_IDS):04d}"
+    notifications[notification_id] = {
+        "created_at": datetime.now(),
+        "message": message,
+        "notification_id": notification_id,
+        "title": title,
+    }
+    return notification_id
+
+
+def async_dismiss(hass: HomeAssistant, notification_id: str) -> None:
+    """Remove one persistent notification by id (core's ``@callback``)."""
+    notifications = hass.data.setdefault(PERSISTENT_NOTIFICATION_DOMAIN, {})
+    notifications.pop(notification_id, None)
+
+
+class AddConfigEntryEntitiesCallback(Protocol):
+    """Core's protocol for the callback a config-entry platform module gets."""
+
+    def __call__(
+        self,
+        new_entities: Iterable[Entity],
+        update_before_add: bool = False,
+        *,
+        config_subentry_id: str | None = None,
+    ) -> None: ...
+
+
+class AddEntitiesCallback(Protocol):
+    """Core's protocol for the callback a platform without a config entry gets."""
+
+    def __call__(self, new_entities: Iterable[Entity], update_before_add: bool = False) -> None: ...
+
+
 # --- Fake YAML-config schema helper (homeassistant.helpers.config_validation) --
 
 
@@ -901,11 +1869,21 @@ def _install_homeassistant_shim() -> None:
     """Insert the fake ``homeassistant`` package tree into ``sys.modules``."""
     names = [
         "homeassistant",
+        "homeassistant.components",
+        "homeassistant.components.button",
+        "homeassistant.components.number",
+        "homeassistant.components.persistent_notification",
+        "homeassistant.components.sensor",
         "homeassistant.config_entries",
+        "homeassistant.const",
         "homeassistant.exceptions",
         "homeassistant.helpers",
         "homeassistant.helpers.config_validation",
         "homeassistant.helpers.device_registry",
+        "homeassistant.helpers.entity",
+        "homeassistant.helpers.entity_component",
+        "homeassistant.helpers.entity_platform",
+        "homeassistant.helpers.entity_registry",
         "homeassistant.helpers.storage",
         "homeassistant.websocket",
     ]
@@ -914,6 +1892,8 @@ def _install_homeassistant_shim() -> None:
     root = modules["homeassistant"]
     root.HomeAssistant = HomeAssistant
     root.ConfigEntry = ConfigEntry
+    root.const = modules["homeassistant.const"]
+    root.components = modules["homeassistant.components"]
     root.config_entries = modules["homeassistant.config_entries"]
     root.exceptions = modules["homeassistant.exceptions"]
     root.helpers = modules["homeassistant.helpers"]
@@ -934,6 +1914,7 @@ def _install_homeassistant_shim() -> None:
 
     exceptions = modules["homeassistant.exceptions"]
     exceptions.HomeAssistantError = HomeAssistantError
+    exceptions.ConfigEntryError = ConfigEntryError
     exceptions.ConfigAuthFailed = ConfigAuthFailedError
     exceptions.ServiceValidationError = ServiceValidationError
 
@@ -948,6 +1929,10 @@ def _install_homeassistant_shim() -> None:
     helpers = modules["homeassistant.helpers"]
     helpers.config_validation = modules["homeassistant.helpers.config_validation"]
     helpers.device_registry = modules["homeassistant.helpers.device_registry"]
+    helpers.entity = modules["homeassistant.helpers.entity"]
+    helpers.entity_component = modules["homeassistant.helpers.entity_component"]
+    helpers.entity_platform = modules["homeassistant.helpers.entity_platform"]
+    helpers.entity_registry = modules["homeassistant.helpers.entity_registry"]
     helpers.storage = modules["homeassistant.helpers.storage"]
 
     config_validation = modules["homeassistant.helpers.config_validation"]
@@ -962,6 +1947,35 @@ def _install_homeassistant_shim() -> None:
     devices.DeviceInfoError = DeviceInfoError
     devices.async_get = async_get_device_registry
     devices.async_child_entries_for_config_entry = async_child_entries_for_config_entry
+
+    entity = modules["homeassistant.helpers.entity"]
+    entity.Entity = Entity
+    entity_registry = modules["homeassistant.helpers.entity_registry"]
+    entity_registry.RegistryEntry = RegistryEntry
+    entity_registry.EntityRegistry = EntityRegistry
+    entity_registry.async_get = async_get_entity_registry
+    entity_registry.async_entries_for_config_entry = async_entries_for_config_entry
+    platform = modules["homeassistant.helpers.entity_platform"]
+    platform.EntityPlatform = EntityPlatform
+    platform.AddConfigEntryEntitiesCallback = AddConfigEntryEntitiesCallback
+    platform.AddEntitiesCallback = AddEntitiesCallback
+    component = modules["homeassistant.helpers.entity_component"]
+    component.EntityComponent = EntityComponent
+
+    const = modules["homeassistant.const"]
+    const.EntityCategory = EntityCategory
+
+    notifications = modules["homeassistant.components.persistent_notification"]
+    notifications.DOMAIN = PERSISTENT_NOTIFICATION_DOMAIN
+    notifications.async_create = async_create
+    notifications.async_dismiss = async_dismiss
+
+    sensors = modules["homeassistant.components.sensor"]
+    sensors.SensorEntity = SensorEntity
+    numbers = modules["homeassistant.components.number"]
+    numbers.NumberEntity = NumberEntity
+    buttons = modules["homeassistant.components.button"]
+    buttons.ButtonEntity = ButtonEntity
 
     storage = modules["homeassistant.helpers.storage"]
     storage.Store = Store

@@ -46,7 +46,14 @@ from typing import TYPE_CHECKING, cast
 from homeassistant.exceptions import ServiceValidationError
 
 from .choreops_adapter import repair_state
-from .const import DOMAIN
+from .const import (
+    DOMAIN,
+    SERVICE_OFFER_CHALLENGE,
+    SERVICE_REPAIR_STATE,
+    SERVICE_RESET_LOCKOUT,
+    SERVICE_SET_CHILD_GRADE,
+    SERVICE_SUBMIT_ANSWER,
+)
 from .coordinator import LernTauschCoordinator
 from .logic import Child, Workflow, validate_grade, validate_text
 
@@ -74,12 +81,15 @@ __all__ = [
     "svc_submit_answer",
 ]
 
+# The service names are the constants of :mod:`custom_components.lerntausch.const`;
+# this tuple is the order AP12 registered them in, which the tests of the
+# ``services.yaml`` menu read back (:data:`custom_components.lerntausch.services.SERVICE_NAMES`).
 SERVICE_NAMES = (
-    "lerntausch_offer_challenge",
-    "lerntausch_submit_answer",
-    "lerntausch_set_child_grade",
-    "lerntausch_reset_lockout",
-    "lerntausch_repair_state",
+    SERVICE_OFFER_CHALLENGE,
+    SERVICE_SUBMIT_ANSWER,
+    SERVICE_SET_CHILD_GRADE,
+    SERVICE_RESET_LOCKOUT,
+    SERVICE_REPAIR_STATE,
 )
 
 # Since AP16 the same surface is declared a second time, for the *actions UI*, in
@@ -89,16 +99,16 @@ SERVICE_NAMES = (
 # ``tests/ha/test_services_yaml.py``), so the YAML menu and the validators below
 # cannot drift apart.
 ACTION_FIELDS: dict[str, tuple[str, ...]] = {
-    "lerntausch_offer_challenge": ("child_id", "config_entry_id", "now", "seed"),
-    "lerntausch_submit_answer": (
+    SERVICE_OFFER_CHALLENGE: ("child_id", "config_entry_id", "now", "seed"),
+    SERVICE_SUBMIT_ANSWER: (
         "answer",
         "challenge_id",
         "config_entry_id",
         "now",
     ),
-    "lerntausch_set_child_grade": ("child_id", "config_entry_id", "grade"),
-    "lerntausch_reset_lockout": ("child_id", "config_entry_id"),
-    "lerntausch_repair_state": ("config_entry_id",),
+    SERVICE_SET_CHILD_GRADE: ("child_id", "config_entry_id", "grade"),
+    SERVICE_RESET_LOCKOUT: ("child_id", "config_entry_id"),
+    SERVICE_REPAIR_STATE: ("config_entry_id",),
 }
 
 # The keys core merges into the call data of a service that declares ``target:`` in
@@ -374,11 +384,11 @@ async def svc_repair_state(
 def register_services(hass: HomeAssistant) -> None:
     """Register every LernTausch service on ``hass`` with its schema."""
     registrations: tuple[tuple[str, Callable[..., Any], Callable[..., Any]], ...] = (
-        (SERVICE_NAMES[0], svc_offer_challenge, schema_offer_challenge),
-        (SERVICE_NAMES[1], svc_submit_answer, schema_submit_answer),
-        (SERVICE_NAMES[2], svc_set_child_grade, schema_set_child_grade),
-        (SERVICE_NAMES[3], svc_reset_lockout, schema_reset_lockout),
-        (SERVICE_NAMES[4], svc_repair_state, schema_repair_state),
+        (SERVICE_OFFER_CHALLENGE, svc_offer_challenge, schema_offer_challenge),
+        (SERVICE_SUBMIT_ANSWER, svc_submit_answer, schema_submit_answer),
+        (SERVICE_SET_CHILD_GRADE, svc_set_child_grade, schema_set_child_grade),
+        (SERVICE_RESET_LOCKOUT, svc_reset_lockout, schema_reset_lockout),
+        (SERVICE_REPAIR_STATE, svc_repair_state, schema_repair_state),
     )
     for name, handler, schema in registrations:
         hass.services.async_register(DOMAIN, name, partial(handler, hass), schema=schema)

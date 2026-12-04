@@ -36,11 +36,13 @@ result history.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
 
 from homeassistant.websocket import PermissionsRequired
 
-from .logic import State, state_to_json, validate_state
+from .logic import Child, State, state_to_json, validate_state
+from .logic.workflow_phases import child_locked, child_phase, is_expired
 
 if TYPE_CHECKING:
     from typing import Any, Protocol
@@ -59,10 +61,12 @@ if TYPE_CHECKING:
 __all__ = [
     "ANSWER_FIELDS",
     "CHILD_COMMANDS",
+    "ENTITY_STATUS_FIELDS",
     "ROLE_CHILD",
     "ROLE_PARENT",
     "Viewer",
     "child_open_challenge",
+    "entity_status_view",
     "filter_payload",
     "is_parent",
     "require_challenge_owner",
@@ -293,3 +297,75 @@ def visible_events(viewer: Viewer, events: list[dict[str, Any]]) -> list[dict[st
         return list(events)
     child_id = viewer.child_id or ""
     return [event for event in events if event.get("child_id") == child_id]
+
+
+# An entity attribute is visible to *every* browser user, so the per-child
+# snapshot an entity writes down and the payload a notification carries go
+# through the same whitelist as the WebSocket views (``docs/entities_notifications.md``
+# §5: WORKINGPLAN §5 rule 2, one serialiser). ``challenge_id`` and ``task_id``
+# are deliberately absent: ``logic/workflow_phases.new_challenge_id`` builds
+# ``ch-<child_id>-<task_id>-<index>`` and an AP02 math ``task_id`` is a slug of
+# its operands (``math-7-3``), so either id would hand the answer to a child.
+ENTITY_STATUS_FIELDS: tuple[str, ...] = (
+    "phase",
+    "child_id",
+    "child_name",
+    "grade",
+    "locked",
+    "locked_until",
+    "challenge_issued_at",
+    "challenge_due_at",
+    "challenge_expiry_minutes",
+    "attempts_used",
+    "max_attempts",
+    "expired",
+)
+
+
+def entity_status_view(state: State, child: Child, now: str) -> dict[str, Any]:
+    """
+    Return the safe status snapshot of one child -- the only view an entity holds.
+
+    Whitelist view over the child's identity and lifecycle scalars, evaluated at
+    ``now``: the whole-child phase (``logic/workflow_phases.child_phase``), the
+    lockout and the due-window facts of the child's newest *open* challenge
+    (``issued_at`` plus ``expiry_minutes``, from which ``challenge_due_at`` is
+    derived as the ISO shape the models use). Nothing else is read -- no
+    challenge/task id, no task payload, no result history.
+    """
+    resolved = {result.challenge_id for result in state.results}
+    pending = [
+        challenge
+        for challenge in state.challenges
+        if challenge.child_id == child.child_id and challenge.challenge_id not in resolved
+    ]
+    view: dict[str, Any] = {
+        "phase": child_phase(state, child.child_id, now).value,
+        "child_id": child.child_id,
+        "child_name": child.name,
+        "grade": child.grade,
+        "locked": child_locked(child, now),
+        "locked_until": child.locked_until,
+        "challenge_issued_at": None,
+        "challenge_due_at": None,
+        "challenge_expiry_minutes": None,
+        "attempts_used": None,
+        "max_attempts": None,
+        "expired": None,
+    }
+    if pending:
+        challenge = pending[-1]
+        issued = datetime.fromisoformat(challenge.issued_at)
+        view.update(
+            {
+                "challenge_issued_at": challenge.issued_at,
+                "challenge_due_at": (
+                    issued + timedelta(minutes=challenge.expiry_minutes)
+                ).isoformat(timespec="seconds"),
+                "challenge_expiry_minutes": challenge.expiry_minutes,
+                "attempts_used": challenge.attempts_used,
+                "max_attempts": challenge.max_attempts,
+                "expired": is_expired(challenge, now),
+            }
+        )
+    return view

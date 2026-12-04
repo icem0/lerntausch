@@ -36,10 +36,20 @@ same invariant-summary shape ``adapter_repair.py`` reports for
 ``lerntausch_repair_state``. An entry that has **no** subentries of one type at
 all keeps the AP07 shape for that half, where ``entry.data`` (and the stored
 document) stays authoritative, so seeding old entries keeps working.
+
+Since AP17 ``state`` became a **property** whose setter hands a change to the
+push listeners of the entity/notification surface (:meth:`add_state_listener`):
+the manifest declares ``iot_class: local_push``, so nothing polls a status
+sensor -- the coordinator reporting a new state is what writes its snapshot.
+Every transition in AP07-AP16 assigns to ``state`` (the AP12 services and the
+AP13 WebSocket handlers included), so the seam sees all of them and neither of
+those files had to change. A listener raising surfaces in the transition that
+triggered it, which is how a broken entity shows up.
 """
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import TYPE_CHECKING
 
 from .const import MIN_GRADE, STORAGE_VERSION
@@ -63,6 +73,8 @@ from .logic import (
 from .storage import async_load_state, async_save_state
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from homeassistant import ConfigEntry, HomeAssistant
 
 __all__ = [
@@ -157,9 +169,70 @@ class LernTauschCoordinator:
     def __init__(self, hass: HomeAssistant) -> None:
         """Bind the coordinator to a Home Assistant instance with empty state."""
         self.hass = hass
-        self.state: State = State()
+        self._state: State = State()
         self.options: dict[str, object] = options_defaults()
         self.repair_issues: tuple[str, ...] = ()
+        self._state_listeners: list[Callable[[], None]] = []
+
+    def _state_get(self) -> State:
+        """Return the current state (the AP02 document the transitions replace)."""
+        return self._state
+
+    def _state_set(self, replacement: State) -> None:
+        """Adopt a new state and report the change to every listener."""
+        previous = self._state
+        self._state = replacement
+        if replacement is not previous and replacement != previous:
+            self._publish()
+
+    # A real get/set property, the way core builds its ``_attr_`` ones
+    # (``helpers/entity.py``:359 ``_make_attr_property``): the reads of ``state``
+    # the AP07-AP16 code does must keep working while the writes are what the
+    # push listeners hang on. A second plain ``def state`` instead -- mypy's
+    # write-only idiom -- would replace the getter at runtime, i.e. publish
+    # nothing and make every read of ``state`` return a method.
+    state = property(_state_get, _state_set)
+
+    def _publish(self) -> None:
+        """Hand one state change to every listener registered on this coordinator."""
+        for listener in self._state_listeners:
+            listener()
+
+    def add_state_listener(self, listener: Callable[[], None]) -> None:
+        """
+        Register a push listener on the AP17 seam.
+
+        A listener is called once per *changed* state assignment, and the state it
+        reads is already the new one, since the assignment happens before the
+        publication. This is the coordinator's own stand-in for core's
+        ``AsyncUpdateCoordinator.async_add_listener``, whose callback takes no
+        argument (``helpers/event``-free, ``coordinator.py``): this integration is
+        ``local_push`` (``manifest.json`` ``iot_class``), so a status sensor is
+        written when the coordinator reports a new state instead of being polled on
+        a scan interval. The transition itself is not handed over, which is why a
+        listener that needs the state *before* the change cannot use this seam --
+        and none of this integration's listeners does.
+        """
+        self._state_listeners.append(listener)
+
+    def remove_state_listener(self, listener: Callable[[], None]) -> None:
+        """Unregister a push listener, so a removed entity stops being written."""
+        self._state_listeners.remove(listener)
+
+    def clear_state_listeners(self) -> None:
+        """
+        Forget every push listener, so a dropped coordinator stops being observed.
+
+        The entity platforms unregister their own listeners when core removes an
+        entity (:meth:`async_will_remove_from_hass`), but the entry's notification
+        listener belongs to the integration, which :func:`async_unload_entry` holds
+        until it drops the coordinator -- so unloading clears the rest.
+        """
+        self._state_listeners.clear()
+
+    def clock(self) -> str:
+        """Return the wall clock the runtime views of ``state`` are evaluated at."""
+        return datetime.now().isoformat(timespec="seconds")
 
     def _challenge_ids(self, state: State) -> frozenset[str]:
         """Return the set of challenge ids already present in ``state``."""
@@ -216,15 +289,20 @@ class LernTauschCoordinator:
         state, issues = self._derive_subentries(stored, entry)
         if state != stored:
             await async_save_state(self.hass, state)
-        self.state = state
+        # The notes are written *before* the state is adopted, so a listener of the
+        # AP17 push seam sees both halves of one transition (notify_helper reports
+        # them as the ``repair`` notification).
         self.repair_issues = issues
+        self.state = state
 
     async def async_update(self, entry: ConfigEntry | None = None) -> None:
         """Reload the state from storage and re-read ``entry.options`` when given."""
         self.state = await async_load_state(self.hass)
         if entry is not None:
             self.options = options_from_entry(entry)
-            self.state, self.repair_issues = self._derive_subentries(self.state, entry)
+            derived, issues = self._derive_subentries(self.state, entry)
+            self.repair_issues = issues
+            self.state = derived
 
     async def async_save(self) -> None:
         """Persist the current state through the storage layer."""

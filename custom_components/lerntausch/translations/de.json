@@ -126,6 +126,17 @@
       }
     }
   },
+  "entity": {
+    "sensor": {
+      "status": "Status"
+    },
+    "number": {
+      "grade": "Klassenstufe"
+    },
+    "button": {
+      "offer_challenge": "Challenge anbieten"
+    }
+  },
   "services": {
     "lerntausch_offer_challenge": {
       "name": "Challenge anbieten",
