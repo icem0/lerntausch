@@ -1,7 +1,7 @@
 """
 Tests for the LernTausch config flow (AP07, real 2026.x glue AP12, AP14).
 
-The flow raises ``ConfigAuthFailed``, which production code imports from
+The flow raises ``ConfigEntryAuthFailed``, which production code imports from
 ``homeassistant.config_entries``; these tests import it from its canonical home
 ``homeassistant.exceptions``, so they also prove both paths resolve to one class.
 
@@ -27,13 +27,14 @@ from __future__ import annotations
 import asyncio
 
 import pytest
+import voluptuous as vol
 from homeassistant import ConfigEntry, HomeAssistant
 from homeassistant.config_entries import (
     ConfigSubentry,
     ConfigSubentryFlow,
     UnknownSubEntry,
 )
-from homeassistant.exceptions import ConfigAuthFailed
+from homeassistant.exceptions import ConfigEntryAuthFailed
 
 from custom_components.lerntausch.config_flow import (
     LernTauschChildSubentryFlow,
@@ -57,6 +58,27 @@ def expect(condition: object, message: str) -> None:
         raise AssertionError(msg)
 
 
+def form_defaults(schema: object) -> dict[str, object]:
+    """Return the ``{field: default}`` mapping of a real voluptuous form schema."""
+    if not isinstance(schema, vol.Schema):
+        msg = f"expected a voluptuous schema, got {type(schema).__name__}"
+        raise AssertionError(msg)
+    return {
+        key.schema if isinstance(key, vol.Marker) else key: (
+            key.default if isinstance(key, vol.Marker) else None
+        )
+        for key in schema.schema
+    }
+
+
+def suggested_defaults(values: dict[str, object]) -> dict[str, object]:
+    """Return the form-default mapping the options dialog should show."""
+    return {
+        **values,
+        "color_palette": ", ".join(str(colour) for colour in values["color_palette"]),
+    }
+
+
 def reconfigure_flow(hass: HomeAssistant, entry: ConfigEntry) -> LernTauschConfigFlow:
     """Create a reconfigure flow the way core's manager hands it the entry."""
     flow = LernTauschConfigFlow(hass)
@@ -77,6 +99,17 @@ def test_user_step_shows_form() -> None:
     step = asyncio.run(flow.async_step_user(None))
     expect(step["type"] == "form", "the step shows a form")
     expect(step["step_id"] == "user", "the step id is user")
+    expect(isinstance(step["data_schema"], vol.Schema), "the form has a real schema")
+    expect("title" in form_defaults(step["data_schema"]), "the title field is offered")
+
+
+def test_user_step_accepts_comma_separated_children() -> None:
+    """The browser submits one text field, so commas split the child names."""
+    flow = LernTauschConfigFlow(HomeAssistant())
+    step = asyncio.run(
+        flow.async_step_user({"title": "Family", "children": "Ada, Bo"})
+    )
+    expect(step["data"] == {"title": "Family", "children": ["Ada", "Bo"]}, "names split")
 
 
 def test_user_step_creates_entry() -> None:
@@ -91,19 +124,19 @@ def test_user_step_creates_entry() -> None:
 
 
 def test_blank_title_is_rejected() -> None:
-    """A missing or blank display title aborts with ``ConfigAuthFailed``."""
+    """A missing or blank display title aborts with ``ConfigEntryAuthFailed``."""
     flow = LernTauschConfigFlow(HomeAssistant())
-    with pytest.raises(ConfigAuthFailed, match="display title"):
+    with pytest.raises(ConfigEntryAuthFailed, match="display title"):
         asyncio.run(flow.async_step_user({}))
-    with pytest.raises(ConfigAuthFailed, match="display title"):
+    with pytest.raises(ConfigEntryAuthFailed, match="display title"):
         asyncio.run(flow.async_step_user({"title": "   "}))
 
 
 def test_non_list_children_is_rejected() -> None:
-    """Malformed child names abort with ``ConfigAuthFailed``."""
+    """Malformed child names abort with ``ConfigEntryAuthFailed``."""
     flow = LernTauschConfigFlow(HomeAssistant())
-    with pytest.raises(ConfigAuthFailed, match="list"):
-        asyncio.run(flow.async_step_user({"title": "X", "children": "Ada"}))
+    with pytest.raises(ConfigEntryAuthFailed, match="list"):
+        asyncio.run(flow.async_step_user({"title": "X", "children": 42}))
 
 
 def test_reconfigure_shows_form() -> None:
@@ -144,7 +177,7 @@ def test_reconfigure_rejects_blank_title() -> None:
     hass = HomeAssistant()
     entry = ConfigEntry("eid", {"title": "Family", "children": ["Ada"]})
     flow = reconfigure_flow(hass, entry)
-    with pytest.raises(ConfigAuthFailed, match="display title"):
+    with pytest.raises(ConfigEntryAuthFailed, match="display title"):
         asyncio.run(flow.async_step_reconfigure({"title": "  "}))
 
 
@@ -155,14 +188,21 @@ def test_options_flow_suggests_current_values() -> None:
     expect(step["type"] == "form", "the step shows a form")
     expect(step["step_id"] == "init", "the options flow starts at init")
     schema = step["data_schema"]
-    expect(schema == DEFAULTS | {"max_attempts": 5}, "defaults plus the entry's own value")
+    expect(isinstance(schema, vol.Schema), "the options form is a real voluptuous schema")
+    expect(
+        form_defaults(schema) == suggested_defaults(DEFAULTS | {"max_attempts": 5}),
+        "defaults plus the entry's own value",
+    )
 
 
 def test_options_flow_without_options_suggests_defaults() -> None:
     """An entry created without options suggests the ``const.py`` defaults."""
     entry = ConfigEntry("eid", {"title": "Family"})
     step = asyncio.run(options_flow(entry).async_step_init(None))
-    expect(step["data_schema"] == DEFAULTS, "the defaults are suggested")
+    expect(
+        form_defaults(step["data_schema"]) == suggested_defaults(DEFAULTS),
+        "the defaults are suggested",
+    )
 
 
 def test_options_flow_creates_options() -> None:
@@ -187,10 +227,10 @@ def test_options_flow_rejects_invalid_knobs() -> None:
     step = asyncio.run(options_flow(entry).async_step_init({"max_attempts": 0}))
     expect(step["type"] == "form", "the form is shown again")
     expect(bool(step["errors"]), "the rejection is reported")
-    expect("attempts" in step["errors"]["options"], "the message names the offending knob")
+    expect("attempts" in step["errors"]["base"], "the message names the offending knob")
     bad = asyncio.run(options_flow(entry).async_step_init({"grade_min": 2}))
     expect(bad["type"] == "form", "an unknown key does not create options")
-    expect("grade_min" in bad["errors"]["options"], "the unknown key is named")
+    expect("grade_min" in bad["errors"]["base"], "the unknown key is named")
 
 
 def test_options_flow_without_update_listener() -> None:

@@ -8,9 +8,9 @@
 Home Assistant custom integration and Lovelace card. Kids solve learning tasks to
 unlock privileges.
 
-> **Status:** in development (v0.1.0). The integration and its tests are usable,
-> but the frontend cards are still being built. See [docs/STATUS.md](docs/STATUS.md)
-> and [docs/marketplace.md](docs/marketplace.md).
+> **Status:** v0.2.0. Setup, options, child/task/rule subentries, per-child entities
+> and the child dashboard card are usable. See [docs/STATUS.md](docs/STATUS.md) and
+> [docs/marketplace.md](docs/marketplace.md).
 
 <!-- ha-marketplace:exclude-start -->
 [![Open in the Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=icem0&repository=lerntausch&category=integration)

@@ -11,7 +11,7 @@ and ``ConfigEntry`` for setup entries, which carries ``runtime_data``, backed by
 The config machinery lives at the **real core module paths** (AP12 shim honesty):
 ``homeassistant.config_entries`` (``ConfigFlow`` with the ``domain=`` keyword,
 ``ConfigEntry``, ``ConfigFlowResult``), ``homeassistant.exceptions``
-(``HomeAssistantError``, ``ConfigAuthFailed``, ``ServiceValidationError``) and
+(``HomeAssistantError``, ``ConfigEntryAuthFailed``, ``ServiceValidationError``) and
 ``homeassistant.helpers.config_validation`` (``config_entry_only_config_schema``).
 The invented ``homeassistant.config`` module of AP07 is gone, because production
 code no longer imports it. The store is deliberately stateless per call so
@@ -96,6 +96,8 @@ from itertools import count
 from pathlib import Path
 from types import MappingProxyType, ModuleType
 from typing import TYPE_CHECKING, Protocol, TypedDict
+
+import voluptuous as vol
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -403,7 +405,7 @@ class ConfigEntryError(ConfigError):
     """Core's ``ConfigEntryError``: an entry that cannot be set up (AP17 platforms)."""
 
 
-class ConfigAuthFailedError(HomeAssistantError):
+class ConfigEntryAuthFailedError(HomeAssistantError):
     """Raised by a config flow when submitted input cannot create an entry."""
 
 
@@ -651,6 +653,32 @@ class ConfigEntryBaseFlow:
         """Describe an aborted flow as a plain result dict."""
         return {"type": "abort", **fields}
 
+    def add_suggested_values_to_schema(
+        self,
+        schema: object,
+        suggested: Mapping[str, object] | None,
+    ) -> object:
+        """
+        Return a copy of ``schema`` whose keys default to the suggested values.
+
+        Core's ``FlowHandler`` rebuilds a ``vol.Schema`` (and copies the markers)
+        so the browser prefills the form; the shim mirrors that with voluptuous
+        itself, which the tests now install for the real schemas.
+        """
+        if not isinstance(schema, vol.Schema):
+            merged = dict(schema)  # type: ignore[arg-type]
+            if suggested is not None:
+                merged.update({key: suggested[key] for key in suggested if key in merged})
+            return merged
+        rebuilt: dict[object, object] = {}
+        for key, validator in schema.schema.items():
+            name = key.schema if isinstance(key, vol.Marker) else key
+            if suggested is not None and name in suggested and isinstance(key, vol.Marker):
+                key = deepcopy(key)
+                key.default = suggested[name]
+            rebuilt[key] = validator
+        return vol.Schema(rebuilt)
+
 
 class ConfigFlow(ConfigEntryBaseFlow):
     """Config-flow base class: the subset of the real ``config_entries`` helper."""
@@ -759,23 +787,6 @@ class OptionsFlow(ConfigEntryBaseFlow):
     def __init__(self) -> None:
         """Start without an entry, core assigns ``config_entry`` before a step."""
         self.config_entry: ConfigEntry | None = None
-
-    def add_suggested_values_to_schema(
-        self,
-        schema: dict[str, object],
-        suggested: Mapping[str, object] | None,
-    ) -> dict[str, object]:
-        """
-        Return the form shape with the suggested values filled in.
-
-        Core rebuilds a ``vol``/probatio schema whose keys default to the
-        suggestions; without a validation engine here the merged plain mapping
-        carries the same information.
-        """
-        merged = dict(schema)
-        if suggested is not None:
-            merged.update({key: suggested[key] for key in suggested if key in merged})
-        return merged
 
 
 class OptionsFlowWithReload(OptionsFlow):
@@ -2137,7 +2148,7 @@ def _install_homeassistant_shim() -> None:
     config_entries.ConfigFlow = ConfigFlow
     config_entries.ConfigEntry = ConfigEntry
     config_entries.ConfigFlowResult = ConfigFlowResult
-    config_entries.ConfigAuthFailed = ConfigAuthFailedError
+    config_entries.ConfigEntryAuthFailed = ConfigEntryAuthFailedError
     config_entries.ConfigSubentry = ConfigSubentry
     config_entries.ConfigSubentryFlow = ConfigSubentryFlow
     config_entries.SubentryFlowResult = SubentryFlowResult
@@ -2149,7 +2160,7 @@ def _install_homeassistant_shim() -> None:
     exceptions = modules["homeassistant.exceptions"]
     exceptions.HomeAssistantError = HomeAssistantError
     exceptions.ConfigEntryError = ConfigEntryError
-    exceptions.ConfigAuthFailed = ConfigAuthFailedError
+    exceptions.ConfigEntryAuthFailed = ConfigEntryAuthFailedError
     exceptions.ServiceValidationError = ServiceValidationError
 
     websocket = modules["homeassistant.websocket"]

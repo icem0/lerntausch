@@ -4,10 +4,9 @@ Config flow for the LernTausch integration (AP07, real 2026.x glue AP12, AP14, A
 UI-only, single ``device`` entry (see ``manifest.json``). The user step asks for
 a display title plus optional child names, validates the input and creates the
 entry data consumed by ``async_setup_entry``. A blank title or a malformed child
-list aborts setup by raising ``ConfigAuthFailed`` -- the core config-flow error
-imported from ``homeassistant.config_entries`` (``homeassistant/config`` and
-``InvalidAuth`` never existed in core; the real surface is ``ConfigFlow``,
-``ConfigFlowResult`` and ``ConfigAuthFailed``, see ``docs/config_ui.md`` §1-2).
+list aborts setup by raising ``ConfigEntryAuthFailed`` -- the real core error
+(``homeassistant.exceptions``). ``ConfigAuthFailed`` never existed in core, and
+importing it made the whole integration unimportable (see ``docs/config_ui.md`` §1-2).
 
 AP14 adds the two editable halves of the entry:
 
@@ -57,13 +56,29 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from homeassistant.config_entries import (
-    ConfigAuthFailed,
     ConfigFlow,
     ConfigSubentryFlow,
     OptionsFlowWithReload,
 )
+from homeassistant.exceptions import ConfigEntryAuthFailed
 
 from .const import DOMAIN
+from .flow_schemas import (
+    CHILD_SCHEMA,
+    ENTRY_SCHEMA,
+    OPTIONS_SCHEMA,
+    RULE_SCHEMA,
+    TASK_SCHEMA,
+    child_data_from_form,
+    child_form_values,
+    entry_children,
+    options_data_from_form,
+    options_form_values,
+    rule_data_from_form,
+    rule_form_values,
+    task_data_from_form,
+    task_form_values,
+)
 from .logic import (
     CHILD_ID_KEY,
     CHILD_SUBENTRY_TYPE,
@@ -80,9 +95,8 @@ from .logic import (
     normalise_options,
     normalise_rule_data,
     normalise_task_data,
-    options_defaults,
-    options_suggestions,
     rule_id_for,
+    task_from_subentry,
     task_id_for,
     task_title,
     validate_options,
@@ -106,13 +120,6 @@ def _clean_title(title: object) -> str | None:
     if not isinstance(title, str) or not title.strip():
         return None
     return title.strip()
-
-
-def _clean_children(children: object) -> list[str] | None:
-    """Return trimmed child names, or ``None`` when the value is not a list."""
-    if not isinstance(children, list):
-        return None
-    return [name.strip() for name in children if isinstance(name, str) and name.strip()]
 
 
 def _without_key(submitted: dict[str, object], key: str) -> dict[str, object]:
@@ -146,15 +153,15 @@ class LernTauschConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult | None:
         """Ask for the display title and optional child names, then create entry."""
         if user_input is None:
-            return self.async_show_form(step_id="user", data_schema=None)
+            return self.async_show_form(step_id="user", data_schema=ENTRY_SCHEMA)
 
         title = _clean_title(user_input.get("title"))
         if title is None:
-            raise ConfigAuthFailed("A display title is required to set up LernTausch")
+            raise ConfigEntryAuthFailed("A display title is required to set up LernTausch")
 
-        children = _clean_children(user_input.get("children", []))
+        children = entry_children(user_input.get("children", []))
         if children is None:
-            raise ConfigAuthFailed("Child names must be supplied as a list")
+            raise ConfigEntryAuthFailed("Child names must be supplied as a list")
 
         data = {"title": title, "children": children}
         return self.async_create_entry(title=title, data=data)
@@ -165,17 +172,28 @@ class LernTauschConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         """Change the display title and the child list of an existing entry."""
         entry = self._get_reconfigure_entry()
+        current = entry.data if isinstance(entry.data, dict) else {}
         if user_input is None:
-            return self.async_show_form(step_id="reconfigure", data_schema=None)
+            return self.async_show_form(
+                step_id="reconfigure",
+                data_schema=self.add_suggested_values_to_schema(
+                    ENTRY_SCHEMA,
+                    {
+                        "title": str(current.get("title", "")),
+                        "children": ", ".join(
+                            str(name) for name in current.get("children", [])
+                        ),
+                    },
+                ),
+            )
 
         title = _clean_title(user_input.get("title"))
         if title is None:
-            raise ConfigAuthFailed("A display title is required to reconfigure LernTausch")
+            raise ConfigEntryAuthFailed("A display title is required to reconfigure LernTausch")
 
-        current = entry.data if isinstance(entry.data, dict) else {}
-        children = _clean_children(user_input.get("children", current.get("children", [])))
+        children = entry_children(user_input.get("children", current.get("children", [])))
         if children is None:
-            raise ConfigAuthFailed("Child names must be supplied as a list")
+            raise ConfigEntryAuthFailed("Child names must be supplied as a list")
 
         data = {"title": title, "children": children}
         return self.async_update_reload_and_abort(entry, data=data, title=title)
@@ -190,13 +208,19 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
     ) -> SubentryFlowResult:
         """Ask for one child and add it as a ``child`` subentry of the entry."""
         if user_input is None:
-            return self.async_show_form(step_id="user", data_schema=None)
+            return self.async_show_form(step_id="user", data_schema=CHILD_SCHEMA)
 
         try:
-            data = normalise_child_data(_without_key(user_input, CHILD_ID_KEY))
+            data = normalise_child_data(
+                child_data_from_form(_without_key(user_input, CHILD_ID_KEY))
+            )
             child_id = child_id_for(user_input.get(CHILD_ID_KEY), data[NAME_KEY])
         except ValueError as err:
-            return self.async_show_form(step_id="user", errors={"child": str(err)})
+            return self.async_show_form(
+                step_id="user",
+                data_schema=CHILD_SCHEMA,
+                errors={"base": str(err)},
+            )
 
         configured = {
             subentry.unique_id
@@ -221,14 +245,27 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
         entry = self._get_entry()
         subentry = self._get_reconfigure_subentry()
         if user_input is None:
-            return self.async_show_form(step_id="reconfigure", data_schema=None)
+            return self.async_show_form(
+                step_id="reconfigure",
+                data_schema=self.add_suggested_values_to_schema(
+                    CHILD_SCHEMA,
+                    child_form_values(subentry.data),
+                ),
+            )
 
         merged = dict(subentry.data)
-        merged.update(_without_key(user_input, CHILD_ID_KEY))
+        merged.update(child_data_from_form(_without_key(user_input, CHILD_ID_KEY)))
         try:
             data = normalise_child_data(merged)
         except ValueError as err:
-            return self.async_show_form(step_id="reconfigure", errors={"child": str(err)})
+            return self.async_show_form(
+                step_id="reconfigure",
+                data_schema=self.add_suggested_values_to_schema(
+                    CHILD_SCHEMA,
+                    child_form_values(subentry.data),
+                ),
+                errors={"base": str(err)},
+            )
         return self.async_update_reload_and_abort(entry, subentry, data=data)
 
 
@@ -241,17 +278,24 @@ class LernTauschTaskSubentryFlow(ConfigSubentryFlow):
     ) -> SubentryFlowResult:
         """Ask for one task (kind + payload) and add it as a ``task`` subentry."""
         if user_input is None:
-            return self.async_show_form(step_id="user", data_schema=None)
+            return self.async_show_form(step_id="user", data_schema=TASK_SCHEMA)
 
         try:
-            data = normalise_task_data(_without_key(user_input, TASK_ID_KEY))
+            data = normalise_task_data(
+                task_data_from_form(_without_key(user_input, TASK_ID_KEY))
+            )
             task_id = task_id_for(
                 user_input.get(TASK_ID_KEY),
                 data[KIND_KEY],
                 data[PAYLOAD_KEY],
             )
+            task_from_subentry(task_id, data)
         except ValueError as err:
-            return self.async_show_form(step_id="user", errors={"task": str(err)})
+            return self.async_show_form(
+                step_id="user",
+                data_schema=TASK_SCHEMA,
+                errors={"base": str(err)},
+            )
 
         configured = {
             subentry.unique_id
@@ -276,14 +320,28 @@ class LernTauschTaskSubentryFlow(ConfigSubentryFlow):
         entry = self._get_entry()
         subentry = self._get_reconfigure_subentry()
         if user_input is None:
-            return self.async_show_form(step_id="reconfigure", data_schema=None)
+            return self.async_show_form(
+                step_id="reconfigure",
+                data_schema=self.add_suggested_values_to_schema(
+                    TASK_SCHEMA,
+                    task_form_values(subentry.data),
+                ),
+            )
 
         merged = dict(subentry.data)
-        merged.update(_without_key(user_input, TASK_ID_KEY))
+        merged.update(task_data_from_form(_without_key(user_input, TASK_ID_KEY)))
         try:
             data = normalise_task_data(merged)
+            task_from_subentry(subentry.unique_id, data)
         except ValueError as err:
-            return self.async_show_form(step_id="reconfigure", errors={"task": str(err)})
+            return self.async_show_form(
+                step_id="reconfigure",
+                data_schema=self.add_suggested_values_to_schema(
+                    TASK_SCHEMA,
+                    task_form_values(subentry.data),
+                ),
+                errors={"base": str(err)},
+            )
         return self.async_update_reload_and_abort(entry, subentry, data=data)
 
 
@@ -296,13 +354,19 @@ class LernTauschRuleSubentryFlow(ConfigSubentryFlow):
     ) -> SubentryFlowResult:
         """Ask for one rule (privilege + task ids + budgets) and add it as a subentry."""
         if user_input is None:
-            return self.async_show_form(step_id="user", data_schema=None)
+            return self.async_show_form(step_id="user", data_schema=RULE_SCHEMA)
 
         try:
-            data = normalise_rule_data(_without_key(user_input, RULE_ID_KEY))
+            data = normalise_rule_data(
+                rule_data_from_form(_without_key(user_input, RULE_ID_KEY))
+            )
             rule_id = rule_id_for(user_input.get(RULE_ID_KEY), data[PRIVILEGE_KEY])
         except ValueError as err:
-            return self.async_show_form(step_id="user", errors={"rule": str(err)})
+            return self.async_show_form(
+                step_id="user",
+                data_schema=RULE_SCHEMA,
+                errors={"base": str(err)},
+            )
 
         entry = self._get_entry()
         configured = {
@@ -338,37 +402,55 @@ class LernTauschRuleSubentryFlow(ConfigSubentryFlow):
         entry = self._get_entry()
         subentry = self._get_reconfigure_subentry()
         if user_input is None:
-            return self.async_show_form(step_id="reconfigure", data_schema=None)
+            return self.async_show_form(
+                step_id="reconfigure",
+                data_schema=self.add_suggested_values_to_schema(
+                    RULE_SCHEMA,
+                    rule_form_values(subentry.data),
+                ),
+            )
 
         merged = dict(subentry.data)
-        merged.update(_without_key(user_input, RULE_ID_KEY))
+        merged.update(rule_data_from_form(_without_key(user_input, RULE_ID_KEY)))
         try:
             data = normalise_rule_data(merged)
         except ValueError as err:
-            return self.async_show_form(step_id="reconfigure", errors={"rule": str(err)})
+            return self.async_show_form(
+                step_id="reconfigure",
+                data_schema=self.add_suggested_values_to_schema(
+                    RULE_SCHEMA,
+                    rule_form_values(subentry.data),
+                ),
+                errors={"base": str(err)},
+            )
         return self.async_update_reload_and_abort(entry, subentry, data=data)
 
 
 class LernTauschOptionsFlow(OptionsFlowWithReload):
     """Global knobs of an already-configured entry: reload, never a listener."""
 
+    def _form(self, errors: dict[str, str] | None = None) -> ConfigFlowResult:
+        """Build the options form, suggested by the entry's current options."""
+        entry = self.config_entry
+        return self.async_show_form(
+            step_id="init",
+            data_schema=self.add_suggested_values_to_schema(
+                OPTIONS_SCHEMA,
+                options_form_values(entry.options if entry is not None else None),
+            ),
+            errors=errors,
+        )
+
     async def async_step_init(
         self,
         user_input: dict[str, object] | None = None,
     ) -> ConfigFlowResult:
         """Show the knobs with the entry's current values, then store them."""
-        if user_input is not None:
-            try:
-                data = normalise_options(user_input)
-            except ValueError as err:
-                return self.async_show_form(step_id="init", errors={"options": str(err)})
-            return self.async_create_entry(data=validate_options(data))
+        if user_input is None:
+            return self._form()
 
-        entry = self.config_entry
-        return self.async_show_form(
-            step_id="init",
-            data_schema=self.add_suggested_values_to_schema(
-                options_defaults(),
-                options_suggestions(entry.options if entry is not None else None),
-            ),
-        )
+        try:
+            data = normalise_options(options_data_from_form(user_input))
+        except ValueError as err:
+            return self._form(errors={"base": str(err)})
+        return self.async_create_entry(data=validate_options(data))

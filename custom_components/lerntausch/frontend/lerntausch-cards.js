@@ -1,43 +1,584 @@
-/*!
- * LernTausch dashboard module -- build output of the Lit/TS sources in
- * `frontend/src` (tsup/Rollup, see `frontend/package.json` and
- * `frontend/tsup.config.ts`). Do not edit: regenerate with `npm run build`
- * inside `frontend/`, which writes this exact path.
- *
- * Hand-authored for AP18 instead of generated: neither this workspace nor CI
- * ships Node (`docs/WORKINGPLAN.md` §7: the JS is never executed here), so the
- * committed file is the ES2017 output of that config for the AP18 skeleton --
- * `minify: false`, `format: ["esm"]`, one bundled file.
- *
- * Version 0.1.0. The integration registers this file as
- * `/lerntausch/frontend/lerntausch-cards.js?v=0.1.0`: it copies the asset into
- * a per-process snapshot, serves that snapshot with long-lived cache headers
- * and loads it as an extra module URL, so the `?v=` query -- the release
- * version -- is what makes a replaced build reach the browser at all
- * (`custom_components/lerntausch/frontend_resources.py`).
- */
-
-const CARD_TYPE = "lerntausch-cards";
-const MODULE_VERSION = "0.1.0";
-
-class LernTauschCardsCard extends HTMLElement {
-  setConfig(config) {
-    if (!config.child_id) {
-      throw new Error(`${CARD_TYPE}: a child_id is required`);
+/*! LernTausch dashboard module -- built from frontend/src by tsup.
+ * Version 0.2.0: the integration registers it as
+ * /lerntausch/frontend/lerntausch-cards.js?v=0.2.0, and that query is the
+ * cache handle, since the file is served with long-lived cache headers. */
+var __defProp = Object.defineProperty;
+var __defProps = Object.defineProperties;
+var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
+var __getOwnPropSymbols = Object.getOwnPropertySymbols;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __propIsEnum = Object.prototype.propertyIsEnumerable;
+var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+var __spreadValues = (a, b) => {
+  for (var prop in b || (b = {}))
+    if (__hasOwnProp.call(b, prop))
+      __defNormalProp(a, prop, b[prop]);
+  if (__getOwnPropSymbols)
+    for (var prop of __getOwnPropSymbols(b)) {
+      if (__propIsEnum.call(b, prop))
+        __defNormalProp(a, prop, b[prop]);
     }
-    this._config = config;
+  return a;
+};
+var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
+
+// src/card-model.ts
+var DE = {
+  noChild: "Kein LernTausch-Kind gefunden. Bitte die Integration einrichten.",
+  noChallenge: "Keine offene Aufgabe.",
+  offer: "Aufgabe stellen",
+  submit: "Antwort senden",
+  answer: "Antwort",
+  correct: "Richtig!",
+  wrong: "Leider falsch. Neuer Versuch?",
+  locked: "Gesperrt bis",
+  attempts: "Versuch",
+  due: "F\xE4llig",
+  grade: "Klasse",
+  pin: "PIN",
+  unlock: "Entsperren",
+  wrongPin: "Falsche PIN.",
+  error: "Fehler",
+  loading: "Lade \u2026",
+  phases: {
+    idle: "Bereit",
+    offered: "Aufgabe offen",
+    answered: "Antwort abgegeben",
+    unlocked: "Freigeschaltet",
+    graded: "Bewertet",
+    locked_out: "Gesperrt"
+  }
+};
+var EN = {
+  noChild: "No LernTausch child found. Set up the integration first.",
+  noChallenge: "No open challenge.",
+  offer: "Offer a challenge",
+  submit: "Send answer",
+  answer: "Answer",
+  correct: "Correct!",
+  wrong: "Not quite. Try again?",
+  locked: "Locked until",
+  attempts: "Attempt",
+  due: "Due",
+  grade: "Grade",
+  pin: "PIN",
+  unlock: "Unlock",
+  wrongPin: "Wrong PIN.",
+  error: "Error",
+  loading: "Loading \u2026",
+  phases: {
+    idle: "Ready",
+    offered: "Challenge open",
+    answered: "Answer sent",
+    unlocked: "Unlocked",
+    graded: "Graded",
+    locked_out: "Locked"
+  }
+};
+var FORM_LABELS = {
+  child_id: { de: "Kind-ID", en: "Child id" },
+  pin: { de: "PIN (optional)", en: "PIN (optional)" },
+  title: { de: "Titel (optional)", en: "Title (optional)" }
+};
+var STYLE = `
+  ha-card { overflow: hidden; }
+  .lt { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .who { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+  .name { font-size: 1.2rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .grade { color: var(--secondary-text-color); font-size: 0.9rem; }
+  .badge { font-size: 0.8rem; padding: 2px 8px; border-radius: 12px; background: var(--secondary-background-color); color: var(--primary-text-color); white-space: nowrap; }
+  .badge.bad { background: var(--error-color); color: var(--text-primary-color); }
+  .meta { display: flex; flex-wrap: wrap; gap: 12px; color: var(--secondary-text-color); font-size: 0.9rem; }
+  .question { font-size: 1.35rem; font-weight: 500; margin: 4px 0; }
+  .options { display: flex; flex-direction: column; gap: 8px; }
+  .options button { text-align: left; }
+  form { display: flex; gap: 8px; }
+  input { flex: 1; min-width: 0; padding: 10px; border-radius: 8px; border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); font-size: 1rem; }
+  button { padding: 10px 14px; border-radius: 8px; border: 1px solid var(--primary-color); background: var(--primary-color); color: var(--text-primary-color); font-size: 1rem; cursor: pointer; }
+  button.secondary { background: transparent; color: var(--primary-color); }
+  button:disabled { opacity: 0.6; cursor: default; }
+  .verdict.ok { color: var(--success-color, #2e7d32); font-weight: 600; }
+  .verdict.no { color: var(--error-color); font-weight: 600; }
+  .locked, .error { color: var(--error-color); font-size: 0.95rem; }
+  .muted { color: var(--secondary-text-color); }
+`;
+function stringsFor(language) {
+  return (language || "en").toLowerCase().startsWith("de") ? DE : EN;
+}
+function configLabel(name, german) {
+  const label = FORM_LABELS[name];
+  return label ? german ? label.de : label.en : name;
+}
+function detectChildId(hass) {
+  const entities = Object.values(hass.entities || {});
+  const status = entities.find(
+    (entity) => entity.platform === "lerntausch" && entity.translation_key === "status"
+  );
+  if (!(status == null ? void 0 : status.device_id)) return void 0;
+  const device = (hass.devices || {})[status.device_id];
+  const identifier = ((device == null ? void 0 : device.identifiers) || []).find(([domain]) => domain === "lerntausch");
+  return identifier == null ? void 0 : identifier[1];
+}
+function escapeHtml(value) {
+  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+function errorMessage(error) {
+  if (error instanceof Error) return error.message;
+  return String(error);
+}
+function formatTime(value, language) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  try {
+    return date.toLocaleString(language, {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit"
+    });
+  } catch (e) {
+    return date.toLocaleString();
   }
 }
 
+// src/card-view.ts
+function renderBody(view) {
+  var _a;
+  const { strings, challenge, busy } = view;
+  if (!view.unlocked) {
+    return `
+      <form data-form="pin">
+        <input data-input="pin" type="password" inputmode="numeric" placeholder="${escapeHtml(strings.pin)}" />
+        <button type="submit">${escapeHtml(strings.unlock)}</button>
+      </form>`;
+  }
+  if (!challenge) {
+    let body2 = `<div class="muted">${escapeHtml(strings.noChallenge)}</div>`;
+    if (view.canOffer) {
+      body2 += `<button data-action="offer" ${busy ? "disabled" : ""}>${escapeHtml(strings.offer)}</button>`;
+    }
+    return body2;
+  }
+  let body = `<div class="question">${escapeHtml(challenge.question)}</div>`;
+  if ((_a = challenge.options) == null ? void 0 : _a.length) {
+    const buttons = challenge.options.map(
+      (option) => `<button class="secondary" data-answer="${escapeHtml(option)}" ${busy ? "disabled" : ""}>${escapeHtml(option)}</button>`
+    ).join("");
+    return body + `<div class="options">${buttons}</div>`;
+  }
+  body += `
+    <form data-form="answer">
+      <input data-input="answer" autocomplete="off" placeholder="${escapeHtml(strings.answer)}"
+        value="${escapeHtml(view.draft)}" ${busy ? "disabled" : ""} />
+      <button type="submit" ${busy ? "disabled" : ""}>${escapeHtml(strings.submit)}</button>
+    </form>`;
+  return body;
+}
+function renderCard(view) {
+  const { strings, status } = view;
+  const name = (status == null ? void 0 : status.name) || view.title || view.childId;
+  const phase = (status == null ? void 0 : status.phase) ? strings.phases[status.phase] || status.phase : "";
+  const meta = [];
+  if ((status == null ? void 0 : status.grade) !== void 0) meta.push(`${strings.grade} ${status.grade}`);
+  if ((status == null ? void 0 : status.attempts) !== void 0 && (status == null ? void 0 : status.maxAttempts) !== void 0) {
+    meta.push(`${strings.attempts} ${status.attempts}/${status.maxAttempts}`);
+  }
+  if (status == null ? void 0 : status.dueAt) meta.push(`${strings.due} ${formatTime(status.dueAt, view.language)}`);
+  const verdict = view.verdict === void 0 ? "" : `<div class="verdict ${view.verdict ? "ok" : "no"}">${escapeHtml(
+    view.verdict ? strings.correct : strings.wrong
+  )}</div>`;
+  const locked = (status == null ? void 0 : status.locked) && status.lockedUntil ? `<div class="locked">${escapeHtml(strings.locked)} ${escapeHtml(
+    formatTime(status.lockedUntil, view.language)
+  )}</div>` : "";
+  const error = view.error ? `<div class="error">${escapeHtml(strings.error)}: ${escapeHtml(view.error)}</div>` : "";
+  const grade = (status == null ? void 0 : status.grade) !== void 0 ? `<span class="grade">${escapeHtml(strings.grade)} ${status.grade}</span>` : "";
+  return `<style>${STYLE}</style>
+    <ha-card>
+      <div class="lt">
+        <div class="head">
+          <div class="who">
+            <span class="name">${escapeHtml(name || strings.noChild)}</span>
+            ${grade}
+          </div>
+          <span class="badge ${(status == null ? void 0 : status.locked) ? "bad" : ""}">${escapeHtml(phase)}</span>
+        </div>
+        ${meta.length ? `<div class="meta">${meta.map(escapeHtml).join("")}</div>` : ""}
+        ${locked}
+        ${renderBody(view)}
+        ${verdict}
+        ${error}
+      </div>
+    </ha-card>`;
+}
+
+// src/lerntausch-cards.ts
+var CARD_TYPE = "lerntausch-cards";
+var MODULE_VERSION = "0.2.0";
+var LernTauschCardsCard = class extends HTMLElement {
+  constructor() {
+    super();
+    this._unlocked = true;
+    this._canOffer = false;
+    this._draft = "";
+    this._busy = false;
+    this._subscribing = false;
+    this._refreshing = false;
+    this._renderKey = "";
+    const root = this.attachShadow({ mode: "open" });
+    root.addEventListener("click", (event) => this._onClick(event));
+    root.addEventListener("submit", (event) => this._onSubmit(event));
+    root.addEventListener("input", (event) => {
+      var _a;
+      const target = event.target;
+      if (((_a = target == null ? void 0 : target.dataset) == null ? void 0 : _a.input) === "answer") this._draft = target.value;
+    });
+  }
+  static getStubConfig(hass) {
+    const childId = hass ? detectChildId(hass) : void 0;
+    return childId ? { child_id: childId } : {};
+  }
+  static getConfigForm() {
+    const german = (navigator.language || "en").toLowerCase().startsWith("de");
+    return {
+      schema: [
+        { name: "child_id", required: true, selector: { text: {} } },
+        { name: "pin", selector: { text: { type: "password" } } },
+        { name: "title", selector: { text: {} } }
+      ],
+      computeLabel: (schema) => configLabel(schema.name, german)
+    };
+  }
+  setConfig(config) {
+    var _a, _b;
+    if (!config || typeof config !== "object") {
+      throw new Error(`${CARD_TYPE}: a configuration object is required`);
+    }
+    if (config.child_id !== void 0 && typeof config.child_id !== "string") {
+      throw new Error(`${CARD_TYPE}: child_id must be a string`);
+    }
+    this._config = __spreadProps(__spreadValues({}, config), {
+      child_id: ((_a = config.child_id) == null ? void 0 : _a.trim()) || void 0,
+      pin: ((_b = config.pin) == null ? void 0 : _b.trim()) || void 0
+    });
+    this._childId = this._config.child_id;
+    this._unlocked = this._pinUnlocked();
+    this._challenge = void 0;
+    this._verdict = void 0;
+    this._error = void 0;
+    this._renderKey = "";
+    if (this._hass) {
+      this._resolveChild();
+      this._render();
+    }
+  }
+  set hass(hass) {
+    const first = !this._hass;
+    this._hass = hass;
+    if (!this._config) return;
+    this._resolveChild();
+    if (first) {
+      void this._start();
+    } else {
+      this._updateFromEntities();
+      this._render();
+    }
+  }
+  connectedCallback() {
+    if (this._hass && !this._unsub && !this._subscribing) void this._start();
+  }
+  disconnectedCallback() {
+    var _a;
+    if (this._refreshTimer) {
+      window.clearTimeout(this._refreshTimer);
+      this._refreshTimer = void 0;
+    }
+    (_a = this._unsub) == null ? void 0 : _a.call(this);
+    this._unsub = void 0;
+  }
+  _language() {
+    var _a;
+    return ((_a = this._hass) == null ? void 0 : _a.language) || navigator.language;
+  }
+  _pinKey() {
+    var _a;
+    return `lerntausch-pin-${this._childId || ((_a = this._config) == null ? void 0 : _a.child_id) || "unknown"}`;
+  }
+  _pinUnlocked() {
+    var _a;
+    if (!((_a = this._config) == null ? void 0 : _a.pin)) return true;
+    try {
+      return window.sessionStorage.getItem(this._pinKey()) === "1";
+    } catch (e) {
+      return false;
+    }
+  }
+  _resolveChild() {
+    var _a;
+    if (!this._hass) return;
+    if (!this._childId) {
+      this._childId = ((_a = this._config) == null ? void 0 : _a.child_id) || detectChildId(this._hass);
+    }
+    if (!this._childId) return;
+    const device = Object.values(this._hass.devices || {}).find(
+      (candidate) => (candidate.identifiers || []).some(
+        ([domain, identifier]) => domain === "lerntausch" && identifier === this._childId
+      )
+    );
+    if (!device) return;
+    for (const entity of Object.values(this._hass.entities || {})) {
+      if (entity.device_id !== device.id || entity.platform !== "lerntausch") continue;
+      if (entity.translation_key === "status") this._statusEntity = entity.entity_id;
+    }
+  }
+  _statusFromEntity() {
+    if (!this._hass || !this._statusEntity) return void 0;
+    const entity = this._hass.states[this._statusEntity];
+    if (!entity) return void 0;
+    const attributes = entity.attributes;
+    return {
+      phase: entity.state,
+      name: typeof attributes.child_name === "string" ? attributes.child_name : void 0,
+      grade: typeof attributes.grade === "number" ? attributes.grade : void 0,
+      locked: attributes.locked === true,
+      lockedUntil: typeof attributes.locked_until === "string" ? attributes.locked_until : null,
+      attempts: typeof attributes.attempts_used === "number" ? attributes.attempts_used : null,
+      maxAttempts: typeof attributes.max_attempts === "number" ? attributes.max_attempts : null,
+      dueAt: typeof attributes.challenge_due_at === "string" ? attributes.challenge_due_at : null
+    };
+  }
+  _updateFromEntities() {
+    const status = this._statusFromEntity();
+    if (status) this._status = status;
+  }
+  async _start() {
+    await this._subscribe();
+    await this._refresh();
+  }
+  async _subscribe() {
+    var _a;
+    if (this._unsub || this._subscribing || !((_a = this._hass) == null ? void 0 : _a.connection)) return;
+    this._subscribing = true;
+    try {
+      this._unsub = await this._hass.connection.subscribeMessage(
+        (message) => this._onEvent(message),
+        { type: "lerntausch/subscribe_state" }
+      );
+    } catch (error) {
+      this._fail(error);
+    } finally {
+      this._subscribing = false;
+    }
+  }
+  _onEvent(message) {
+    var _a;
+    if (!message || message.type !== "lerntausch/state") return;
+    if (this._childId && message.child_id && message.child_id !== this._childId) return;
+    if (message.event === "graded" && message.challenge_id && message.challenge_id === ((_a = this._challenge) == null ? void 0 : _a.id)) {
+      this._verdict = message.correct === true;
+    }
+    this._scheduleRefresh();
+  }
+  _scheduleRefresh() {
+    if (this._refreshTimer) return;
+    this._refreshTimer = window.setTimeout(() => {
+      this._refreshTimer = void 0;
+      void this._refresh();
+    }, 120);
+  }
+  async _refresh() {
+    if (!this._hass || this._refreshing) return;
+    this._refreshing = true;
+    try {
+      const state = await this._hass.callWS({ type: "lerntausch/get_state" });
+      this._applyState(state);
+      this._error = void 0;
+    } catch (error) {
+      this._fail(error);
+    } finally {
+      this._refreshing = false;
+    }
+    this._render();
+  }
+  _applyState(state) {
+    var _a, _b, _c;
+    if (!state) return;
+    this._state = state;
+    this._updateFromEntities();
+    this._canOffer = Array.isArray(state.children);
+    const childId = this._childId || state.viewer;
+    if (!childId) return;
+    this._childId = childId;
+    let challenge;
+    if (Array.isArray(state.open_challenges)) {
+      const open = state.open_challenges.find((item) => Boolean(item == null ? void 0 : item.challenge_id));
+      if (open) {
+        challenge = {
+          id: String(open.challenge_id),
+          kind: open.kind,
+          question: String(open.question || "")
+        };
+      }
+    } else if (Array.isArray(state.challenges)) {
+      const resolved = new Set(
+        (state.results || []).map((result) => result.challenge_id).filter(Boolean)
+      );
+      const open = state.challenges.filter(
+        (item) => item.child_id === childId && item.challenge_id && !resolved.has(item.challenge_id)
+      ).pop();
+      if (open) {
+        const payload = ((_a = open.task) == null ? void 0 : _a.payload) || {};
+        challenge = {
+          id: String(open.challenge_id),
+          kind: (_b = open.task) == null ? void 0 : _b.kind,
+          question: typeof payload.question === "string" ? payload.question : "",
+          options: Array.isArray(payload.options) ? payload.options.filter((option) => typeof option === "string") : void 0,
+          attempts: open.attempts_used,
+          maxAttempts: open.max_attempts
+        };
+      }
+    }
+    const previous = (_c = this._challenge) == null ? void 0 : _c.id;
+    this._challenge = challenge;
+    if (previous && (challenge == null ? void 0 : challenge.id) !== previous) {
+      this._draft = "";
+      if (challenge) this._verdict = void 0;
+    }
+  }
+  _fail(error) {
+    this._error = errorMessage(error);
+    this._render();
+  }
+  _render() {
+    var _a, _b, _c;
+    const root = this.shadowRoot;
+    if (!root) return;
+    const status = this._status;
+    const challenge = this._challenge;
+    const unlocked = !((_a = this._config) == null ? void 0 : _a.pin) || this._unlocked;
+    const key = JSON.stringify({
+      status,
+      challenge,
+      verdict: this._verdict,
+      error: this._error,
+      unlocked,
+      canOffer: this._canOffer,
+      busy: this._busy,
+      draft: this._draft,
+      title: (_b = this._config) == null ? void 0 : _b.title,
+      childId: this._childId
+    });
+    if (key === this._renderKey) return;
+    this._renderKey = key;
+    root.innerHTML = renderCard({
+      strings: stringsFor(this._language()),
+      status,
+      challenge,
+      title: (_c = this._config) == null ? void 0 : _c.title,
+      childId: this._childId,
+      unlocked,
+      canOffer: this._canOffer,
+      verdict: this._verdict,
+      error: this._error,
+      busy: this._busy,
+      draft: this._draft,
+      language: this._language()
+    });
+  }
+  _onClick(event) {
+    var _a, _b;
+    const target = event.target;
+    if (!target) return;
+    const action = (_a = target.closest("[data-action]")) == null ? void 0 : _a.dataset.action;
+    if (action === "offer") {
+      void this._offer();
+      return;
+    }
+    const answer = (_b = target.closest("[data-answer]")) == null ? void 0 : _b.dataset.answer;
+    if (answer !== void 0) void this._submit(answer);
+  }
+  _onSubmit(event) {
+    event.preventDefault();
+    const form = event.target;
+    if (!form) return;
+    if (form.dataset.form === "answer") {
+      void this._submit(this._draft);
+    } else if (form.dataset.form === "pin") {
+      const input = form.querySelector('[data-input="pin"]');
+      this._unlock((input == null ? void 0 : input.value) || "");
+    }
+  }
+  _unlock(pin) {
+    var _a;
+    if (!((_a = this._config) == null ? void 0 : _a.pin) || pin !== this._config.pin) {
+      this._error = stringsFor(this._language()).wrongPin;
+      this._render();
+      return;
+    }
+    this._unlocked = true;
+    this._error = void 0;
+    try {
+      window.sessionStorage.setItem(this._pinKey(), "1");
+    } catch (e) {
+    }
+    this._render();
+  }
+  async _offer() {
+    if (!this._hass || !this._childId || this._busy) return;
+    this._busy = true;
+    this._error = void 0;
+    this._render();
+    try {
+      await this._hass.callWS({
+        type: "lerntausch/offer_challenge",
+        child_id: this._childId
+      });
+      this._verdict = void 0;
+      this._draft = "";
+    } catch (error) {
+      this._fail(error);
+    } finally {
+      this._busy = false;
+      this._render();
+      this._scheduleRefresh();
+    }
+  }
+  async _submit(answer) {
+    if (!this._hass || !this._challenge || this._busy) return;
+    const trimmed = answer.trim();
+    if (!trimmed) return;
+    this._busy = true;
+    this._error = void 0;
+    this._render();
+    try {
+      await this._hass.callWS({
+        type: "lerntausch/submit_answer",
+        challenge_id: this._challenge.id,
+        answer: trimmed
+      });
+      this._draft = "";
+    } catch (error) {
+      this._fail(error);
+    } finally {
+      this._busy = false;
+      this._render();
+      this._scheduleRefresh();
+    }
+  }
+};
+
+// src/index.ts
 customElements.define(CARD_TYPE, LernTauschCardsCard);
-
-const customCards = window.customCards || [];
-
-window.customCards = customCards;
+var browserWindow = window;
+var customCards = browserWindow.customCards || [];
+browserWindow.customCards = customCards;
 customCards.push({
   type: CARD_TYPE,
   name: "LernTausch",
-  description: "A LernTausch child's challenges (AP19 renders the card)",
+  description: "Status, grade and the open challenge of one LernTausch child",
   preview: false,
-  documentationURL: `https://github.com/icem0/lerntausch/tree/v${MODULE_VERSION}`,
+  // The version is in the URL, so a card that is loaded out of a stale module
+  // still points a user at the docs of the build they actually got.
+  documentationURL: `https://github.com/icem0/lerntausch/tree/v${MODULE_VERSION}`
 });

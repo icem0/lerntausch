@@ -299,7 +299,10 @@ def test_task_and_rule_subentries_are_translated() -> None:
             data = subentries[key]["step"]["user"]["data"]
             expect(f"{key}_id" in data, f"a {key} subentry can name its id")
         task_data = subentries["task"]["step"]["user"]["data"]
-        expect({"kind", "payload"} <= set(task_data), "a task is a kind and a payload")
+        expect(
+            {"kind", "question", "target"} <= set(task_data),
+            "a task form names its kind, question and answer",
+        )
         rule_data = subentries["rule"]["step"]["user"]["data"]
         expect({"privilege", "task_ids"} <= set(rule_data), "a rule names its privilege and tasks")
 

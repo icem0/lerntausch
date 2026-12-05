@@ -63,17 +63,31 @@
           "title": "Task adden",
           "description": "Configure one learning task, its answer included.",
           "data": {
-            "task_id": "Task ID (optional, derived from kind and question)",
-            "kind": "Kind",
-            "payload": "Task data (question, answer, ...)"
+            "task_id": "Task-ID (optional, aus Art und Frage abgeleitet)",
+            "kind": "Art",
+            "question": "Frage",
+            "target": "Antwort (Zahl)",
+            "operands": "Operanden (optional, kommagetrennt)",
+            "operator": "Rechenzeichen (optional, + - * /)",
+            "options": "Antwortmöglichkeiten (Multiple Choice, kommagetrennt)",
+            "correct": "Richtige Option (Index oder Text)",
+            "word": "Wort (Vokabel)",
+            "answers": "Akzeptierte Antworten (kommagetrennt)"
           }
         },
         "reconfigure": {
           "title": "Task change",
           "description": "Adapt one configured task; its task ID stays put.",
           "data": {
-            "kind": "Kind",
-            "payload": "Task data (question, answer, ...)"
+            "kind": "Art",
+            "question": "Frage",
+            "target": "Antwort (Zahl)",
+            "operands": "Operanden (optional, kommagetrennt)",
+            "operator": "Rechenzeichen (optional, + - * /)",
+            "options": "Antwortmöglichkeiten (Multiple Choice, kommagetrennt)",
+            "correct": "Richtige Option (Index oder Text)",
+            "word": "Wort (Vokabel)",
+            "answers": "Akzeptierte Antworten (kommagetrennt)"
           }
         }
       }

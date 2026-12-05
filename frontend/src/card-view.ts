@@ -1,0 +1,121 @@
+/**
+ * Markup of the LernTausch child card.
+ *
+ * A pure function: it receives the already-resolved view state and returns the
+ * shadow-root HTML. Keeping the markup here leaves the element
+ * (`lerntausch-cards.ts`) responsible only for the lifecycle, the single
+ * subscription and the WebSocket actions.
+ */
+
+import {
+  type ChallengeView,
+  type StatusView,
+  type Strings,
+  STYLE,
+  escapeHtml,
+  formatTime,
+} from "./card-model";
+
+/** Everything the card's markup needs; resolved by the element before render. */
+export interface CardViewState {
+  strings: Strings;
+  status?: StatusView;
+  challenge?: ChallengeView;
+  title?: string;
+  childId?: string;
+  unlocked: boolean;
+  canOffer: boolean;
+  verdict?: boolean;
+  error?: string;
+  busy: boolean;
+  draft: string;
+  language?: string;
+}
+
+function renderBody(view: CardViewState): string {
+  const { strings, challenge, busy } = view;
+  if (!view.unlocked) {
+    return `
+      <form data-form="pin">
+        <input data-input="pin" type="password" inputmode="numeric" placeholder="${escapeHtml(strings.pin)}" />
+        <button type="submit">${escapeHtml(strings.unlock)}</button>
+      </form>`;
+  }
+  if (!challenge) {
+    let body = `<div class="muted">${escapeHtml(strings.noChallenge)}</div>`;
+    if (view.canOffer) {
+      body += `<button data-action="offer" ${busy ? "disabled" : ""}>${escapeHtml(strings.offer)}</button>`;
+    }
+    return body;
+  }
+  let body = `<div class="question">${escapeHtml(challenge.question)}</div>`;
+  if (challenge.options?.length) {
+    const buttons = challenge.options
+      .map(
+        (option) =>
+          `<button class="secondary" data-answer="${escapeHtml(option)}" ${
+            busy ? "disabled" : ""
+          }>${escapeHtml(option)}</button>`,
+      )
+      .join("");
+    return body + `<div class="options">${buttons}</div>`;
+  }
+  body += `
+    <form data-form="answer">
+      <input data-input="answer" autocomplete="off" placeholder="${escapeHtml(strings.answer)}"
+        value="${escapeHtml(view.draft)}" ${busy ? "disabled" : ""} />
+      <button type="submit" ${busy ? "disabled" : ""}>${escapeHtml(strings.submit)}</button>
+    </form>`;
+  return body;
+}
+
+/** Render the whole card for one resolved view state. */
+export function renderCard(view: CardViewState): string {
+  const { strings, status } = view;
+  const name = status?.name || view.title || view.childId;
+  const phase = status?.phase ? strings.phases[status.phase] || status.phase : "";
+  const meta: string[] = [];
+  if (status?.grade !== undefined) meta.push(`${strings.grade} ${status.grade}`);
+  if (status?.attempts !== undefined && status?.maxAttempts !== undefined) {
+    meta.push(`${strings.attempts} ${status.attempts}/${status.maxAttempts}`);
+  }
+  if (status?.dueAt) meta.push(`${strings.due} ${formatTime(status.dueAt, view.language)}`);
+
+  const verdict =
+    view.verdict === undefined
+      ? ""
+      : `<div class="verdict ${view.verdict ? "ok" : "no"}">${escapeHtml(
+          view.verdict ? strings.correct : strings.wrong,
+        )}</div>`;
+  const locked =
+    status?.locked && status.lockedUntil
+      ? `<div class="locked">${escapeHtml(strings.locked)} ${escapeHtml(
+          formatTime(status.lockedUntil, view.language),
+        )}</div>`
+      : "";
+  const error = view.error
+    ? `<div class="error">${escapeHtml(strings.error)}: ${escapeHtml(view.error)}</div>`
+    : "";
+  const grade =
+    status?.grade !== undefined
+      ? `<span class="grade">${escapeHtml(strings.grade)} ${status.grade}</span>`
+      : "";
+
+  return `<style>${STYLE}</style>
+    <ha-card>
+      <div class="lt">
+        <div class="head">
+          <div class="who">
+            <span class="name">${escapeHtml(name || strings.noChild)}</span>
+            ${grade}
+          </div>
+          <span class="badge ${status?.locked ? "bad" : ""}">${escapeHtml(phase)}</span>
+        </div>
+        ${meta.length ? `<div class="meta">${meta.map(escapeHtml).join("")}</div>` : ""}
+        ${locked}
+        ${renderBody(view)}
+        ${verdict}
+        ${error}
+      </div>
+    </ha-card>`;
+}

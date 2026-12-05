@@ -34,6 +34,10 @@ export default defineConfig({
   // (`frontend.add_extra_js_url(hass, url, es5=False)`), hence ESM.
   format: ["esm"],
 
+  // tsup would name an ESM build `.mjs`; the integration registers
+  // `lerntausch-cards.js` (const.FRONTEND_MODULE_NAME), so keep the `.js` suffix.
+  outExtension: () => ({ js: ".js" }),
+
   // One bundled file, no code splitting: cards, card features and the config
   // panel (AP19-AP21) all ship in this module (docs/dashboard_integration.md
   // §2, "one module may register several building blocks at once").
@@ -50,8 +54,8 @@ export default defineConfig({
   sourcemap: false,
   banner: {
     js: "/*! LernTausch dashboard module -- built from frontend/src by tsup.\n" +
-      " * Version 0.1.0: the integration registers it as\n" +
-      " * /lerntausch/frontend/lerntausch-cards.js?v=0.1.0, and that query is the\n" +
+      " * Version 0.2.0: the integration registers it as\n" +
+      " * /lerntausch/frontend/lerntausch-cards.js?v=0.2.0, and that query is the\n" +
       " * cache handle, since the file is served with long-lived cache headers. */",
   },
 });

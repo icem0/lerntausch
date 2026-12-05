@@ -31,7 +31,7 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 | AP16 | Task + rule config subentries + `services.yaml`/`icons.json` upgrade | done |
 | AP17 | Entities per child (sensor/number/button) + actionable notifications (old AP12) | done |
 | AP18 | Frontend build (Lit/TS) + resource registration (static path + `add_extra_js_url`) (old AP13) | done |
-| AP19 | Child dashboard card (picker entry, `getConfigForm`) (old AP14) | pending |
+| AP19 | Child dashboard card (picker entry, `getConfigForm`) (old AP14) | done (v0.2.0) |
 | AP20 | Parent dashboard card (approvals + statistics) (old AP15) | pending |
 | AP21 | Config panel (`config_panel_domain`) task/rule editor + CSV + card features (old AP16) | pending |
 | AP22 | Import/export JSON + CSV backend (old AP17) | pending |
@@ -39,7 +39,7 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 
 ## Decisions
 
-- Repo is a Marketplace/custom integration repository (integration + bundled card), version `0.1.0`; see `docs/marketplace.md`.
+- Repo is a Marketplace/custom integration repository (integration + bundled card), version `0.2.0`; see `docs/marketplace.md`.
 - Domain `lerntausch`; issue tracker key `lerntausch`.
 - Storage key `lerntausch.data`, version `1`, migration hook reserved.
 - Storage `Store` call fixed in AP09 to the HA core argument order `Store(hass, version, key)` (was swapped in AP07); the key/version semantics are unchanged, only the binding.
@@ -50,7 +50,7 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 - Options knobs (AP14, Q4/Q5 of `docs/WORKINGPLAN.md` §6 answered): `entry.options` carries only the global knobs of `const.py` (`challenge_expiry_minutes`, `max_attempts`, `lockout_minutes`, `history_max_days`, `color_palette`) and they are **defaults**, never caps -- a `Rule`/`Task` naming its own budget still wins. `MIN_GRADE`/`MAX_GRADE` (1..12) stay fixed in `const.py` and the logic validators, because changing the bounds would invalidate stored `State` documents.
 - Dashboard strategy: one bundled JS module registered by the integration itself (`async_register_static_paths` + `add_extra_js_url`, dedicated prefix `/lerntausch/frontend/...`) + a config panel (`config_panel_domain`); Mushroom interop via card features + entities, not via nested cards. See `docs/WORKINGPLAN.md` §3 and `docs/dashboard_integration.md`.
 - **Frontend build tool: tsup (esbuild plus Rollup bundling), chosen at AP18** -- `docs/WORKINGPLAN.md` §6's open item "Frontend build tool choice (Vite vs Rollup) -> AP18" is resolved. The artifact is one browser module with no dev server, no component framework and no HTML to compile, so the smallest config that still gets Rollup's single-file bundling and treeshaking (`treeshake: true`) is the one to keep; Vite would add a dev server and an HTML layer nothing here consumes. Named `entry` writes `lerntausch-cards.js` straight into `custom_components/lerntausch/frontend/` (`docs/dashboard_integration.md` §9 item 1).
-- Marketplace-first distribution: single integration repository, bundled card/panel JS, static-path registration, and release tag `v0.1.0` when AP23 is reached.
+- Marketplace-first distribution: single integration repository, bundled card/panel JS, static-path registration, and release tag `v0.2.0` when AP23 is reached.
 - WS rights (AP13): the authenticated user is read from the connection (`ActiveConnection.user`), never from `msg`; parent role = `is_admin` **or** an explicit approver-id list (Q6 answered: both supported), child role = `Child.ha_user_id` with a `child_id` fallback while no account link exists. The payload whitelist in `ws_payload_filter.py` stays the single filter for every frontend-visible path.
 - Python 3.13 target (Marketplace v0.1.0 requires HA ≥ 2026.11; the code itself is written against HA 2025.1+ APIs); env here is 3.13/3.14 - tooling uses `py313` for ruff and `python_version = 3.13` for mypy so local dev matches CI.
 
@@ -72,12 +72,12 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 
 ## AP12 notes (2026.x glue)
 
-- Config flow: `config_flow.py` imports `ConfigFlow`/`ConfigAuthFailed` from `homeassistant.config_entries` and annotates steps with `ConfigFlowResult` (type-only, so ruff keeps it under `TYPE_CHECKING`). `ConfigAuthFailed` is core's `homeassistant.exceptions` error re-exported by `config_entries`; the shim exposes it at **both** paths, and `test_config_flow.py` imports it from `exceptions` while the flow raises the `config_entries` name — that proves they are one class. The invented `homeassistant.config` module (`InvalidAuth`, `ConfigResult`) is gone from `tests/ha/conftest.py`.
-- `tests/ha/conftest.py` now mirrors real core paths: `homeassistant.config_entries` (`ConfigFlow`, `ConfigEntry`, `ConfigFlowResult` as a `TypedDict`, `ConfigAuthFailed`), `homeassistant.exceptions` (`HomeAssistantError`, `ConfigAuthFailed`, `ServiceValidationError`), `homeassistant.helpers.config_validation` (`config_entry_only_config_schema`), plus `HomeAssistant`/`ConfigEntry` on the root and `ConfigEntry.runtime_data`.
+- Config flow: `config_flow.py` imports `ConfigFlow` from `homeassistant.config_entries` and `ConfigEntryAuthFailed` from its canonical home `homeassistant.exceptions`, and annotates steps with `ConfigFlowResult` (type-only, so ruff keeps it under `TYPE_CHECKING`). **Correction (v0.2.0):** the earlier code imported a nonexistent `ConfigAuthFailed` from `config_entries`; that `ImportError` made the whole integration unimportable, which is what the Marketplace "Configure" button surfaced. The shim now exposes only `ConfigEntryAuthFailed`, at both core paths. The invented `homeassistant.config` module (`InvalidAuth`, `ConfigResult`) is gone from `tests/ha/conftest.py`.
+- `tests/ha/conftest.py` now mirrors real core paths: `homeassistant.config_entries` (`ConfigFlow`, `ConfigEntry`, `ConfigFlowResult` as a `TypedDict`, `ConfigEntryAuthFailed`), `homeassistant.exceptions` (`HomeAssistantError`, `ConfigEntryAuthFailed`, `ServiceValidationError`), `homeassistant.helpers.config_validation` (`config_entry_only_config_schema`), plus `HomeAssistant`/`ConfigEntry` on the root and `ConfigEntry.runtime_data`.
 - `__init__.py`: `async_setup(hass, config)` calls `services.async_setup_services(hass)` and `websocket_api.register_commands(hass)`, so actions and WS commands are registered once per run and are validatable before any config entry exists; `async_setup_entry` no longer registers them. `CONFIG_SCHEMA = config_entry_only_config_schema(DOMAIN)` — the verified helper path is `homeassistant.helpers.config_validation` (core docs import it as `cv`), not `homeassistant.helpers.cv`.
 - `entry.runtime_data` carries the coordinator (2026.x convention) and `hass.data[DOMAIN][entry_id]` **stays** as the bucket the AP10/AP11 services + WS handlers resolve through, so the singleton/entry resolution semantics are unchanged; `async_unload_entry` clears `runtime_data`.
 - `services.py` raises `ServiceValidationError` (imported from `homeassistant.exceptions`) for user-facing failures: missing/bad call data (via the `_text`/`_grade` wrappers, which convert the `logic` validators' `ValueError`) and coordinator resolution (no entry, ambiguous singleton, unknown `config_entry_id`, entry without a coordinator) plus an unknown `child_id` looked up by `svc_set_child_grade`/`svc_reset_lockout`. Workflow rejections (offer for an unknown child, an offer that produced no new challenge) keep the logic layer's `ValueError`. `docs/ws_api.md` states the same split.
-- Untested glue, honestly: the real probatio shape of `CONFIG_SCHEMA`, that core (not our tests) calls `async_setup`/`async_setup_services` and catches `ConfigAuthFailed`/`ServiceValidationError`, and that `runtime_data` survives a core reload. Needs a run on a real HA ≥ 2026.11 instance.
+- Untested glue, honestly: the real probatio shape of `CONFIG_SCHEMA`, that core (not our tests) calls `async_setup`/`async_setup_services` and catches `ConfigEntryAuthFailed`/`ServiceValidationError`, and that `runtime_data` survives a core reload. Needs a run on a real HA ≥ 2026.11 instance.
 
 ## AP13 notes (WS rights via `ActiveConnection.user`)
 
@@ -136,7 +136,7 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
   plus the child list through `async_update_reload_and_abort(entry, data=..., title=...)`
   (`docs/config_ui.md` §2, core 2024.2+), so the step **aborts with a reload** instead of
   creating a second entry. Omitting `children` keeps the entry's current list -- entry
-  values are the defaults (Q4); a blank title still aborts with `ConfigAuthFailed`.
+  values are the defaults (Q4); a blank title still aborts with `ConfigEntryAuthFailed`.
 - **Options:** `LernTauschConfigFlow.async_get_options_flow` (a plain `@staticmethod`:
   the `@callback` decorator shown in the docs snippet has no verified core module path
   in `docs/config_ui.md`, so it is deliberately not imported) returns
@@ -620,6 +620,32 @@ The hassfest build of the AP18 commit was red with one `[DEPENDENCIES]` error:
   no unresolved component. `pytest -q`, `ruff check custom_components tests` and
   `mypy --strict custom_components/lerntausch/logic` are green.
 
+## v0.2.0 live-test release (2026-12-05)
+
+- **Fixed the Marketplace "Configure" crash.** `config_flow.py` imported
+  `ConfigAuthFailed` from `homeassistant.config_entries`; that name never existed in
+  core (the real error is `ConfigEntryAuthFailed` in `homeassistant.exceptions`), so the
+  integration module failed to import and the Configure button surfaced the error.
+- **Real config/options/subentry forms.** All flows passed `data_schema=None` (empty
+  dialogs), and the options flow handed a plain dict to
+  `add_suggested_values_to_schema` (core requires `vol.Schema`). `flow_schemas.py` now
+  owns voluptuous schemas for setup, reconfigure, options, child, task and rule, plus
+  form->logic conversion (comma-separated lists, blank optional numbers). The setup
+  dialog, *Configure*, *Add child/task/rule* and every reconfigure step render inputs
+  and prefill current values.
+- **Working child dashboard card (AP19).** `lerntausch-cards.js` (rebuilt with tsup)
+  now renders a child's name, grade, phase, attempts and due window from the AP17
+  `sensor.status` entity, subscribes once to `lerntausch/subscribe_state`, reads the
+  open challenge via `lerntausch/get_state`, and offers/answers through the integration
+  WebSocket commands. Includes the picker entry, `getConfigForm`, DE/EN strings and the
+  card-level PIN gate. A parent view also gets the "offer challenge" action.
+- `tests/ha/test_frontend_card.py` pins the built module's contract (element name,
+  version, picker/editor hooks, one subscription, WS commands, no answer reads).
+- Version bumped to `0.2.0` in `manifest.json`, `const.FRONTEND_VERSION`,
+  `frontend/package.json`, the tsup banner, the built module and `pyproject.toml`; CI
+  installs `voluptuous` for the flow tests. Published as a **normal** release so
+  Marketplace/HACS offer the update (pre-releases are ignored by default).
+
 ## v0.1.0 live-test release (2026-12-05)
 
 - Published `v0.1.0` as a **GitHub pre-release** from the AP18 commit so the repository can
@@ -669,21 +695,10 @@ The hassfest build of the AP18 commit was red with one `[DEPENDENCIES]` error:
 
 ## Next AP
 
-AP19: **child dashboard card** (old AP14 content, renumbered) -- the card the module
-`frontend/src/lerntausch-cards.ts` already fixes the boundary for. AP18 decided the
-module boundary and the resource registration; AP19 fills the card itself: `setConfig`
-plus `hass(hass)` lifecycle, a render driven by `hass.states` of AP17's per-child
-entities and one `subscribeMessage` subscription instead of a `callWS` per render
-(`docs/WORKINGPLAN.md` §5 rule 6, `docs/dashboard_integration.md` §5 and §9 item 7),
-the picker entry `getStubConfig` and the visual editor `getConfigForm` (§9 item 3),
-`hass.localize` translations, and the child-level PIN gate of `CardConfig` from
-`WORKINGPLAN` Q7 -- never the WebSocket identity.
-Reads `frontend/*`, `docs/dashboard_integration.md` §5 and §9, `docs/ws_api.md`
-(the payload whitelist stays the single filter, rule 2), `docs/WORKINGPLAN.md` §4
-(AP19 row) and §5 rules 2/3/6. `frontend_resources.py`'s registration, the version
-in its URL and the snapshot stay as they are; still no parent card (AP20), no config
-panel or `window.customCardFeatures` (AP21) and no import/export (AP22). The card stays
-a hand-written custom element until a render library is actually needed -- `lit-html`
-is not a dependency of the committed module and would only arrive with the render, so
-the AP19 build is the first point where `npm run build` output cannot be hand-authored
-anymore and a Node-capable environment is needed to keep the committed JS truthful.
+AP20: **parent dashboard card** (approvals + statistics). AP19 shipped the child card;
+AP20 adds the parent overview (open challenges, pending approvals, per-child stats) on
+top of the same bundled module and `subscribeMessage` subscription. Reads `frontend/*`,
+`docs/dashboard_integration.md` §5 and §9, `docs/ws_api.md` (the payload whitelist stays
+the single filter, rule 2) and `docs/WORKINGPLAN.md` §4 (AP20 row) / §5 rules 2/3/6.
+The card stays a hand-written custom element until a render library is actually needed;
+`lit-html` is not a dependency of the committed module.

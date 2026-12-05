@@ -26,7 +26,7 @@ Additionally two latent defects block the dashboard layer and must be repaired b
 
 3. `config_flow.py` imports `homeassistant.config` and raises `InvalidAuth`;
    **neither exists in core** (real: `homeassistant.config_entries`,
-   `ConfigFlowResult`, `ConfigAuthFailed`). The names only exist in our test shim, so
+   `ConfigFlowResult`, `ConfigEntryAuthFailed`). The names only exist in our test shim, so
    the glue has never been checked against the real API.
 4. `websocket_api.py` derives rights from `msg["user"]` plus the magic token
    `PARENT_VIEWER`. Core puts the authenticated user on the **connection**
@@ -83,7 +83,7 @@ real API names. Proposal: rename the pending range, keep the content.
 
 | New AP | Content | Reads (files) | Old AP | Risk |
 |--------|---------|---------------|--------|------|
-| AP12 | Glue onto the real 2026.x API: `config_flow.py` imports `homeassistant.config_entries` (`ConfigFlowResult`, `ConfigAuthFailed`); `__init__.py` adds `async_setup` + `CONFIG_SCHEMA` and calls `async_setup_services(hass)` (moves service registration out of `async_setup_entry`), `entry.runtime_data`; `services.py` raises `ServiceValidationError` instead of bare `ValueError`; shim extended with the real module paths | `__init__.py`, `config_flow.py`, `services.py`, `coordinator.py`, `tests/ha/conftest.py`, `tests/ha/test_*.py` | new | glue unverifiable here |
+| AP12 | Glue onto the real 2026.x API: `config_flow.py` imports `homeassistant.config_entries` (`ConfigFlowResult`, `ConfigEntryAuthFailed`); `__init__.py` adds `async_setup` + `CONFIG_SCHEMA` and calls `async_setup_services(hass)` (moves service registration out of `async_setup_entry`), `entry.runtime_data`; `services.py` raises `ServiceValidationError` instead of bare `ValueError`; shim extended with the real module paths | `__init__.py`, `config_flow.py`, `services.py`, `coordinator.py`, `tests/ha/conftest.py`, `tests/ha/test_*.py` | new | glue unverifiable here |
 | AP13 | Rights migration for the WS surface: `ActiveConnection.user` (`is_admin`, `id`), `hass.auth.async_get_users()`, `ha_user_id` per child, `ws_require_user`/`require_admin` semantics; drop `PARENT_VIEWER` token; payload whitelist stays the single filter | `websocket_api.py`, `ws_payload_filter.py`, `logic/models.py`, `docs/ws_api.md` | new | touches AP11 work; must keep `docs/ws_api.md` protocol truthful |
 | AP14 | Config flow part 2: **reconfigure flow** (title, children list) + **options flow** with the global knobs from `const.py` (expiry, attempts, lockout, `history_max_days`, palette -- **no** grade bounds per Q5) → `entry.options`; coordinator re-reads options on load; `translations/{en,de}.json` `config`/`options` sections | `config_flow.py`, `const.py`, `coordinator.py`, `translations/*` | new | decided at AP14: options + `OptionsFlowWithReload`, **no** update listener; entry options are defaults, a rule/task value wins (Q4) |
 | AP15 | **Child subentries**: `async_get_supported_subentry_types` → `child` flow (add / reconfigure / remove), `unique_id` = child id, data = name/grade/privileges/`ha_user_id`; subentries become the source of truth for children (`State` keeps runtime only, rule 5 in §5); child **devices** (`DeviceInfo`, `ChildDeviceInfo`) | `config_flow.py`, `logic/models.py`, `coordinator.py`, `storage.py`, `translations/*` | new | dual source of truth resolved by Q3: derive `State.children` from subentries on load |

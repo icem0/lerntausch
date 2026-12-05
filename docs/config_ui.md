@@ -12,7 +12,7 @@ Items marked **UNVERIFIED** were not confirmed in a source.
 | Item | Today | Consequence |
 |------|-------|-------------|
 | Config flow | `config_flow.py`: one `async_step_user` (title + child names) | After setup nothing is editable |
-| Import paths | `from homeassistant.config import ConfigFlow, InvalidAuth`, `ConfigResult` | **`homeassistant/config` does not exist** in core (404 at `dev` and `2026.11.3`); real: `homeassistant.config_entries` (`ConfigFlow`, `ConfigFlowResult`, `ConfigEntry`), errors `ConfigAuthFailed`/`HomeAssistantError`. The name only exists in our test shim |
+| Import paths | `from homeassistant.config import ConfigFlow, InvalidAuth`, `ConfigResult` | **`homeassistant/config` does not exist** in core (404 at `dev` and `2026.11.3`); real: `homeassistant.config_entries` (`ConfigFlow`, `ConfigFlowResult`, `ConfigEntry`), errors `ConfigEntryAuthFailed`/`HomeAssistantError`. The name only exists in our test shim |
 | Options flow | missing (`async_get_options_flow`) | No **Options** for the entry |
 | Reconfigure flow | missing (`async_step_reconfigure`) | Title/children cannot be changed without deleting the entry |
 | Subentries | missing (`async_get_supported_subentry_types`) | Children/tasks/rules are **not** UI objects; seeded as `c0…cN`, mutable only through actions |
@@ -76,7 +76,7 @@ Items marked **UNVERIFIED** were not confirmed in a source.
 - Device removal: `async_remove_config_entry_device(hass, entry, device_entry: DeviceEntry) -> bool`
   (`config_entries.py`:4414 detection → `supports_remove_device`/`supports_unload`).
 - Errors: `ConfigError`, `UnknownEntry`, `UnknownSubEntry`, `OperationNotAllowed`,
-  `ConfigAuthFailed`, `HomeAssistantError` — and for services
+  `ConfigEntryAuthFailed`, `HomeAssistantError` — and for services
   `ServiceValidationError` (`homeassistant/exceptions.py`).
 
 Docs pages read: `core/integrations/{config-entries,config-flow,flow-steps,options-flow,
@@ -323,7 +323,7 @@ the fake shim in `tests/ha/conftest.py` (which today invents `homeassistant.conf
 Shim additions required (minimal faithful subset, using **real core module paths**):
 `homeassistant.config_entries` (`ConfigFlow`, `ConfigFlowResult`, `ConfigEntry`,
 `OptionsFlow`, `OptionsFlowWithReload`, `ConfigSubentryFlow`, `ConfigSubentry`),
-`homeassistant.exceptions` (`ConfigAuthFailed`, `HomeAssistantError`,
+`homeassistant.exceptions` (`ConfigEntryAuthFailed`, `HomeAssistantError`,
 `ServiceValidationError`), `homeassistant.helpers` (`device_registry.DeviceInfo`,
 `entity_registry.EntityInfo`, `selector.SelectSelector`, `entity_platform.AddConfigEntryEntitiesCallback`),
 `homeassistant.components.websocket_api` (`async_register_command`,

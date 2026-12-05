@@ -1,0 +1,262 @@
+/**
+ * Types, strings, styles and small helpers of the LernTausch child card.
+ *
+ * Kept apart from the element (`lerntausch-cards.ts`) and its markup
+ * (`card-view.ts`) so each file stays reviewable and under the project's line
+ * budget. Nothing here touches the DOM or the Home Assistant connection.
+ */
+
+/** The configuration one LernTausch card takes. */
+export interface CardConfig {
+  /** Which child the card shows (the child config subentry id). */
+  child_id?: string;
+  /** Card-level PIN gate, never the WebSocket identity (WORKINGPLAN Q7). */
+  pin?: string;
+  /** Optional heading override; the child name is the default. */
+  title?: string;
+}
+
+export interface HassEntityState {
+  state: string;
+  attributes: Record<string, unknown>;
+}
+
+export interface HassRegistryEntity {
+  entity_id: string;
+  device_id?: string | null;
+  platform?: string;
+  translation_key?: string | null;
+}
+
+export interface HassDevice {
+  id?: string;
+  name?: string | null;
+  name_by_user?: string | null;
+  identifiers?: [string, string][];
+}
+
+export interface HassConnection {
+  subscribeMessage<T>(
+    callback: (message: T) => void,
+    message: Record<string, unknown>,
+  ): Promise<() => void>;
+}
+
+/** The subset of the `hass` object this card reads. */
+export interface Hass {
+  states: Record<string, HassEntityState>;
+  entities?: Record<string, HassRegistryEntity>;
+  devices?: Record<string, HassDevice>;
+  language?: string;
+  callWS<T = unknown>(message: Record<string, unknown>): Promise<T>;
+  connection?: HassConnection;
+}
+
+export interface StatusView {
+  phase: string;
+  name?: string;
+  grade?: number;
+  locked: boolean;
+  lockedUntil?: string | null;
+  attempts?: number | null;
+  maxAttempts?: number | null;
+  dueAt?: string | null;
+}
+
+export interface ChallengeView {
+  id: string;
+  kind?: string;
+  question: string;
+  options?: string[];
+  attempts?: number;
+  maxAttempts?: number;
+}
+
+export interface WireChallenge {
+  challenge_id?: string;
+  child_id?: string;
+  task?: { kind?: string; payload?: { question?: unknown; options?: unknown } };
+  attempts_used?: number;
+  max_attempts?: number;
+}
+
+export interface WireResult {
+  challenge_id?: string;
+  correct?: boolean;
+}
+
+export interface WireState {
+  viewer?: string;
+  open_challenges?: Array<{ challenge_id?: string; kind?: string; question?: string }>;
+  children?: Array<{ child_id?: string; name?: string; grade?: number }>;
+  challenges?: WireChallenge[];
+  results?: WireResult[];
+}
+
+export interface WireEvent {
+  type?: string;
+  event?: string;
+  challenge_id?: string;
+  child_id?: string;
+  correct?: boolean;
+}
+
+export interface Strings {
+  noChild: string;
+  noChallenge: string;
+  offer: string;
+  submit: string;
+  answer: string;
+  correct: string;
+  wrong: string;
+  locked: string;
+  attempts: string;
+  due: string;
+  grade: string;
+  pin: string;
+  unlock: string;
+  wrongPin: string;
+  error: string;
+  loading: string;
+  phases: Record<string, string>;
+}
+
+const DE: Strings = {
+  noChild: "Kein LernTausch-Kind gefunden. Bitte die Integration einrichten.",
+  noChallenge: "Keine offene Aufgabe.",
+  offer: "Aufgabe stellen",
+  submit: "Antwort senden",
+  answer: "Antwort",
+  correct: "Richtig!",
+  wrong: "Leider falsch. Neuer Versuch?",
+  locked: "Gesperrt bis",
+  attempts: "Versuch",
+  due: "Fällig",
+  grade: "Klasse",
+  pin: "PIN",
+  unlock: "Entsperren",
+  wrongPin: "Falsche PIN.",
+  error: "Fehler",
+  loading: "Lade …",
+  phases: {
+    idle: "Bereit",
+    offered: "Aufgabe offen",
+    answered: "Antwort abgegeben",
+    unlocked: "Freigeschaltet",
+    graded: "Bewertet",
+    locked_out: "Gesperrt",
+  },
+};
+
+const EN: Strings = {
+  noChild: "No LernTausch child found. Set up the integration first.",
+  noChallenge: "No open challenge.",
+  offer: "Offer a challenge",
+  submit: "Send answer",
+  answer: "Answer",
+  correct: "Correct!",
+  wrong: "Not quite. Try again?",
+  locked: "Locked until",
+  attempts: "Attempt",
+  due: "Due",
+  grade: "Grade",
+  pin: "PIN",
+  unlock: "Unlock",
+  wrongPin: "Wrong PIN.",
+  error: "Error",
+  loading: "Loading …",
+  phases: {
+    idle: "Ready",
+    offered: "Challenge open",
+    answered: "Answer sent",
+    unlocked: "Unlocked",
+    graded: "Graded",
+    locked_out: "Locked",
+  },
+};
+
+const FORM_LABELS: Record<string, { de: string; en: string }> = {
+  child_id: { de: "Kind-ID", en: "Child id" },
+  pin: { de: "PIN (optional)", en: "PIN (optional)" },
+  title: { de: "Titel (optional)", en: "Title (optional)" },
+};
+
+export const STYLE = `
+  ha-card { overflow: hidden; }
+  .lt { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .who { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+  .name { font-size: 1.2rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .grade { color: var(--secondary-text-color); font-size: 0.9rem; }
+  .badge { font-size: 0.8rem; padding: 2px 8px; border-radius: 12px; background: var(--secondary-background-color); color: var(--primary-text-color); white-space: nowrap; }
+  .badge.bad { background: var(--error-color); color: var(--text-primary-color); }
+  .meta { display: flex; flex-wrap: wrap; gap: 12px; color: var(--secondary-text-color); font-size: 0.9rem; }
+  .question { font-size: 1.35rem; font-weight: 500; margin: 4px 0; }
+  .options { display: flex; flex-direction: column; gap: 8px; }
+  .options button { text-align: left; }
+  form { display: flex; gap: 8px; }
+  input { flex: 1; min-width: 0; padding: 10px; border-radius: 8px; border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); font-size: 1rem; }
+  button { padding: 10px 14px; border-radius: 8px; border: 1px solid var(--primary-color); background: var(--primary-color); color: var(--text-primary-color); font-size: 1rem; cursor: pointer; }
+  button.secondary { background: transparent; color: var(--primary-color); }
+  button:disabled { opacity: 0.6; cursor: default; }
+  .verdict.ok { color: var(--success-color, #2e7d32); font-weight: 600; }
+  .verdict.no { color: var(--error-color); font-weight: 600; }
+  .locked, .error { color: var(--error-color); font-size: 0.95rem; }
+  .muted { color: var(--secondary-text-color); }
+`;
+
+/** Return the strings for a Home Assistant language code. */
+export function stringsFor(language?: string): Strings {
+  return (language || "en").toLowerCase().startsWith("de") ? DE : EN;
+}
+
+/** Return the visual-editor label of one config field. */
+export function configLabel(name: string, german: boolean): string {
+  const label = FORM_LABELS[name];
+  return label ? (german ? label.de : label.en) : name;
+}
+
+/** Find the child id of the first LernTausch status entity, if registered. */
+export function detectChildId(hass: Hass): string | undefined {
+  const entities = Object.values(hass.entities || {});
+  const status = entities.find(
+    (entity) => entity.platform === "lerntausch" && entity.translation_key === "status",
+  );
+  if (!status?.device_id) return undefined;
+  const device = (hass.devices || {})[status.device_id];
+  const identifier = (device?.identifiers || []).find(([domain]) => domain === "lerntausch");
+  return identifier?.[1];
+}
+
+/** Escape a value for interpolation into the card's markup. */
+export function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+/** Turn an unknown thrown value into a displayable message. */
+export function errorMessage(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  return String(error);
+}
+
+/** Format an ISO timestamp in the user's locale. */
+export function formatTime(value: string, language?: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  try {
+    return date.toLocaleString(language, {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  } catch {
+    return date.toLocaleString();
+  }
+}

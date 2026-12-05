@@ -65,7 +65,14 @@
           "data": {
             "task_id": "Task id (optional, derived from kind and question)",
             "kind": "Kind",
-            "payload": "Task data (question, answer, ...)"
+            "question": "Question",
+            "target": "Answer (number)",
+            "operands": "Operands (optional, comma separated)",
+            "operator": "Operator (optional, + - * /)",
+            "options": "Options (multiple choice, comma separated)",
+            "correct": "Correct option (index or text)",
+            "word": "Word (vocabulary)",
+            "answers": "Accepted answers (comma separated)"
           }
         },
         "reconfigure": {
@@ -73,7 +80,14 @@
           "description": "Edit one configured task; its task id stays put.",
           "data": {
             "kind": "Kind",
-            "payload": "Task data (question, answer, ...)"
+            "question": "Question",
+            "target": "Answer (number)",
+            "operands": "Operands (optional, comma separated)",
+            "operator": "Operator (optional, + - * /)",
+            "options": "Options (multiple choice, comma separated)",
+            "correct": "Correct option (index or text)",
+            "word": "Word (vocabulary)",
+            "answers": "Accepted answers (comma separated)"
           }
         }
       }
