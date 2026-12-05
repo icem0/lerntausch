@@ -620,6 +620,22 @@ The hassfest build of the AP18 commit was red with one `[DEPENDENCIES]` error:
   no unresolved component. `pytest -q`, `ruff check custom_components tests` and
   `mypy --strict custom_components/lerntausch/logic` are green.
 
+## v0.1.0 live-test release (2026-12-05)
+
+- Published the first GitHub release `v0.1.0` from the AP18 commit so the repository can
+  be installed and updated through **Settings > Marketplace** (custom repository by link)
+  and HACS without waiting for AP23. `manifest.json` already carried `0.1.0`, so the
+  release workflow's tag/version check passes unchanged; no code or version bump was
+  needed.
+- Consequence for the plan: AP23 can no longer publish `v0.1.0`. Its release step becomes
+  the next version (`0.2.0`, or `0.1.1` if AP19-AP22 are shipped as patches) and the
+  `manifest.json`/`const.FRONTEND_VERSION` pair moves together, as before.
+- What is live-tested with this release: config flow (AP07/AP12/AP14), child/task/rule
+  subentries and devices (AP15/AP16), per-child entities and notifications (AP17), and
+  frontend resource registration (AP18). The dashboard cards themselves (AP19/AP20), the
+  config panel (AP21) and import/export (AP22) are still pending, so the card picker only
+  offers the AP18 skeleton.
+
 ## Open
 
 - **Plan approved: `docs/WORKINGPLAN.md`** (missing config surface in **Settings >
