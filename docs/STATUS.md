@@ -622,7 +622,7 @@ The hassfest build of the AP18 commit was red with one `[DEPENDENCIES]` error:
 
 ## v0.1.0 live-test release (2026-12-05)
 
-- Published the first GitHub release `v0.1.0` from the AP18 commit so the repository can
+- Published `v0.1.0` as a **GitHub pre-release** from the AP18 commit so the repository can
   be installed and updated through **Settings > Marketplace** (custom repository by link)
   and HACS without waiting for AP23. `manifest.json` already carried `0.1.0`, so the
   release workflow's tag/version check passes unchanged; no code or version bump was
