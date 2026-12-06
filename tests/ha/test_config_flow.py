@@ -26,8 +26,8 @@ from __future__ import annotations
 
 import asyncio
 
+import probatio
 import pytest
-import voluptuous as vol
 from homeassistant import ConfigEntry, HomeAssistant
 from homeassistant.config_entries import (
     ConfigSubentry,
@@ -59,16 +59,25 @@ def expect(condition: object, message: str) -> None:
 
 
 def form_defaults(schema: object) -> dict[str, object]:
-    """Return the ``{field: default}`` mapping of a real voluptuous form schema."""
-    if not isinstance(schema, vol.Schema):
-        msg = f"expected a voluptuous schema, got {type(schema).__name__}"
+    """Return the values the browser would display for a probatio form schema."""
+    if not isinstance(schema, probatio.Schema):
+        msg = f"expected a probatio schema, got {type(schema).__name__}"
         raise AssertionError(msg)
-    return {
-        key.schema if isinstance(key, vol.Marker) else key: (
-            key.default if isinstance(key, vol.Marker) else None
-        )
-        for key in schema.schema
-    }
+    values: dict[str, object] = {}
+    for key in schema.schema:
+        if not isinstance(key, probatio.Marker):
+            values[key] = None
+            continue
+        description = key.description
+        if isinstance(description, dict) and "suggested_value" in description:
+            values[key.schema] = description["suggested_value"]
+            continue
+        default = key.default
+        if default is probatio.UNDEFINED:
+            values[key.schema] = None
+        else:
+            values[key.schema] = default() if callable(default) else default
+    return values
 
 
 def suggested_defaults(values: dict[str, object]) -> dict[str, object]:
@@ -99,7 +108,7 @@ def test_user_step_shows_form() -> None:
     step = asyncio.run(flow.async_step_user(None))
     expect(step["type"] == "form", "the step shows a form")
     expect(step["step_id"] == "user", "the step id is user")
-    expect(isinstance(step["data_schema"], vol.Schema), "the form has a real schema")
+    expect(isinstance(step["data_schema"], probatio.Schema), "the form has a real schema")
     expect("title" in form_defaults(step["data_schema"]), "the title field is offered")
 
 
@@ -149,6 +158,18 @@ def test_reconfigure_shows_form() -> None:
     expect(step["step_id"] == "reconfigure", "the step id is reconfigure")
 
 
+def test_reconfigure_suggests_the_entry_values() -> None:
+    """The form is prefilled from ``entry.data`` (a read-only mapping in core)."""
+    hass = HomeAssistant()
+    entry = ConfigEntry("eid", {"title": "Family", "children": ["Ada", "Bo"]})
+    flow = reconfigure_flow(hass, entry)
+    step = asyncio.run(flow.async_step_reconfigure(None))
+    expect(
+        form_defaults(step["data_schema"]) == {"title": "Family", "children": "Ada, Bo"},
+        "the current title and children are suggested",
+    )
+
+
 def test_reconfigure_updates_and_aborts() -> None:
     """A reconfigure writes the entry and aborts with a reload, never a new entry."""
     hass = HomeAssistant()
@@ -188,7 +209,7 @@ def test_options_flow_suggests_current_values() -> None:
     expect(step["type"] == "form", "the step shows a form")
     expect(step["step_id"] == "init", "the options flow starts at init")
     schema = step["data_schema"]
-    expect(isinstance(schema, vol.Schema), "the options form is a real voluptuous schema")
+    expect(isinstance(schema, probatio.Schema), "the options form is a real probatio schema")
     expect(
         form_defaults(schema) == suggested_defaults(DEFAULTS | {"max_attempts": 5}),
         "defaults plus the entry's own value",
@@ -325,6 +346,18 @@ def test_subentry_is_read_only() -> None:
     expect(subentry.data["name"] == "Ada", "the data is readable")
     with pytest.raises(AttributeError, match="immutable"):
         subentry.data = {"name": "Bo"}
+
+
+def test_subentry_blank_child_id_falls_back_to_the_name() -> None:
+    """The untouched id field submits ``""``; that means "derive it", not "blank id"."""
+    hass = HomeAssistant()
+    entry = ConfigEntry("eid", {"title": "Family"})
+    asyncio.run(hass.config_entries.async_add(entry))
+    step = asyncio.run(
+        subentry_flow(hass, entry).async_step_user({"name": " Ada ", "child_id": ""})
+    )
+    expect(step["type"] == "create_entry", "the child is enrolled")
+    expect(step["unique_id"] == "ada", "an empty id falls back to the name slug")
 
 
 def test_subentry_rejects_a_duplicate_child_id() -> None:

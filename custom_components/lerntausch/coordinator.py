@@ -49,6 +49,7 @@ triggered it, which is how a broken entity shows up.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import datetime
 from typing import TYPE_CHECKING
 
@@ -89,7 +90,7 @@ __all__ = [
 def children_from_entry(entry: ConfigEntry) -> tuple[Child, ...]:
     """Build validated seed children from a config entry's display names."""
     data = getattr(entry, "data", None) or {}
-    names = data.get("children", []) if isinstance(data, dict) else []
+    names = data.get("children", []) if isinstance(data, Mapping) else []
     if not isinstance(names, list):
         return ()
     seeded: list[Child] = []

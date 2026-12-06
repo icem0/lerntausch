@@ -1,9 +1,9 @@
 """
-Voluptuous form schemas and form/data conversion for the LernTausch flows.
+Probatio form schemas and form/data conversion for the LernTausch flows.
 
 The AP07-AP16 flows passed ``data_schema=None`` and handed a plain options
 mapping to ``add_suggested_values_to_schema``. Real Home Assistant renders no
-inputs for ``None`` and requires a ``vol.Schema`` for the suggestion helper, so
+inputs for ``None`` and requires a ``probatio.Schema`` for the suggestion helper, so
 the setup dialog came up empty and the options dialog raised as soon as a user
 clicked *Configure*. This module owns the real schemas and the conversion
 between what the browser submits (plain strings, comma-separated lists) and
@@ -25,7 +25,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-import voluptuous as vol
+import probatio
 
 from .const import (
     DEFAULT_CHALLENGE_EXPIRY_MIN,
@@ -95,8 +95,8 @@ __all__ = [
 TITLE_KEY = "title"
 CHILDREN_KEY = "children"
 
-_GRADE_FIELD = vol.Any("", vol.Coerce(int))
-_OPTIONAL_INT_FIELD = vol.Any("", vol.Coerce(int))
+_GRADE_FIELD = probatio.Any("", probatio.Coerce(int))
+_OPTIONAL_INT_FIELD = probatio.Any("", probatio.Coerce(int))
 
 
 def _default_palette() -> str:
@@ -104,67 +104,67 @@ def _default_palette() -> str:
     return ", ".join(str(colour) for colour in options_defaults()[PALETTE_KEY])
 
 
-ENTRY_SCHEMA = vol.Schema(
+ENTRY_SCHEMA = probatio.Schema(
     {
-        vol.Required(TITLE_KEY, default="LernTausch"): str,
-        vol.Optional(CHILDREN_KEY, default=""): str,
+        probatio.Required(TITLE_KEY, default="LernTausch"): str,
+        probatio.Optional(CHILDREN_KEY, default=""): str,
     }
 )
 
-OPTIONS_SCHEMA = vol.Schema(
+OPTIONS_SCHEMA = probatio.Schema(
     {
-        vol.Required(
+        probatio.Required(
             "challenge_expiry_minutes",
             default=DEFAULT_CHALLENGE_EXPIRY_MIN,
-        ): vol.All(vol.Coerce(int), vol.Range(min=MIN_EXPIRY_MINUTES)),
-        vol.Required(
+        ): probatio.All(probatio.Coerce(int), probatio.Range(min=MIN_EXPIRY_MINUTES)),
+        probatio.Required(
             "max_attempts",
             default=DEFAULT_MAX_ATTEMPTS,
-        ): vol.All(vol.Coerce(int), vol.Range(min=MIN_MAX_ATTEMPTS)),
-        vol.Required(
+        ): probatio.All(probatio.Coerce(int), probatio.Range(min=MIN_MAX_ATTEMPTS)),
+        probatio.Required(
             "lockout_minutes",
             default=DEFAULT_LOCKOUT_MIN,
-        ): vol.All(vol.Coerce(int), vol.Range(min=MIN_LOCKOUT_MINUTES)),
-        vol.Required(
+        ): probatio.All(probatio.Coerce(int), probatio.Range(min=MIN_LOCKOUT_MINUTES)),
+        probatio.Required(
             "history_max_days",
             default=HISTORY_MAX_DAYS,
-        ): vol.All(vol.Coerce(int), vol.Range(min=MIN_HISTORY_DAYS)),
-        vol.Required(PALETTE_KEY, default=_default_palette()): str,
+        ): probatio.All(probatio.Coerce(int), probatio.Range(min=MIN_HISTORY_DAYS)),
+        probatio.Required(PALETTE_KEY, default=_default_palette()): str,
     }
 )
 
-CHILD_SCHEMA = vol.Schema(
+CHILD_SCHEMA = probatio.Schema(
     {
-        vol.Optional(CHILD_ID_KEY, default=""): str,
-        vol.Required(NAME_KEY, default=""): str,
-        vol.Optional(GRADE_KEY, default=""): _GRADE_FIELD,
-        vol.Optional(PRIVILEGES_KEY, default=""): str,
-        vol.Optional(HA_USER_ID_KEY, default=""): str,
-        vol.Optional(PIN_KEY, default=""): str,
+        probatio.Optional(CHILD_ID_KEY, default=""): str,
+        probatio.Required(NAME_KEY, default=""): str,
+        probatio.Optional(GRADE_KEY, default=""): _GRADE_FIELD,
+        probatio.Optional(PRIVILEGES_KEY, default=""): str,
+        probatio.Optional(HA_USER_ID_KEY, default=""): str,
+        probatio.Optional(PIN_KEY, default=""): str,
     }
 )
 
-TASK_SCHEMA = vol.Schema(
+TASK_SCHEMA = probatio.Schema(
     {
-        vol.Required(KIND_KEY, default=MATH_KEY): vol.In(TASK_KINDS),
-        vol.Required(QUESTION_KEY, default=""): str,
-        vol.Optional(TARGET_KEY, default=""): str,
-        vol.Optional(OPERANDS_KEY, default=""): str,
-        vol.Optional(OPERATOR_KEY, default=""): str,
-        vol.Optional(OPTIONS_KEY, default=""): str,
-        vol.Optional(CORRECT_KEY, default=""): str,
-        vol.Optional(WORD_KEY, default=""): str,
-        vol.Optional(ANSWERS_KEY, default=""): str,
+        probatio.Required(KIND_KEY, default=MATH_KEY): probatio.In(TASK_KINDS),
+        probatio.Required(QUESTION_KEY, default=""): str,
+        probatio.Optional(TARGET_KEY, default=""): str,
+        probatio.Optional(OPERANDS_KEY, default=""): str,
+        probatio.Optional(OPERATOR_KEY, default=""): str,
+        probatio.Optional(OPTIONS_KEY, default=""): str,
+        probatio.Optional(CORRECT_KEY, default=""): str,
+        probatio.Optional(WORD_KEY, default=""): str,
+        probatio.Optional(ANSWERS_KEY, default=""): str,
     }
 )
 
-RULE_SCHEMA = vol.Schema(
+RULE_SCHEMA = probatio.Schema(
     {
-        vol.Required(PRIVILEGE_KEY, default=""): str,
-        vol.Required(TASK_IDS_KEY, default=""): str,
-        vol.Optional(MAX_ATTEMPTS_KEY, default=""): _OPTIONAL_INT_FIELD,
-        vol.Optional(EXPIRY_MINUTES_KEY, default=""): _OPTIONAL_INT_FIELD,
-        vol.Optional(LOCKOUT_MINUTES_KEY, default=""): _OPTIONAL_INT_FIELD,
+        probatio.Required(PRIVILEGE_KEY, default=""): str,
+        probatio.Required(TASK_IDS_KEY, default=""): str,
+        probatio.Optional(MAX_ATTEMPTS_KEY, default=""): _OPTIONAL_INT_FIELD,
+        probatio.Optional(EXPIRY_MINUTES_KEY, default=""): _OPTIONAL_INT_FIELD,
+        probatio.Optional(LOCKOUT_MINUTES_KEY, default=""): _OPTIONAL_INT_FIELD,
     }
 )
 

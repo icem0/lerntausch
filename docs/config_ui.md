@@ -229,10 +229,14 @@ Re-verified at AP16 against `master` (the file is small and current, ~330 lines)
 
 Since Core 2026.9 the engine is **probatio** (clean-room voluptuous replacement).
 `import voluptuous as vol` still works for custom integrations (core aliases it in
-`sys.modules` via `probatio.compat.install_as_voluptuous()` in `homeassistant/__init__.py`);
-core itself uses `import probatio`. Error strings are reworded. Consequence: our
-"plain callable validators" pattern stays valid as an env workaround; it is **not** a
-reason to avoid schemas — but nothing here checks that our schema shapes are real.
+`sys.modules` via `probatio.compat.install_as_voluptuous()` in `homeassistant/__init__.py`)
+and the 2026.11.3 wheel still pulls `voluptuous==0.16.0`, so the engine switch alone did
+**not** break the integration; the actual v0.2.0 failure was the nonexistent
+`homeassistant.websocket` import below. Since v0.2.1 `flow_schemas.py` imports probatio
+directly (`probatio.Schema`, `Required`, `Optional`, `Any`, `All`, `Coerce`, `Range`, `In`)
+so the form schemas match the engine core itself uses. Error strings are reworded.
+Consequence: our "plain callable validators" pattern stays valid; it is **not** a reason
+to avoid schemas.
 
 ### 2.6 WebSocket API surface (verified @2026.11.3)
 
@@ -245,8 +249,16 @@ reason to avoid schemas — but nothing here checks that our schema shapes are r
 `ActiveConnection` slots include `hass`, `user`, `subscriptions`, `handlers`,
 `supported_features`; the user is the core `User` (`id`, `name`, `is_admin`,
 `is_owner`) — never a field inside `msg`.
-`hass.websocket` (top-level) is the client/message plumbing; our code imports
-`from homeassistant.websocket import PermissionsRequired` — **not a core symbol**.
+There is **no** `homeassistant.websocket` module: that import was the v0.2.0
+`ModuleNotFoundError` which core's config-flow loader wrapped as `UnknownHandler`
+("Invalid handler specified"). v0.2.1 imports the real path,
+`from homeassistant.components import websocket_api`, registers with
+`websocket_api.async_register_command(hass, handler)`, decorates handlers with
+`@websocket_api.websocket_command(...)` + `@websocket_api.async_response`, and sends
+with `ActiveConnection.send_message(...)` (not `send_json`). Rights failures use
+`homeassistant.exceptions.Unauthorized`; there is no `PermissionsRequired` in core, so
+the integration's `PermissionsRequired` is now a local subclass of `Unauthorized`
+(core reports it as `code: unauthorized`).
 
 ## 3. Design decision (recommended surface)
 
@@ -309,9 +321,13 @@ Needed:
 
 ## 6. Env constraints (this workspace)
 
-No `homeassistant` package, no `voluptuous`/`probatio`: HA-facing code runs only against
-the fake shim in `tests/ha/conftest.py` (which today invents `homeassistant.config`,
-`ConfigResult`, `InvalidAuth`, `homeassistant.websocket.PermissionsRequired`).
+The normal pytest run uses the fake shim in `tests/ha/conftest.py` (no real
+`homeassistant` wheel). v0.2.1 additionally verifies the glue against a real
+`homeassistant==2026.11.3` under Python 3.14 in `/tmp/opencode/ha-venv`:
+`tests/ha/test_real_ha_import.py` skips when no real wheel is installed and otherwise
+runs core's own `_load_integration` + setup form in a subprocess. The shim now mirrors the
+real paths: `homeassistant.components.websocket_api`, `exceptions.Unauthorized`, and
+read-only `MappingProxyType` entry data/options.
 
 1. **Keep HA glue thin.** Anything that is *shape* (options schema dictionaries,
    subentry data builders, defaults/normalisation, subentry → `State` reconciliation,

@@ -44,7 +44,7 @@ Additionally two latent defects block the dashboard layer and must be repaired b
 | "Pick a child" in a form | `SelectSelector(options=<from state>, mode=DROPDOWN)` is legal. `services.yaml` cannot enumerate dynamic values → static `options` or `target`+entity/device filters. |
 | No `companion` selector | Confirmed: 46 selector types in `helpers/selector.py`, none named `companion`. `services.yaml` gets validated by `selector.validate_selector` → an invented selector is a hassfest error. |
 | Actions | Must be registered from `services.py::async_setup_services` called by `async_setup` (pylint + quality scale). `async_setup` requires a `CONFIG_SCHEMA` (`cv.config_entry_only_config_schema(DOMAIN)`). Errors: `ServiceValidationError`. |
-| Validation engine | Probatio since 2026.9; `import voluptuous as vol` still works for custom integrations. Our plain-callable validators stay valid as env workaround. |
+| Validation engine | Probatio since 2026.9; `import voluptuous as vol` still works for custom integrations, and the 2026.11.3 wheel still installs voluptuous, so the engine switch was not the v0.2.0 load failure. Since v0.2.1 `flow_schemas.py` imports `probatio` directly for the real form schemas. |
 | JS inside an integration folder | Precedents verified: `scene_presets`, `browser_mod`, `theme_studio`, core `dynalite/panel.py`. Mechanism: `hass.http.async_register_static_paths([StaticPathConfig(url, path, cache)])` + `frontend.add_extra_js_url(hass, url)` (+ `remove_extra_js_url`, `async_register_panel`/`async_remove_panel` for a panel). Use a **dedicated URL prefix** (`/lerntausch/frontend/...`), not `/local/...`, because core already registered `/local` for `www/`. |
 | Dashboard plugin repos | Marketplace knows 4 types; "a repository holds one item of one type". A dashboard plugin needs `dist/<repo>.js` (or `filename`) from a release asset → installs to `www/community/<repo>/` as a module resource. **Panels cannot be installed as dashboard plugins.** |
 | Card/panel data path | `hass.states`, `hass.entities`, `hass.devices`, `hass.callService(domain, action, …)`, `hass.callWS({type: …})`, `hass.callApi`, `hass.localize`, `formatEntity*`. Picker: `window.customCards` + `getStubConfig()` + `getConfigForm()`; features: `window.customCardFeatures` + `isSupported(hass, context)`. |
@@ -155,10 +155,14 @@ Still open (answer before the AP that needs it):
 
 ## 7. Risks to watch (research-side, not yet code)
 
-- **Unverifiable glue**: no `homeassistant` package, no probatio/voluptuous → the
-  config surface can only be smoke-tested through our own shim. Countermeasure: rule 1+3
-  above, plus a `tests/ha/test_config_flow.py` that drives the real flow-step contract
-  (form → create_entry → reconfigure → options → subentry add/update).
+- **Unverifiable glue**: the default test environment has no `homeassistant` wheel, so
+  the config surface is normally smoke-tested through our own shim. Countermeasure:
+  rule 1+3 above, `tests/ha/test_config_flow.py` for the real flow-step contract
+  (form → create_entry → reconfigure → options → subentry add/update), and (v0.2.1)
+  `tests/ha/test_real_ha_import.py`, which runs core's own `_load_integration` in a
+  subprocess whenever a real HA wheel is installed. The v0.2.0/v0.2.1 cycle proved this
+  matters: the shim had hidden both a nonexistent `homeassistant.websocket` import and
+  read-only `MappingProxyType` entry data.
 - **hassfest cannot validate** our `services.yaml`/selectors here (`hassfest` step is
   best-effort, skipped when HA cannot be pip-installed) → a wrong selector name only
   shows up as CI failure after the catalog PR. Countermeasure: copy only

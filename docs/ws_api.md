@@ -9,12 +9,16 @@ layer.
 Implementation: `custom_components/lerntausch/websocket_api.py` (commands) and
 `custom_components/lerntausch/ws_payload_filter.py` (rights + payload filter).
 Registration happens through `register_commands(hass)`, which calls
-`hass.websocket.async_register_command(command)` for every command (core wires
-that from `async_setup` since AP12).
+`websocket_api.async_register_command(hass, command)` for every command (core
+wires that from `async_setup` since AP12). The module path is the real one,
+`homeassistant.components.websocket_api`; **there is no** `homeassistant.websocket`
+module, and importing one was the v0.2.0 load failure behind "Invalid handler
+specified".
 
-> This environment ships neither Home Assistant nor `websocket_server`, so the
-> commands are exercised through a fake `homeassistant.websocket` registry in
-> `tests/ha/conftest.py`. The wire shapes below match HA's websocket protocol
+> The normal pytest run exercises the commands through the fake
+> `homeassistant.components.websocket_api` registry in `tests/ha/conftest.py`.
+> v0.2.1 also verifies the import/registration path against a real
+> `homeassistant==2026.11.3`. The wire shapes below match HA's websocket protocol
 > (a JSON message with a `"type"` discriminator); the authenticated user comes
 > from the **connection**, not from the message (see "Rights model").
 
@@ -45,8 +49,8 @@ Bad call data and an unresolvable entry raise `ServiceValidationError` with the
 same precise messages the service validators build (AP12); a workflow rejection
 such as an unknown child still surfaces the logic layer's `ValueError`. An
 unauthenticated, inactive or unrecognised **connection user**, and a rights
-violation, raise `PermissionsRequired` (`PermissionsRequiredError` in the shim)
-instead.
+violation, raise `PermissionsRequired`, a local subclass of core
+`homeassistant.exceptions.Unauthorized`, so core reports `code: unauthorized`.
 
 ### Example: child submits an answer
 
@@ -78,7 +82,8 @@ the `ROLE_CHILD` role, which carries the enrolled `child_id`:
 * **child** — `connection.user.id` equals a child's `Child.ha_user_id` when that
   account link is set, otherwise the child's `child_id` (the token the current
   single-entry setup produces before any account link exists);
-* missing / inactive / unknown connection user — `PermissionsRequired`.
+* missing / inactive / unknown connection user — `PermissionsRequired`
+  (a subclass of core `Unauthorized`).
 
 Core's own decorators are only the simple cases: `require_admin` refuses a
 command when `not user.is_admin` and `ws_require_user` refuses until the user is

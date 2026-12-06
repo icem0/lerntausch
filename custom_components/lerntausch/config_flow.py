@@ -53,6 +53,7 @@ rule, which wins over the entry knobs -- nothing here clamps.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
 from homeassistant.config_entries import (
@@ -172,7 +173,7 @@ class LernTauschConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         """Change the display title and the child list of an existing entry."""
         entry = self._get_reconfigure_entry()
-        current = entry.data if isinstance(entry.data, dict) else {}
+        current = entry.data if isinstance(entry.data, Mapping) else {}
         if user_input is None:
             return self.async_show_form(
                 step_id="reconfigure",
@@ -214,7 +215,7 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
             data = normalise_child_data(
                 child_data_from_form(_without_key(user_input, CHILD_ID_KEY))
             )
-            child_id = child_id_for(user_input.get(CHILD_ID_KEY), data[NAME_KEY])
+            child_id = child_id_for(user_input.get(CHILD_ID_KEY) or None, data[NAME_KEY])
         except ValueError as err:
             return self.async_show_form(
                 step_id="user",
@@ -285,7 +286,7 @@ class LernTauschTaskSubentryFlow(ConfigSubentryFlow):
                 task_data_from_form(_without_key(user_input, TASK_ID_KEY))
             )
             task_id = task_id_for(
-                user_input.get(TASK_ID_KEY),
+                user_input.get(TASK_ID_KEY) or None,
                 data[KIND_KEY],
                 data[PAYLOAD_KEY],
             )
@@ -360,7 +361,7 @@ class LernTauschRuleSubentryFlow(ConfigSubentryFlow):
             data = normalise_rule_data(
                 rule_data_from_form(_without_key(user_input, RULE_ID_KEY))
             )
-            rule_id = rule_id_for(user_input.get(RULE_ID_KEY), data[PRIVILEGE_KEY])
+            rule_id = rule_id_for(user_input.get(RULE_ID_KEY) or None, data[PRIVILEGE_KEY])
         except ValueError as err:
             return self.async_show_form(
                 step_id="user",

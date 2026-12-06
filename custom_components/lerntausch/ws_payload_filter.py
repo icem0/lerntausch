@@ -39,10 +39,30 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
 
-from homeassistant.websocket import PermissionsRequired
+from homeassistant.exceptions import Unauthorized
 
 from .logic import Child, State, state_to_json, validate_state
 from .logic.workflow_phases import child_locked, child_phase, is_expired
+
+
+class PermissionsRequired(Unauthorized):
+    """
+    Raised when the caller lacks the rights for a command.
+
+    Core reports every ``Unauthorized`` as ``code: unauthorized`` and keeps the
+    message generic, so the detailed text is carried on the exception for logs
+    and tests; it never leaks through the wire.
+    """
+
+    def __init__(self, message: str) -> None:
+        """Remember the detailed reason for the server log and the test."""
+        super().__init__()
+        self.message = message
+
+    def __str__(self) -> str:
+        """Return the detailed reason (core still reports ``Unauthorized``)."""
+        return self.message
+
 
 if TYPE_CHECKING:
     from typing import Any, Protocol

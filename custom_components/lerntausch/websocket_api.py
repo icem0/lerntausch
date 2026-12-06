@@ -23,7 +23,8 @@ Rights come from the authenticated user **on the connection** (core's
 ``is_owner``) -- never from a field inside ``msg``, which a real frontend cannot
 populate anyway. :func:`ws_payload_filter.viewer_for_connection` resolves that
 record (plus the optional ``Child.ha_user_id`` link) to a viewer; a missing,
-inactive or unknown user raises :exc:`PermissionsRequired`. See
+inactive or unknown user raises :exc:`~.ws_payload_filter.PermissionsRequired`
+(a core ``Unauthorized``). See
 ``docs/ws_api.md`` for the full wire protocol.
 """
 
@@ -31,8 +32,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from homeassistant import websocket
-from homeassistant.websocket import PermissionsRequired
+from homeassistant.components import websocket_api
 
 from .const import DOMAIN
 from .logic import State
@@ -48,6 +48,7 @@ from .services import (
     svc_submit_answer,
 )
 from .ws_payload_filter import (
+    PermissionsRequired,
     Viewer,
     filter_payload,
     require_challenge_owner,
@@ -155,10 +156,11 @@ async def _broadcast(hass: HomeAssistant, before: State, after: State) -> None:
         return
     for connection, viewer in _registry(hass):
         for event in visible_events(viewer, events):
-            connection.send_json(event)
+            connection.send_message(event)
 
 
-@websocket.cmd({"type": CMD_SUBSCRIBE_STATE})
+@websocket_api.websocket_command({"type": CMD_SUBSCRIBE_STATE})
+@websocket_api.async_response
 async def _handle_subscribe_state(
     hass: HomeAssistant,
     msg: dict[str, Any],
@@ -172,12 +174,13 @@ async def _handle_subscribe_state(
         transition_events(State(), coordinator.state),
     )
     for event in events:
-        connection.send_json(event)
+        connection.send_message(event)
     _registry(hass).append((connection, viewer))
     return {"ack": "subscribed", "events": events}
 
 
-@websocket.cmd({"type": CMD_OFFER_CHALLENGE, "child_id": str})
+@websocket_api.websocket_command({"type": CMD_OFFER_CHALLENGE, "child_id": str})
+@websocket_api.async_response
 async def _handle_offer_challenge(
     hass: HomeAssistant,
     msg: dict[str, Any],
@@ -194,7 +197,8 @@ async def _handle_offer_challenge(
     return {"challenge_id": challenge_id}
 
 
-@websocket.cmd({"type": CMD_SUBMIT_ANSWER, "challenge_id": str, "answer": object})
+@websocket_api.websocket_command({"type": CMD_SUBMIT_ANSWER, "challenge_id": str, "answer": object})
+@websocket_api.async_response
 async def _handle_submit_answer(
     hass: HomeAssistant,
     msg: dict[str, Any],
@@ -211,7 +215,8 @@ async def _handle_submit_answer(
     return {"ack": "submitted", "challenge_id": str(call_data["challenge_id"])}
 
 
-@websocket.cmd({"type": CMD_GET_STATE})
+@websocket_api.websocket_command({"type": CMD_GET_STATE})
+@websocket_api.async_response
 async def _handle_get_state(
     hass: HomeAssistant,
     msg: dict[str, Any],
@@ -223,7 +228,8 @@ async def _handle_get_state(
     return filter_payload(viewer, coordinator.state)
 
 
-@websocket.cmd({"type": CMD_SET_CHILD_GRADE, "child_id": str, "grade": int})
+@websocket_api.websocket_command({"type": CMD_SET_CHILD_GRADE, "child_id": str, "grade": int})
+@websocket_api.async_response
 async def _handle_set_child_grade(
     hass: HomeAssistant,
     msg: dict[str, Any],
@@ -240,7 +246,8 @@ async def _handle_set_child_grade(
     return {"child_id": str(call_data["child_id"]), "grade": grade}
 
 
-@websocket.cmd({"type": CMD_RESET_LOCKOUT, "child_id": str})
+@websocket_api.websocket_command({"type": CMD_RESET_LOCKOUT, "child_id": str})
+@websocket_api.async_response
 async def _handle_reset_lockout(
     hass: HomeAssistant,
     msg: dict[str, Any],
@@ -267,4 +274,4 @@ def register_commands(hass: HomeAssistant) -> None:
         _handle_set_child_grade,
         _handle_reset_lockout,
     ):
-        hass.websocket.async_register_command(command)  # type: ignore[attr-defined]
+        websocket_api.async_register_command(hass, command)

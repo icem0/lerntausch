@@ -39,7 +39,7 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 
 ## Decisions
 
-- Repo is a Marketplace/custom integration repository (integration + bundled card), version `0.2.0`; see `docs/marketplace.md`.
+- Repo is a Marketplace/custom integration repository (integration + bundled card), version `0.2.1`; see `docs/marketplace.md`.
 - Domain `lerntausch`; issue tracker key `lerntausch`.
 - Storage key `lerntausch.data`, version `1`, migration hook reserved.
 - Storage `Store` call fixed in AP09 to the HA core argument order `Store(hass, version, key)` (was swapped in AP07); the key/version semantics are unchanged, only the binding.
@@ -50,7 +50,7 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 - Options knobs (AP14, Q4/Q5 of `docs/WORKINGPLAN.md` §6 answered): `entry.options` carries only the global knobs of `const.py` (`challenge_expiry_minutes`, `max_attempts`, `lockout_minutes`, `history_max_days`, `color_palette`) and they are **defaults**, never caps -- a `Rule`/`Task` naming its own budget still wins. `MIN_GRADE`/`MAX_GRADE` (1..12) stay fixed in `const.py` and the logic validators, because changing the bounds would invalidate stored `State` documents.
 - Dashboard strategy: one bundled JS module registered by the integration itself (`async_register_static_paths` + `add_extra_js_url`, dedicated prefix `/lerntausch/frontend/...`) + a config panel (`config_panel_domain`); Mushroom interop via card features + entities, not via nested cards. See `docs/WORKINGPLAN.md` §3 and `docs/dashboard_integration.md`.
 - **Frontend build tool: tsup (esbuild plus Rollup bundling), chosen at AP18** -- `docs/WORKINGPLAN.md` §6's open item "Frontend build tool choice (Vite vs Rollup) -> AP18" is resolved. The artifact is one browser module with no dev server, no component framework and no HTML to compile, so the smallest config that still gets Rollup's single-file bundling and treeshaking (`treeshake: true`) is the one to keep; Vite would add a dev server and an HTML layer nothing here consumes. Named `entry` writes `lerntausch-cards.js` straight into `custom_components/lerntausch/frontend/` (`docs/dashboard_integration.md` §9 item 1).
-- Marketplace-first distribution: single integration repository, bundled card/panel JS, static-path registration, and release tag `v0.2.0` when AP23 is reached.
+- Marketplace-first distribution: single integration repository, bundled card/panel JS, static-path registration, and the release tag of the moment when AP23 is reached.
 - WS rights (AP13): the authenticated user is read from the connection (`ActiveConnection.user`), never from `msg`; parent role = `is_admin` **or** an explicit approver-id list (Q6 answered: both supported), child role = `Child.ha_user_id` with a `child_id` fallback while no account link exists. The payload whitelist in `ws_payload_filter.py` stays the single filter for every frontend-visible path.
 - Python 3.13 target (Marketplace v0.1.0 requires HA ≥ 2026.11; the code itself is written against HA 2025.1+ APIs); env here is 3.13/3.14 - tooling uses `py313` for ruff and `python_version = 3.13` for mypy so local dev matches CI.
 
@@ -620,6 +620,50 @@ The hassfest build of the AP18 commit was red with one `[DEPENDENCIES]` error:
   no unresolved component. `pytest -q`, `ruff check custom_components tests` and
   `mypy --strict custom_components/lerntausch/logic` are green.
 
+## v0.2.1 live-test release (2026-12-06)
+
+- **The real "Invalid handler specified" cause (verified on HA 2026.11.3).**
+  v0.2.0 replaced the nonexistent `ConfigAuthFailed`, but the Configure button still
+  failed because importing the package runs `__init__.py` → `notify_helper` →
+  `ws_payload_filter.py`, which imported `from homeassistant.websocket import
+  PermissionsRequired`. **Core has no `homeassistant.websocket` module** (the websocket
+  API lives in `homeassistant.components.websocket_api`) and no `PermissionsRequired`
+  symbol. Core's `_load_integration` catches the resulting `ModuleNotFoundError`, logs
+  `Error occurred loading flow for integration lerntausch: ...`, and raises
+  `UnknownHandler` — exactly the dialog the user saw. The voluptuous→probatio engine
+  switch was *not* the cause: 2026.11.3 still installs `voluptuous==0.16.0` and aliases
+  it in `homeassistant/__init__.py`.
+- **WebSocket glue moved to the real core API.** `websocket_api.py` now imports
+  `homeassistant.components.websocket_api`, registers with
+  `async_register_command(hass, handler)`, uses `@websocket_command` +
+  `@async_response`, and sends with `ActiveConnection.send_message(...)`.
+  `ws_payload_filter.py` raises a local `PermissionsRequired(Unauthorized)`; core now
+  reports it as `code: unauthorized` instead of crashing on an invented exception.
+- **Probatio form schemas.** `flow_schemas.py` imports `probatio` directly
+  (`Schema`/`Required`/`Optional`/`Any`/`All`/`Coerce`/`Range`/`In`), the engine core
+  itself uses; the shim and tests follow. This modernises the AP14-AP16 schemas without
+  being the load fix.
+- **Read-only entry mappings (real-core bug found by verification).** Core stores
+  `ConfigEntry.data`/`options` as `MappingProxyType`, never `dict`. The reconfigure flow
+  guarded with `isinstance(entry.data, dict)`, so on real HA the form suggested empty
+  title/children; `children_from_entry` dropped the setup form's child names for the
+  same reason. Both now use `collections.abc.Mapping`, and the shim stores read-only
+  mappings too so the suite catches this class of bug.
+- **Blank subentry id fields (real-form bug).** An untouched child/task/rule `*_id`
+  field submits `""`; the flows passed that to `child_id_for`/`task_id_for`/`rule_id_for`,
+  which correctly reject a blank *explicit* id, so adding any subentry from the UI
+  failed with "must not be empty". The flows now map `""` to "no explicit id" and derive
+  the slug (child name, kind+question, privilege).
+- **Independent real-HA verification.** A throwaway venv with
+  `homeassistant==2026.11.3` on Python 3.14 loaded the package through core's own
+  `_load_integration`, confirmed `HANDLERS["lerntausch"]`, started the setup form, and
+  completed real setup, options, child, task, rule and reconfigure flows. The new
+  `tests/ha/test_real_ha_import.py` re-runs that check in a subprocess when a real
+  wheel is installed and skips in CI.
+- Version bumped to `0.2.1` in `manifest.json`, `const.FRONTEND_VERSION`,
+  `frontend/package.json`, the tsup banner, the rebuilt module and `pyproject.toml`.
+  `pytest`, `ruff check` and `mypy --strict custom_components/lerntausch/logic` green.
+
 ## v0.2.0 live-test release (2026-12-05)
 
 - **Fixed the Marketplace "Configure" crash.** `config_flow.py` imported
@@ -628,8 +672,8 @@ The hassfest build of the AP18 commit was red with one `[DEPENDENCIES]` error:
   integration module failed to import and the Configure button surfaced the error.
 - **Real config/options/subentry forms.** All flows passed `data_schema=None` (empty
   dialogs), and the options flow handed a plain dict to
-  `add_suggested_values_to_schema` (core requires `vol.Schema`). `flow_schemas.py` now
-  owns voluptuous schemas for setup, reconfigure, options, child, task and rule, plus
+  `add_suggested_values_to_schema` (core requires a schema object). `flow_schemas.py` now
+  owns schemas for setup, reconfigure, options, child, task and rule, plus
   form->logic conversion (comma-separated lists, blank optional numbers). The setup
   dialog, *Configure*, *Add child/task/rule* and every reconfigure step render inputs
   and prefill current values.
@@ -642,9 +686,10 @@ The hassfest build of the AP18 commit was red with one `[DEPENDENCIES]` error:
 - `tests/ha/test_frontend_card.py` pins the built module's contract (element name,
   version, picker/editor hooks, one subscription, WS commands, no answer reads).
 - Version bumped to `0.2.0` in `manifest.json`, `const.FRONTEND_VERSION`,
-  `frontend/package.json`, the tsup banner, the built module and `pyproject.toml`; CI
-  installs `voluptuous` for the flow tests. Published as a **normal** release so
-  Marketplace/HACS offer the update (pre-releases are ignored by default).
+  `frontend/package.json`, the tsup banner, the built module and `pyproject.toml`.
+  Published as a **normal** release so Marketplace/HACS offer the update
+  (pre-releases are ignored by default). **Superseded by v0.2.1:** this release still
+  imported the nonexistent `homeassistant.websocket`, so Configure kept failing.
 
 ## v0.1.0 live-test release (2026-12-05)
 

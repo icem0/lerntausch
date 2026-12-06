@@ -138,6 +138,18 @@ def test_task_named_id_addresses_the_subentry() -> None:
     expect(step["data"][KIND_KEY] == "math", "the payload is not affected by the id")
 
 
+def test_task_blank_id_falls_back_to_the_payload_slug() -> None:
+    """The untouched id field submits ``""``; that means "derive it"."""
+    hass = HomeAssistant()
+    entry = ConfigEntry("eid", {"title": "Family"})
+    asyncio.run(hass.config_entries.async_add(entry))
+    step = asyncio.run(
+        task_flow(hass, entry).async_step_user({**MATH_FORM, TASK_ID_KEY: ""})
+    )
+    expect(step["type"] == "create_entry", "the task is added")
+    expect(step["unique_id"] == "math-7-3", "an empty id falls back to the payload slug")
+
+
 def test_task_rejects_a_duplicate_task_id() -> None:
     """Two subentries naming one task id are refused, the form asks again."""
     hass, entry, _ = enrolled(task_flow, MATH_FORM)
@@ -215,6 +227,20 @@ def test_rule_user_step_adds_one_rule() -> None:
         "an unnamed budget stays a default, filled where the rule is read",
     )
     expect(RULE_ID_KEY not in step["data"], "the rule id is the unique_id, not a data key")
+
+
+def test_rule_blank_id_falls_back_to_the_privilege() -> None:
+    """The untouched id field submits ``""``; the privilege becomes the id."""
+    hass = HomeAssistant()
+    entry = ConfigEntry("eid", {"title": "Family"})
+    asyncio.run(hass.config_entries.async_add(entry))
+    step = asyncio.run(
+        rule_flow(hass, entry).async_step_user(
+            {PRIVILEGE_KEY: "garden", TASK_IDS_KEY: "math-7-3", RULE_ID_KEY: ""}
+        )
+    )
+    expect(step["type"] == "create_entry", "the rule is added")
+    expect(step["unique_id"] == "garden", "an empty id falls back to the privilege")
 
 
 def test_rule_rejects_an_unusable_form() -> None:

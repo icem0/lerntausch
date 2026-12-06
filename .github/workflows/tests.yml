@@ -30,7 +30,7 @@ jobs:
       - name: Install deps
         run: |
           python -m pip install --upgrade pip
-          python -m pip install pytest pytest-asyncio ruff mypy pyyaml voluptuous
+          python -m pip install pytest pytest-asyncio ruff mypy pyyaml probatio==0.13.0
 
       - name: ruff check
         run: ruff check custom_components tests

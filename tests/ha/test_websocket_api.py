@@ -18,7 +18,7 @@ import json
 
 import pytest
 from homeassistant import HomeAssistant
-from homeassistant.websocket import Connection, PermissionsRequired, User
+from homeassistant.components.websocket_api import Connection, User
 
 from custom_components.lerntausch import ws_payload_filter
 from custom_components.lerntausch.const import DOMAIN
@@ -41,6 +41,7 @@ from custom_components.lerntausch.websocket_api import (
     register_commands,
     set_approvers,
 )
+from custom_components.lerntausch.ws_payload_filter import PermissionsRequired
 
 T0 = "2026-12-03T16:00:00"
 T1 = "2026-12-03T16:01:00"

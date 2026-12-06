@@ -88,7 +88,7 @@ from __future__ import annotations
 import importlib
 import sys
 from collections.abc import Iterable, Mapping
-from copy import deepcopy
+from copy import copy, deepcopy
 from datetime import datetime
 from enum import StrEnum
 from inspect import isawaitable
@@ -97,7 +97,7 @@ from pathlib import Path
 from types import MappingProxyType, ModuleType
 from typing import TYPE_CHECKING, Protocol, TypedDict
 
-import voluptuous as vol
+import probatio
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -271,15 +271,16 @@ class ConfigEntry:
     def __init__(
         self,
         entry_id: str,
-        data: dict[str, object] | None = None,
-        options: dict[str, object] | None = None,
+        data: Mapping[str, object] | None = None,
+        options: Mapping[str, object] | None = None,
     ) -> None:
         """Bind an entry id to its data and options maps, clear the runtime slot."""
         self.entry_id = entry_id
         self.domain: str = ""
         self.title: str = ""
-        self.data: dict[str, object] = data if data is not None else {}
-        self.options: dict[str, object] = dict(options) if options is not None else {}
+        # Core hands integration code read-only mappings, never the live dict.
+        self.data: Mapping[str, object] = MappingProxyType(dict(data or {}))
+        self.options: Mapping[str, object] = MappingProxyType(dict(options or {}))
         self.update_listeners: list[object] = []
         self.runtime_data: object = None
         self.subentries: dict[str, ConfigSubentry] = {}
@@ -413,8 +414,8 @@ class ServiceValidationError(HomeAssistantError):
     """Raised by a service/action when user-supplied call data is invalid."""
 
 
-class PermissionsRequiredError(Exception):
-    """Raised by a websocket command when the caller lacks the rights (AP11)."""
+class UnauthorizedError(HomeAssistantError):
+    """Core's ``homeassistant.exceptions.Unauthorized`` (AP11 rights gate)."""
 
 
 class _FakeWebSocket:
@@ -491,8 +492,8 @@ class Connection:
         self.result: object = None
         self.events: list[object] = []
 
-    def send_json(self, payload: object) -> None:
-        """Deliver one JSON message to the connection (recorded for tests)."""
+    def send_message(self, payload: object) -> None:
+        """Deliver one JSON message to the connection (core's method name)."""
         self.events.append(payload)
 
     def send_result_message(self, payload: object) -> None:
@@ -500,11 +501,21 @@ class Connection:
         self.result = payload
 
 
+def async_register_ws_command(hass: HomeAssistant, handler: Command) -> None:
+    """Register one decorated command on the fake ``hass.websocket`` registry."""
+    hass.websocket.async_register_command(handler)
+
+
+def async_response(handler: object) -> object:
+    """Core's ``async_response`` decorator: the shim's dispatcher awaits already."""
+    return handler
+
+
 def cmd(*schema_args: dict[str, object]) -> object:
     """
     Decorate an ``async`` websocket handler into a :class:`Command`.
 
-    HA's real decorator validates the message with ``vol.Schema``; without
+    HA's real decorator validates the message with ``probatio.Schema``; without
     ``volupta`` here we only capture the ``type`` and the required (non-``type``)
     keys so the fake registry can match a message. The handler's own schema
     validation is done by reusing the ``services.py`` validators.
@@ -659,25 +670,26 @@ class ConfigEntryBaseFlow:
         suggested: Mapping[str, object] | None,
     ) -> object:
         """
-        Return a copy of ``schema`` whose keys default to the suggested values.
+        Return a copy of ``schema`` with the suggested values on the markers.
 
-        Core's ``FlowHandler`` rebuilds a ``vol.Schema`` (and copies the markers)
-        so the browser prefills the form; the shim mirrors that with voluptuous
-        itself, which the tests now install for the real schemas.
+        Core's ``FlowHandler`` copies each matching marker and sets its
+        ``description = {"suggested_value": value}`` so the browser prefills the
+        form; the shim mirrors that with probatio (HA 2026.11's schema library).
         """
-        if not isinstance(schema, vol.Schema):
+        if not isinstance(schema, probatio.Schema):
             merged = dict(schema)  # type: ignore[arg-type]
             if suggested is not None:
                 merged.update({key: suggested[key] for key in suggested if key in merged})
             return merged
         rebuilt: dict[object, object] = {}
         for key, validator in schema.schema.items():
-            name = key.schema if isinstance(key, vol.Marker) else key
-            if suggested is not None and name in suggested and isinstance(key, vol.Marker):
-                key = deepcopy(key)
-                key.default = suggested[name]
-            rebuilt[key] = validator
-        return vol.Schema(rebuilt)
+            name = key.schema if isinstance(key, probatio.Marker) else key
+            new_key = key
+            if suggested is not None and name in suggested and isinstance(key, probatio.Marker):
+                new_key = copy(key)
+                new_key.description = {"suggested_value": suggested[name]}
+            rebuilt[new_key] = validator
+        return probatio.Schema(rebuilt)
 
 
 class ConfigFlow(ConfigEntryBaseFlow):
@@ -832,8 +844,8 @@ class _FakeConfigEntries:
     def async_update_entry(self, entry: ConfigEntry, **changes: object) -> None:
         """Write the changed fields of an entry, rejecting unknown ones."""
         for key, value in changes.items():
-            if key == "options" and isinstance(value, Mapping):
-                entry.options = dict(value)
+            if key in {"data", "options"} and isinstance(value, Mapping):
+                setattr(entry, key, MappingProxyType(dict(value)))
             elif hasattr(entry, key):
                 setattr(entry, key, value)
             else:
@@ -2119,6 +2131,7 @@ def _install_homeassistant_shim() -> None:
         "homeassistant.components.number",
         "homeassistant.components.persistent_notification",
         "homeassistant.components.sensor",
+        "homeassistant.components.websocket_api",
         "homeassistant.config_entries",
         "homeassistant.const",
         "homeassistant.exceptions",
@@ -2130,7 +2143,6 @@ def _install_homeassistant_shim() -> None:
         "homeassistant.helpers.entity_platform",
         "homeassistant.helpers.entity_registry",
         "homeassistant.helpers.storage",
-        "homeassistant.websocket",
     ]
     modules = {name: ModuleType(name) for name in names}
 
@@ -2142,7 +2154,7 @@ def _install_homeassistant_shim() -> None:
     root.config_entries = modules["homeassistant.config_entries"]
     root.exceptions = modules["homeassistant.exceptions"]
     root.helpers = modules["homeassistant.helpers"]
-    root.websocket = modules["homeassistant.websocket"]
+    root.websocket_api = modules["homeassistant.components.websocket_api"]
 
     config_entries = modules["homeassistant.config_entries"]
     config_entries.ConfigFlow = ConfigFlow
@@ -2162,14 +2174,15 @@ def _install_homeassistant_shim() -> None:
     exceptions.ConfigEntryError = ConfigEntryError
     exceptions.ConfigEntryAuthFailed = ConfigEntryAuthFailedError
     exceptions.ServiceValidationError = ServiceValidationError
+    exceptions.Unauthorized = UnauthorizedError
 
-    websocket = modules["homeassistant.websocket"]
-    websocket.Command = Command
-    websocket.cmd = cmd
-    websocket.Connection = Connection
-    websocket.ActiveConnection = Connection
-    websocket.User = User
-    websocket.PermissionsRequired = PermissionsRequiredError
+    websocket_api = modules["homeassistant.components.websocket_api"]
+    websocket_api.async_register_command = async_register_ws_command
+    websocket_api.async_response = async_response
+    websocket_api.websocket_command = cmd
+    websocket_api.Connection = Connection
+    websocket_api.ActiveConnection = Connection
+    websocket_api.User = User
 
     helpers = modules["homeassistant.helpers"]
     helpers.config_validation = modules["homeassistant.helpers.config_validation"]
