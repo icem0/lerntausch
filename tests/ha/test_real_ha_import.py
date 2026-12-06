@@ -99,6 +99,14 @@ def test_config_flow_loads_in_real_homeassistant(tmp_path: Path) -> None:
                 "children": ["Anna", "Ben"],
             }, result
 
+            import custom_components.lerntausch as integration
+
+            assert await integration.async_setup(hass, {}) is True
+            services = hass.services.async_services().get("lerntausch", {})
+            assert "lerntausch_offer_challenge" in services, services
+            commands = hass.data.get("websocket_api", {})
+            assert "lerntausch/get_state" in commands, commands
+
 
         asyncio.run(main())
         """
