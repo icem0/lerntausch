@@ -17,6 +17,10 @@
           "children": "Kinder (optional, kommasepariert)"
         }
       }
+    },
+    "error": {
+      "title_required": "Ein Anzeigename ist erforderlich.",
+      "children_invalid": "Kinder müssen als kommagetrennte Namen angegeben werden."
     }
   },
   "config_subentries": {

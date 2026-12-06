@@ -17,6 +17,10 @@
           "children": "Children (optional, comma separated)"
         }
       }
+    },
+    "error": {
+      "title_required": "A display title is required.",
+      "children_invalid": "Children must be a comma-separated list of names."
     }
   },
   "config_subentries": {

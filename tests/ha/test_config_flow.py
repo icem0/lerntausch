@@ -1,9 +1,8 @@
 """
 Tests for the LernTausch config flow (AP07, real 2026.x glue AP12, AP14).
 
-The flow raises ``ConfigEntryAuthFailed``, which production code imports from
-``homeassistant.config_entries``; these tests import it from its canonical home
-``homeassistant.exceptions``, so they also prove both paths resolve to one class.
+Bad input is surfaced as a form error (never as an exception escaping the flow
+manager), so the user can correct it and the dialog stays alive.
 
 Since AP14 the entry is editable after setup: ``async_step_reconfigure`` reads the
 entry through ``_get_reconfigure_entry()`` and writes it back through
@@ -34,7 +33,6 @@ from homeassistant.config_entries import (
     ConfigSubentryFlow,
     UnknownSubEntry,
 )
-from homeassistant.exceptions import ConfigEntryAuthFailed
 
 from custom_components.lerntausch.config_flow import (
     LernTauschChildSubentryFlow,
@@ -132,20 +130,20 @@ def test_user_step_creates_entry() -> None:
     expect(step["data"] == {"title": "Family", "children": ["Ada", "Bo"]}, "entry data built")
 
 
-def test_blank_title_is_rejected() -> None:
-    """A missing or blank display title aborts with ``ConfigEntryAuthFailed``."""
+def test_blank_title_is_a_form_error() -> None:
+    """A blank display title re-shows the form with an error."""
     flow = LernTauschConfigFlow(HomeAssistant())
-    with pytest.raises(ConfigEntryAuthFailed, match="display title"):
-        asyncio.run(flow.async_step_user({}))
-    with pytest.raises(ConfigEntryAuthFailed, match="display title"):
-        asyncio.run(flow.async_step_user({"title": "   "}))
+    step = asyncio.run(flow.async_step_user({"title": "   "}))
+    expect(step["type"] == "form", "the dialog stays open")
+    expect(step["errors"] == {"base": "title_required"}, "the reason is shown")
 
 
-def test_non_list_children_is_rejected() -> None:
-    """Malformed child names abort with ``ConfigEntryAuthFailed``."""
+def test_non_list_children_is_a_form_error() -> None:
+    """Malformed child names re-show the form with an error."""
     flow = LernTauschConfigFlow(HomeAssistant())
-    with pytest.raises(ConfigEntryAuthFailed, match="list"):
-        asyncio.run(flow.async_step_user({"title": "X", "children": 42}))
+    step = asyncio.run(flow.async_step_user({"title": "X", "children": 42}))
+    expect(step["type"] == "form", "the dialog stays open")
+    expect(step["errors"] == {"base": "children_invalid"}, "the reason is shown")
 
 
 def test_reconfigure_shows_form() -> None:
@@ -198,8 +196,9 @@ def test_reconfigure_rejects_blank_title() -> None:
     hass = HomeAssistant()
     entry = ConfigEntry("eid", {"title": "Family", "children": ["Ada"]})
     flow = reconfigure_flow(hass, entry)
-    with pytest.raises(ConfigEntryAuthFailed, match="display title"):
-        asyncio.run(flow.async_step_reconfigure({"title": "  "}))
+    step = asyncio.run(flow.async_step_reconfigure({"title": "  "}))
+    expect(step["type"] == "form", "the dialog stays open")
+    expect(step["errors"] == {"base": "title_required"}, "the reason is shown")
 
 
 def test_options_flow_suggests_current_values() -> None:

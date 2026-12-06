@@ -39,7 +39,7 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 
 ## Decisions
 
-- Repo is a Marketplace/custom integration repository (integration + bundled card), version `0.2.1`; see `docs/marketplace.md`.
+- Repo is a Marketplace/custom integration repository (integration + bundled card), version `0.2.2`; see `docs/marketplace.md`.
 - Domain `lerntausch`; issue tracker key `lerntausch`.
 - Storage key `lerntausch.data`, version `1`, migration hook reserved.
 - Storage `Store` call fixed in AP09 to the HA core argument order `Store(hass, version, key)` (was swapped in AP07); the key/version semantics are unchanged, only the binding.
@@ -619,6 +619,23 @@ The hassfest build of the AP18 commit was red with one `[DEPENDENCIES]` error:
   collector over `custom_components/lerntausch/**/*.py` with the new manifest reports
   no unresolved component. `pytest -q`, `ruff check custom_components tests` and
   `mypy --strict custom_components/lerntausch/logic` are green.
+
+## v0.2.2 live-test release (2026-12-06)
+
+- **Blank input no longer crashes the setup/reconfigure dialog.** The setup and
+  reconfigure steps raised `ConfigEntryAuthFailed` for a blank title or malformed
+  child list. That exception is meant for `async_setup_entry` reauth, not for a
+  config-flow step: on real HA it escapes the flow manager (verified: the flow's
+  `async_configure` raises instead of returning a result). Both steps now re-show
+  their form with `errors={"base": "title_required" | "children_invalid"}` and keep
+  the submitted values as suggestions; `config.error.title_required` /
+  `config.error.children_invalid` are translated in DE/EN. The manager validates
+  the schema before the step, so the UI path always sends strings.
+- Tests updated: blank title / malformed children assert a form + error instead of
+  a raised exception. Real-HA reconfigure verified: blank title → form with
+  `title_required`, then a valid submit → `reconfigure_successful`.
+- Version bumped to `0.2.2` across `manifest.json`, `const.FRONTEND_VERSION`,
+  `frontend/package.json`, the tsup banner, the rebuilt module and `pyproject.toml`.
 
 ## v0.2.1 live-test release (2026-12-06)
 

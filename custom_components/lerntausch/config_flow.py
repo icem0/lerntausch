@@ -4,9 +4,10 @@ Config flow for the LernTausch integration (AP07, real 2026.x glue AP12, AP14, A
 UI-only, single ``device`` entry (see ``manifest.json``). The user step asks for
 a display title plus optional child names, validates the input and creates the
 entry data consumed by ``async_setup_entry``. A blank title or a malformed child
-list aborts setup by raising ``ConfigEntryAuthFailed`` -- the real core error
-(``homeassistant.exceptions``). ``ConfigAuthFailed`` never existed in core, and
-importing it made the whole integration unimportable (see ``docs/config_ui.md`` §1-2).
+list is surfaced as a form **error** (``async_show_form(errors=...)``) so the user
+can correct the input; raising ``ConfigEntryAuthFailed`` inside a config-flow step
+escapes to core's flow manager and crashes the dialog, which is why the setup and
+reconfigure steps use form errors (see ``docs/config_ui.md`` §1-2).
 
 AP14 adds the two editable halves of the entry:
 
@@ -61,7 +62,6 @@ from homeassistant.config_entries import (
     ConfigSubentryFlow,
     OptionsFlowWithReload,
 )
-from homeassistant.exceptions import ConfigEntryAuthFailed
 
 from .const import DOMAIN
 from .flow_schemas import (
@@ -148,6 +148,19 @@ class LernTauschConfigFlow(ConfigFlow, domain=DOMAIN):
             RULE_SUBENTRY_TYPE: LernTauschRuleSubentryFlow,
         }
 
+    def _entry_form(
+        self,
+        step_id: str,
+        values: Mapping[str, object],
+        errors: dict[str, str] | None = None,
+    ) -> ConfigFlowResult:
+        """Show the title/children form with the submitted values and optional errors."""
+        return self.async_show_form(
+            step_id=step_id,
+            data_schema=self.add_suggested_values_to_schema(ENTRY_SCHEMA, values),
+            errors=errors,
+        )
+
     async def async_step_user(
         self,
         user_input: dict[str, object] | None = None,
@@ -158,11 +171,11 @@ class LernTauschConfigFlow(ConfigFlow, domain=DOMAIN):
 
         title = _clean_title(user_input.get("title"))
         if title is None:
-            raise ConfigEntryAuthFailed("A display title is required to set up LernTausch")
+            return self._entry_form("user", user_input, {"base": "title_required"})
 
         children = entry_children(user_input.get("children", []))
         if children is None:
-            raise ConfigEntryAuthFailed("Child names must be supplied as a list")
+            return self._entry_form("user", user_input, {"base": "children_invalid"})
 
         data = {"title": title, "children": children}
         return self.async_create_entry(title=title, data=data)
@@ -175,26 +188,25 @@ class LernTauschConfigFlow(ConfigFlow, domain=DOMAIN):
         entry = self._get_reconfigure_entry()
         current = entry.data if isinstance(entry.data, Mapping) else {}
         if user_input is None:
-            return self.async_show_form(
-                step_id="reconfigure",
-                data_schema=self.add_suggested_values_to_schema(
-                    ENTRY_SCHEMA,
-                    {
-                        "title": str(current.get("title", "")),
-                        "children": ", ".join(
-                            str(name) for name in current.get("children", [])
-                        ),
-                    },
-                ),
+            return self._entry_form(
+                "reconfigure",
+                {
+                    "title": str(current.get("title", "")),
+                    "children": ", ".join(
+                        str(name) for name in current.get("children", [])
+                    ),
+                },
             )
 
         title = _clean_title(user_input.get("title"))
         if title is None:
-            raise ConfigEntryAuthFailed("A display title is required to reconfigure LernTausch")
+            return self._entry_form("reconfigure", user_input, {"base": "title_required"})
 
         children = entry_children(user_input.get("children", current.get("children", [])))
         if children is None:
-            raise ConfigEntryAuthFailed("Child names must be supplied as a list")
+            return self._entry_form(
+                "reconfigure", user_input, {"base": "children_invalid"}
+            )
 
         data = {"title": title, "children": children}
         return self.async_update_reload_and_abort(entry, data=data, title=title)
