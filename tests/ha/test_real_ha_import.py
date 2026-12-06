@@ -85,6 +85,19 @@ def test_config_flow_loads_in_real_homeassistant(tmp_path: Path) -> None:
                 for key in result["data_schema"].schema
             }
             assert {"title", "children"} <= set(fields), fields
+            result = await hass.config_entries.flow.async_configure(
+                result["flow_id"], {"title": "   ", "children": ""}
+            )
+            assert result["type"] == "form", result
+            assert result["errors"] == {"base": "title_required"}, result
+            result = await hass.config_entries.flow.async_configure(
+                result["flow_id"], {"title": "Familie Muster", "children": "Anna, Ben"}
+            )
+            assert result["type"] == "create_entry", result
+            assert result["data"] == {
+                "title": "Familie Muster",
+                "children": ["Anna", "Ben"],
+            }, result
 
 
         asyncio.run(main())
