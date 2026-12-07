@@ -25,30 +25,30 @@
     "child": {
       "entry_type": "Kind",
       "initiate_flow": {
-        "user": "Kind einschreiben",
-        "reconfigure": "Kind ändern"
+        "user": "Kind hinzufügen",
+        "reconfigure": "Kind bearbeiten"
       },
       "step": {
         "user": {
-          "title": "Kind einschreiben",
-          "description": "Ein Kind als bearbeitbaren Teil des LernTausch-Eintrags einschreiben. Die Home Assistant-Benutzer-ID des eigenen Kontos des Kindes findest du unter Benutzer → [Name] → ID.",
+          "title": "Kind hinzufügen",
+          "description": "Füge ein Kind hinzu. Damit das Kind sich selbst anmelden kann, verknüpfe es mit seinem eigenen Home Assistant-Benutzerkonto (ID findest du unter: Einstellungen → Personen → [Name] → Benutzer-ID).",
           "data": {
-            "name": "Name",
-            "child_id": "Kind-ID (optional, wird vom Namen abgeleitet)",
-            "grade": "Klassenstufe (optional)",
-            "privileges": "Privilegien (optional, kommagetrennt)",
-            "ha_user_id": "Home Assistant-Konto (optional)",
-            "pin": "Karten-PIN (optional, kein Recht)"
+            "name": "Name des Kindes",
+            "child_id": "Kind-ID (optional, wird automatisch aus dem Namen erzeugt)",
+            "grade": "Klassenstufe (optional, 1–12)",
+            "privileges": "Privilegien (optional, kommagetrennt, z. B. tablet, tv)",
+            "ha_user_id": "Home Assistant-Benutzer des Kindes (auswählen)",
+            "pin": "Karten-PIN (optional, nur für Dashboard-Karte, kein Recht)"
           }
         },
         "reconfigure": {
-          "title": "Kind ändern",
-          "description": "Einschriebenes Kind bearbeiten; die Kind-ID bleibt bestehen. Die Home Assistant-Benutzer-ID findest du unter Benutzer → [Name] → ID.",
+          "title": "Kind bearbeiten",
+          "description": "Bearbeite ein Kind. Die Kind-ID bleibt unverändert. Die Benutzerverknüpfung kannst du hier ändern (ID findest du unter: Einstellungen → Personen → [Name] → Benutzer-ID).",
           "data": {
-            "name": "Name",
+            "name": "Name des Kindes",
             "grade": "Klassenstufe",
             "privileges": "Privilegien (kommagetrennt)",
-            "ha_user_id": "Home Assistant-Konto",
+            "ha_user_id": "Home Assistant-Benutzer des Kindes (auswählen)",
             "pin": "Karten-PIN"
           }
         }
@@ -253,20 +253,20 @@
       }
     },
     "lerntausch_link_child": {
-      "name": "Kind mit HA-Benutzer verknüpfen",
-      "description": "Ein eingeschriebenes Kind mit einem eigenen Home Assistant-Konto verknüpfen, damit das Kind sich als eigener Benutzer anmelden und handeln kann.",
+      "name": "Kind mit Home Assistant-Benutzer verknüpfen",
+      "description": "Verknüpft ein Kind mit dessen eigenem Home Assistant-Benutzerkonto. Damit kann sich das Kind selbst anmelden und nur seine eigenen Daten sehen (Status, offene Herausforderung, Fortschritt). Eltern (Admin) behalten volle Rechte.",
       "fields": {
         "config_entry_id": {
-          "name": "Konfigurationseintrag",
-          "description": "Ziel-LernTausch-Eintrag (bei mehreren Einrichtungen)."
+          "name": "LernTausch-Eintrag",
+          "description": "Welcher LernTausch-Eintrag (falls mehrere existieren)."
         },
         "child_id": {
-          "name": "Kind-ID",
-          "description": "Die ID des Kindes (wie im Kind-Untereintrag angezeigt), die verknüpft werden soll."
+          "name": "Kind",
+          "description": "Wähle das Kind aus (Kind-ID wie im Kind-Untereintrag angezeigt)."
         },
         "ha_user_id": {
-          "name": "Home Assistant-Benutzer-ID",
-          "description": "Die HA-Benutzer-ID des eigenen Kontos des Kindes (unter Benutzer > [Name] > ID zu finden)."
+          "name": "Home Assistant-Benutzer des Kindes",
+          "description": "Wähle den Benutzer des Kindes aus der Liste (findest du unter Einstellungen → Personen → [Name] → Benutzer-ID)."
         }
       }
     }

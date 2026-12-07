@@ -25,30 +25,30 @@
     "child": {
       "entry_type": "Child",
       "initiate_flow": {
-        "user": "Add a child",
-        "reconfigure": "Change a child"
+        "user": "Add child",
+        "reconfigure": "Edit child"
       },
       "step": {
         "user": {
-          "title": "Add a child",
-          "description": "Enroll one child as an editable part of the LernTausch entry. The Home Assistant user id of the child's own account can be found under Users > [name] > ID.",
+          "title": "Add child",
+          "description": "Add a child. To let the child log in themselves, link it to their own Home Assistant user account (find the user ID under Settings → People → [Name] → User ID).",
           "data": {
-            "name": "Name",
-            "child_id": "Child id (optional, derived from the name)",
-            "grade": "School grade (optional)",
-            "privileges": "Privileges (optional, comma separated)",
-            "ha_user_id": "Home Assistant account (optional)",
-            "pin": "Card PIN (optional, not a right)"
+            "name": "Child's name",
+            "child_id": "Child ID (optional, auto-generated from name)",
+            "grade": "School grade (optional, 1–12)",
+            "privileges": "Privileges (optional, comma separated, e.g. tablet, tv)",
+            "ha_user_id": "Home Assistant user of the child (select from dropdown)",
+            "pin": "Card PIN (optional, only for dashboard card, not a permission)"
           }
         },
         "reconfigure": {
-          "title": "Change a child",
-          "description": "Edit one enrolled child; its child id stays put. The Home Assistant user id can be found under Users > [name] > ID.",
+          "title": "Edit child",
+          "description": "Edit an enrolled child; the child ID stays the same. You can change the user link here (user ID found under Settings → People → [Name] → User ID).",
           "data": {
-            "name": "Name",
+            "name": "Child's name",
             "grade": "School grade",
             "privileges": "Privileges (comma separated)",
-            "ha_user_id": "Home Assistant account",
+            "ha_user_id": "Home Assistant user of the child (select from dropdown)",
             "pin": "Card PIN"
           }
         }
@@ -253,20 +253,20 @@
       }
     },
     "lerntausch_link_child": {
-      "name": "Link child to HA user",
-      "description": "Bind one enrolled child to a Home Assistant account so that child can log in and act as their own user.",
+      "name": "Link child to Home Assistant user",
+      "description": "Links a child to their own Home Assistant user account. The child can then log in themselves and see only their own data (status, open challenge, progress). Parents (admins) keep full permissions.",
       "fields": {
         "config_entry_id": {
-          "name": "Config entry",
-          "description": "Target LernTausch entry (when several are set up)."
+          "name": "LernTausch entry",
+          "description": "Which LernTausch entry (if multiple exist)."
         },
         "child_id": {
-          "name": "Child id",
-          "description": "The child id (as shown in the child subentry) to link."
+          "name": "Child",
+          "description": "Select the child (child ID as shown in the child subentry)."
         },
         "ha_user_id": {
-          "name": "Home Assistant user id",
-          "description": "The HA user id of the child's own account (found under Users > [name] > ID)."
+          "name": "Home Assistant user of the child",
+          "description": "Select the child's user from the list (found under Settings → People → [Name] → User ID)."
         }
       }
     }
