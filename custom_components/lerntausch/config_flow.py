@@ -209,7 +209,14 @@ class LernTauschConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class LernTauschChildSubentryFlow(ConfigSubentryFlow):
-    """One enrolled child as an editable subentry of the entry: add, change, remove."""
+    """One enrolled child as an editable subentry of the entry: add, change, remove.
+
+    The ``ha_user_id`` field of the child form links the child to a Home
+    Assistant account. Because :mod:`probatio` schemas cannot render HA-native
+    selectors, it stays a plain text field -- but its label and description
+    (see :data:`CHILD_SCHEMA`) point the user at *Users > [name] > ID* in Home
+    Assistant, where the account id can be copied from.
+    """
 
     async def async_step_user(
         self,

@@ -138,7 +138,17 @@ CHILD_SCHEMA = probatio.Schema(
         probatio.Required(NAME_KEY, default=""): str,
         probatio.Optional(GRADE_KEY, default=""): _GRADE_FIELD,
         probatio.Optional(PRIVILEGES_KEY, default=""): str,
-        probatio.Optional(HA_USER_ID_KEY, default=""): str,
+        probatio.Optional(
+            HA_USER_ID_KEY,
+            default="",
+            description={
+                "label": "Home Assistant account (optional)",
+                "description": (
+                    "The HA user id of the child's own account. "
+                    "Find it under Users > [name] > ID in Home Assistant."
+                ),
+            },
+        ): str,
         probatio.Optional(PIN_KEY, default=""): str,
     }
 )

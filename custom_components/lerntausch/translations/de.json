@@ -2,16 +2,16 @@
   "config": {
     "step": {
       "reconfigure": {
-        "title": "LernTausch: Change",
-        "description": "Adapt display title and the children of an existing entry.",
+        "title": "LernTausch: ändern",
+        "description": "Zeigename und Kinder eines bestehenden Eintrags anpassen.",
         "data": {
-          "title": "Anzeigetitle",
-          "children": "Kinder (commaseparated)"
+          "title": "Anzeigetitel",
+          "children": "Kinder (kommagetrennt)"
         }
       },
       "user": {
-        "title": "LernTausch: Setup",
-        "description": "Gib dem Eintrag einen Anzeigetitel. Kinder werden danach als Child-Subentries hinzugef\u00fcgt, jeder mit einem eigenen Home Assistant-Konto.",
+        "title": "LernTausch: einrichten",
+        "description": "Gib dem Eintrag einen Anzeigetitel. Kinder werden danach als Kind-Untereinträge hinzugefügt, jeder mit einem eigenen Home Assistant-Konto.",
         "data": {
           "title": "Anzeigetitel"
         }
@@ -25,68 +25,68 @@
     "child": {
       "entry_type": "Kind",
       "initiate_flow": {
-        "user": "Child enrollen",
-        "reconfigure": "Child change"
+        "user": "Kind einschreiben",
+        "reconfigure": "Kind ändern"
       },
       "step": {
         "user": {
-          "title": "Child enrollen",
-          "description": "Enroll a child as an editable part of the LernTausch entry.",
+          "title": "Kind einschreiben",
+          "description": "Ein Kind als bearbeitbaren Teil des LernTausch-Eintrags einschreiben. Die Home Assistant-Benutzer-ID des eigenen Kontos des Kindes findest du unter Benutzer → [Name] → ID.",
           "data": {
             "name": "Name",
-            "child_id": "Child ID (optional, derived from the name)",
-            "grade": "School grade (optional)",
-            "privileges": "Privileges (optional, commaseparated)",
-            "ha_user_id": "Home Assistant account (optional)",
-            "pin": "Card PIN (optional, not a right)"
+            "child_id": "Kind-ID (optional, wird vom Namen abgeleitet)",
+            "grade": "Klassenstufe (optional)",
+            "privileges": "Privilegien (optional, kommagetrennt)",
+            "ha_user_id": "Home Assistant-Konto (optional)",
+            "pin": "Karten-PIN (optional, kein Recht)"
           }
         },
         "reconfigure": {
-          "title": "Child change",
-          "description": "Adapt one enrolled child; its child ID stays put.",
+          "title": "Kind ändern",
+          "description": "Einschriebenes Kind bearbeiten; die Kind-ID bleibt bestehen. Die Home Assistant-Benutzer-ID findest du unter Benutzer → [Name] → ID.",
           "data": {
             "name": "Name",
-            "grade": "School grade",
-            "privileges": "Privileges (commaseparated)",
-            "ha_user_id": "Home Assistant account",
-            "pin": "Card PIN"
+            "grade": "Klassenstufe",
+            "privileges": "Privilegien (kommagetrennt)",
+            "ha_user_id": "Home Assistant-Konto",
+            "pin": "Karten-PIN"
           }
         }
       }
     },
     "task": {
-      "entry_type": "Task",
+      "entry_type": "Aufgabe",
       "initiate_flow": {
-        "user": "Task adden",
-        "reconfigure": "Task change"
+        "user": "Aufgabe hinzufügen",
+        "reconfigure": "Aufgabe ändern"
       },
       "step": {
         "user": {
-          "title": "Task adden",
-          "description": "Configure one learning task, its answer included.",
+          "title": "Aufgabe hinzufügen",
+          "description": "Eine Lernaufgabe samt ihrer Antwort konfigurieren.",
           "data": {
-            "task_id": "Task-ID (optional, aus Art und Frage abgeleitet)",
+            "task_id": "Aufgabe-ID (optional, wird aus Art und Frage abgeleitet)",
             "kind": "Art",
             "question": "Frage",
             "target": "Antwort (Zahl)",
             "operands": "Operanden (optional, kommagetrennt)",
             "operator": "Rechenzeichen (optional, + - * /)",
-            "options": "Antwortm\u00f6glichkeiten (Multiple Choice, kommagetrennt)",
+            "options": "Antwortmöglichkeiten (kommagetrennt)",
             "correct": "Richtige Option (Index oder Text)",
             "word": "Wort (Vokabel)",
             "answers": "Akzeptierte Antworten (kommagetrennt)"
           }
         },
         "reconfigure": {
-          "title": "Task change",
-          "description": "Adapt one configured task; its task ID stays put.",
+          "title": "Aufgabe ändern",
+          "description": "Eine konfigurierte Aufgabe anpassen; ihre Aufgabe-ID bleibt bestehen.",
           "data": {
             "kind": "Art",
             "question": "Frage",
             "target": "Antwort (Zahl)",
             "operands": "Operanden (optional, kommagetrennt)",
             "operator": "Rechenzeichen (optional, + - * /)",
-            "options": "Antwortm\u00f6glichkeiten (Multiple Choice, kommagetrennt)",
+            "options": "Antwortmöglichkeiten (kommagetrennt)",
             "correct": "Richtige Option (Index oder Text)",
             "word": "Wort (Vokabel)",
             "answers": "Akzeptierte Antworten (kommagetrennt)"
@@ -95,33 +95,33 @@
       }
     },
     "rule": {
-      "entry_type": "Rule",
+      "entry_type": "Regel",
       "initiate_flow": {
-        "user": "Rule adden",
-        "reconfigure": "Rule change"
+        "user": "Regel hinzufügen",
+        "reconfigure": "Regel ändern"
       },
       "step": {
         "user": {
-          "title": "Rule adden",
-          "description": "Configure one rule: which privilege is unlocked by solving the named tasks.",
+          "title": "Regel hinzufügen",
+          "description": "Eine Regel konfigurieren: welches Privileg durch das Lösen der genannten Aufgaben freigeschaltet wird.",
           "data": {
-            "rule_id": "Rule ID (optional, the privilege by default)",
-            "privilege": "Unlocks",
-            "task_ids": "Task IDs (commaseparated)",
-            "max_attempts": "Maximum attempts (optional)",
-            "expiry_minutes": "Challenge expiry (minutes, optional)",
-            "lockout_minutes": "Lockout (minutes, optional)"
+            "rule_id": "Regel-ID (optional, standardmäßig das Privileg)",
+            "privilege": "Freischaltet",
+            "task_ids": "Aufgabe-IDs (kommagetrennt)",
+            "max_attempts": "Maximale Versuche (optional)",
+            "expiry_minutes": "Ablauf der Herausforderung (Minuten, optional)",
+            "lockout_minutes": "Sperre (Minuten, optional)"
           }
         },
         "reconfigure": {
-          "title": "Rule change",
-          "description": "Adapt one configured rule; its rule ID stays put.",
+          "title": "Regel ändern",
+          "description": "Eine konfigurierte Regel anpassen; ihre Regel-ID bleibt bestehen.",
           "data": {
-            "privilege": "Unlocks",
-            "task_ids": "Task IDs (commaseparated)",
-            "max_attempts": "Maximum attempts",
-            "expiry_minutes": "Challenge expiry (minutes)",
-            "lockout_minutes": "Lockout (minutes)"
+            "privilege": "Freischaltet",
+            "task_ids": "Aufgabe-IDs (kommagetrennt)",
+            "max_attempts": "Maximale Versuche",
+            "expiry_minutes": "Ablauf der Herausforderung (Minuten)",
+            "lockout_minutes": "Sperre (Minuten)"
           }
         }
       }
@@ -130,14 +130,14 @@
   "options": {
     "step": {
       "init": {
-        "title": "LernTausch: Options",
-        "description": "Global defaults for every child; a task or rule that names its own value still wins.",
+        "title": "LernTausch: Optionen",
+        "description": "Globale Standardwerte für alle Kinder; eine Aufgabe oder Regel mit eigenem Wert hat dennoch Vorrang.",
         "data": {
-          "challenge_expiry_minutes": "Challenge expiry (minutes)",
-          "max_attempts": "Maximum attempts",
-          "lockout_minutes": "Lockout penalty (minutes)",
-          "history_max_days": "Retained results (days)",
-          "color_palette": "Colour palette"
+          "challenge_expiry_minutes": "Ablauf der Herausforderung (Minuten)",
+          "max_attempts": "Maximale Versuche",
+          "lockout_minutes": "Sperre (Minuten)",
+          "history_max_days": "Aufbewahrte Ergebnisse (Tage)",
+          "color_palette": "Farbschema"
         }
       }
     }
@@ -155,13 +155,13 @@
     },
     "button": {
       "offer_challenge": {
-        "name": "Challenge anbieten"
+        "name": "Herausforderung anbieten"
       }
     }
   },
   "services": {
     "lerntausch_offer_challenge": {
-      "name": "Challenge anbieten",
+      "name": "Herausforderung anbieten",
       "description": "Einem Kind eine neue Lernaufgabe anbieten.",
       "fields": {
         "child_id": {
@@ -177,24 +177,24 @@
           "description": "ISO-8601-Zeitstempel der Anfrage."
         },
         "seed": {
-          "name": "Seed",
-          "description": "Optionaler PRNG-Seed zur Auswahl der Aufgabe."
+          "name": "Startwert",
+          "description": "Optionaler PRNG-Startwert zur Auswahl der Aufgabe."
         }
       },
       "sections": {
         "section_challenge_run": {
-          "name": "One offer",
-          "description": "Advanced: pin the timestamp or the seed of one challenge."
+          "name": "Ein Angebot",
+          "description": "Erweitert: Zeitstempel oder Startwert einer Herausforderung festlegen."
         }
       }
     },
     "lerntausch_submit_answer": {
       "name": "Antwort abgeben",
-      "description": "Eine Antwort f\u00fcr eine offene Challenge bewerten.",
+      "description": "Eine Antwort für eine offene Herausforderung bewerten.",
       "fields": {
         "challenge_id": {
-          "name": "Challenge",
-          "description": "Die ID der offenen Challenge."
+          "name": "Herausforderung",
+          "description": "Die ID der offenen Herausforderung."
         },
         "answer": {
           "name": "Antwort",
@@ -212,11 +212,11 @@
     },
     "lerntausch_set_child_grade": {
       "name": "Klassenstufe setzen",
-      "description": "Die Klassenstufe eines Kindes \u00e4ndern.",
+      "description": "Die Klassenstufe eines Kindes ändern.",
       "fields": {
         "child_id": {
           "name": "Kind",
-          "description": "Das zu \u00e4ndernde Kind."
+          "description": "Das zu ändernde Kind."
         },
         "grade": {
           "name": "Klassenstufe",
@@ -229,7 +229,7 @@
       }
     },
     "lerntausch_reset_lockout": {
-      "name": "Sperre zur\u00fccksetzen",
+      "name": "Sperre zurücksetzen",
       "description": "Die Sperre eines Kindes aufheben.",
       "fields": {
         "child_id": {
@@ -253,16 +253,16 @@
       }
     },
     "lerntausch_link_child": {
-      "name": "Child mit HA-Benutzer verkn\u00fcpfen",
-      "description": "Ein eingeschriebenes Kind mit einem eigenen Home Assistant-Konto verkn\u00fcpfen, damit das Kind sich als eigener Benutzer anmelden und handeln kann.",
+      "name": "Kind mit HA-Benutzer verknüpfen",
+      "description": "Ein eingeschriebenes Kind mit einem eigenen Home Assistant-Konto verknüpfen, damit das Kind sich als eigener Benutzer anmelden und handeln kann.",
       "fields": {
         "config_entry_id": {
           "name": "Konfigurationseintrag",
           "description": "Ziel-LernTausch-Eintrag (bei mehreren Einrichtungen)."
         },
         "child_id": {
-          "name": "Child ID",
-          "description": "Die ID des Kindes (wie in der Child-Subentry angezeigt), die verkn\u00fcpft werden soll."
+          "name": "Kind-ID",
+          "description": "Die ID des Kindes (wie im Kind-Untereintrag angezeigt), die verknüpft werden soll."
         },
         "ha_user_id": {
           "name": "Home Assistant-Benutzer-ID",
