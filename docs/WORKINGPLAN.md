@@ -153,6 +153,7 @@ Still open (answer before the AP that needs it):
 | Q8 | May `hacs.json` `homeassistant` stay `2026.11.0`? | AP23; child devices need ≥ 2026.9 (ok), ZIP/panel extras need 2026.12 | stay 2026.11.0, raise only when a feature needs it |
 | Q9 | Do we ship `icons.json` (action icons) in AP16 or in AP23? | hassfest cleanliness | AP16 |
 | Q11 | Where does the **config panel** live in the AP list: replace AP21 content (parent card pt.2) or add AP21b? | AP20/AP21 split | replace: parent editing = panel, one parent **card** (approvals + stats) remains in AP20 |
+| Q12 | **No manual IDs anywhere** — every user/child reference must be a **dropdown selection**, never a typed ID. | All AP13-AP16 surfaces | Every `ha_user_id`, `child_id`, `task_id`, `rule_id` field that references an existing object becomes a selector/dropdown. `probatio`-based Config Subentry flows keep text fields (probatio limitation) but get clear helper text; all `services.yaml` actions use HA native selectors (`user`, `select` with dynamic options where possible). |
 
 ## 7. Risks to watch (research-side, not yet code)
 
