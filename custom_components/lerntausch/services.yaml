@@ -157,5 +157,4 @@ lerntausch_link_child:
     ha_user_id:
       required: true
       selector:
-        text:
-          multiline: false
+        user: {}

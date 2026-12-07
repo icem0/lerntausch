@@ -69,6 +69,7 @@ SELECTOR_KEYS: dict[str, set[str]] = {
     "text": {"multiline", "prefix", "suffix", "type", "autocomplete", "multiple", "read_only"},
     "number": {"min", "max", "step", "unit_of_measurement", "mode", "read_only"},
     "config_entry": {"integration", "read_only"},
+    "user": set(),
 }
 NUMBER_MODES = frozenset({"box", "slider"})
 # ENTITY_FILTER_SELECTOR_CONFIG_SCHEMA and TargetSelector.CONFIG_SCHEMA.
@@ -222,7 +223,7 @@ def test_selectors_are_registered_with_legal_config() -> None:
             if kind == "number":
                 expect({"min", "max"} <= set(config), "a number selector is bounded")
                 expect(str(config.get("mode")) in NUMBER_MODES, "box or slider")
-    expect(used == {"text", "number", "config_entry"}, "the menu uses three selector types")
+    expect(used == {"text", "number", "config_entry", "user"}, "the menu uses selector types")
 
 
 def test_required_and_advanced_flags_match_the_handlers() -> None:

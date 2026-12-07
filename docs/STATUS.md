@@ -39,7 +39,7 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 
 ## Decisions
 
-- Repo is a Marketplace/custom integration repository (integration + bundled card), version `0.2.5`; see `docs/marketplace.md`.
+- Repo is a Marketplace/custom integration repository (integration + bundled card), version `0.2.6`; see `docs/marketplace.md`.
 - Domain `lerntausch`; issue tracker key `lerntausch`.
 - Storage key `lerntausch.data`, version `1`, migration hook reserved.
 - Storage `Store` call fixed in AP09 to the HA core argument order `Store(hass, version, key)` (was swapped in AP07); the key/version semantics are unchanged, only the binding.
@@ -619,6 +619,18 @@ The hassfest build of the AP18 commit was red with one `[DEPENDENCIES]` error:
   collector over `custom_components/lerntausch/**/*.py` with the new manifest reports
   no unresolved component. `pytest -q`, `ruff check custom_components tests` and
   `mypy --strict custom_components/lerntausch/logic` are green.
+
+## v0.2.6 user-selector release (2026-12-07)
+
+- **ha_user_id ist jetzt auswählbar.** Die `lerntausch_link_child`-Aktion nutzt
+  einen HA `user` Selector statt eines freien Textfelds -- der Elternteil wählt
+  das Kind-Konto aus einer Dropdown-Liste aller Home Assistant-Benutzer statt
+  die ID mühsam abzutippen. `schema_link_child` verarbeitet sowohl das
+  Selector-Objekt `{user_id: "..."}` als auch einen direkten String.
+- `services.yaml`: `ha_user_id` Feld nutzt `user: {}` Selector.
+- `services.py`: `schema_link_child` extrahiert `user_id` aus dem Selector-Dict.
+- Version bumped to `0.2.6` across manifest, const, pyproject, frontend; frontend
+  module rebuilt (`lerntausch-cards.js?v=0.2.6`).
 
 ## v0.2.5 children-as-subentries release (2026-12-07)
 

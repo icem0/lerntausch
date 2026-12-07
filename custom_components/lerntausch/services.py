@@ -248,11 +248,19 @@ def schema_repair_state(call_data: Mapping[str, object]) -> dict[str, object]:
 
 
 def schema_link_child(call_data: Mapping[str, object]) -> dict[str, object]:
-    """Validate a ``link_child`` call: ``child_id`` plus a ``ha_user_id`` to bind."""
+    """Validate a ``link_child`` call: ``child_id`` plus a ``ha_user_id`` to bind.
+
+    ``ha_user_id`` may arrive as a plain string (direct API calls) or as a
+    ``{"user_id": "..."}`` mapping when called through the HA actions UI with a
+    ``user`` selector.
+    """
     out: dict[str, object] = {
         "child_id": _text(_require(call_data, "child_id"), "child_id"),
-        "ha_user_id": _text(_require(call_data, "ha_user_id"), "ha_user_id"),
     }
+    ha_user_id = _require(call_data, "ha_user_id")
+    if isinstance(ha_user_id, dict):
+        ha_user_id = ha_user_id.get("user_id")
+    out["ha_user_id"] = _text(ha_user_id, "ha_user_id")
     _copy_target(out, call_data)
     return out
 
