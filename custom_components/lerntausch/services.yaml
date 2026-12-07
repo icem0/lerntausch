@@ -140,3 +140,22 @@ lerntausch_repair_state:
       selector:
         config_entry:
           integration: lerntausch
+
+lerntausch_link_child:
+  fields:
+    config_entry_id:
+      required: false
+      advanced: true
+      selector:
+        config_entry:
+          integration: lerntausch
+    child_id:
+      required: true
+      selector:
+        text:
+          multiline: false
+    ha_user_id:
+      required: true
+      selector:
+        text:
+          multiline: false

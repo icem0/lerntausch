@@ -49,6 +49,7 @@ SERVICE_SUBMIT_ANSWER = "lerntausch_submit_answer"
 SERVICE_SET_CHILD_GRADE = "lerntausch_set_child_grade"
 SERVICE_RESET_LOCKOUT = "lerntausch_reset_lockout"
 SERVICE_REPAIR_STATE = "lerntausch_repair_state"
+SERVICE_LINK_CHILD = "lerntausch_link_child"
 
 # The frontend layer (AP18): one bundled JS module built out of the Lit/TS
 # sources in the repo's ``frontend/`` and shipped **inside** the integration
@@ -67,7 +68,7 @@ FRONTEND_ASSET_URL_PATHS: tuple[str, ...] = (FRONTEND_MODULE_URL_PATH,)
 # asset is served with long-lived cache headers, so a new build only reaches a
 # browser once this version changes. It is the release version ``manifest.json``
 # ``manifest.json`` carries.
-FRONTEND_VERSION = "0.2.3"
+FRONTEND_VERSION = "0.2.4"
 
 COLORS: list[str] = [
     "#e63946",

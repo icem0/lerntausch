@@ -48,6 +48,7 @@ from homeassistant.exceptions import ServiceValidationError
 from .choreops_adapter import repair_state
 from .const import (
     DOMAIN,
+    SERVICE_LINK_CHILD,
     SERVICE_OFFER_CHALLENGE,
     SERVICE_REPAIR_STATE,
     SERVICE_RESET_LOCKOUT,
@@ -55,7 +56,14 @@ from .const import (
     SERVICE_SUBMIT_ANSWER,
 )
 from .coordinator import LernTauschCoordinator
-from .logic import Child, Workflow, validate_grade, validate_text
+from .logic import (
+    CHILD_SUBENTRY_TYPE,
+    HA_USER_ID_KEY,
+    Child,
+    Workflow,
+    validate_grade,
+    validate_text,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -65,15 +73,18 @@ if TYPE_CHECKING:
 
 __all__ = [
     "ACTION_FIELDS",
+    "SERVICE_LINK_CHILD",
     "SERVICE_NAMES",
     "TARGET_KEYS",
     "async_setup_services",
     "register_services",
+    "schema_link_child",
     "schema_offer_challenge",
     "schema_repair_state",
     "schema_reset_lockout",
     "schema_set_child_grade",
     "schema_submit_answer",
+    "svc_link_child",
     "svc_offer_challenge",
     "svc_repair_state",
     "svc_reset_lockout",
@@ -90,6 +101,7 @@ SERVICE_NAMES = (
     SERVICE_SET_CHILD_GRADE,
     SERVICE_RESET_LOCKOUT,
     SERVICE_REPAIR_STATE,
+    SERVICE_LINK_CHILD,
 )
 
 # Since AP16 the same surface is declared a second time, for the *actions UI*, in
@@ -109,6 +121,7 @@ ACTION_FIELDS: dict[str, tuple[str, ...]] = {
     SERVICE_SET_CHILD_GRADE: ("child_id", "config_entry_id", "grade"),
     SERVICE_RESET_LOCKOUT: ("child_id", "config_entry_id"),
     SERVICE_REPAIR_STATE: ("config_entry_id",),
+    SERVICE_LINK_CHILD: ("child_id", "ha_user_id", "config_entry_id"),
 }
 
 # The keys core merges into the call data of a service that declares ``target:`` in
@@ -230,6 +243,16 @@ def schema_reset_lockout(call_data: Mapping[str, object]) -> dict[str, object]:
 def schema_repair_state(call_data: Mapping[str, object]) -> dict[str, object]:
     """Validate a ``repair_state`` call: only an optional ``config_entry_id``."""
     out: dict[str, object] = {}
+    _copy_target(out, call_data)
+    return out
+
+
+def schema_link_child(call_data: Mapping[str, object]) -> dict[str, object]:
+    """Validate a ``link_child`` call: ``child_id`` plus a ``ha_user_id`` to bind."""
+    out: dict[str, object] = {
+        "child_id": _text(_require(call_data, "child_id"), "child_id"),
+        "ha_user_id": _text(_require(call_data, "ha_user_id"), "ha_user_id"),
+    }
     _copy_target(out, call_data)
     return out
 
@@ -378,6 +401,63 @@ async def svc_repair_state(
     return list(fixes)
 
 
+async def svc_link_child(
+    hass: HomeAssistant,
+    call_data: Mapping[str, object],
+) -> None:
+    """
+    Bind one child to a Home Assistant user id (parent role enforced by the caller).
+
+    The child is looked up by its ``child_id`` among the entry's ``child`` config
+    subentries and its ``ha_user_id`` is replaced, so the rights model of
+    ``ws_payload_filter`` can resolve the authenticated WS user to that child.
+    After the subentry is updated the coordinator reloads so the change is live
+    immediately (state re-derived, listeners fired).
+    """
+    bucket = hass.data.get(DOMAIN)
+    if not isinstance(bucket, dict) or not bucket:
+        msg = "services: no LernTausch entry is set up on this Home Assistant"
+        raise ServiceValidationError(msg)
+    entry_id_raw = call_data.get("config_entry_id")
+    if isinstance(entry_id_raw, str) and entry_id_raw.strip():
+        target_entry_id = entry_id_raw.strip()
+    elif len(bucket) == 1:
+        target_entry_id = next(iter(bucket))
+    else:
+        msg = (
+            "services: multiple LernTausch entries are set up; "
+            "a config_entry_id target is required"
+        )
+        raise ServiceValidationError(msg)
+    coordinator = bucket.get(target_entry_id)
+    if coordinator is None:
+        msg = f"services: unknown config_entry_id {target_entry_id!r}"
+        raise ServiceValidationError(msg)
+    if not isinstance(coordinator, LernTauschCoordinator):
+        msg = "services: the targeted entry has no LernTausch coordinator"
+        raise ServiceValidationError(msg)
+
+    entry = hass.config_entries.async_get_entry(target_entry_id)
+    if entry is None:
+        msg = f"services: entry {target_entry_id!r} not found"
+        raise ServiceValidationError(msg)
+
+    child_id = str(call_data["child_id"])
+    ha_user_id = str(call_data["ha_user_id"])
+
+    subentries = entry.get_subentries_of_type(CHILD_SUBENTRY_TYPE)
+    target = next((s for s in subentries if s.unique_id == child_id), None)
+    if target is None:
+        msg = f"services: unknown child_id {child_id!r}"
+        raise ServiceValidationError(msg)
+
+    new_data = dict(target.data)
+    new_data[HA_USER_ID_KEY] = ha_user_id
+    hass.config_entries.async_update_subentry(entry, target, data=new_data)
+
+    await coordinator.async_update(entry)
+
+
 # --- registration -------------------------------------------------------------
 
 
@@ -389,6 +469,7 @@ def register_services(hass: HomeAssistant) -> None:
         (SERVICE_SET_CHILD_GRADE, svc_set_child_grade, schema_set_child_grade),
         (SERVICE_RESET_LOCKOUT, svc_reset_lockout, schema_reset_lockout),
         (SERVICE_REPAIR_STATE, svc_repair_state, schema_repair_state),
+        (SERVICE_LINK_CHILD, svc_link_child, schema_link_child),
     )
     for name, handler, schema in registrations:
         hass.services.async_register(DOMAIN, name, partial(handler, hass), schema=schema)

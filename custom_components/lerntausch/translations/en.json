@@ -253,6 +253,24 @@
           "description": "Target LernTausch entry (when several are set up)."
         }
       }
+    },
+    "lerntausch_link_child": {
+      "name": "Link child to HA user",
+      "description": "Bind one enrolled child to a Home Assistant account so that child can log in and act as their own user.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Config entry",
+          "description": "Target LernTausch entry (when several are set up)."
+        },
+        "child_id": {
+          "name": "Child id",
+          "description": "The child id (as shown in the child subentry) to link."
+        },
+        "ha_user_id": {
+          "name": "Home Assistant user id",
+          "description": "The HA user id of the child's own account (found under Users > [name] > ID)."
+        }
+      }
     }
   }
 }

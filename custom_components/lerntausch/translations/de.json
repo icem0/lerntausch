@@ -253,6 +253,24 @@
           "description": "Ziel-LernTausch-Eintrag (bei mehreren Einrichtungen)."
         }
       }
+    },
+    "lerntausch_link_child": {
+      "name": "Child mit HA-Benutzer verknüpfen",
+      "description": "Ein eingeschriebenes Kind mit einem eigenen Home Assistant-Konto verknüpfen, damit das Kind sich als eigener Benutzer anmelden und handeln kann.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konfigurationseintrag",
+          "description": "Ziel-LernTausch-Eintrag (bei mehreren Einrichtungen)."
+        },
+        "child_id": {
+          "name": "Child ID",
+          "description": "Die ID des Kindes (wie in der Child-Subentry angezeigt), die verknüpft werden soll."
+        },
+        "ha_user_id": {
+          "name": "Home Assistant-Benutzer-ID",
+          "description": "Die HA-Benutzer-ID des eigenen Kontos des Kindes (unter Benutzer > [Name] > ID zu finden)."
+        }
+      }
     }
   }
 }

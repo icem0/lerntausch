@@ -83,6 +83,7 @@ REQUIRED_FIELDS: dict[str, set[str]] = {
     "lerntausch_set_child_grade": {"child_id", "grade"},
     "lerntausch_reset_lockout": {"child_id"},
     "lerntausch_repair_state": set(),
+    "lerntausch_link_child": {"child_id", "ha_user_id"},
 }
 ADVANCED_FIELDS: dict[str, set[str]] = {
     "lerntausch_offer_challenge": {"config_entry_id", "now", "seed"},
@@ -90,6 +91,7 @@ ADVANCED_FIELDS: dict[str, set[str]] = {
     "lerntausch_set_child_grade": {"config_entry_id"},
     "lerntausch_reset_lockout": {"config_entry_id"},
     "lerntausch_repair_state": {"config_entry_id"},
+    "lerntausch_link_child": {"config_entry_id"},
 }
 
 
@@ -185,8 +187,8 @@ def test_target_uses_entity_filters_only() -> None:
     """``target`` holds entity filters of our own integration; no ``device`` filter."""
     targeted = {name for name, service in menu().items() if "target" in service}
     expect(
-        targeted == set(SERVICE_NAMES) - {"lerntausch_repair_state"},
-        "the child-addressing services are targeted, the repair is not",
+        targeted == set(SERVICE_NAMES) - {"lerntausch_repair_state", "lerntausch_link_child"},
+        "the child-addressing services are targeted, the repair and link are not",
     )
     for name, service in menu().items():
         if "target" not in service:

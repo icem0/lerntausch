@@ -39,7 +39,7 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 
 ## Decisions
 
-- Repo is a Marketplace/custom integration repository (integration + bundled card), version `0.2.3`; see `docs/marketplace.md`.
+- Repo is a Marketplace/custom integration repository (integration + bundled card), version `0.2.4`; see `docs/marketplace.md`.
 - Domain `lerntausch`; issue tracker key `lerntausch`.
 - Storage key `lerntausch.data`, version `1`, migration hook reserved.
 - Storage `Store` call fixed in AP09 to the HA core argument order `Store(hass, version, key)` (was swapped in AP07); the key/version semantics are unchanged, only the binding.
@@ -619,6 +619,29 @@ The hassfest build of the AP18 commit was red with one `[DEPENDENCIES]` error:
   collector over `custom_components/lerntausch/**/*.py` with the new manifest reports
   no unresolved component. `pytest -q`, `ruff check custom_components tests` and
   `mypy --strict custom_components/lerntausch/logic` are green.
+
+## v0.2.4 kind/parent-as-HA-user release (2026-12-07)
+
+- **Kinder und Eltern sind jeweils eigene Home Assistant-Benutzer.** Jeder Child trägt
+  ein `ha_user_id` (seine eigene HA-User-ID, verknüpft über die neue
+  `lerntausch_link_child`-Aktion). Eltern sind HA-Benutzer mit `is_admin` oder eine
+  explizite approver-Liste in `entry.data`. Die WS-Rechte lösen
+  `ActiveConnection.user` (`is_admin`, `id`) gegen diese IDs auf: Kinder lesen nur den
+  eigenen Stand, Eltern lesen/genehmigen alles.
+- **Neue Aktion `lerntausch_link_child`** (`services.py`, `services.yaml`,
+  `icons.json`, Translations DE/EN): bindet ein eingeschriebenes Kind an eine HA-Benutzer-
+  ID, indem die `child`-Config-Subentry aktualisiert und der Coordinator neu geladen
+  wird. Damit kann ein Kind sich mit seinem eigenen HA-Konto anmelden und als eigener
+  Nutzer handeln (Challenge annehmen, Antwort abgeben), ohne dass ein Elternteil die
+  ID mühsam im Config-Flow-Subentry-Formular eintragen muss.
+- `config_flow.py` Child-Subentry-Formular (`CHILD_SCHEMA`) enthält bereits das
+  `ha_user_id`-Feld; die Subentry-Verarbeitung in `logic/children.py` prüft
+  `ha_user_id` auf Eindeutigkeit.
+- `ws_payload_filter.py` `resolve_viewer()` löst `user.id` zu einer Child-Rolle auf,
+  wenn es einer Child-`ha_user_id` entspricht; sonst Parent-Rolle für Admins /
+  approver-Liste. `websocket_api.py` nutzt `connection.user`, nie `msg["user"]`.
+- Version bumped to `0.2.4` across manifest, const, pyproject, frontend; frontend
+  module rebuilt (`lerntausch-cards.js?v=0.2.4`).
 
 ## v0.2.3 live-test release (2026-12-07)
 

@@ -54,8 +54,8 @@ export default defineConfig({
   sourcemap: false,
   banner: {
     js: "/*! LernTausch dashboard module -- built from frontend/src by tsup.\n" +
-      " * Version 0.2.3: the integration registers it as\n" +
-      " * /lerntausch/frontend/lerntausch-cards.js?v=0.2.3, and that query is the\n" +
+      " * Version 0.2.4: the integration registers it as\n" +
+      " * /lerntausch/frontend/lerntausch-cards.js?v=0.2.4, and that query is the\n" +
       " * cache handle, since the file is served with long-lived cache headers. */",
   },
 });
