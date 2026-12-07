@@ -72,7 +72,6 @@ from .flow_schemas import (
     TASK_SCHEMA,
     child_data_from_form,
     child_form_values,
-    entry_children,
     options_data_from_form,
     options_form_values,
     rule_data_from_form,
@@ -165,7 +164,13 @@ class LernTauschConfigFlow(ConfigFlow, domain=DOMAIN):
         self,
         user_input: dict[str, object] | None = None,
     ) -> ConfigFlowResult | None:
-        """Ask for the display title and optional child names, then create entry."""
+        """Ask for the display title, then create the entry.
+
+        Children are no longer entered here as a comma-separated list.
+        Each child is added afterwards as a dedicated ``child`` config subentry
+        (with its own ``ha_user_id`` link to a Home Assistant account), so every
+        child is a real HA user.
+        """
         if user_input is None:
             return self.async_show_form(step_id="user", data_schema=ENTRY_SCHEMA)
 
@@ -173,18 +178,17 @@ class LernTauschConfigFlow(ConfigFlow, domain=DOMAIN):
         if title is None:
             return self._entry_form("user", user_input, {"base": "title_required"})
 
-        children = entry_children(user_input.get("children", []))
-        if children is None:
-            return self._entry_form("user", user_input, {"base": "children_invalid"})
-
-        data = {"title": title, "children": children}
-        return self.async_create_entry(title=title, data=data)
+        return self.async_create_entry(title=title, data={"title": title})
 
     async def async_step_reconfigure(
         self,
         user_input: dict[str, object] | None = None,
     ) -> ConfigFlowResult:
-        """Change the display title and the child list of an existing entry."""
+        """Change only the display title of an existing entry.
+
+        Children are managed as ``child`` config subentries, not as a
+        comma-separated list in ``entry.data``.
+        """
         entry = self._get_reconfigure_entry()
         current = entry.data if isinstance(entry.data, Mapping) else {}
         if user_input is None:
@@ -192,9 +196,6 @@ class LernTauschConfigFlow(ConfigFlow, domain=DOMAIN):
                 "reconfigure",
                 {
                     "title": str(current.get("title", "")),
-                    "children": ", ".join(
-                        str(name) for name in current.get("children", [])
-                    ),
                 },
             )
 
@@ -202,14 +203,9 @@ class LernTauschConfigFlow(ConfigFlow, domain=DOMAIN):
         if title is None:
             return self._entry_form("reconfigure", user_input, {"base": "title_required"})
 
-        children = entry_children(user_input.get("children", current.get("children", [])))
-        if children is None:
-            return self._entry_form(
-                "reconfigure", user_input, {"base": "children_invalid"}
-            )
-
-        data = {"title": title, "children": children}
-        return self.async_update_reload_and_abort(entry, data=data, title=title)
+        return self.async_update_reload_and_abort(
+            entry, data={"title": title}, title=title
+        )
 
 
 class LernTauschChildSubentryFlow(ConfigSubentryFlow):

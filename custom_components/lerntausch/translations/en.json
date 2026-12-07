@@ -11,16 +11,14 @@
       },
       "user": {
         "title": "Set up LernTausch",
-        "description": "Give the device a display title and optionally name the enrolled children.",
+        "description": "Give the entry a display title. Children are added afterwards as child subentries, each with its own Home Assistant account link.",
         "data": {
-          "title": "Display title",
-          "children": "Children (optional, comma separated)"
+          "title": "Display title"
         }
       }
     },
     "error": {
-      "title_required": "A display title is required.",
-      "children_invalid": "Children must be a comma-separated list of names."
+      "title_required": "A display title is required."
     }
   },
   "config_subentries": {

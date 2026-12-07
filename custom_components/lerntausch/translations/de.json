@@ -11,16 +11,14 @@
       },
       "user": {
         "title": "LernTausch: Setup",
-        "description": "Give the device a display title and optionally name the enrolled children.",
+        "description": "Gib dem Eintrag einen Anzeigetitel. Kinder werden danach als Child-Subentries hinzugef\u00fcgt, jeder mit einem eigenen Home Assistant-Konto.",
         "data": {
-          "title": "Anzeigetitel",
-          "children": "Kinder (optional, kommasepariert)"
+          "title": "Anzeigetitel"
         }
       }
     },
     "error": {
-      "title_required": "Ein Anzeigename ist erforderlich.",
-      "children_invalid": "Kinder müssen als kommagetrennte Namen angegeben werden."
+      "title_required": "Ein Anzeigename ist erforderlich."
     }
   },
   "config_subentries": {
@@ -73,7 +71,7 @@
             "target": "Antwort (Zahl)",
             "operands": "Operanden (optional, kommagetrennt)",
             "operator": "Rechenzeichen (optional, + - * /)",
-            "options": "Antwortmöglichkeiten (Multiple Choice, kommagetrennt)",
+            "options": "Antwortm\u00f6glichkeiten (Multiple Choice, kommagetrennt)",
             "correct": "Richtige Option (Index oder Text)",
             "word": "Wort (Vokabel)",
             "answers": "Akzeptierte Antworten (kommagetrennt)"
@@ -88,7 +86,7 @@
             "target": "Antwort (Zahl)",
             "operands": "Operanden (optional, kommagetrennt)",
             "operator": "Rechenzeichen (optional, + - * /)",
-            "options": "Antwortmöglichkeiten (Multiple Choice, kommagetrennt)",
+            "options": "Antwortm\u00f6glichkeiten (Multiple Choice, kommagetrennt)",
             "correct": "Richtige Option (Index oder Text)",
             "word": "Wort (Vokabel)",
             "answers": "Akzeptierte Antworten (kommagetrennt)"
@@ -192,7 +190,7 @@
     },
     "lerntausch_submit_answer": {
       "name": "Antwort abgeben",
-      "description": "Eine Antwort für eine offene Challenge bewerten.",
+      "description": "Eine Antwort f\u00fcr eine offene Challenge bewerten.",
       "fields": {
         "challenge_id": {
           "name": "Challenge",
@@ -214,11 +212,11 @@
     },
     "lerntausch_set_child_grade": {
       "name": "Klassenstufe setzen",
-      "description": "Die Klassenstufe eines Kindes ändern.",
+      "description": "Die Klassenstufe eines Kindes \u00e4ndern.",
       "fields": {
         "child_id": {
           "name": "Kind",
-          "description": "Das zu ändernde Kind."
+          "description": "Das zu \u00e4ndernde Kind."
         },
         "grade": {
           "name": "Klassenstufe",
@@ -231,7 +229,7 @@
       }
     },
     "lerntausch_reset_lockout": {
-      "name": "Sperre zurücksetzen",
+      "name": "Sperre zur\u00fccksetzen",
       "description": "Die Sperre eines Kindes aufheben.",
       "fields": {
         "child_id": {
@@ -255,8 +253,8 @@
       }
     },
     "lerntausch_link_child": {
-      "name": "Child mit HA-Benutzer verknüpfen",
-      "description": "Ein eingeschriebenes Kind mit einem eigenen Home Assistant-Konto verknüpfen, damit das Kind sich als eigener Benutzer anmelden und handeln kann.",
+      "name": "Child mit HA-Benutzer verkn\u00fcpfen",
+      "description": "Ein eingeschriebenes Kind mit einem eigenen Home Assistant-Konto verkn\u00fcpfen, damit das Kind sich als eigener Benutzer anmelden und handeln kann.",
       "fields": {
         "config_entry_id": {
           "name": "Konfigurationseintrag",
@@ -264,7 +262,7 @@
         },
         "child_id": {
           "name": "Child ID",
-          "description": "Die ID des Kindes (wie in der Child-Subentry angezeigt), die verknüpft werden soll."
+          "description": "Die ID des Kindes (wie in der Child-Subentry angezeigt), die verkn\u00fcpft werden soll."
         },
         "ha_user_id": {
           "name": "Home Assistant-Benutzer-ID",

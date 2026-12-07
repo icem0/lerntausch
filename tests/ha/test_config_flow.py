@@ -110,24 +110,13 @@ def test_user_step_shows_form() -> None:
     expect("title" in form_defaults(step["data_schema"]), "the title field is offered")
 
 
-def test_user_step_accepts_comma_separated_children() -> None:
-    """The browser submits one text field, so commas split the child names."""
-    flow = LernTauschConfigFlow(HomeAssistant())
-    step = asyncio.run(
-        flow.async_step_user({"title": "Family", "children": "Ada, Bo"})
-    )
-    expect(step["data"] == {"title": "Family", "children": ["Ada", "Bo"]}, "names split")
-
-
 def test_user_step_creates_entry() -> None:
-    """A display title plus child names produce the entry data."""
+    """A display title produces the entry data (no children here -- they are subentries)."""
     flow = LernTauschConfigFlow(HomeAssistant())
-    step = asyncio.run(
-        flow.async_step_user({"title": "Family", "children": ["Ada", " Bo "]})
-    )
+    step = asyncio.run(flow.async_step_user({"title": "Family"}))
     expect(step["type"] == "create_entry", "the entry is created")
     expect(step["title"] == "Family", "the entry title is the display title")
-    expect(step["data"] == {"title": "Family", "children": ["Ada", "Bo"]}, "entry data built")
+    expect(step["data"] == {"title": "Family"}, "entry data holds only the title")
 
 
 def test_blank_title_is_a_form_error() -> None:
@@ -138,18 +127,10 @@ def test_blank_title_is_a_form_error() -> None:
     expect(step["errors"] == {"base": "title_required"}, "the reason is shown")
 
 
-def test_non_list_children_is_a_form_error() -> None:
-    """Malformed child names re-show the form with an error."""
-    flow = LernTauschConfigFlow(HomeAssistant())
-    step = asyncio.run(flow.async_step_user({"title": "X", "children": 42}))
-    expect(step["type"] == "form", "the dialog stays open")
-    expect(step["errors"] == {"base": "children_invalid"}, "the reason is shown")
-
-
 def test_reconfigure_shows_form() -> None:
     """The reconfigure step of an existing entry asks for its own form."""
     hass = HomeAssistant()
-    entry = ConfigEntry("eid", {"title": "Family", "children": ["Ada"]})
+    entry = ConfigEntry("eid", {"title": "Family"})
     flow = reconfigure_flow(hass, entry)
     step = asyncio.run(flow.async_step_reconfigure(None))
     expect(step["type"] == "form", "the step shows a form")
@@ -159,42 +140,42 @@ def test_reconfigure_shows_form() -> None:
 def test_reconfigure_suggests_the_entry_values() -> None:
     """The form is prefilled from ``entry.data`` (a read-only mapping in core)."""
     hass = HomeAssistant()
-    entry = ConfigEntry("eid", {"title": "Family", "children": ["Ada", "Bo"]})
+    entry = ConfigEntry("eid", {"title": "Family"})
     flow = reconfigure_flow(hass, entry)
     step = asyncio.run(flow.async_step_reconfigure(None))
     expect(
-        form_defaults(step["data_schema"]) == {"title": "Family", "children": "Ada, Bo"},
-        "the current title and children are suggested",
+        form_defaults(step["data_schema"]) == {"title": "Family"},
+        "the current title is suggested",
     )
 
 
 def test_reconfigure_updates_and_aborts() -> None:
     """A reconfigure writes the entry and aborts with a reload, never a new entry."""
     hass = HomeAssistant()
-    entry = ConfigEntry("eid", {"title": "Family", "children": ["Ada"]})
+    entry = ConfigEntry("eid", {"title": "Family"})
     flow = reconfigure_flow(hass, entry)
-    edited = {"title": " Classroom ", "children": ["Ada", "Bo"]}
+    edited = {"title": " Classroom "}
     step = asyncio.run(flow.async_step_reconfigure(edited))
     expect(step["type"] == "abort", "the flow aborts instead of creating an entry")
-    expect(entry.data == {"title": "Classroom", "children": ["Ada", "Bo"]}, "entry data rewritten")
+    expect(entry.data == {"title": "Classroom"}, "entry data rewritten")
     expect(entry.title == "Classroom", "the entry title follows the display title")
     expect(hass.config_entries.reloads() == ["eid"], "core is told to reload the entry")
 
 
-def test_reconfigure_keeps_children_by_default() -> None:
-    """Omitting the children keeps the entry's current list (entry values are defaults)."""
+def test_reconfigure_keeps_title_by_default() -> None:
+    """Omitting the title keeps the entry's current value (entry values are defaults)."""
     hass = HomeAssistant()
-    entry = ConfigEntry("eid", {"title": "Family", "children": ["Ada", "Bo"]})
+    entry = ConfigEntry("eid", {"title": "Family"})
     flow = reconfigure_flow(hass, entry)
     step = asyncio.run(flow.async_step_reconfigure({"title": "New"}))
     expect(step["type"] == "abort", "the entry is updated")
-    expect(entry.data["children"] == ["Ada", "Bo"], "the child list was left alone")
+    expect(entry.data == {"title": "New"}, "the title was updated")
 
 
 def test_reconfigure_rejects_blank_title() -> None:
     """An unusable title aborts the reconfigure with the core config error."""
     hass = HomeAssistant()
-    entry = ConfigEntry("eid", {"title": "Family", "children": ["Ada"]})
+    entry = ConfigEntry("eid", {"title": "Family"})
     flow = reconfigure_flow(hass, entry)
     step = asyncio.run(flow.async_step_reconfigure({"title": "  "}))
     expect(step["type"] == "form", "the dialog stays open")

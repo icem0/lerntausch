@@ -107,7 +107,6 @@ def _default_palette() -> str:
 ENTRY_SCHEMA = probatio.Schema(
     {
         probatio.Required(TITLE_KEY, default="LernTausch"): str,
-        probatio.Optional(CHILDREN_KEY, default=""): str,
     }
 )
 
