@@ -122,12 +122,13 @@ renumbering).**
 4. **No core-private APIs.** Subentry/entity flows use only public documented entry
    points; `_get_entry()`/`_get_reconfigure_subentry()` are the documented helpers for
    subentry flows.
-5. **Subentry = source of truth (Q3):** `State` only carries runtime data
+5. **Kinder und Eltern sind HA-Benutzer:** Jeder Child- und jeder Parent-Eintrag verweist auf einen echten Home Assistant-Benutzer (`ha_user_id` in den Subentry-Daten; Parent über `is_admin` oder eine explizite approver-Liste in `entry.data`). Die WS-Rechte prüfen `ActiveConnection.user` (`is_admin`, `id`) gegen diese IDs. Kinder lesen nur den eigenen Stand, Eltern lesen/genehmigen alles.
+6. **Subentry = source of truth (Q3):** `State` only carries runtime data
    (open/closed challenges, history, lockouts). Import/export (AP22) therefore has to
    create/update **subentries**, and the coordinator must derive `State.children/tasks/rules`
    from `entry.subentries` on load. A `State` child without a matching subentry is
    dropped (or repaired as an issue) rather than kept alive.
-6. **Frontend render discipline:** cards read `hass.states` or subscribe once
+7. **Frontend render discipline:** cards read `hass.states` or subscribe once
    (`hass.connection.subscribeMessage` + unsubscribe); a `callWS` per render is ruled out
    (see `docs/dashboard_integration.md` §5).
 
@@ -147,7 +148,7 @@ Still open (answer before the AP that needs it):
 
 | Q | Question | Why it matters | My default |
 |---|----------|----------------|------------|
-| Q6 | Parent identity: is the parent always the HA user with `is_admin`, or also an explicit approver list per config entry (stored in `entry.data`)? | AP13 rights migration | admin **or** explicit `ha_user_id` list; both supported |
+| Q6 | Parent identity: is the parent always the HA user with `is_admin`, or also an explicit approver list per config entry (stored in `entry.data`)? | AP13 rights migration | **Kinder und Eltern sind jeweils eigene HA-Benutzer.** Jeder Child trägt ein `ha_user_id` (seine eigene HA-User-ID). Eltern = HA-Benutzer mit `is_admin` ODER eine explizite approver-Liste in `entry.data`. Beides wird unterstützt. |
 | Q7 | Shared tablet: does the PIN only unlock the *card* (frontend), never the WS identity? | AP13, AP19 | confirmed: card-level gate |
 | Q8 | May `hacs.json` `homeassistant` stay `2026.11.0`? | AP23; child devices need ≥ 2026.9 (ok), ZIP/panel extras need 2026.12 | stay 2026.11.0, raise only when a feature needs it |
 | Q9 | Do we ship `icons.json` (action icons) in AP16 or in AP23? | hassfest cleanliness | AP16 |
