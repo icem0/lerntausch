@@ -1,6 +1,6 @@
 /*! LernTausch dashboard module -- built from frontend/src by tsup.
- * Version 0.2.7: the integration registers it as
- * /lerntausch/frontend/lerntausch-cards.js?v=0.2.7, and that query is the
+ * Version 0.2.8: the integration registers it as
+ * /lerntausch/frontend/lerntausch-cards.js?v=0.2.8, and that query is the
  * cache handle, since the file is served with long-lived cache headers. */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -215,7 +215,7 @@ function renderCard(view) {
 
 // src/lerntausch-cards.ts
 var CARD_TYPE = "lerntausch-cards";
-var MODULE_VERSION = "0.2.7";
+var MODULE_VERSION = "0.2.8";
 var LernTauschCardsCard = class extends HTMLElement {
   constructor() {
     super();
