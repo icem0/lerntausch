@@ -532,11 +532,28 @@ def cmd(*schema_args: dict[str, object]) -> object:
     return wrap
 
 
+class _FakeService:
+    """
+    One registered service, the shape core's ``Service`` hands around (``core.py``:2554).
+
+    ``notify_helper`` reads ``service.schema`` to fit a payload to the service it is
+    about to call, exactly as core validates a call against the schema the service
+    was registered with (``ServiceRegistry.async_call``, ``core.py``:2994), so the
+    shim has to expose the schema next to the handler, not hide it behind the call.
+    """
+
+    def __init__(self, handler: object, schema: object | None) -> None:
+        """Bind the handler to the schema core would validate the call data with."""
+        self.handler = handler
+        self.schema = schema
+
+
 class _FakeServices:
     """
     Minimal ``hass.services`` stand-in: register handlers and call them.
 
-    ``async_register`` records ``(handler, schema)`` under ``domain.name``;
+    ``async_register`` records one :class:`_FakeService` (handler plus schema) under
+    ``domain.name``;
     ``async_call`` keeps core's full signature (``core.py``:2923) -- ``blocking=True``
     is what makes a caller wait, and a ``target`` mapping, the ``target:`` of an
     action in ``services.yaml``, is merged over the data the user filled in
@@ -550,7 +567,7 @@ class _FakeServices:
 
     def __init__(self, hass: HomeAssistant) -> None:
         """Bind the registry to a ``hass`` instance and start empty."""
-        self._registry: dict[tuple[str, str], tuple[object, object | None]] = {}
+        self._registry: dict[tuple[str, str], _FakeService] = {}
         self._calls: list[tuple[str, str, dict[str, object]]] = []
 
     def async_register(
@@ -561,7 +578,7 @@ class _FakeServices:
         schema: object | None = None,
     ) -> str:
         """Remember a service handler and its schema, return the service id."""
-        self._registry[(domain, name)] = (handler, schema)
+        self._registry[(domain, name)] = _FakeService(handler, schema)
         return f"{domain}.{name}"
 
     async def async_call(
@@ -588,7 +605,8 @@ class _FakeServices:
         if (domain, name) not in self._registry:
             msg = f"no service registered for {domain}.{name}"
             raise KeyError(msg)
-        handler, schema = self._registry[(domain, name)]
+        service = self._registry[(domain, name)]
+        handler, schema = service.handler, service.schema
         data = dict(call_data or {})
         if target is not None:
             data.update(target)
@@ -607,11 +625,11 @@ class _FakeServices:
         """Say whether one service is registered (core API, async friendly)."""
         return (domain, name) in self._registry
 
-    def async_services_for_domain(self, domain: str) -> dict[str, object]:
+    def async_services_for_domain(self, domain: str) -> dict[str, _FakeService]:
         """Return the services of one domain, a copy (core's is a ``@callback``)."""
         return {
-            name: handler
-            for (known, name), handler in self._registry.items()
+            name: service
+            for (known, name), service in self._registry.items()
             if known == domain
         }
 
@@ -1211,6 +1229,8 @@ def async_child_entries_for_config_entry(
 
 STATE_UNKNOWN = "unknown"
 PERSISTENT_NOTIFICATION_DOMAIN = "persistent_notification"
+# core's ``components/persistent_notification/const.py``:28 ``ATTR_NOTIFICATION_ID``
+ATTR_NOTIFICATION_ID = "notification_id"
 
 
 class EntityCategory(StrEnum):
@@ -2236,6 +2256,12 @@ def _install_homeassistant_shim() -> None:
 
     notifications = modules["homeassistant.components.persistent_notification"]
     notifications.DOMAIN = PERSISTENT_NOTIFICATION_DOMAIN
+    # core's ``components/persistent_notification/const.py``:28, the key its
+    # ``Notification`` TypedDict and its store use; ``notify_helper`` sends it as
+    # ``data[ATTR_NOTIFICATION_ID]`` because that is the one key core's
+    # ``notify.persistent_notification`` handler reads back
+    # (``components/notify/services.py``:42) and re-uses as the id.
+    notifications.ATTR_NOTIFICATION_ID = ATTR_NOTIFICATION_ID
     notifications.async_create = async_create
     notifications.async_dismiss = async_dismiss
 

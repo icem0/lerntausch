@@ -39,7 +39,7 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 
 ## Decisions
 
-- Repo is a Marketplace/custom integration repository (integration + bundled card), version `0.2.2`; see `docs/marketplace.md`.
+- Repo is a Marketplace/custom integration repository (integration + bundled card), version `0.2.3`; see `docs/marketplace.md`.
 - Domain `lerntausch`; issue tracker key `lerntausch`.
 - Storage key `lerntausch.data`, version `1`, migration hook reserved.
 - Storage `Store` call fixed in AP09 to the HA core argument order `Store(hass, version, key)` (was swapped in AP07); the key/version semantics are unchanged, only the binding.
@@ -619,6 +619,50 @@ The hassfest build of the AP18 commit was red with one `[DEPENDENCIES]` error:
   collector over `custom_components/lerntausch/**/*.py` with the new manifest reports
   no unresolved component. `pytest -q`, `ruff check custom_components tests` and
   `mypy --strict custom_components/lerntausch/logic` are green.
+
+## v0.2.3 live-test release (2026-12-07)
+
+- **The entry itself failed on real HA (verified on HA 2026.11.3).** With the flow
+  fixed, a stock Home Assistant still refused to load the config entry:
+  `Error setting up entry Familie Muster for lerntausch` ending in
+  `probatio.error.MultipleInvalid: not a valid option at 'data'`. Cause:
+  `push_child_notifications` called **every** discovered `notify.*` service with
+  one payload, and core validates each call against the schema that service was
+  registered with (`ServiceRegistry.async_call`, `core.py`:2994). A stock HA 2026.11
+  has two notify services and they do **not** share a schema:
+  `notify.persistent_notification` takes `message`/`title`/`data`
+  (`NOTIFY_SERVICE_SCHEMA`), while `notify.send_message` is an *entity* service
+  (`components/notify/services.py`:36) with `extra=PREVENT_EXTRA` plus an
+  `AtLeastOne` over `entity_id`/`device_id`/... -- a LernTausch entry has no notify
+  entity to name, so that service can never show the note. The shim registered
+  schema-less handlers, which is why the suite stayed green.
+- **Fix:** `_service_payload` fits the payload to the service about to be called
+  (full note, then message+title, then skip) and core's own dedup key
+  `data[ATTR_NOTIFICATION_ID]` carries the notification tag, the one key
+  `notify.persistent_notification` reads back and hands to
+  `persistent_notification.async_create` as the `notification_id`
+  (`components/notify/services.py`:42) -- re-using an id is an `UPDATED`, not an
+  `ADDED`, so a child's sidebar stays at one note per kind and child.
+- **Config-flow loading no longer depends on the rest of the package.** `__init__.py`
+  imported `coordinator`/`devices`/`frontend_resources`/`notify_helper`/`services`/
+  `websocket_api` at module level; importing `config_flow.py` runs that first, so a
+  failure anywhere in that graph turns into "Invalid handler specified" for the
+  dialog. Those imports are now local to `async_setup`/`async_setup_entry`/
+  `async_unload_entry`, so `config_flow` needs only `const`, `flow_schemas`,
+  `flow_tasks`, `flow_values` and `logic`.
+- **Shim made honest:** `_FakeServices` now keeps a `_FakeService` (handler **plus
+  schema**) and `async_services_for_domain` returns those objects like core's
+  `Service` (`core.py`:2554); new tests cover the rejecting-service skip and the
+  "no service can show this note" case.
+- **Verified against a real Home Assistant, not a harness:** core's own start-up
+  (`bootstrap.async_setup_hass`) with the integration installed in a config dir
+  gives: flow handler registered, setup form, `create_entry`, entry
+  `ConfigEntryState.LOADED`, 5 services and 6 websocket commands. Same on HA 2026.12.0.
+  HA 2026.9.4 is below the declared floor: there the loader reports
+  `Cannot find integration lerntausch`, which is why `hacs.json` keeps
+  `"homeassistant": "2026.11.0"`.
+- Version bumped to `0.2.3` across `manifest.json`, `const.FRONTEND_VERSION`,
+  `frontend/package.json`, the tsup banner, the rebuilt module and `pyproject.toml`.
 
 ## v0.2.2 live-test release (2026-12-06)
 

@@ -39,12 +39,6 @@ from typing import TYPE_CHECKING
 from homeassistant.helpers.config_validation import config_entry_only_config_schema
 
 from .const import DOMAIN, PLATFORMS
-from .coordinator import LernTauschCoordinator
-from .devices import register_child_devices
-from .frontend_resources import async_register_frontend, remove_frontend
-from .notify_helper import LernTauschNotifier, dismiss_entry_notifications, push_child_notifications
-from .services import async_setup_services
-from .websocket_api import register_commands
 
 if TYPE_CHECKING:
     from homeassistant import ConfigEntry, HomeAssistant
@@ -62,7 +56,18 @@ CONFIG_SCHEMA = config_entry_only_config_schema(DOMAIN)
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Register the LernTausch services and WebSocket commands once per run."""
+    """
+    Register the LernTausch services and WebSocket commands once per run.
+
+    The two registrars are imported here, not at module scope: core imports
+    this package on its way to ``config_flow.py``, and a failure in the
+    service or WebSocket glue must not turn into "Invalid handler specified"
+    for the config dialog. The dialog then loads even while the rest of the
+    integration is being fixed.
+    """
+    from .services import async_setup_services
+    from .websocket_api import register_commands
+
     await async_setup_services(hass)
     register_commands(hass)
     return True
@@ -83,7 +88,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     snapshot and loading it on the frontend -- and it is idempotent, so a
     second entry of one run adds neither a second static path nor a second
     module URL.
+
+    The imports are local for the same reason as in :func:`async_setup`: an
+    entry may only be set up once this code actually runs, while the config
+    flow has to import at any time.
     """
+    from .coordinator import LernTauschCoordinator
+    from .devices import register_child_devices
+    from .frontend_resources import async_register_frontend
+    from .notify_helper import LernTauschNotifier, push_child_notifications
+
     coordinator = LernTauschCoordinator(hass)
     await coordinator.async_new(entry)
     await async_register_frontend(hass)
@@ -123,6 +137,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     without a restart still serve them (:func:`frontend_resources.remove_frontend`,
     ``docs/dashboard_integration.md`` §9 item 2).
     """
+    from .frontend_resources import remove_frontend
+    from .notify_helper import dismiss_entry_notifications
+
     await hass.config_entries.async_unload_platforms_or_raise(entry, PLATFORMS)
     dismiss_entry_notifications(hass, entry.entry_id)
     remove_frontend(hass)

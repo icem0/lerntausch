@@ -26,6 +26,7 @@ from __future__ import annotations
 import asyncio
 from typing import TYPE_CHECKING
 
+import probatio
 from homeassistant import ConfigEntry, HomeAssistant
 from homeassistant.config_entries import ConfigSubentry
 
@@ -84,13 +85,17 @@ ONE_CHILD_STATE = State(children=CHILDREN[:1], tasks=(TASK,), rules=(RULE,))
 
 # What a notification may add on top of the whitelist of ``entity_status_view``:
 # the lockout's expiry, the outcome of the latest challenge, the repair notes and
-# the handle a target needs to replace its own notification.
+# the handles a target needs to replace its own notification -- ``notification_id``
+# is the one core's ``notify.persistent_notification`` handler reads back and re-
+# uses (``components/notify/services.py``:42), which is what keeps one note per kind
+# and child instead of one per push.
 NOTE_FIELDS: frozenset[str] = frozenset(ENTITY_STATUS_FIELDS) | {
     "locked_until",
     "correct",
     "attempts",
     "resolved_at",
     "issues",
+    "notification_id",
     "tag",
     "kind",
     "status",
@@ -312,6 +317,65 @@ def test_child_facing_notes_reach_every_notify_target() -> None:
     payload = delivered[-1]
     expect(payload["data"]["tag"] == tags[-1], "the handle travels with the note")
     expect(set(payload["data"]) <= NOTE_FIELDS, "and it stays whitelisted")
+    expect(
+        payload["data"]["notification_id"] == tags[-1],
+        "and core's own dedup key is the tag, so the note is re-placed",
+    )
+
+
+def _notify_calls(hass: HomeAssistant) -> list[tuple[str, str]]:
+    """Return every recorded call of the notify domain as ``(domain, name)``."""
+    return [(domain, name) for domain, name, _ in hass.services.calls() if domain == NOTIFY_DOMAIN]
+
+
+def test_a_notify_service_that_rejects_the_note_is_not_called() -> None:
+    """Core's entity-service half of the notify domain is skipped, not crashed."""
+    hass = HomeAssistant()
+    delivered: list[dict[str, object]] = []
+
+    def deliver(call_data: dict[str, object]) -> None:
+        """Record one notification a fake notify target received."""
+        delivered.append(call_data)
+
+    def needs_target(call_data: dict[str, object]) -> dict[str, object]:
+        """Stand in for core's entity-service schema (``notify.send_message``)."""
+        if "data" in call_data or "entity_id" not in call_data:
+            msg = "not a valid option at 'data'"
+            raise probatio.Invalid(msg)
+        return call_data
+
+    hass.services.async_register(NOTIFY_DOMAIN, "persistent_notification", deliver)
+    hass.services.async_register(NOTIFY_DOMAIN, "send_message", deliver, needs_target)
+    entry = with_children(ada=3, bo=5)
+    coordinator = setup(hass, entry, LOCKED_STATE)
+    now = coordinator.clock()
+    tags = asyncio.run(push_child_notifications(hass, entry.entry_id, coordinator.state, now))
+    notes = child_facing_notes(coordinator.state, entry.entry_id, now)
+    expect(tags == tuple(note["tag"] for note in notes), "the note is still reported once")
+    expect(
+        _notify_calls(hass)
+        == [(NOTIFY_DOMAIN, "persistent_notification")] * (2 * len(notes)),
+        "only the service that takes the payload ran, setup and this push",
+    )
+    expect(delivered[-1]["message"] == notes[-1]["message"], "and it got the note itself")
+
+
+def test_a_note_no_notify_service_can_show_is_not_reported() -> None:
+    """A domain of rejecting services alone pushes nothing, so nothing is claimed."""
+    hass = HomeAssistant()
+
+    def reject(call_data: dict[str, object]) -> dict[str, object]:
+        """Stand in for a service that takes neither the note nor a bare message."""
+        msg = "not a valid option"
+        raise probatio.Invalid(msg)
+
+    hass.services.async_register(NOTIFY_DOMAIN, "send_message", reject, reject)
+    entry = with_children(ada=3)
+    coordinator = setup(hass, entry, LOCKED_STATE)
+    now = coordinator.clock()
+    tags = asyncio.run(push_child_notifications(hass, entry.entry_id, coordinator.state, now))
+    expect(tags == (), "no service took the note, so no tag is claimed")
+    expect(_notify_calls(hass) == [], "and none was called, not even by the entry's setup")
 
 
 def test_unload_leaves_no_notifications_behind() -> None:
