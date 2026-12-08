@@ -320,6 +320,10 @@ def test_task_and_rule_subentries_are_translated() -> None:
             expect(isinstance(block.get("entry_type"), str), f"{kind} has an entry type")
             expect(set(block["initiate_flow"]) == {"user", "reconfigure"}, f"{kind} has flows")
             expect(set(block["step"]) == {"user", "reconfigure"}, f"{kind} has both steps")
+            # Die Fehler-Keys (AP43) gehoeren zum Block: das Frontend loest
+            # sie unter config_subentries.<typ>.error.<key> auf.
+            expect(isinstance(block.get("error"), dict), f"{kind} has error keys")
+            expect(bool(block["error"]), f"{kind} names its rejections")
             for step in block["step"].values():
                 expect(isinstance(step.get("title"), str), f"{kind} step is titled")
                 expect(isinstance(step.get("data"), dict), f"{kind} step labels its fields")

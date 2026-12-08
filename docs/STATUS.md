@@ -39,7 +39,7 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 
 ## Decisions
 
-- Repo is a Marketplace/custom integration repository (integration + bundled card), version `0.3.0`; see `docs/marketplace.md`.
+- Repo is a Marketplace/custom integration repository (integration + bundled card), version `0.3.1`; see `docs/marketplace.md`.
 - Domain `lerntausch`; issue tracker key `lerntausch`.
 - Storage key `lerntausch.data`, version `1`, migration hook reserved.
 - Storage `Store` call fixed in AP09 to the HA core argument order `Store(hass, version, key)` (was swapped in AP07); the key/version semantics are unchanged, only the binding.
@@ -619,6 +619,75 @@ The hassfest build of the AP18 commit was red with one `[DEPENDENCIES]` error:
   collector over `custom_components/lerntausch/**/*.py` with the new manifest reports
   no unresolved component. `pytest -q`, `ruff check custom_components tests` and
   `mypy --strict custom_components/lerntausch/logic` are green.
+
+## v0.3.1 bugfix release (2026-12-07)
+
+Die erste Ausbaustufe nach v0.3.0 -- die Ergebnisse einer Bestandsaufnahme über
+das ganze Repository (Formulare, Frontend, Fachlogik, Rechte, Tests/CI/Doku).
+Fuenf Analyselaeufe, daraus 31 Arbeitspakete; dieser Release enthaelt die
+Pakete, die **kaputt** oder **blockierend** waren.
+
+**Behoben (P1):**
+
+- **Die WebSocket-API war in echtem HA tot.** Core ruft die Handler als
+  `func(hass, connection, msg)` auf, LernTausch hatte `(hass, msg, connection)` --
+  die Connection landete im `msg`, `connection.user` wurde `None`, **jeder** Befehl
+  endete als *unauthorized*. Der Test-Shim rief die Handler in der
+  LernTausch-Reihenfolge auf und verdeckte es.
+- **Der Rechte-Gate warf fuer alle Benutzer** `AttributeError`: Core kennt
+  `User.is_active`, der Code las `user.active`.
+- **Alte Dokumente waren nicht ladbar** (`birth_year`/`school_type` Pflicht) --
+  ein Upgrade von v0.2.x liess den Config-Entry **nicht aufsetzen**.
+- **`challenge_id` wurde doppelt vergeben** (Index = Anzahl statt hoechster Index)
+  -> nach dem Pruning ein doppelter Id -> `validate_state` schlug fehl -> der State
+  war **nicht mehr ladbar**.
+- **Die Services prueften keine Rechte.** Ein Kind konnte eigene Sperre loesen,
+  Klasse setzen, fremde Challenges beantworten und mit `now` die Ablauffrist
+  umgehen oder die Ergebnis-Historie loeschen. Neu: `services_rights.py` loest
+  die Rolle aus `ServiceCall.context.user_id` -> `resolve_viewer` ->
+  `require_role`; `now`/`seed` wirken nur im Systemkontext; `link_child` prueft
+  die Eindeutigkeit vor dem Schreiben und rollt zurueck.
+- **Das Geburtsjahr-Feld war nicht bedienbar.** `probatio.Any("", Coerce(int))`
+  serialisiert zu `{"type": "constant"}` -- HA rendert das als **statischen
+  Text** (ohne Eingabefeld), und als Pflichtfeld mit Default `""` blockiert es
+  zusaetzlich das Absenden.
+- **Der Regel-Subentry-Flow war tot.** `SelectSelectorMode.DROPDOWN_MULTIPLE`
+  existiert in HA nicht (nur `LIST` und `DROPDOWN`) -> `AttributeError` bei
+  jedem Aufruf. Der Test-Shim hatte den erfundenen Wert selbst angelegt und
+  den Fehler damit versteckt.
+- **Ein Privileg wurde nie freigeschaltet.** Der Aufgaben-Pool bestand nur aus
+  *zufaellig generierten* Mathe-Aufgaben, deren Ids nie zu den `task_ids` einer
+  Regel passten -- damit waren auch alle Budgets wirkungslos. Neu: der Pool
+  besteht aus den **konfigurierten** Aufgaben (Klasse im Payload), der Generator
+  ist der Fallback; die Budgets loesen Regel -> Entry-Knobs -> Defaults (Q4).
+- **Zwischen Geschwistern flossen Daten.** Die Entity-Attribute (Klasse,
+  Schulart, Name, Sperrzeitpunkt) sind fuer *jeden* Benutzer sichtbar; die
+  Approver-Notizen (Ergebnis, Versuche, Sperre) lagen in der
+  `persistent_notification`, die jedes Konto lesen darf; die Kind-Notizen gingen
+  an *alle* `notify.*`-Dienste. Neu: Personendaten nur noch im rechtsgefilterten
+  View, generischer Approver-Text, je Kind ein eigenes Notify-Ziel.
+- **Die Karte zeigte die falschen Kind-Daten.** Die Kind-ID kam aus der
+  Konfiguration statt aus der Autoritaet (`state.viewer`), und das
+  "Aufgabe stellen"-Button-Flag haengt an "irgendein Kind existiert".
+  Multiple-Choice-Aufgaben waren fuer ein Kind **nicht beantwortbar** (die
+  Optionen fehlten in der Kind-Sicht).
+- **Die Formularfehler waren rohe Python-Texte** (englisch, technisch). Neu:
+  stabile Schluessel mit Uebersetzungen (`flow_errors.py`), der generische
+  Fallback verhindert, dass je eine interne Meldung ins UI durchrutscht.
+
+**Weiter:**
+
+- Das Formular zeigt nur noch die Felder der **gewaehlten Aufgabenart**
+  (Core's `data_entry_flow.Required`/`Optional` mit `visible=`).
+- Das Konto-Dropdown **markiert Elternkonten** und der Flow lehnt sie ab.
+- Jedes Feld hat einen **Hilfetext** (`data_description`) in DE und EN.
+- `scripts/check_version.py` prueft alle **acht** Versions-Marker -- die
+  Automatisierung, die den v0.2.8-Fehler (veraltetes Frontend im Release)
+  verhindert.
+- Der Release-ZIP traegt kein `__pycache__` mehr, das Frontend wird in der CI
+  gebaut und das committete Modul muss dem Build der Quellen entsprechen.
+- `mypy --strict` prueft die **ganze** Integration statt nur `logic/`.
+- `docs/elternanleitung.md`: die Anleitung fuer Eltern (deutsch).
 
 ## v0.3.0 person-only child form release (2026-12-07)
 

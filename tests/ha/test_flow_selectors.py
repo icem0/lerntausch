@@ -294,3 +294,59 @@ def test_child_flow_form_carries_the_account_dropdown() -> None:
         dropdown.config["options"] == [{"value": "user-ada", "label": "Ada"}],
         "the form lists the account by its name",
     )
+
+
+def test_the_task_form_hides_the_fields_of_the_other_kinds() -> None:
+    """
+    Only the fields of the chosen kind are shown (AP46).
+
+    Core's ``homeassistant.data_entry_flow.Required``/``Optional`` carry a
+    ``visible`` condition (``data_entry-flow.py``:64-99); the frontend evaluates
+    it. A parent who picks "Mathematik" must not see the fields of the other
+    kinds.
+    """
+    from custom_components.lerntausch.flow_selectors import task_schema
+
+    schema = task_schema()
+    visible = {
+        getattr(marker, "schema", None): getattr(marker, "visible", None)
+        for marker in schema.schema
+        if getattr(marker, "schema", None)
+    }
+    expect(visible.get("target") == {"field": "kind", "operator": "eq", "value": "math"},
+           "the answer belongs to the math kind")
+    expect(visible.get("options") == {"field": "kind", "operator": "eq", "value": "mc"},
+           "the options belong to the multiple choice kind")
+    expect(visible.get("correct") == {"field": "kind", "operator": "eq", "value": "mc"},
+           "the correct option belongs to the multiple choice kind")
+    expect(visible.get("word") == {"field": "kind", "operator": "eq", "value": "vocab"},
+           "the word belongs to the vocabulary kind")
+    expect(visible.get("answers") == {"field": "kind", "operator": "eq", "value": "vocab"},
+           "the answers belong to the vocabulary kind")
+    expect(visible.get("question") is None, "the question is always shown")
+    expect(visible.get("kind") is None, "the kind is always shown")
+
+
+def test_a_parent_account_is_marked_in_the_dropdown() -> None:
+    """
+    A parent account is labelled as such in the child's account dropdown.
+
+    The child's name comes from the account (AP45), so a parent account chosen
+    by mistake would name the child "Admin" -- and a parent could end up
+    enrolled as a child. The dropdown therefore says which accounts are parent
+    ones.
+    """
+    import asyncio
+
+    from custom_components.lerntausch.flow_selectors import account_options
+
+    hass = HomeAssistant()
+    hass.auth.async_add_user(User("user-ada", name="Ada"))
+    hass.auth.async_add_user(User("user-parent", name="Cem", is_admin=True))
+    options = asyncio.run(account_options(hass))
+    labels = dict(options)
+    expect(labels["user-ada"] == "Ada", "a child account shows its name")
+    expect(
+        "Elternkonto" in labels["user-parent"],
+        "a parent account is marked as one",
+    )

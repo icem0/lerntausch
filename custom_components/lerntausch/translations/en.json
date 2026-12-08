@@ -5,8 +5,7 @@
         "title": "Change LernTausch",
         "description": "Update the display title and the enrolled children of an existing entry.",
         "data": {
-          "title": "Display title",
-          "children": "Children (comma separated)"
+          "title": "Display title"
         }
       },
       "user": {
@@ -18,7 +17,12 @@
       }
     },
     "error": {
-      "title_required": "A display title is required."
+      "title_required": "A display title is required.",
+      "invalid_config": "The values are incomplete or invalid. Please check your entries.",
+      "invalid_options": "The settings are invalid. Please check your entries.",
+      "invalid_budget": "The value has to be a whole number within the given bounds.",
+      "invalid_history_days": "The retention has to lie between 1 and 3650 days.",
+      "invalid_palette": "Please enter the colours as comma separated hex values (e.g. #e63946, #f77f00)."
     }
   },
   "config_subentries": {
@@ -37,6 +41,12 @@
             "birth_year": "Birth year",
             "school_type": "School type (choose)",
             "notify_service": "Notify target (optional, e.g. notify.mobile_app_ada)"
+          },
+          "data_description": {
+            "ha_user_id": "The account the child logs in with. Do not pick a parent account here.",
+            "birth_year": "School starts at 6, the school year begins on 1 August. The class is derived from this.",
+            "school_type": "The school the child attends.",
+            "grade": "The class the child is in. Without it every child gets the task."
           }
         },
         "reconfigure": {
@@ -47,12 +57,32 @@
             "birth_year": "Birth year",
             "school_type": "School type (choose)",
             "notify_service": "Notify target (optional, e.g. notify.mobile_app_ada)"
+          },
+          "data_description": {
+            "ha_user_id": "The account the child logs in with. Do not pick a parent account here.",
+            "birth_year": "School starts at 6, the school year begins on 1 August. The class is derived from this.",
+            "school_type": "The school the child attends.",
+            "grade": "The class the child is in. Without it every child gets the task."
           }
         }
+      },
+      "error": {
+        "invalid_child": "The details of this child are invalid. Please check your entries.",
+        "invalid_account": "This Home Assistant account is not known to the integration.",
+        "invalid_birth_year": "This birth year does not exist yet or is too far back.",
+        "class_out_of_range": "With this birth year the child would not be in class 1 to 12. Please check the birth year.",
+        "invalid_school_type": "Please choose one of the offered school types.",
+        "invalid_name": "Please enter a name.",
+        "invalid_notify_target": "This notification target is not allowed. Choose a notify service, but not persistent_notification.",
+        "already_enrolled": "This child is already enrolled.",
+        "parent_account": "The chosen account is a parent account. Please pick the child's own account."
+      },
+      "abort": {
+        "reconfigure_successful": "The child was saved."
       }
     },
     "task": {
-      "entry_type": "Task (Aufgabe)",
+      "entry_type": "Task",
       "initiate_flow": {
         "user": "Add a task",
         "reconfigure": "Change a task"
@@ -75,7 +105,11 @@
             "grade": "Class of the task (optional, 1–12)"
           },
           "data_description": {
-            "grade": "Only children of that class get the task. Without it every child gets it."
+            "grade": "Only children of that class get the task. Without it every child gets it.",
+            "operands": "Separate several numbers with a comma, e.g. \"7, 3\".",
+            "options": "Separate the options with a comma, e.g. \"red, blue, green\".",
+            "correct": "The correct option: as text (e.g. \"red\") or as index (0 = first option).",
+            "answers": "Separate the accepted answers with a comma, e.g. \"car, automobile\"."
           }
         },
         "reconfigure": {
@@ -94,13 +128,33 @@
             "grade": "Class of the task (optional, 1–12)"
           },
           "data_description": {
-            "grade": "Only children of that class get the task. Without it every child gets it."
+            "grade": "Only children of that class get the task. Without it every child gets it.",
+            "operands": "Separate several numbers with a comma, e.g. \"7, 3\".",
+            "options": "Separate the options with a comma, e.g. \"red, blue, green\".",
+            "correct": "The correct option: as text (e.g. \"red\") or as index (0 = first option).",
+            "answers": "Separate the accepted answers with a comma, e.g. \"car, automobile\"."
           }
         }
+      },
+      "error": {
+        "invalid_task": "The details of this task are invalid. Please check your entries.",
+        "question_required": "Please enter the question of the task.",
+        "options_required": "Please enter at least two options.",
+        "invalid_correct": "The correct option has to be one of the options.",
+        "word_required": "Please enter the word of the vocabulary task.",
+        "answers_required": "Please enter at least one accepted answer.",
+        "invalid_target": "The answer has to be a whole number.",
+        "invalid_operands": "The numbers of the task have to be whole numbers.",
+        "invalid_grade": "The class has to lie between 1 and 12.",
+        "unknown_kind": "Please choose one of the offered task kinds.",
+        "already_configured": "This task is already configured."
+      },
+      "abort": {
+        "reconfigure_successful": "The child was saved."
       }
     },
     "rule": {
-      "entry_type": "Rule (Regel)",
+      "entry_type": "Rule",
       "initiate_flow": {
         "user": "Add a rule",
         "reconfigure": "Change a rule"
@@ -116,6 +170,13 @@
             "max_attempts": "Maximum attempts (optional)",
             "expiry_minutes": "Challenge expiry (minutes, optional)",
             "lockout_minutes": "Lockout (minutes, optional)"
+          },
+          "data_description": {
+            "privilege": "The name of what the child wins, e.g. \"tablet\".",
+            "task_ids": "The tasks whose solution unlocks the privilege. Create tasks first.",
+            "expiry_minutes": "How long the task stays open. After that it expires.",
+            "lockout_minutes": "How long the child is locked out after too many wrong answers. 0 disables the lockout.",
+            "max_attempts": "How many attempts the child gets before the lockout falls."
           }
         },
         "reconfigure": {
@@ -127,8 +188,26 @@
             "max_attempts": "Maximum attempts",
             "expiry_minutes": "Challenge expiry (minutes)",
             "lockout_minutes": "Lockout (minutes)"
+          },
+          "data_description": {
+            "privilege": "The name of what the child wins, e.g. \"tablet\".",
+            "task_ids": "The tasks whose solution unlocks the privilege. Create tasks first.",
+            "expiry_minutes": "How long the task stays open. After that it expires.",
+            "lockout_minutes": "How long the child is locked out after too many wrong answers. 0 disables the lockout.",
+            "max_attempts": "How many attempts the child gets before the lockout falls."
           }
         }
+      },
+      "error": {
+        "invalid_rule": "The details of this rule are invalid. Please check your entries.",
+        "privilege_required": "Please name the privilege that is unlocked.",
+        "task_ids_required": "Please choose at least one task. Create tasks first if you have none yet.",
+        "invalid_task_id": "This task does not exist.",
+        "invalid_budget": "The value has to be a whole number within the given bounds.",
+        "privilege_taken": "Another rule already unlocks this privilege."
+      },
+      "abort": {
+        "reconfigure_successful": "The child was saved."
       }
     }
   },
@@ -143,6 +222,13 @@
           "lockout_minutes": "Lockout (minutes)",
           "history_max_days": "Keep results for (days)",
           "color_palette": "Colour palette"
+        },
+        "data_description": {
+          "challenge_expiry_minutes": "How long a task stays open. A rule with its own value wins.",
+          "max_attempts": "How many attempts a child gets before the lockout falls. A rule with its own value wins.",
+          "lockout_minutes": "How long a child is locked out after too many wrong answers. A rule with its own value wins.",
+          "history_max_days": "How long the children's results are kept.",
+          "color_palette": "The colours of the card as comma separated hex values, e.g. \"#e63946, #f77f00\"."
         }
       }
     }
@@ -155,7 +241,7 @@
     },
     "number": {
       "grade": {
-        "name": "Grade (Klassenstufe)"
+        "name": "Grade"
       }
     },
     "button": {
@@ -198,11 +284,11 @@
       "description": "Grade an answer against an already-open challenge.",
       "fields": {
         "challenge_id": {
-          "name": "Challenge (Herausforderung)",
+          "name": "Challenge",
           "description": "The open challenge id to answer."
         },
         "answer": {
-          "name": "Answer (Antwort)",
+          "name": "Answer",
           "description": "The child's answer."
         },
         "now": {
@@ -224,7 +310,7 @@
           "description": "Select the child whose grade is changed."
         },
         "grade": {
-          "name": "Grade (Klassenstufe)",
+          "name": "Grade",
           "description": "The new grade between 1 and 12."
         },
         "config_entry_id": {

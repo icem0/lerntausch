@@ -83,7 +83,6 @@ __all__ = [
     "child_birth_year",
     "child_data_from_form",
     "child_form_values",
-    "entry_children",
     "options_data_from_form",
     "options_form_values",
     "rule_data_from_form",
@@ -95,7 +94,6 @@ __all__ = [
 ]
 
 TITLE_KEY = "title"
-CHILDREN_KEY = "children"
 
 
 def _default_palette() -> str:
@@ -108,7 +106,7 @@ def _default_palette() -> str:
 
 ENTRY_SCHEMA = probatio.Schema(
     {
-        probatio.Required(TITLE_KEY, default="LernTausch"): text_selector(),
+        probatio.Required(TITLE_KEY, default=""): text_selector(),
     }
 )
 
@@ -134,13 +132,6 @@ OPTIONS_SCHEMA = probatio.Schema(
     }
 )
 
-def entry_children(value: object) -> list[str] | None:
-    """Return the child names of the entry form, ``None`` for an unusable value."""
-    if isinstance(value, (list, tuple, str)):
-        return text_list(value)
-    return None
-
-
 def child_birth_year(user_input: Mapping[str, Any]) -> int:
     """
     Return the birth year the child form names, or refuse a missing one.
@@ -153,7 +144,9 @@ def child_birth_year(user_input: Mapping[str, Any]) -> int:
     """
     year = optional_int(user_input.get(BIRTH_YEAR_KEY), BIRTH_YEAR_KEY)
     if year is None:
-        msg = "child: a birth year is required -- the class is derived from it"
+        # The label is the field the rejection is about -- it is what maps the
+        # rejection to a stable translation key (``flow_errors.py``).
+        msg = "birth_year: a birth year is required -- the class is derived from it"
         raise ValueError(msg)
     return year
 

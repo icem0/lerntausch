@@ -5,8 +5,7 @@
         "title": "LernTausch: ändern",
         "description": "Zeigename und Kinder eines bestehenden Eintrags anpassen.",
         "data": {
-          "title": "Anzeigetitel",
-          "children": "Kinder (kommagetrennt)"
+          "title": "Anzeigetitel"
         }
       },
       "user": {
@@ -18,7 +17,12 @@
       }
     },
     "error": {
-      "title_required": "Ein Anzeigename ist erforderlich."
+      "title_required": "Ein Anzeigename ist erforderlich.",
+      "invalid_config": "Die Eingaben sind unvollständig oder ungültig. Bitte prüfe deine Angaben.",
+      "invalid_options": "Die Einstellungen sind ungültig. Bitte prüfe deine Angaben.",
+      "invalid_budget": "Der Wert muss eine ganze Zahl in den angegebenen Grenzen sein.",
+      "invalid_history_days": "Die Aufbewahrungsdauer muss zwischen 1 und 3650 Tagen liegen.",
+      "invalid_palette": "Bitte gib die Farben als kommagetrennte Hex-Werte an (z. B. #e63946, #f77f00)."
     }
   },
   "config_subentries": {
@@ -37,6 +41,12 @@
             "birth_year": "Geburtsjahr",
             "school_type": "Schulart (auswählen)",
             "notify_service": "Notify-Ziel (optional, z. B. notify.mobile_app_ada)"
+          },
+          "data_description": {
+            "ha_user_id": "Das Konto, mit dem sich das Kind anmeldet. Wähle hier kein Elternkonto.",
+            "birth_year": "Einschulung mit 6, Schuljahr ab 1. August. Daraus wird die Klassenstufe berechnet.",
+            "school_type": "Die Schule, die das Kind besucht.",
+            "grade": "Die Klasse, in der das Kind ist. Ohne Angabe bekommt jedes Kind die Aufgabe."
           }
         },
         "reconfigure": {
@@ -47,8 +57,28 @@
             "birth_year": "Geburtsjahr",
             "school_type": "Schulart (auswählen)",
             "notify_service": "Notify-Ziel (optional, z. B. notify.mobile_app_ada)"
+          },
+          "data_description": {
+            "ha_user_id": "Das Konto, mit dem sich das Kind anmeldet. Wähle hier kein Elternkonto.",
+            "birth_year": "Einschulung mit 6, Schuljahr ab 1. August. Daraus wird die Klassenstufe berechnet.",
+            "school_type": "Die Schule, die das Kind besucht.",
+            "grade": "Die Klasse, in der das Kind ist. Ohne Angabe bekommt jedes Kind die Aufgabe."
           }
         }
+      },
+      "error": {
+        "invalid_child": "Die Angaben zu diesem Kind sind ungültig. Bitte prüfe deine Eingaben.",
+        "invalid_account": "Dieses Home Assistant-Konto kennt die Integration nicht.",
+        "invalid_birth_year": "Dieses Geburtsjahr gibt es noch nicht oder es liegt zu weit zurück.",
+        "class_out_of_range": "Mit diesem Geburtsjahr wäre das Kind nicht in Klasse 1 bis 12. Bitte prüfe das Geburtsjahr.",
+        "invalid_school_type": "Bitte wähle eine der angebotenen Schularten.",
+        "invalid_name": "Bitte gib einen Namen ein.",
+        "invalid_notify_target": "Dieses Benachrichtigungsziel ist nicht erlaubt. Wähle einen notify-Dienst, aber nicht persistent_notification.",
+        "already_enrolled": "Dieses Kind ist schon eingeschrieben.",
+        "parent_account": "Das gewählte Konto ist ein Elternkonto. Wähle das eigene Konto des Kindes."
+      },
+      "abort": {
+        "reconfigure_successful": "Das Kind wurde gespeichert."
       }
     },
     "task": {
@@ -75,7 +105,11 @@
             "grade": "Klassenstufe der Aufgabe (optional, 1–12)"
           },
           "data_description": {
-            "grade": "Nur Kinder dieser Klassenstufe bekommen die Aufgabe. Ohne Angabe bekommt sie jedes Kind."
+            "grade": "Nur Kinder dieser Klassenstufe bekommen die Aufgabe. Ohne Angabe bekommt sie jedes Kind.",
+            "operands": "Mehrere Zahlen mit Komma trennen, z. B. „7, 3“.",
+            "options": "Die Antwortmöglichkeiten mit Komma trennen, z. B. „rot, blau, grün“.",
+            "correct": "Die richtige Option: als Text (z. B. „rot“) oder als Index (0 = erste Option).",
+            "answers": "Die akzeptierten Antworten mit Komma trennen, z. B. „Auto, Wagen“."
           }
         },
         "reconfigure": {
@@ -94,9 +128,29 @@
             "grade": "Klassenstufe der Aufgabe (optional, 1–12)"
           },
           "data_description": {
-            "grade": "Nur Kinder dieser Klassenstufe bekommen die Aufgabe. Ohne Angabe bekommt sie jedes Kind."
+            "grade": "Nur Kinder dieser Klassenstufe bekommen die Aufgabe. Ohne Angabe bekommt sie jedes Kind.",
+            "operands": "Mehrere Zahlen mit Komma trennen, z. B. „7, 3“.",
+            "options": "Die Antwortmöglichkeiten mit Komma trennen, z. B. „rot, blau, grün“.",
+            "correct": "Die richtige Option: als Text (z. B. „rot“) oder als Index (0 = erste Option).",
+            "answers": "Die akzeptierten Antworten mit Komma trennen, z. B. „Auto, Wagen“."
           }
         }
+      },
+      "error": {
+        "invalid_task": "Die Angaben zu dieser Aufgabe sind ungültig. Bitte prüfe deine Eingaben.",
+        "question_required": "Bitte gib die Frage der Aufgabe ein.",
+        "options_required": "Bitte gib mindestens zwei Antwortmöglichkeiten ein.",
+        "invalid_correct": "Die richtige Option muss eine der Antwortmöglichkeiten sein.",
+        "word_required": "Bitte gib das Wort der Vokabelaufgabe ein.",
+        "answers_required": "Bitte gib mindestens eine akzeptierte Antwort ein.",
+        "invalid_target": "Die Antwort muss eine ganze Zahl sein.",
+        "invalid_operands": "Die Zahlen der Aufgabe müssen ganze Zahlen sein.",
+        "invalid_grade": "Die Klassenstufe muss zwischen 1 und 12 liegen.",
+        "unknown_kind": "Bitte wähle eine der angebotenen Aufgabenarten.",
+        "already_configured": "Diese Aufgabe ist schon angelegt."
+      },
+      "abort": {
+        "reconfigure_successful": "Das Kind wurde gespeichert."
       }
     },
     "rule": {
@@ -116,6 +170,13 @@
             "max_attempts": "Maximale Versuche (optional)",
             "expiry_minutes": "Ablauf der Herausforderung (Minuten, optional)",
             "lockout_minutes": "Sperre (Minuten, optional)"
+          },
+          "data_description": {
+            "privilege": "Der Name dessen, was das Kind gewinnt, z. B. „Tablet“.",
+            "task_ids": "Die Aufgaben, deren Lösung das Privileg freischaltet. Lege zuerst Aufgaben an.",
+            "expiry_minutes": "Wie lange die Aufgabe offen bleibt. Danach verfällt sie.",
+            "lockout_minutes": "Wie lange das Kind nach zu vielen Fehlversuchen gesperrt wird. 0 schaltet die Sperre ab.",
+            "max_attempts": "Wie viele Versuche das Kind bekommt, bevor die Sperre greift."
           }
         },
         "reconfigure": {
@@ -127,8 +188,26 @@
             "max_attempts": "Maximale Versuche",
             "expiry_minutes": "Ablauf der Herausforderung (Minuten)",
             "lockout_minutes": "Sperre (Minuten)"
+          },
+          "data_description": {
+            "privilege": "Der Name dessen, was das Kind gewinnt, z. B. „Tablet“.",
+            "task_ids": "Die Aufgaben, deren Lösung das Privileg freischaltet. Lege zuerst Aufgaben an.",
+            "expiry_minutes": "Wie lange die Aufgabe offen bleibt. Danach verfällt sie.",
+            "lockout_minutes": "Wie lange das Kind nach zu vielen Fehlversuchen gesperrt wird. 0 schaltet die Sperre ab.",
+            "max_attempts": "Wie viele Versuche das Kind bekommt, bevor die Sperre greift."
           }
         }
+      },
+      "error": {
+        "invalid_rule": "Die Angaben zu dieser Regel sind ungültig. Bitte prüfe deine Eingaben.",
+        "privilege_required": "Bitte gib an, welches Privileg freigeschaltet wird.",
+        "task_ids_required": "Bitte wähle mindestens eine Aufgabe aus. Lege zuerst Aufgaben an, wenn du noch keine hast.",
+        "invalid_task_id": "Diese Aufgabe gibt es nicht.",
+        "invalid_budget": "Der Wert muss eine ganze Zahl in den angegebenen Grenzen sein.",
+        "privilege_taken": "Dieses Privileg wird schon durch eine andere Regel freigeschaltet."
+      },
+      "abort": {
+        "reconfigure_successful": "Das Kind wurde gespeichert."
       }
     }
   },
@@ -143,6 +222,13 @@
           "lockout_minutes": "Sperre (Minuten)",
           "history_max_days": "Aufbewahrte Ergebnisse (Tage)",
           "color_palette": "Farbschema"
+        },
+        "data_description": {
+          "challenge_expiry_minutes": "Wie lange eine Aufgabe offen bleibt. Eine Regel mit eigenen Werten gewinnt.",
+          "max_attempts": "Wie viele Versuche ein Kind bekommt, bevor die Sperre greift. Eine Regel mit eigenen Werten gewinnt.",
+          "lockout_minutes": "Wie lange ein Kind nach zu vielen Fehlversuchen gesperrt wird. Eine Regel mit eigenen Werten gewinnt.",
+          "history_max_days": "Wie lange die Ergebnisse der Kinder gespeichert bleiben.",
+          "color_palette": "Die Farben der Karte als kommagetrennte Hex-Werte, z. B. „#e63946, #f77f00“."
         }
       }
     }
@@ -183,7 +269,7 @@
         },
         "seed": {
           "name": "Startwert",
-          "description": "Optionaler PRNG-Startwert zur Auswahl der Aufgabe."
+          "description": "Optionaler Startwert für den Zufallsgenerator (hilft beim Nachstellen eines Angebots)."
         }
       },
       "sections": {

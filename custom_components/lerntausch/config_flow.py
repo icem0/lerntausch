@@ -64,6 +64,13 @@ from homeassistant.config_entries import (
 )
 
 from .const import DOMAIN, NOTIFY_SERVICE_KEY
+from .flow_errors import (
+    CHILD_SCOPE,
+    OPTIONS_SCOPE,
+    RULE_SCOPE,
+    TASK_SCOPE,
+    form_errors,
+)
 from .flow_schemas import (
     ENTRY_SCHEMA,
     OPTIONS_SCHEMA,
@@ -80,6 +87,7 @@ from .flow_schemas import (
 from .flow_selectors import (
     account_options,
     child_schema,
+    is_parent_account,
     rule_schema,
     task_schema,
 )
@@ -260,7 +268,15 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
 
         try:
             submitted = child_data_from_form(user_input)
-            name = await self._account_name(str(submitted.get(HA_USER_ID_KEY) or ""))
+            account_id = str(submitted.get(HA_USER_ID_KEY) or "")
+            if not account_id:
+                raise ValueError("ha_user_id: an account is required")
+            # A parent account may not become a child (AP45): the child's name
+            # comes from the account, so a parent would be enrolled under their
+            # own name and see the rotation as a child.
+            if await is_parent_account(self.hass, account_id):
+                raise ValueError("ha_user_id: the account is a parent account")
+            name = await self._account_name(account_id)
             # The notify target of the child is a runtime key of the subentry:
             # the logic layer validates the shape of the data and knows the
             # person's data only, so it is taken out before the validation and
@@ -279,7 +295,7 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
             return self.async_show_form(
                 step_id="user",
                 data_schema=schema,
-                errors={"base": str(err)},
+                errors=form_errors(CHILD_SCOPE, err),
             )
 
         configured = {
@@ -290,7 +306,7 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
             return self.async_show_form(
                 step_id="user",
                 data_schema=schema,
-                errors={"base": f"{name} is already enrolled"},
+                errors={"base": "already_enrolled"},
             )
         return self.async_create_entry(
             title=name,
@@ -337,7 +353,7 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
                     schema,
                     child_form_values(subentry.data),
                 ),
-                errors={"base": str(err)},
+                errors=form_errors(CHILD_SCOPE, err),
             )
         return self.async_update_reload_and_abort(
             entry,
@@ -372,7 +388,7 @@ class LernTauschTaskSubentryFlow(ConfigSubentryFlow):
             return self.async_show_form(
                 step_id="user",
                 data_schema=schema,
-                errors={"base": str(err)},
+                errors=form_errors(TASK_SCOPE, err),
             )
 
         configured = {
@@ -386,7 +402,7 @@ class LernTauschTaskSubentryFlow(ConfigSubentryFlow):
                 # The form has no ``task_id`` field any more (the id is the
                 # subentry's ``unique_id``), so an error keyed by it would
                 # never be shown -- the error belongs to the form as a whole.
-                errors={"base": f"Task id {task_id} is already configured"},
+                errors={"base": "already_configured"},
             )
         return self.async_create_entry(
             title=task_title(data),
@@ -423,7 +439,7 @@ class LernTauschTaskSubentryFlow(ConfigSubentryFlow):
                     schema,
                     task_form_values(subentry.data),
                 ),
-                errors={"base": str(err)},
+                errors=form_errors(TASK_SCOPE, err),
             )
         return self.async_update_reload_and_abort(entry, subentry, data=data)
 
@@ -479,7 +495,7 @@ class LernTauschRuleSubentryFlow(ConfigSubentryFlow):
             return self.async_show_form(
                 step_id="user",
                 data_schema=schema,
-                errors={"base": str(err)},
+                errors=form_errors(RULE_SCOPE, err),
             )
 
         configured = {
@@ -502,9 +518,7 @@ class LernTauschRuleSubentryFlow(ConfigSubentryFlow):
             return self.async_show_form(
                 step_id="user",
                 data_schema=schema,
-                errors={
-                    "privilege": f"Privilege {data[PRIVILEGE_KEY]!r} is already unlocked by a rule"
-                },
+                errors={"base": "privilege_taken"},
             )
         return self.async_create_entry(
             title=str(data[PRIVILEGE_KEY]),
@@ -544,7 +558,7 @@ class LernTauschRuleSubentryFlow(ConfigSubentryFlow):
                     schema,
                     rule_form_values(subentry.data),
                 ),
-                errors={"base": str(err)},
+                errors=form_errors(RULE_SCOPE, err),
             )
         return self.async_update_reload_and_abort(entry, subentry, data=data)
 
@@ -575,5 +589,5 @@ class LernTauschOptionsFlow(OptionsFlowWithReload):
         try:
             data = normalise_options(options_data_from_form(user_input))
         except ValueError as err:
-            return self._form(errors={"base": str(err)})
+            return self._form(errors=form_errors(OPTIONS_SCOPE, err))
         return self.async_create_entry(data=validate_options(data))

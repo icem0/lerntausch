@@ -46,6 +46,7 @@ from datetime import date
 from typing import TYPE_CHECKING, Any
 
 import probatio
+from homeassistant import data_entry_flow as flow
 from homeassistant.helpers import selector
 
 from .const import NOTIFY_SERVICE_KEY
@@ -53,10 +54,12 @@ from .flow_tasks import (
     ANSWERS_KEY,
     CORRECT_KEY,
     MATH_KEY,
+    MC_KEY,
     OPERANDS_KEY,
     OPERATOR_KEY,
     OPTIONS_KEY,
     TARGET_KEY,
+    VOCAB_KEY,
     WORD_KEY,
 )
 from .logic import (
@@ -118,9 +121,38 @@ async def account_options(hass: Any) -> list[tuple[str, str]]:
     dropdown shows their names, so the user picks "Ben" instead of copying an
     id. An account without a name is labelled with its id, so the list never
     has an empty entry.
+
+    A **parent** account (one with admin rights) is labelled as such (AP45):
+    the child's name is taken from the account, so a parent account chosen by
+    mistake would name the child "Admin" -- and a parent could end up
+    enrolled as a child. The flow refuses such an account outright.
     """
     users = await hass.auth.async_get_users()
-    return [(user.id, user.name or user.id) for user in users]
+    return [
+        (user.id, _account_label(user)) for user in users
+    ]
+
+
+def _account_label(user: Any) -> str:
+    """Return the label of an account: its name, marked when it is a parent one."""
+    name = user.name or user.id
+    if getattr(user, "is_admin", False):
+        return f"{name} (Elternkonto)"
+    return name
+
+
+async def is_parent_account(hass: Any, user_id: str) -> bool:
+    """
+    Report whether the account ``user_id`` is a parent account (admin rights).
+
+    Core's ``User.is_admin`` (``auth/models.py``:92) is a cached property over the
+    admin group, so the check is the account's own.
+    """
+    users = await hass.auth.async_get_users()
+    for user in users:
+        if user.id == user_id:
+            return bool(getattr(user, "is_admin", False))
+    return False
 
 # The German labels of the three task kinds. The values stay the technical
 # keys the logic layer knows ("math", "mc", "vocab"); only the label the user
@@ -263,10 +295,17 @@ def task_schema() -> probatio.Schema:
     The **class** is an optional number field (1..12): a task that names it is
     only offered to the children of that class (AP33). A task without it stays
     grade-neutral and is offered to every child.
+
+    The fields of the other kinds are **hidden** unless they belong to the
+    chosen kind (AP46): a parent who picks "Mathematik" should not see
+    "Antwortmöglichkeiten" or "Wort (Vokabel)". Core's
+    ``homeassistant.data_entry_flow.Required``/``Optional`` carry the
+    ``visible`` condition the frontend evaluates
+    (``data_entry_flow.py``:64-99, ``helpers/field_visibility.py``).
     """
     return probatio.Schema(
         {
-            probatio.Required(KIND_KEY, default=MATH_KEY): selector.SelectSelector(
+            flow.Required(KIND_KEY, default=MATH_KEY): selector.SelectSelector(
                 selector.SelectSelectorConfig(
                     options=[
                         {"value": kind, "label": label}
@@ -275,17 +314,45 @@ def task_schema() -> probatio.Schema:
                     mode=selector.SelectSelectorMode.DROPDOWN,
                 )
             ),
-            probatio.Required(QUESTION_KEY, default=""): text_selector(),
-            probatio.Optional(GRADE_KEY, default=""): number_selector(
+            flow.Required(QUESTION_KEY, default=""): text_selector(),
+            flow.Optional(GRADE_KEY, default=""): number_selector(
                 MIN_GRADE, MAX_GRADE
             ),
-            probatio.Optional(TARGET_KEY, default=""): text_selector(),
-            probatio.Optional(OPERANDS_KEY, default=""): text_selector(),
-            probatio.Optional(OPERATOR_KEY, default=""): text_selector(),
-            probatio.Optional(OPTIONS_KEY, default=""): text_selector(),
-            probatio.Optional(CORRECT_KEY, default=""): text_selector(),
-            probatio.Optional(WORD_KEY, default=""): text_selector(),
-            probatio.Optional(ANSWERS_KEY, default=""): text_selector(),
+            flow.Optional(
+                TARGET_KEY,
+                default="",
+                visible={"field": "kind", "operator": "eq", "value": MATH_KEY},
+            ): text_selector(),
+            flow.Optional(
+                OPERANDS_KEY,
+                default="",
+                visible={"field": "kind", "operator": "eq", "value": MATH_KEY},
+            ): text_selector(),
+            flow.Optional(
+                OPERATOR_KEY,
+                default="",
+                visible={"field": "kind", "operator": "eq", "value": MATH_KEY},
+            ): text_selector(),
+            flow.Optional(
+                OPTIONS_KEY,
+                default="",
+                visible={"field": "kind", "operator": "eq", "value": MC_KEY},
+            ): text_selector(),
+            flow.Optional(
+                CORRECT_KEY,
+                default="",
+                visible={"field": "kind", "operator": "eq", "value": MC_KEY},
+            ): text_selector(),
+            flow.Optional(
+                WORD_KEY,
+                default="",
+                visible={"field": "kind", "operator": "eq", "value": VOCAB_KEY},
+            ): text_selector(),
+            flow.Optional(
+                ANSWERS_KEY,
+                default="",
+                visible={"field": "kind", "operator": "eq", "value": VOCAB_KEY},
+            ): text_selector(),
         }
     )
 

@@ -157,7 +157,9 @@ def test_task_rejects_a_duplicate_task_id() -> None:
         task_flow(hass, entry).async_step_user({TASK_ID_KEY: "math-7-3", **MATH_FORM})
     )
     expect(step["type"] == "form", "no second subentry is created")
-    expect("already configured" in step["errors"]["base"], "the configured id is reported")
+    expect(
+        step["errors"]["base"] == "already_configured", "the configured id is reported"
+    )
     expect(len(entry.get_subentries_of_type(TASK_SUBENTRY_TYPE)) == 1, "still one task")
 
 
@@ -293,7 +295,7 @@ def test_rule_rejects_a_second_rule_for_one_privilege() -> None:
     )
     expect(step["type"] == "form", "no second rule is configured")
     expect(
-        "already unlocked" in step["errors"]["privilege"],
+        step["errors"]["base"] == "privilege_taken",
         "the privilege one rule already unlocks is reported",
     )
     expect(len(entry.get_subentries_of_type(RULE_SUBENTRY_TYPE)) == 1, "still one rule")

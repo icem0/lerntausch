@@ -8,11 +8,24 @@ internals without an action for the user, and they leak the internals of the
 model into the UI.
 
 Every rejection now carries a **stable key** (``account_required``), which the
-browser resolves through the translations:
+browser resolves through the translations. The scope of the rejection decides
+the namespace the key is looked up in:
 
-* ``config_subentries.child.error.<key>`` -- the child flow,
-* ``config_subentries.task.error.<key>`` -- the task flow,
-* ``config_subentries.rule.error.<key>`` -- the rule flow.
+============================  ==========================================
+scope                         translation namespace
+============================  ==========================================
+``config``                    ``config.error.<key>``
+``child``                     ``config_subentries.child.error.<key>``
+``task``                      ``config_subentries.task.error.<key>``
+``rule``                      ``config_subentries.rule.error.<key>``
+``options``                   ``options.error.<key>``
+============================  ==========================================
+
+Every error is reported on **``base``**: the frontend renders it in an alert
+above the form, while an error keyed by a field is only rendered when that
+field is part of the schema -- and the schema changes with every release, so a
+field keyed error can silently disappear (the fields ``task_id`` and ``rule_id``
+are gone since Q13, and an error on them was never shown).
 
 The detailed message stays where it belongs: in the log, next to the key that
 was shown (:func:`form_errors` logs it).
@@ -40,6 +53,8 @@ _LOGGER = logging.getLogger(__name__)
 
 __all__ = [
     "CHILD_SCOPE",
+    "CONFIG_SCOPE",
+    "OPTIONS_SCOPE",
     "RULE_SCOPE",
     "TASK_SCOPE",
     "FormError",
@@ -47,49 +62,77 @@ __all__ = [
     "form_errors",
 ]
 
-#: The scopes of the forms; each one has its own set of keys.
+#: The scopes of the forms; each one has its own set of keys and its own
+#: translation namespace (see the module docstring).
+CONFIG_SCOPE: Final = "config"
 CHILD_SCOPE: Final = CHILD_SUBENTRY_TYPE
 TASK_SCOPE: Final = TASK_SUBENTRY_TYPE
 RULE_SCOPE: Final = RULE_SUBENTRY_TYPE
+OPTIONS_SCOPE: Final = "options"
 
 #: The label of the rejected value -> the stable key. The empty label is the
 #: fallback of the scope: it is shown when no label is known.
 _KEYS: Final[dict[str, dict[str, str]]] = {
+    CONFIG_SCOPE: {
+        "": "invalid_config",
+    },
     CHILD_SCOPE: {
-        "birth_year": "birth_year_invalid",
-        "school_type": "school_type_invalid",
-        "school": "class_out_of_range",
-        "name": "name_invalid",
-        "child_id": "name_invalid",
-        "ha_user_id": "invalid_child",
-        "child subentry": "invalid_child",
         "": "invalid_child",
+        "birth_year": "invalid_birth_year",
+        "child subentry": "invalid_child",
+        "child subentry unique_id": "invalid_child",
+        "ha_user_id": "invalid_account",
+        "name": "invalid_name",
+        "notify_service": "invalid_notify_target",
+        "school": "class_out_of_range",
+        "school_type": "invalid_school_type",
     },
     TASK_SCOPE: {
-        "kind": "unknown_kind",
-        "target": "invalid_answer",
-        "operands": "invalid_operands",
-        "grade": "invalid_grade",
-        "payload[question]": "question_required",
-        "task.payload['question']": "question_required",
-        "task.payload['options']": "options_required",
-        "task.payload['correct']": "correct_invalid",
-        "task.payload['word']": "word_required",
-        "task.payload['answers']": "answers_required",
-        "task subentry": "invalid_task",
-        "task.task_id": "invalid_task",
         "": "invalid_task",
+        "grade": "invalid_grade",
+        "kind": "unknown_kind",
+        "operands": "invalid_operands",
+        "payload[question]": "question_required",
+        "target": "invalid_target",
+        "task subentry": "invalid_task",
+        "task subentry unique_id": "invalid_task",
+        "task.payload['answers']": "answers_required",
+        "task.payload['correct']": "invalid_correct",
+        "task.payload['grade']": "invalid_grade",
+        "task.payload['options']": "options_required",
+        "task.payload['question']": "question_required",
+        "task.payload['word']": "word_required",
     },
     RULE_SCOPE: {
-        "privilege": "privilege_required",
-        "task_ids": "task_ids_required",
-        "max_attempts": "invalid_budget",
+        "": "invalid_rule",
         "expiry_minutes": "invalid_budget",
         "lockout_minutes": "invalid_budget",
+        "max_attempts": "invalid_budget",
+        "privilege": "privilege_required",
         "rule subentry": "invalid_rule",
-        "rule": "invalid_rule",
-        "": "invalid_rule",
+        "rule subentry unique_id": "invalid_rule",
+        "task_ids": "task_ids_required",
+        "task_ids[0]": "invalid_task_id",
     },
+    OPTIONS_SCOPE: {
+        "": "invalid_options",
+        "challenge_expiry_minutes": "invalid_budget",
+        "color_palette": "invalid_palette",
+        "color_palette[0]": "invalid_palette",
+        "history_max_days": "invalid_history_days",
+        "lockout_minutes": "invalid_budget",
+        "max_attempts": "invalid_budget",
+        "options": "invalid_options",
+    },
+}
+
+#: The key of a scope that is shown when the label of the rejection is unknown.
+_FALLBACK: Final[dict[str, str]] = {
+    CONFIG_SCOPE: "invalid_config",
+    CHILD_SCOPE: "invalid_child",
+    TASK_SCOPE: "invalid_task",
+    RULE_SCOPE: "invalid_rule",
+    OPTIONS_SCOPE: "invalid_options",
 }
 
 
@@ -121,7 +164,7 @@ def _label_of(exc: Exception) -> str:
 
 
 def _without_index(label: str) -> str:
-    """Return the label without a trailing index (``"task_ids[0]"``)."""
+    """Return the label without a trailing index (``"color_palette[0]"``)."""
     head, separator, tail = label.rpartition("[")
     if separator and tail.endswith("]") and tail[:-1].isdigit():
         return head
@@ -134,18 +177,18 @@ def error_key(scope: str, exc: Exception) -> str:
 
     A :class:`FormError` knows its key; every other rejection is classified by
     the label of the logic layer's message -- first the whole label, then the
-    part behind its last dot (``"child.birth_year"`` -> ``"birth_year"``).
+    label without its index (``"color_palette[0]"`` -> ``"color_palette"``).
     """
     if isinstance(exc, FormError):
         return exc.key
     table = _KEYS.get(scope, {})
-    label = _without_index(_label_of(exc))
+    label = _label_of(exc)
     if label in table:
         return table[label]
-    _, separator, tail = label.rpartition(".")
-    if separator and tail in table:
-        return table[tail]
-    return table.get("", "invalid_input")
+    base = _without_index(label)
+    if base in table:
+        return table[base]
+    return _FALLBACK.get(scope, "invalid_input")
 
 
 def form_errors(scope: str, exc: Exception) -> dict[str, str]:

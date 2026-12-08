@@ -218,10 +218,16 @@ def test_options_flow_rejects_invalid_knobs() -> None:
     step = asyncio.run(options_flow(entry).async_step_init({"max_attempts": 0}))
     expect(step["type"] == "form", "the form is shown again")
     expect(bool(step["errors"]), "the rejection is reported")
-    expect("attempts" in step["errors"]["base"], "the message names the offending knob")
+    expect(
+        step["errors"]["base"] == "invalid_budget",
+        "the message names the offending knob",
+    )
     bad = asyncio.run(options_flow(entry).async_step_init({"grade_min": 2}))
     expect(bad["type"] == "form", "an unknown key does not create options")
-    expect("grade_min" in bad["errors"]["base"], "the unknown key is named")
+    expect(
+        bad["errors"]["base"] == "invalid_options",
+        "the unknown key is reported",
+    )
 
 
 def test_options_flow_without_update_listener() -> None:

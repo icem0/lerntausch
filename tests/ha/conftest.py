@@ -2374,6 +2374,42 @@ def async_setup_frontend(
 # --- Module injection --------------------------------------------------------
 
 
+class FlowRequired(probatio.Required):
+    """
+    Core's ``homeassistant.data_entry_flow.Required`` (core ``data_entry_flow.py``:64).
+
+    Core's marker carries a ``visible`` condition: unless the condition matches
+    the other fields, the field is not rendered, is treated as optional and its
+    value is omitted from the submitted data. The shim keeps the condition, so
+    a test can check that a form declares it -- the rendering happens in the
+    frontend.
+    """
+
+    def __init__(
+        self,
+        *args: object,
+        visible: object = None,
+        **kwargs: object,
+    ) -> None:
+        """Bind the marker and its visibility condition."""
+        super().__init__(*args, **kwargs)
+        self.visible = visible
+
+
+class FlowOptional(probatio.Optional):
+    """Core's ``homeassistant.data_entry_flow.Optional`` (core ``data_entry-flow.py``:83)."""
+
+    def __init__(
+        self,
+        *args: object,
+        visible: object = None,
+        **kwargs: object,
+    ) -> None:
+        """Bind the marker and its visibility condition."""
+        super().__init__(*args, **kwargs)
+        self.visible = visible
+
+
 def _install_homeassistant_shim() -> None:
     """
     Insert the fake ``homeassistant`` package tree into ``sys.modules``.
@@ -2399,6 +2435,7 @@ def _install_homeassistant_shim() -> None:
         "homeassistant.components.sensor",
         "homeassistant.components.websocket_api",
         "homeassistant.config_entries",
+        "homeassistant.data_entry_flow",
         "homeassistant.const",
         "homeassistant.core",
         "homeassistant.exceptions",
@@ -2428,6 +2465,10 @@ def _install_homeassistant_shim() -> None:
     core = modules["homeassistant.core"]
     core.Context = Context
     core.ServiceCall = ServiceCall
+
+    data_entry_flow = modules["homeassistant.data_entry_flow"]
+    data_entry_flow.Required = FlowRequired
+    data_entry_flow.Optional = FlowOptional
 
     config_entries = modules["homeassistant.config_entries"]
     config_entries.ConfigFlow = ConfigFlow

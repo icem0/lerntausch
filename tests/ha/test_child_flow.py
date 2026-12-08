@@ -156,7 +156,7 @@ def test_subentry_rejects_a_duplicate_child_id() -> None:
     hass, entry, _ = enrolled_entry()
     step = asyncio.run(subentry_flow(hass, entry).async_step_user(child_form()))
     expect(step["type"] == "form", "no second subentry is created")
-    expect("already enrolled" in step["errors"]["base"], "the enrolled child is reported")
+    expect(step["errors"]["base"] == "already_enrolled", "the enrolled child is reported")
 
 
 def test_subentry_rejects_a_malformed_form() -> None:
@@ -206,7 +206,10 @@ def test_subentry_refuses_a_form_without_a_birth_year() -> None:
     flow = subentry_flow(hass, entry)
     step = asyncio.run(flow.async_step_user({"ha_user_id": "user-ada"}))
     expect(step["type"] == "form", "the form is shown again")
-    expect("birth year" in step["errors"]["base"], "the reason names the birth year")
+    expect(
+            step["errors"]["base"] == "invalid_birth_year",
+            "the reason names the birth year",
+        )
     expect(entry.subentries == {}, "nothing was enrolled")
 
 
@@ -252,7 +255,10 @@ def test_the_shared_notification_store_is_refused_as_a_target() -> None:
         flow.async_step_user(child_form(notify_service="notify.persistent_notification"))
     )
     expect(step["type"] == "form", "the form is shown again")
-    expect("persistent_notification" in step["errors"]["base"], "the reason names the store")
+    expect(
+            step["errors"]["base"] == "invalid_notify_target",
+            "the reason names the store",
+        )
     expect(entry.subentries == {}, "and nothing was enrolled")
 
 
