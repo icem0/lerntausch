@@ -20,14 +20,16 @@ jobs:
           python3 <<'PY'
           import json, sys
           REQUIRED = {
-              "domain", "name", "codeowners", "config_flow",
+              "domain", "name", "version", "codeowners", "config_flow",
               "documentation", "integration_type", "iot_class",
           }
-          manifest = json.load(open("custom_components/lerntausch/manifest.json"))
-          hacs = json.load(open("hacs.json"))
+          manifest = json.load(open("custom_components/lerntausch/manifest.json", encoding="utf-8"))
+          hacs = json.load(open("hacs.json", encoding="utf-8"))
           missing = REQUIRED - set(manifest)
           if missing:
               sys.exit(f"manifest.json missing keys: {sorted(missing)}")
           if "name" not in hacs:
               sys.exit("hacs.json missing 'name'")
+          if "homeassistant" not in hacs:
+              sys.exit("hacs.json missing 'homeassistant'")
           PY

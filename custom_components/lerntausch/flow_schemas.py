@@ -84,7 +84,10 @@ _OPTIONAL_INT_FIELD = probatio.Any("", probatio.Coerce(int))
 
 def _default_palette() -> str:
     """Return the default palette as the comma-separated form string."""
-    return ", ".join(str(colour) for colour in options_defaults()[PALETTE_KEY])
+    palette = options_defaults()[PALETTE_KEY]
+    if not isinstance(palette, (list, tuple)):
+        return ""
+    return ", ".join(str(colour) for colour in palette)
 
 
 ENTRY_SCHEMA = probatio.Schema(
@@ -202,6 +205,13 @@ def options_form_values(options: object) -> dict[str, object]:
     except ValueError:
         values = options_defaults()
     return {
-        key: ", ".join(str(item) for item in values[key]) if key == PALETTE_KEY else values[key]
+        key: _palette_text(values[key]) if key == PALETTE_KEY else values[key]
         for key in OPTION_KEYS
     }
+
+
+def _palette_text(palette: object) -> str:
+    """Return the colour palette as the comma-separated string the form shows."""
+    if not isinstance(palette, (list, tuple)):
+        return ""
+    return ", ".join(str(colour) for colour in palette)

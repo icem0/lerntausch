@@ -87,7 +87,8 @@ def entity_of_child(
     registry = entity_registry.async_get(hass)
     for entry in registry.entities.values():
         if entry.unique_id == f"{entry_id}-{child_id}-status":
-            return entry.entity_id
+            entity_id: str = entry.entity_id
+            return entity_id
     return None
 
 

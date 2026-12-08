@@ -70,13 +70,19 @@ if TYPE_CHECKING:
     from .logic import Challenge, Task
 
     class ConnectionUser(Protocol):
-        """The core ``User`` record, as far as the rights model reads it."""
+        """
+        The core ``User`` record, as far as the rights model reads it.
+
+        Core's ``User`` (``homeassistant/auth/models.py``) carries ``is_active`` --
+        not ``active`` -- and derives ``is_admin`` from the admin group, so the
+        protocol names the same fields the core record has.
+        """
 
         id: str
         name: str
         is_admin: bool
         is_owner: bool
-        active: bool
+        is_active: bool
 
 __all__ = [
     "ANSWER_FIELDS",

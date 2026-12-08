@@ -34,10 +34,22 @@ jobs:
           print(f"Releasing {version}")
           PY
 
+      - name: Check every version marker agrees
+        run: python scripts/check_version.py
+
       - name: Build integration zip
         run: |
           cd custom_components
-          zip -r ../lerntausch.zip lerntausch
+          zip -r ../lerntausch.zip lerntausch \
+            -x "*/__pycache__/*" "*.pyc" "*.pyo" ".DS_Store"
+
+      - name: Check the zip carries no build leftovers
+        run: |
+          if unzip -l lerntausch.zip | grep -q "__pycache__\|\.pyc"; then
+            echo "the release archive contains compiled leftovers" >&2
+            exit 1
+          fi
+          unzip -l lerntausch.zip | tail -3
 
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v3

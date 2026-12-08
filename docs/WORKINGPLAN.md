@@ -197,27 +197,53 @@ Still open (answer before the AP that needs it):
 
 Nach v0.3.0 (Q13, nur Personendaten im Kind-Formular) meldete der Nutzer: **im
 Formular steht „Geburtsjahr", aber es lässt sich nichts eintragen**. Die Ursache
-ist nicht das Geburtsjahr allein, sondern ein **Grundsatzfehler in allen
-Formularen**:
+ist ein **Serialisierungsmuster**, nicht das Geburtsjahr allein:
 
-> Home Assistant rendert ein Formularfeld nur dann als Eingabefeld, wenn der
-> Schema-Wert ein **Selektor-Objekt** ist (`homeassistant.helpers.selector`).
-> Ein reiner Validator (`str`, `probatio.Any(...)`, `probatio.All(...)`) wird
-> nicht als bedienbares Feld dargestellt.
+> Der Frontend-`ha-form` rendert ein Formularfeld nach dem `type`-Schlüssel der
+> Schema-Serialisierung. `ha-form-string`, `ha-form-integer`, `ha-form-float` und
+> `ha-form-select` sind **echte Eingabefelder** -- ein Validator-Feld wie
+> `str` oder `All(Coerce(int), Range(min=...))` wird also genauso bedienbar
+> gerendert. **Nur `type: "constant"` wird als statischer Text** dargestellt
+> (`ha-form-constant.ts` -> `<span class="label">`), und genau das erzeugt
+> `probatio.Any("", probatio.Coerce(int))`: die Serialisierung liefert
+> `{"type": "constant", "value": ""}` -- eine Beschriftung ohne Eingabefeld.
+> Ist das Feld zusätzlich `Required` mit `default: ""`, blockiert der Frontend
+> (`checkAllRequiredFields`) gar das **Absenden**.
 
-Core macht es so -- `components/anglian_water/config_flow.py`:37 setzt einen
-`TextSelector` in das Schema, `components/lastfm/config_flow.py`:114 einen
-`SelectSelector`. In LernTausch sind bisher **nur die Dropdowns** echte
-Selektoren (`flow_selectors.py`); alle übrigen Felder sind Validatoren:
+**Die erste Fassung dieses Plans behauptete, HA rendere nur Selektoren als
+Eingabefelder.** Das war falsch -- die Analyse des Formular-Audits hat es
+widerlegt. Richtig ist: **das `Any("", Coerce(int))`-Muster** erzeugt statischen
+Text, und es ist an vier Stellen im Einsatz.
 
 | Datei | Feld | heute | wird |
 |---|---|---|---|
-| `flow_selectors.py` | `birth_year` | `probatio.Any("", Coerce(int))` | `NumberSelector` |
-| `flow_selectors.py` | `question`, `target`, `operands`, `operator`, `options`, `correct`, `word`, `answers` | `str` | `TextSelector` |
-| `flow_selectors.py` | `max_attempts`, `expiry_minutes`, `lockout_minutes` | `probatio.Any("", Coerce(int))` | `NumberSelector` |
-| `flow_schemas.py` | `title` | `str` | `TextSelector` |
-| `flow_schemas.py` | `challenge_expiry_minutes`, `max_attempts`, `lockout_minutes`, `history_max_days` | `probatio.All(Coerce(int), Range(...))` | `NumberSelector` |
-| `flow_schemas.py` | `color_palette` | `str` | `TextSelector` |
+| `flow_selectors.py` | `birth_year` | `probatio.Any("", Coerce(int))` -> **statischer Text** | `NumberSelector` |
+| `flow_selectors.py` | `max_attempts`, `expiry_minutes`, `lockout_minutes` | `probatio.Any("", Coerce(int))` -> **statischer Text** | `NumberSelector` |
+| `flow_selectors.py` | `task_ids` (Mehrfachauswahl) | `mode=SelectSelectorMode.DROPDOWN_MULTIPLE` | `DROPDOWN` + `multiple=True` |
+| `flow_selectors.py` | `question`, `target`, `operands`, ... | `str` -> **bedienbar** | `TextSelector` ( Politur, optional ) |
+| `flow_schemas.py` | `title` | `str` -> **bedienbar** | `TextSelector` ( Politur, optional ) |
+| `flow_schemas.py` | `challenge_expiry_minutes`, `max_attempts`, ... | `All(Coerce(int), Range(min=...))` -> **bedienbar** | `NumberSelector` mit `min` **und** `max` ( Politur ) |
+| `flow_schemas.py` | `color_palette` | `str` -> **bedienbar** | `TextSelector` ( Politur, optional ) |
+
+**Zusätzlich gefunden (derselbe Audit):**
+
+- **`SelectSelectorMode.DROPDOWN_MULTIPLE` existiert in Home Assistant nicht**
+  (`helpers/selector.py`:1961-1965 kennt nur `LIST` und `DROPDOWN`). Der
+  Aufruf warf einen `AttributeError` und **der komplette Regel-Subentry-Flow
+  war tot** -- das Formular öffnete gar nicht. Der Test-Shim hatte den Wert
+  selbst erfunden und den Fehler damit **versteckt** (Shim-Honesty, §5
+  Regel 3). Behoben: `DROPDOWN` + `multiple=True`, und der Shim führt den
+  erfundenen Wert nicht mehr.
+- **`task_ids` war beim Bearbeiten nicht speicherbar**: der Wert kam als
+  kommagetrennter String, Core verlangt bei `multiple=True` aber eine Liste.
+- **Fehler ohne `base`-Feld wurden nicht angezeigt** (`task_id`, `rule_id` --
+  Felder, die es seit Q12 nicht mehr gibt): der Nutzer sah gar nichts.
+- **Kein einziger `data_description`-Block** in beiden Sprachdateien: kein Feld
+  hat einen Hilfetext.
+- **Das Konto-Dropdown listete auch die Eltern-Admin-Konten** -- das realistischste
+  Fehlbedienen des Formulars (ein Kind hiesse dann "Admin").
+- **Alle Formularfehler waren rohe Python-Fehlermeldungen** (englisch, technisch)
+  statt übersetzter Keys.
 
 ### 9.2 Die Arbeitspakete
 
@@ -303,3 +329,28 @@ Interaktion und die Rechtegrenze). **AP33** folgt direkt: ohne den Aufgaben-Pool
 aus den konfigurierten Aufgaben wird das Privileg nie freigeschaltet -- das ist
 der Kern des Produkts. **AP35** ist sicherheitsrelevant (Geschwister sehen
 einander Klasse und Sperre).
+
+## 11. Arbeitsplan AP43-AP46 -- der Formular-Audit (2026-12-07)
+
+Der Audit der Konfigurations-Oberfläche (§9.1 hat die Auslöser korrigiert) hat
+weitere Befunde ergeben, die in AP24-AP30 noch nicht standen.
+
+| AP | Inhalt | Befunde | Aufwand |
+|----|--------|---------|---------|
+| **AP43** | **Die Formularfehler werden übersetzte Keys.** Heute landen rohe Python-Fehlermeldungen im UI ("child: an account is required -- the name comes with it", "school: a child born in 2019 would be in class 7, which is above the highest class (12)"). Die Fehler werden auf stabile Keys umgestellt (`errors={"base": "account_required"}`) und in `translations/{en,de}.json` unter `config_subentries.<typ>.error.<key>` hinterlegt. Fehler **ohne** `base`-Feld (`task_id`, `rule_id` -- Felder, die es seit Q13 nicht mehr gibt) werden nie angezeigt; sie gehören auf `base`. | P2-1, P2-2 | M |
+| **AP44** | **Jedes Feld bekommt einen Hilfetext.** In **keiner** der beiden Sprachdateien existiert ein `data_description`-Block -- kein Feld hat eine Erklärung. Besonders nötig: `birth_year` ("Einschulung mit 6, Schuljahr ab 1. August -- daraus wird die Klassenstufe berechnet"), `operands` ("kommagetrennt"), `correct` ("Index oder Text, 0-basiert"), `color_palette` ("Hex-Farben, kommagetrennt"), `expiry_minutes` ("was nach dem Ablauf passiert"). | P2-3, P2-4 | M |
+| **AP45** | **Das Konto-Dropdown zeigt keine Elternkonten.** `hass.auth.async_get_users()` liefert **alle** Benutzer, auch die Admin-Konten der Eltern. Weil der Name daraus abgeleitet wird, hieße ein so verknüpftes Kind "Admin" -- und ein Elternteil kann sich versehentlich selbst als Kind anmelden. Die Konten der Eltern werden im Label kenntlich gemacht ("Ada (Elternkonto)") und im Flow abgelehnt. | P2-8 | M |
+| **AP46** | **Das Aufgabenformular zeigt nur die Felder der gewählten Art.** Heute sieht man nach der Wahl "Mathematik" auch "Antwortmöglichkeiten", "Richtige Option", "Wort (Vokabel)" und "Akzeptierte Antworten". Core unterstützt **bedingte Sichtbarkeit** über `visible=` auf `homeassistant.data_entry_flow.Required/Optional` (`data_entry_flow.py`:64-101, `helpers/field_visibility.py`, Frontend `ha-form/conditions.ts`); die Marker werden darauf umgestellt. | P2-10 | M |
+
+Kleine Begleitarbeiten aus demselben Audit (in AP43-AP46 hinein):
+
+- `en.json` enthält noch deutsche Reste in Klammern ("Task (Aufgabe)", "Rule (Regel)",
+  "Grade (Klassenstufe)", "Challenge (Herausforderung)", "Answer (Antwort)").
+- `de.json` nennt den Zufallsgenerator "PRNG".
+- Die `abort`-Texte der Subentry-Flows fehlen (`config_subentries.<typ>.abort.reconfigure_successful`).
+- Die toten Strings `config.step.reconfigure.data.children` und der ungenutzte Code
+  (`_GRADE_FIELD`, `_OPTIONAL_INT_FIELD`, `entry_children`, `CHILDREN_KEY`) werden entfernt.
+- Das `title`-Feld ist mit "LernTausch" vorbelegt, obwohl es das einzige Eingabefeld
+  des Setup-Formulars ist.
+- Eine Regel ist ohne Aufgabe nicht anlegbar (`task_ids` ist `Required`) -- das Formular
+  sagt dem Nutzer nicht, dass er zuerst Aufgaben anlegen muss.
