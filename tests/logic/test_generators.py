@@ -64,7 +64,7 @@ def test_reproducible_instance_sequence() -> None:
 def test_grade_scaling() -> None:
     """Difficulty bounds grow with the grade and unlock operators step-wise."""
     low = math_difficulty(MIN_GRADE)
-    mid = math_difficulty(4)
+    mid = math_difficulty(3)
     high = math_difficulty(MAX_GRADE)
     expect(low.add_high == 6 and low.sub_high == 9, "documented grade 1 bounds")
     expect(high.add_high == 28 and high.sub_high == 42, "documented grade 12 bounds")
@@ -73,7 +73,7 @@ def test_grade_scaling() -> None:
     expect(low.table_high == MIN_TABLE + MIN_GRADE, "times table starts tiny")
     expect(high.table_high == MAX_TABLE, "grade 12 reaches the table cap")
     expect(low.operators == ("+", "-"), "grade 1: plus and minus only")
-    expect(mid.operators == ("+", "-", "*"), "grade 4 unlocks multiplication")
+    expect(mid.operators == ("+", "-", "*"), "grade 3 unlocks multiplication")
     expect(high.operators == ("+", "-", "*", "/"), "grade 12 unlocks division")
     graded = tuple(math_difficulty(grade) for grade in range(MIN_GRADE, MAX_GRADE + 1))
     expect(
@@ -84,25 +84,40 @@ def test_grade_scaling() -> None:
         all(set(a.operators) <= set(b.operators) for a, b in zip(graded, graded[1:], strict=False)),
         "unlocked operators only grow",
     )
-    expect(math_difficulty(6).operators == ("+", "-", "*"), "grade 6 still avoids division")
-    expect(math_difficulty(7).operators == ("+", "-", "*", "/"), "division starts at grade 7")
+    # AP37: the German curriculum -- the times table is learned in class 3,
+    # the division in class 4.
+    expect(math_difficulty(3).operators == ("+", "-", "*"), "grade 3 unlocks multiplication")
+    expect(math_difficulty(4).operators == ("+", "-", "*", "/"), "division starts at grade 4")
 
 
 def test_early_grades_stay_small_and_positive() -> None:
-    """Early grades only add and subtract without negative results."""
-    tasks = generate_math_batch(3, 20, seeded_random(3))
-    difficulty = math_difficulty(3)
+    """Early grades only add, subtract and multiply, without negative results."""
+    tasks = generate_math_batch(2, 20, seeded_random(2))
+    difficulty = math_difficulty(2)
     limit = max(difficulty.add_high, difficulty.sub_high)
     for task in tasks:
         operator = task.payload["operator"]
         operands = task.payload["operands"]
         target = task.payload["target"]
-        expect(operator in ("+", "-"), f"grade 3 avoids times and division: {operator}")
+        expect(operator in ("+", "-"), f"grade 2 avoids times and division: {operator}")
         expect(isinstance(operands, list) and len(operands) == 2, "two integer operands")
         expect(all(0 < operand <= limit for operand in operands), "early operands stay small")
         expect(target >= 0, "subtraction never goes negative")
         expect(isinstance(target, int), "target is an integer")
     expect(all(task.kind is TaskKind.MATH for task in tasks), "kind discriminator set")
+
+
+def test_the_higher_grades_allow_negative_results() -> None:
+    """From class 8 on the subtraction may end negative (AP37)."""
+    tasks = generate_math_batch(9, 40, seeded_random(9))
+    differences = tuple(
+        task for task in tasks if task.payload["operator"] == "-"
+    )
+    expect(differences, "grade 9 batches contain subtractions")
+    expect(
+        any(task.payload["target"] < 0 for task in differences),
+        "a subtraction may end negative",
+    )
 
 
 def test_exact_division_later_grades() -> None:

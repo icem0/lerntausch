@@ -75,6 +75,43 @@ def _number(value: object, label: str) -> float:
     return float(value)
 
 
+def _finite(value: float, label: str) -> float:
+    """
+    Return ``value`` when it is a real number.
+
+    ``nan`` and ``inf`` pass ``float()`` but are no numbers a child can mean --
+    comparing them with a tolerance would even report them as *correct* for
+    every target. They are refused (AP37).
+    """
+    if value != value or value in (float("inf"), float("-inf")):
+        msg = f"{label}: expected a finite number, got {value!r}"
+        raise ValueError(msg)
+    return value
+
+
+def _numeric_text(text: str) -> float | None:
+    """
+    Return the number a written answer stands for, or ``None``.
+
+    A child writes in German: a **decimal comma** ("2,5"), a **thousand
+    separator** as a point ("1.234,56") and sometimes a **unit** ("12 kg").
+    All of those are read here, so the answer is graded instead of crashing the
+    service with a raw ``ValueError`` (AP37).
+    """
+    cleaned = text.strip()
+    if not cleaned:
+        return None
+    # A unit after the number ("12 kg"): the number is what counts.
+    cleaned = cleaned.split(" ")[0].strip()
+    # German thousands: 1.234,56 -> 1234.56; a plain point stays a point.
+    if "," in cleaned:
+        cleaned = cleaned.replace(".", "").replace(",", ".")
+    try:
+        return float(cleaned)
+    except ValueError:
+        return None
+
+
 def check_math(payload: dict[str, Any], answer: object) -> CheckResult:
     """
     Grade a numeric answer against the target of a math payload.
@@ -101,14 +138,21 @@ def check_math(payload: dict[str, Any], answer: object) -> CheckResult:
 
 
 def _math_answer(answer: object) -> float:
-    """Coerce a child answer to a float, accepting numeric strings."""
+    """
+    Coerce a child answer to a float, accepting numeric strings.
+
+    A written answer may carry a **decimal comma** ("2,5"), a **thousand
+    separator** ("1.234,56") or a **unit** ("12 kg") -- all of them are read
+    (AP37). An answer that is no number at all is a **wrong answer**, not an
+    error: the child gets "falsch" instead of a crashed service.
+    """
     if isinstance(answer, str):
-        try:
-            return float(answer.strip().replace(",", "."))
-        except ValueError as exc:
+        number = _numeric_text(answer)
+        if number is None:
             msg = f"answer: expected a number, got {answer!r}"
-            raise ValueError(msg) from exc
-    return _number(answer, "answer")
+            raise ValueError(msg)
+        return _finite(number, "answer")
+    return _finite(_number(answer, "answer"), "answer")
 
 
 def _math_target(payload: dict[str, Any]) -> float:
@@ -178,15 +222,31 @@ def check_mc(payload: dict[str, Any], answer: object) -> CheckResult:
 
 
 def _mc_options(payload: dict[str, Any]) -> tuple[str, ...]:
-    """Read the option list of a multiple choice payload."""
+    """
+    Read the option list of a multiple choice payload.
+
+    Two options that are equal **after the normalization** ("Apple" and
+    "apple") would make the task ambiguous: the answer would always resolve to
+    the first of them, so picking the second would be graded wrong (AP37).
+    Such a task is refused here, before the child ever sees it.
+    """
     options = payload.get("options")
     if not isinstance(options, (list, tuple)) or not options:
         msg = "payload['options']: multiple choice payloads need a non-empty option list"
         raise ValueError(msg)
-    return tuple(
+    texts = tuple(
         validate_text(option, f"payload['options'][{index}]")
         for index, option in enumerate(options)
     )
+    normalized = [_normalize_text(text) for text in texts]
+    duplicates = sorted({text for text in normalized if normalized.count(text) > 1})
+    if duplicates:
+        msg = (
+            f"payload['options']: the options {duplicates!r} differ only in "
+            "spelling -- the task would be ambiguous"
+        )
+        raise ValueError(msg)
+    return texts
 
 
 def _mc_index_int(value: object, count: int, label: str) -> int:

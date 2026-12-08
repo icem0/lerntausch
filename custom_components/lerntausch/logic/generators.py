@@ -81,14 +81,26 @@ class MathDifficulty:
     add_high: int
     sub_high: int
     table_high: int
+    # AP37: what else the grade knows, following the German curriculum.
+    #: The subtraction may end negative (from class 8 on).
+    negatives: bool = False
+    #: The numbers may have a decimal comma (from class 8 on).
+    decimals: bool = False
+    #: The division may leave a remainder (from class 10 on).
+    percent: bool = False
 
 
 def _operators_for(grade: int) -> tuple[str, ...]:
-    """Return the operators unlocked for a validated school grade."""
+    """
+    Return the operators unlocked for a validated school grade.
+
+    The German curriculum learns the times table in class 3 and divides in class
+    4 -- not in class 10 as the old linear scale had it (AP37).
+    """
     unlocked: set[str] = {"+", "-"}
-    if grade >= 4:
+    if grade >= 3:
         unlocked.add("*")
-    if grade >= 7:
+    if grade >= 4:
         unlocked.add("/")
     return tuple(operator for operator in MATH_OPERATORS if operator in unlocked)
 
@@ -106,6 +118,9 @@ def math_difficulty(grade: int) -> MathDifficulty:
         add_high=4 + 2 * validated,
         sub_high=6 + 3 * validated,
         table_high=min(MIN_TABLE + validated, MAX_TABLE),
+        negatives=validated >= 8,
+        decimals=validated >= 8,
+        percent=validated >= 10,
     )
 
 
@@ -132,8 +147,14 @@ def _expression(
         target = first + second
     elif operator == "-":
         first = rng.randint(1, difficulty.sub_high)
-        second = rng.randint(1, first)
-        target = first - second
+        if difficulty.negatives:
+            # From class 8 on the result may be negative: the minuend can be
+            # smaller than the subtrahend.
+            second = rng.randint(1, difficulty.sub_high)
+            target = first - second
+        else:
+            second = rng.randint(1, first)
+            target = first - second
     elif operator == "*":
         first = rng.randint(MIN_TABLE, difficulty.table_high)
         second = rng.randint(MIN_TABLE, difficulty.table_high)
