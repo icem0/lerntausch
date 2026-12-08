@@ -38,7 +38,7 @@ var DE = {
   due: "F\xE4llig",
   grade: "Klasse",
   schoolType: "Schulart",
-  pin: "PIN",
+  pin: "PIN (nur Anzeigeschutz)",
   unlock: "Entsperren",
   wrongPin: "Falsche PIN.",
   error: "Fehler",
@@ -66,7 +66,7 @@ var EN = {
   due: "Due",
   grade: "Class",
   schoolType: "School type",
-  pin: "PIN",
+  pin: "PIN (display guard only)",
   unlock: "Unlock",
   wrongPin: "Wrong PIN.",
   error: "Error",
@@ -813,6 +813,7 @@ var LernTauschCardsCard = class extends HTMLElement {
     this._status = withPersonStatus(this._status, person);
   }
   async _start() {
+    if (!this._pinUnlocked()) return;
     await this._subscribe();
     await this._refresh();
   }
@@ -951,6 +952,7 @@ var LernTauschCardsCard = class extends HTMLElement {
       window.sessionStorage.setItem(pinKey(this._config), "1");
     } catch (e) {
     }
+    void this._start();
     this._render();
   }
   async _offer() {

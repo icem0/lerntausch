@@ -38,7 +38,8 @@ describe("the answer field (AP50)", () => {
 
   it("labels the PIN field, too", () => {
     const html = renderCard(view({ unlocked: false }));
-    expect(html).toContain('aria-label="PIN"');
+    // The label says what the PIN is: a display guard, not a right (AP41).
+    expect(html).toContain('aria-label="PIN (display guard only)"');
     expect(html).toContain('autocomplete="off"');
   });
 });

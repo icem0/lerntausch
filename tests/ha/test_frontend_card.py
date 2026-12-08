@@ -357,3 +357,20 @@ def test_both_languages_translate_the_same_card_strings() -> None:
         if key in identical:
             continue
         expect(value != de_options[key], f"the string {key} is really translated")
+
+
+def test_the_card_reads_nothing_while_the_pin_gate_is_closed() -> None:
+    """The PIN gate hides the data, not only the rendering (AP41).
+
+    Before, the card subscribed and read the state in any case and the gate only
+    hid the result -- a child with the dashboard open saw everything in the
+    developer tools. The card now reads nothing until the gate is open.
+    """
+    text = (
+        Path(__file__).parents[2]
+        / "custom_components"
+        / DOMAIN
+        / "frontend"
+        / "lerntausch-cards.js"
+    ).read_text()
+    expect("pinUnlocked" in text, "the card asks the gate before it reads")

@@ -17,6 +17,10 @@ MIN_EXPIRY_MINUTES = 1
 MIN_MAX_ATTEMPTS = 1
 MIN_LOCKOUT_MINUTES = 0
 MIN_STATE_VERSION = 1
+#: The longest lockout a child may ever get (AP38). The penalty doubles with
+#: every strike, but it is **capped at a day**: a child who fails over and over
+#: is locked out for hours, never for weeks.
+MAX_LOCKOUT_MINUTES = 24 * 60
 #: The oldest and the youngest year a child may be born in: a child in the
 #: highest class (12) is at most 19, one in the lowest class at least 6.
 MIN_BIRTH_YEAR = 1900
@@ -95,6 +99,20 @@ def validate_lockout_minutes(minutes: object, label: str = "lockout_minutes") ->
         msg = f"{label}: lockout minutes must be at least {MIN_LOCKOUT_MINUTES}, got {value}"
         raise ValueError(msg)
     return value
+
+
+def validate_lockout_count(count: object, label: str = "lockout_count") -> int:
+    """Ensure a lockout counter counts strikes and is not negative."""
+    value = _as_int(count, label)
+    if value < 0:
+        msg = f"{label}: lockout count must not be negative, got {value}"
+        raise ValueError(msg)
+    return value
+
+
+def validate_streak(streak: object, label: str = "streak") -> int:
+    """Ensure a streak counter is an integer (its sign is the class direction)."""
+    return _as_int(streak, label)
 
 
 def validate_attempt_count(count: object, label: str = "attempts_used") -> int:

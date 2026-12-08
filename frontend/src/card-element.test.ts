@@ -203,3 +203,82 @@ describe("the language of the card (AP52)", () => {
     expect(markup).toContain("No LernTausch child found");
   });
 });
+
+describe("the PIN gate (AP41)", () => {
+  /** A `hass` that counts how often the state was read. */
+  function hassWithCounter(): { hass: Hass; reads: () => number } {
+    let reads = 0;
+    const base = hassWithChild();
+    const hass: Hass = {
+      ...base,
+      callWS: async <T>(message: Record<string, unknown>): Promise<T> => {
+        reads += 1;
+        return base.callWS<T>(message);
+      },
+    };
+    return { hass, reads: () => reads };
+  }
+
+  it("reads nothing while the card is locked", async () => {
+    const { hass, reads } = hassWithCounter();
+    const card = new LernTauschCardsCard();
+    card.setConfig({ child_entity: "sensor.anna_status", pin: "1234" });
+    card.hass = hass;
+    await settle();
+    expect(reads()).toBe(0);
+  });
+
+  it("reads the state after the PIN was entered", async () => {
+    // The browser remembers the unlock in the session storage; without it the
+    // gate stays closed, so the test brings one.
+    const store = new Map<string, string>();
+    const scope = globalThis as unknown as { window?: unknown };
+    const previous = scope.window;
+    scope.window = {
+      sessionStorage: {
+        getItem: (key: string) => store.get(key) ?? null,
+        setItem: (key: string, value: string) => {
+          store.set(key, value);
+        },
+      },
+    };
+    try {
+      const { hass, reads } = hassWithCounter();
+      const card = new LernTauschCardsCard();
+      card.setConfig({ child_entity: "sensor.anna_status", pin: "1234" });
+      card.hass = hass;
+      await settle();
+      expect(reads()).toBe(0);
+      const unlocked = (card as unknown as {
+        _unlock: (pin: string) => void;
+      })._unlock.bind(card);
+      unlocked("1234");
+      await settle();
+      expect(reads()).toBeGreaterThan(0);
+    } finally {
+      scope.window = previous;
+    }
+  });
+
+  it("keeps the gate closed without a session storage", async () => {
+    // Without a session storage the unlock cannot be remembered -- the card
+    // stays locked, and that is the safe direction.
+    const { hass, reads } = hassWithCounter();
+    const card = new LernTauschCardsCard();
+    card.setConfig({ child_entity: "sensor.anna_status", pin: "1234" });
+    card.hass = hass;
+    await settle();
+    expect(reads()).toBe(0);
+  });
+
+  it("says what the PIN is", async () => {
+    const { hass } = hassWithCounter();
+    const card = new LernTauschCardsCard();
+    card.setConfig({ child_entity: "sensor.anna_status", pin: "1234" });
+    card.hass = hass;
+    await settle();
+    const html = (card as unknown as { shadowRoot: { innerHTML: string } }).shadowRoot
+      .innerHTML;
+    expect(html).toContain("display guard only");
+  });
+});

@@ -385,7 +385,7 @@
         "due": "Due",
         "grade": "Class",
         "school_type": "School type",
-        "pin": "PIN",
+        "pin": "PIN (display guard only)",
         "unlock": "Unlock",
         "wrong_pin": "Wrong PIN.",
         "error": "Error",

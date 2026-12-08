@@ -385,7 +385,7 @@
         "due": "Fällig",
         "grade": "Klasse",
         "school_type": "Schulart",
-        "pin": "PIN",
+        "pin": "PIN (nur Anzeigeschutz)",
         "unlock": "Entsperren",
         "wrong_pin": "Falsche PIN.",
         "error": "Fehler",

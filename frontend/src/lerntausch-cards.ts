@@ -289,6 +289,12 @@ export class LernTauschCardsCard extends HTMLElement {
   }
 
   private async _start(): Promise<void> {
+    // The PIN gate is not only a display gate (AP41): while the card is
+    // locked, nothing is read at all -- neither the subscription nor the
+    // state. Before, the data was fetched anyway and the gate only hid it,
+    // so a child with the dashboard open saw everything in the developer
+    // tools.
+    if (!this._pinUnlocked()) return;
     await this._subscribe();
     await this._refresh();
   }
@@ -448,6 +454,8 @@ export class LernTauschCardsCard extends HTMLElement {
     } catch {
       // Private mode: the gate still unlocks for this element's lifetime.
     }
+    // The data was not read while the card was locked (AP41) -- now it is.
+    void this._start();
     this._render();
   }
 
