@@ -23,6 +23,7 @@
 import {
   type CardConfig,
   type ChallengeView,
+  type ChildStatus,
   type Hass,
   type StatusView,
   type WireEvent,
@@ -32,6 +33,7 @@ import {
   errorMessage,
   stringsFor,
 } from "./card-model";
+import { resolveCardState } from "./card-state";
 import { renderCard } from "./card-view";
 
 /** The card type, which doubles as the custom element's tag name. */
@@ -56,6 +58,8 @@ export class LernTauschCardsCard extends HTMLElement {
   private _statusEntity?: string;
   private _state?: WireState;
   private _status?: StatusView;
+  /** The person data of the child, from the rights-filtered view (AP35). */
+  private _person?: ChildStatus;
   private _challenge?: ChallengeView;
   private _verdict?: boolean;
   private _error?: string;
@@ -152,7 +156,11 @@ export class LernTauschCardsCard extends HTMLElement {
   }
 
   private _pinKey(): string {
-    return `lerntausch-pin-${this._childId || this._config?.child_id || "unknown"}`;
+    // The scope is the **configured** child: it must not change when the card
+    // adopts the viewer of a child view (AP47), or the unlock would be read
+    // under one key and written under another -- the PIN would be asked again
+    // after every reload.
+    return `lerntausch-pin-${this._config?.child_id || this._childId || "unknown"}`;
   }
 
   private _pinUnlocked(): boolean {
@@ -182,6 +190,16 @@ export class LernTauschCardsCard extends HTMLElement {
     }
   }
 
+  /**
+   * The workflow facts of the status entity.
+   *
+   * Only the rotation is read here: the phase, the lockout state and the due
+   * window of the open challenge. The **person** data -- the name, the class
+   * and the school type -- is *not* in the attribute since AP35 (F9): an
+   * entity attribute is visible to every browser user, a sibling included. That
+   * data comes from the rights-filtered WebSocket view instead (see
+   * `resolveCardState`).
+   */
   private _statusFromEntity(): StatusView | undefined {
     if (!this._hass || !this._statusEntity) return undefined;
     const entity = this._hass.states[this._statusEntity];
@@ -189,12 +207,7 @@ export class LernTauschCardsCard extends HTMLElement {
     const attributes = entity.attributes;
     return {
       phase: entity.state,
-      name: typeof attributes.child_name === "string" ? attributes.child_name : undefined,
-      grade: typeof attributes.grade === "number" ? attributes.grade : undefined,
-      schoolType:
-        typeof attributes.school_type === "string" ? attributes.school_type : undefined,
       locked: attributes.locked === true,
-      lockedUntil: typeof attributes.locked_until === "string" ? attributes.locked_until : null,
       attempts: typeof attributes.attempts_used === "number" ? attributes.attempts_used : null,
       maxAttempts:
         typeof attributes.max_attempts === "number" ? attributes.max_attempts : null,
@@ -203,9 +216,42 @@ export class LernTauschCardsCard extends HTMLElement {
     };
   }
 
+  /**
+   * Merge the workflow facts of the entity into the status.
+   *
+   * The entity knows the rotation; the person data comes from the view and
+   * stays where it is.
+   */
   private _updateFromEntities(): void {
     const status = this._statusFromEntity();
-    if (status) this._status = status;
+    if (!status) return;
+    this._status = {
+      ...(this._status ?? { phase: "", locked: false }),
+      phase: status.phase,
+      locked: status.locked,
+      attempts: status.attempts,
+      maxAttempts: status.maxAttempts,
+      dueAt: status.dueAt,
+    };
+  }
+
+  /**
+   * Merge the person data of the view into the status.
+   *
+   * The name, the class, the school type and the end of the lockout are facts
+   * about a *person*, so they travel in the rights-filtered WebSocket view
+   * (AP35) and not in the shared entity attribute. They are replaced as a
+   * whole -- a card that changes its child must not keep the old name.
+   */
+  private _applyPersonStatus(person?: ChildStatus): void {
+    this._person = person;
+    this._status = {
+      ...(this._status ?? { phase: "", locked: false }),
+      name: person?.name,
+      grade: person?.grade,
+      schoolType: person?.schoolType,
+      lockedUntil: person?.lockedUntil ?? null,
+    };
   }
 
   private async _start(): Promise<void> {
@@ -267,52 +313,46 @@ export class LernTauschCardsCard extends HTMLElement {
   private _applyState(state: WireState): void {
     if (!state) return;
     this._state = state;
+    // AP47: the wire document is the authority about *which* child the card
+    // speaks for. A child view names its own child (`viewer`) and wins over
+    // the configuration; a parent view is read for the configured child. The
+    // offer button follows the role, not the mere existence of some child.
+    //
+    // The fallback is the *configuration*, never the id the entity registry
+    // happens to name: with several children that guess is arbitrary, and a
+    // card that shows an arbitrary child's task is exactly the bug (AP49
+    // replaces the guess with a real picker).
+    const resolved = resolveCardState(state, this._config?.child_id);
+    this._canOffer = resolved.canOffer;
+    if (resolved.childId && resolved.childId !== this._childId) {
+      this._adoptChild(resolved.childId);
+    }
+    // The person data (name, class, school type) belongs to the child the
+    // view names -- it comes from the rights-filtered view, not from the
+    // shared entity attribute (AP35).
+    this._applyPersonStatus(resolved.status);
     this._updateFromEntities();
-    this._canOffer = Array.isArray(state.children);
-    const childId = this._childId || state.viewer;
-    if (!childId) return;
-    this._childId = childId;
-
-    let challenge: ChallengeView | undefined;
-    if (Array.isArray(state.open_challenges)) {
-      const open = state.open_challenges.find((item) => Boolean(item?.challenge_id));
-      if (open) {
-        challenge = {
-          id: String(open.challenge_id),
-          kind: open.kind,
-          question: String(open.question || ""),
-        };
-      }
-    } else if (Array.isArray(state.challenges)) {
-      const resolved = new Set(
-        (state.results || []).map((result) => result.challenge_id).filter(Boolean),
-      );
-      const open = state.challenges
-        .filter(
-          (item) => item.child_id === childId && item.challenge_id && !resolved.has(item.challenge_id),
-        )
-        .pop();
-      if (open) {
-        const payload = open.task?.payload || {};
-        challenge = {
-          id: String(open.challenge_id),
-          kind: open.task?.kind,
-          question: typeof payload.question === "string" ? payload.question : "",
-          options: Array.isArray(payload.options)
-            ? payload.options.filter((option): option is string => typeof option === "string")
-            : undefined,
-          attempts: open.attempts_used,
-          maxAttempts: open.max_attempts,
-        };
-      }
-    }
-
     const previous = this._challenge?.id;
-    this._challenge = challenge;
-    if (previous && challenge?.id !== previous) {
+    this._challenge = resolved.challenge;
+    if (previous && this._challenge?.id !== previous) {
       this._draft = "";
-      if (challenge) this._verdict = undefined;
+      if (this._challenge) this._verdict = undefined;
     }
+  }
+
+  /**
+   * Point the card at another child.
+   *
+   * The status entity and the cached status belong to the child they were
+   * read for, so both are dropped when the child changes -- otherwise the
+   * card would show the previous child's name next to the new child's task.
+   */
+  private _adoptChild(childId: string): void {
+    this._childId = childId;
+    this._statusEntity = undefined;
+    this._status = undefined;
+    this._person = undefined;
+    this._resolveChild();
   }
 
   private _fail(error: unknown): void {

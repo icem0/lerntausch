@@ -1,30 +1,36 @@
 """
-Actionable notifications per child (AP17).
+The delivery of the notifications (AP17, AP35).
 
-Two delivery shapes, both modelled on ChoreOps (``docs/choreops_api.md`` §2):
+The notes themselves are built in :mod:`custom_components.lerntausch.notify_notes`;
+this module delivers them:
 
-* **child-facing** kinds (``offer``, ``pending``) go through whichever ``notify.*``
-  services exist -- core's ``notify`` integration registers one legacy service per
-  target (:data:`custom_components.lerntausch.const.NOTIFY_DOMAIN` is the domain
-  those live in, ``components/notify/const.py``:73), and a call carries a
-  ``message``, an optional ``title`` and a ``data`` mapping
-  (``NOTIFY_SERVICE_SCHEMA``, ``components/notify/const.py``:73). The payload is
-  fitted to the service that is about to be called (:func:`_service_payload`),
-  because core validates every call against that service's own schema and the
-  notify domain is not uniform: the entity-service half of it
-  (``notify.send_message``, ``components/notify/services.py``:36) rejects a ``data``
-  mapping and needs an entity to address, which no LernTausch entry has. The tag
-  travels as ``data[ATTR_NOTIFICATION_ID]``, the one key core's
+* the **child-facing** kinds (``offer``, ``pending``) go through the notify
+  service the **child's own** config subentry names (``notify_service``,
+  :mod:`custom_components.lerntausch.notify_targets`). The services of the
+  notify domain are shared by every device of the house -- the tablet of the
+  children included -- so a note that went to *every* ``notify.*`` service
+  would put the sibling's note on it (AP35/F8). A child without a target gets
+  no note at all: the shared services are not a fallback. The payload is fitted
+  to the service that is about to be called (:func:`_service_payload`), because
+  core validates every call against that service's own schema and the notify
+  domain is not uniform: the entity-service half of it
+  (``notify.send_message``, ``components/notify/services.py``:36) rejects a
+  ``data`` mapping and needs an entity to address, which no LernTausch entry
+  has. The tag travels as ``data[ATTR_NOTIFICATION_ID]``, the one key core's
   ``notify.persistent_notification`` handler reads back
-  (``components/notify/services.py``:42) and re-uses as the ``notification_id``, so
-  one kind and child stays one note in the child's browser instead of one per push.
-  A child's browser needs no Home Assistant login for those, so they never name a
-  task or an answer.
-* **approver-facing** kinds (``lockout``, ``result``, ``repair``) are
-  :func:`homeassistant.components.persistent_notification.async_create` calls, which
-  core shows in the sidebar without any external integration -- and both
+  (``components/notify/services.py``:42) and re-uses as the ``notification_id``,
+  so one kind and child stays one note in the child's browser instead of one per
+  push. A child's browser needs no Home Assistant login for those, so they
+  never name a task or an answer.
+* the **approver-facing** note is a
+  :func:`homeassistant.components.persistent_notification.async_create` call,
+  which core shows in the sidebar without any external integration -- and both
   :func:`async_create` and :func:`async_dismiss` are a ``@callback``, not a coroutine
-  (``components/persistent_notification/helpers.py``:66 and :96).
+  (``components/persistent_notification/helpers.py``:66 and :96). It carries a
+  **generic** text only: core registers ``persistent_notification/subscribe``
+  without an admin gate, so every account -- a child included -- may read it.
+  The approver information (the outcome, the attempts, the lockout time, the
+  repair notes) is on the rights-filtered WebSocket view instead (AP35/F7).
 
 The tag namespace is the handle that makes a notification *replaceable* instead of
 ever growing: :func:`notification_tag` builds ``lerntausch_<entry_id>_<kind>[_<child_id>]``,
@@ -32,7 +38,7 @@ one tag per kind and child, which is also the ``notification_id`` core keys its
 ``dict[str, Notification]`` by (re-creating an id is an ``UPDATED``, not an ``ADDED``).
 
 Both payload halves are the whitelist of
-:func:`custom_components.lerntausch.ws_payload_filter.entity_status_view` plus the
+:func:`custom_components.lerntausch.status_views.entity_status_view` plus the
 few scalars added here -- no ``challenge_id``, no ``task_id``, no answer and no
 ``given_answer``, because a notification reaches a child's notify target and an
 entity attribute a whole browser session (``docs/entities_notifications.md`` §5: an
@@ -44,13 +50,13 @@ listener, so it sees *every* transition), while the child half needs a coroutine
 is therefore pushed from the async places that have one -- :func:`push_child_notifications`
 is awaited by ``async_setup_entry``, the offer button's ``async_press`` and the grade
 knob's ``async_set_native_value``. A transition that happens elsewhere (an answer
-submitted over the WebSocket) refreshes the sensors and the approver notifications
+submitted over the WebSocket) refreshes the sensors and the approver notification
 but not the child-facing ones. That is a documented caveat, not a hidden one.
 """
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, TypedDict
+from typing import TYPE_CHECKING, Any
 
 import probatio
 from homeassistant.components.persistent_notification import (
@@ -59,222 +65,45 @@ from homeassistant.components.persistent_notification import (
     async_dismiss,
 )
 
-from .const import (
-    NOTIFICATION_KINDS,
-    NOTIFICATION_KINDS_APPROVER,
-    NOTIFY_DOMAIN,
-    NOTIFY_TAG_PREFIX,
+from .const import NOTIFY_DOMAIN, NOTIFY_TAG_PREFIX
+from .notify_notes import (
+    APPROVER_MESSAGE,
+    APPROVER_TITLE,
+    CHILD_FACING_KINDS,
+    TAG_SEPARATOR,
+    NotificationNote,
+    approver_note,
+    child_facing_notes,
+    notification_tag,
 )
-from .logic.workflow_phases import child_locked
-from .ws_payload_filter import entity_status_view
+from .notify_targets import notify_targets
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
-
     from homeassistant import HomeAssistant
     from homeassistant.core import Service
 
     from .coordinator import LernTauschCoordinator
-    from .logic import Child, State, TaskResult
+    from .logic import State
 
 __all__ = [
+    "APPROVER_MESSAGE",
+    "APPROVER_TITLE",
     "CHILD_FACING_KINDS",
     "PN_DOMAIN",
     "TAG_SEPARATOR",
     "NotificationNote",
     "LernTauschNotifier",
-    "approver_notes",
+    "approver_note",
     "child_facing_notes",
     "dismiss_entry_notifications",
     "notification_tag",
     "push_child_notifications",
 ]
 
-TAG_SEPARATOR = "_"
 # Core's own domain of the persistent-notification component, which is also the key
 # its notification store hangs on under ``hass.data``
 # (``components/persistent_notification/const.py``:12).
 PN_DOMAIN = "persistent_notification"
-
-# The two halves of :data:`custom_components.lerntausch.const.NOTIFICATION_KINDS`:
-# the approver-facing ones are listed there, the rest are child-facing, and a note
-# may only carry a kind of the group that renders it.
-CHILD_FACING_KINDS: frozenset[str] = frozenset(NOTIFICATION_KINDS) - NOTIFICATION_KINDS_APPROVER
-
-class NotificationNote(TypedDict):
-    kind: str
-    tag: str
-    title: str
-    message: str
-    data: dict[str, object]
-
-
-def notification_tag(
-    entry_id: str,
-    kind: str,
-    child_id: str | None = None,
-) -> str:
-    """
-    Return the tag of one notification: prefix, entry, kind and optional child.
-
-    ChoreOps prefixes its tags so that a notification of one kind replaces the one
-    of the same kind instead of accumulating (``docs/choreops_api.md`` §2, risk F);
-    the entry id is in there too, because two LernTausch entries may run the same
-    child id. ``repair`` has no child and therefore gets no child part.
-    """
-    parts = [NOTIFY_TAG_PREFIX, entry_id, kind]
-    if child_id is not None:
-        parts.append(child_id)
-    return TAG_SEPARATOR.join(parts)
-
-
-def _note(
-    entry_id: str,
-    kind: str,
-    child_id: str | None,
-    title: str,
-    message: str,
-    data: Mapping[str, object],
-    *,
-    approver: bool,
-) -> NotificationNote:
-    """Return one notification record: its tag, title, message and safe data."""
-    allowed = NOTIFICATION_KINDS_APPROVER if approver else CHILD_FACING_KINDS
-    if kind not in allowed:
-        group = "approver-facing" if approver else "child-facing"
-        msg = f"notify_helper: kind {kind!r} is not {group}"
-        raise ValueError(msg)
-    return {
-        "kind": kind,
-        "tag": notification_tag(entry_id, kind, child_id),
-        "title": title,
-        "message": message,
-        "data": dict(data),
-    }
-
-
-def child_facing_notes(
-    state: State,
-    entry_id: str,
-    now: str,
-) -> tuple[NotificationNote, ...]:
-    """
-    Return one child-facing note per child that can act now.
-
-    A locked child gets none -- the offer would be refused by the workflow, and what
-    a child cannot do, the approver is told (``lockout``). Otherwise there is exactly
-    one thing a child can act on: an open challenge still inside its due window is
-    ``pending`` and says when that window closes, while no open challenge -- or one
-    already past its window, which the workflow auto-misses -- is an ``offer``, the
-    notification form of "press the button".
-    """
-    notes: list[NotificationNote] = []
-    for child in state.children:
-        view = entity_status_view(state, child, now)
-        if view["locked"]:
-            continue
-        issued = view["challenge_issued_at"] is not None
-        if issued and view["expired"] is False:
-            kind = "pending"
-            title = f"{child.name}: challenge still open"
-            message = (
-                f"{child.name} has a challenge still open, due before "
-                f"{view['challenge_due_at']} ({view['attempts_used']} of "
-                f"{view['max_attempts']} attempts used)."
-            )
-        elif not issued or view["expired"] is True:
-            kind = "offer"
-            title = f"{child.name}: no challenge open"
-            message = f"{child.name} has no open challenge; press the offer button."
-        else:
-            continue
-        notes.append(
-            _note(entry_id, kind, child.child_id, title, message, {"status": view}, approver=False)
-        )
-    return tuple(notes)
-
-
-def approver_notes(
-    state: State,
-    entry_id: str,
-    now: str,
-    repair_issues: tuple[str, ...],
-) -> tuple[NotificationNote, ...]:
-    """
-    Return the approver-facing notes the state implies: lockouts, results, repairs.
-
-    One note per kind and child, keyed by its tag, so a sidebar never grows: a
-    child's ``result`` note always shows that child's *latest* recorded outcome, and
-    a ``lockout`` names when it expires so the reset action has a target. The
-    ``result`` note carries only ``correct``, ``attempts`` and ``resolved_at`` --
-    never ``task_id``, ``challenge_id`` or ``given_answer``.
-    """
-    notes: list[NotificationNote] = []
-    for child in state.children:
-        if not child_locked(child, now):
-            continue
-        notes.append(
-            _note(
-                entry_id,
-                "lockout",
-                child.child_id,
-                f"{child.name} is locked out",
-                (
-                    f"{child.name} is locked out until {child.locked_until}; "
-                    "run the reset-lockout action."
-                ),
-                {
-                    "locked_until": child.locked_until,
-                    "status": entity_status_view(state, child, now),
-                },
-                approver=True,
-            )
-        )
-    for child in state.children:
-        latest = _latest_result(state, child)
-        if latest is None:
-            continue
-        notes.append(
-            _note(
-                entry_id,
-                "result",
-                child.child_id,
-                f"{child.name}: latest challenge graded",
-                (
-                    f"{child.name} answered the last challenge "
-                    f"{'correctly' if latest.correct else 'incorrectly'} "
-                    f"after {latest.attempts} attempt(s) at {latest.resolved_at}."
-                ),
-                {
-                    "correct": latest.correct,
-                    "attempts": latest.attempts,
-                    "resolved_at": latest.resolved_at,
-                },
-                approver=True,
-            )
-        )
-    if repair_issues:
-        notes.append(
-            _note(
-                entry_id,
-                "repair",
-                None,
-                "LernTausch repaired the state",
-                "LernTausch dropped or repaired: " + "; ".join(repair_issues),
-                {"issues": list(repair_issues)},
-                approver=True,
-            )
-        )
-    return tuple(notes)
-
-
-def _latest_result(state: State, child: Child) -> TaskResult | None:
-    """Return the newest recorded outcome of ``child``, since results are appended."""
-    return next(
-        (result for result in reversed(state.results) if result.child_id == child.child_id),
-        None,
-    )
-
 
 # The three keys of a notify service call, the names core's own notify service
 # schema uses (``components/notify/const.py``:22-38 and ``NOTIFY_SERVICE_SCHEMA``
@@ -342,48 +171,57 @@ async def push_child_notifications(
     now: str,
 ) -> tuple[str, ...]:
     """
-    Send the child-facing notes through the ``notify.*`` services that take them.
+    Send every child-facing note to the notify target **of that child**.
 
-    The targets are discovered instead of assumed -- ``notify.<name>`` exists only
-    if some notify integration defined one -- through core's
-    :meth:`ServiceRegistry.async_services_for_domain`, which is a ``@callback``
-    returning a copy of that domain's services. A *validated* payload is handed to
-    :meth:`ServiceRegistry.async_call`, because core validates against whatever
-    schema the service was registered with -- and the two services a stock Home
-    Assistant has do not take the same one
+    The notify services of a Home Assistant are shared by every device of the
+    house: the tablet of the children is one of them, and it would read the
+    note of the sibling (AP35/F8). A note therefore goes to the one service the
+    child's own config subentry names (``notify_service``,
+    :mod:`custom_components.lerntausch.notify_targets`) -- and to **no** service
+    at all when the child has no target. The shared services of the notify
+    domain are not a fallback: that is the leak the finding is about.
+
+    The target is called with a *validated* payload, because core validates
+    against whatever schema the service was registered with -- and the notify
+    domain is not uniform
     (``components/notify/services.py``:45 registers ``notify.persistent_notification``
     with :data:`NOTIFY_SERVICE_SCHEMA`, while ``notify.send_message`` is an
     *entity* service whose schema forbids ``data`` and demands an ``entity_id``).
-    A payload a service rejects is a service that cannot show this note, so it is
-    skipped; a service that takes it is called with what its own schema returned.
-    ``blocking=True`` is what lets a caller see a delivered notification when the
-    call returns, and no ``return_response``: core allows a response only for a
-    service declaring :class:`SupportsResponse`, which the notify services do not.
+    A payload a service rejects is a service that cannot show this note, so it
+    is skipped; a service that takes it is called with what its own schema
+    returned. ``blocking=True`` is what lets a caller see a delivered
+    notification when the call returns, and no ``return_response``: core allows
+    a response only for a service declaring :class:`SupportsResponse`, which the
+    notify services do not.
     """
     services = hass.services.async_services_for_domain(NOTIFY_DOMAIN)
     if not services:
         return ()
+    entry = hass.config_entries.async_get_entry(entry_id)
+    targets = notify_targets(entry)
     pushed: list[str] = []
     for note in child_facing_notes(state, entry_id, now):
-        delivered = False
-        for name in sorted(services):
-            payload = _service_payload(services[name], note)
-            if payload is None:
-                continue
-            await hass.services.async_call(
-                NOTIFY_DOMAIN,
-                name,
-                payload,
-                blocking=True,
-            )
-            delivered = True
-        if delivered:
-            pushed.append(note["tag"])
+        name = targets.get(note["child_id"] or "")
+        if name is None:
+            continue
+        service = services.get(name)
+        if service is None:
+            continue
+        payload = _service_payload(service, note)
+        if payload is None:
+            continue
+        await hass.services.async_call(
+            NOTIFY_DOMAIN,
+            name,
+            payload,
+            blocking=True,
+        )
+        pushed.append(note["tag"])
     return tuple(pushed)
 
 
 class LernTauschNotifier:
-    """One entry's approver-facing notifications, kept in step with the state."""
+    """One entry's approver-facing notification, kept in step with the state."""
 
     def __init__(
         self,
@@ -404,7 +242,7 @@ class LernTauschNotifier:
 
     def sync(self) -> None:
         """
-        Push the notes the current state implies and dismiss the ones it no longer does.
+        Push the note the current state implies and dismiss the one it no longer does.
 
         This is the coordinator's push listener (the AP17 seam in
         :meth:`LernTauschCoordinator.add_state_listener`), so it has the shape of
@@ -412,23 +250,27 @@ class LernTauschNotifier:
         argument and must not await: :func:`async_create` and :func:`async_dismiss`
         are callbacks themselves. The listener runs after the assignment, so
         :attr:`custom_components.lerntausch.coordinator.LernTauschCoordinator.state`
-        already is the state the notes are about, and the entry's repair notes were
-        written before it (``async_new``/``async_update``). Re-creating a tag is core's
-        ``UPDATED`` rather than an ``ADDED``, which is what makes the sidebar one
-        notification per kind and child.
+        already is the state the note is about, and the entry's repair notes were
+        written before it (``async_new``/``async_update``). Re-creating the tag is
+        core's ``UPDATED`` rather than an ``ADDED``, which is what keeps the
+        sidebar at one notification.
+
+        The note itself is **generic** (AP35/F7): core's persistent notifications
+        are readable by every account, so the outcome, the attempts and the
+        lockout time live on the rights-filtered WebSocket view instead.
         """
-        implied = approver_notes(
+        note = approver_note(
             self._coordinator.state,
             self._entry_id,
             self._coordinator.clock(),
             self._coordinator.repair_issues,
         )
-        tags = frozenset(note["tag"] for note in implied)
-        for stale in self._created - tags:
+        implied = frozenset({note["tag"]} if note is not None else ())
+        for stale in self._created - implied:
             async_dismiss(self.hass, stale)
-        for note in implied:
+        if note is not None:
             async_create(self.hass, note["message"], note["title"], note["tag"])
-        self._created = tags
+        self._created = implied
 
 
 def dismiss_entry_notifications(hass: HomeAssistant, entry_id: str) -> tuple[str, ...]:

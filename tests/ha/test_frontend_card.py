@@ -10,9 +10,11 @@ rebuilding ``lerntausch-cards.js`` -- the module URL's ``?v=`` handle would
 then point at a stale file.
 
 The **class** (Jahrgangsstufe) and the **school type** of a child are part of
-that contract (AP24): the card reads them from the status entity's attributes,
-so the entity's whitelist (`ws_payload_filter.ENTITY_STATUS_FIELDS`) has to
-carry them and the built module has to render them.
+that contract (AP24): the card renders both. Since AP35 (F9) they no longer
+come from the entity attribute -- an entity attribute is visible to every
+browser user, so a sibling would read the class of the other child -- but from
+the rights-filtered WebSocket view (``ws_payload_filter.child_status_view``).
+The built module therefore has to render them, whichever source it reads.
 """
 
 from __future__ import annotations
@@ -26,7 +28,9 @@ from custom_components.lerntausch.const import (
 )
 from custom_components.lerntausch.logic import Child, State
 from custom_components.lerntausch.ws_payload_filter import (
+    CHILD_STATUS_FIELDS,
     ENTITY_STATUS_FIELDS,
+    child_status_view,
     entity_status_view,
 )
 
@@ -87,10 +91,13 @@ def test_card_does_not_read_task_answers_from_entities() -> None:
         expect(forbidden not in text, f"the card must not read {forbidden}")
 
 
-def test_the_status_whitelist_carries_the_class_and_the_school_type() -> None:
-    """The entity hands the card the class and the school type of the child."""
-    expect("grade" in ENTITY_STATUS_FIELDS, "the class is a whitelisted attribute")
-    expect("school_type" in ENTITY_STATUS_FIELDS, "the school type is a whitelisted attribute")
+def test_the_status_whitelist_carries_no_person_data() -> None:
+    """The shared entity attribute names no child, no class and no school."""
+    expect("grade" not in ENTITY_STATUS_FIELDS, "the class is not a shared attribute")
+    expect("school_type" not in ENTITY_STATUS_FIELDS, "the school type is not a shared one")
+    expect("child_name" not in ENTITY_STATUS_FIELDS, "nor the name of the child")
+    expect("child_id" not in ENTITY_STATUS_FIELDS, "nor its id")
+    expect("locked_until" not in ENTITY_STATUS_FIELDS, "nor the lockout time")
     child = Child(
         child_id="ada",
         name="Ada",
@@ -99,19 +106,36 @@ def test_the_status_whitelist_carries_the_class_and_the_school_type() -> None:
         school_type="gymnasium",
     )
     view = entity_status_view(State(children=(child,)), child, NOW)
-    expect(view["grade"] == 5, "the class is in the snapshot")
-    expect(view["school_type"] == "gymnasium", "the school type is in the snapshot")
+    expect("grade" not in view, "the snapshot carries no class")
+    expect("school_type" not in view, "nor the school type")
     expect(
         set(view) <= set(ENTITY_STATUS_FIELDS),
         "the snapshot stays inside the whitelist",
     )
 
 
+def test_the_person_data_is_in_the_rights_filtered_view() -> None:
+    """The class and the school type live in the view of the child itself."""
+    child = Child(
+        child_id="ada",
+        name="Ada",
+        grade=5,
+        birth_year=2016,
+        school_type="gymnasium",
+    )
+    view = child_status_view(State(children=(child,)), child, NOW)
+    expect(view["child_name"] == "Ada", "the child sees their own name")
+    expect(view["grade"] == 5, "and their own class")
+    expect(view["school_type"] == "gymnasium", "and their own school type")
+    expect(
+        set(view) <= set(CHILD_STATUS_FIELDS),
+        "the view stays inside its own whitelist",
+    )
+
+
 def test_the_card_renders_the_class_and_the_school_type() -> None:
-    """The built module reads both attributes and shows their labels."""
+    """The built module shows both and labels them."""
     text = module_text()
-    expect("attributes.grade" in text, "the card reads the class attribute")
-    expect("attributes.school_type" in text, "the card reads the school type attribute")
     expect('grade: "Klasse"' in text, "the German class label is built in")
     expect('grade: "Class"' in text, "the English class label is built in")
     expect('schoolType: "Schulart"' in text, "the German school-type label is built in")
@@ -131,3 +155,30 @@ def test_the_card_translates_the_school_type_keys() -> None:
     ):
         expect(f'{key}: "{label}"' in text, f"{key} resolves to {label}")
     expect("function schoolTypeLabel(key)" in text, "the label helper is built in")
+
+
+def test_the_card_speaks_for_the_child_of_the_authority() -> None:
+    """The viewer of a child view wins over the card's configuration (AP47)."""
+    text = module_text()
+    expect("resolveCardState" in text, "the card resolves its child from the document")
+    expect(
+        "this._canOffer = Array.isArray(state.children)" not in text,
+        "the offer button may not hang on the existence of some child",
+    )
+
+
+def test_the_card_reads_the_person_data_from_the_view() -> None:
+    """Name, class and school type come from the rights-filtered view (AP35)."""
+    text = module_text()
+    expect("child_name" in text, "the child view carries the name of the child")
+    expect("school_type" in text, "and their school type")
+    expect("attributes.child_name" not in text, "the name is not read from the attribute")
+    expect("attributes.grade" not in text, "the class is not read from the attribute")
+    expect("attributes.school_type" not in text, "the school type is not read either")
+
+
+def test_the_card_never_shows_a_vocabulary_answer() -> None:
+    """The vocabulary answer is the answer -- it may not travel to the card."""
+    text = module_text()
+    for forbidden in ('payload["word"]', "payload.word", 'payload["answers"]'):
+        expect(forbidden not in text, f"the card must not read {forbidden}")

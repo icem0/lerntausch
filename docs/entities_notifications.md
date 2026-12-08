@@ -153,12 +153,19 @@ makes a notification replaceable (`NOTIFY_TAG_PREFIX = "choreops"` plus the type
 `min|low|default|high|max` (a stored-only `none` sentinel), and approvers get
 **persistent notifications**. Re-implemented here in LernTausch shape: tag
 `lerntausch_<entry_id>_<kind>[_<child_id>]` (the child part is left out for a
-kind that names no child), kinds `offer|pending|lockout|result|repair` and
+kind that names no child), kinds `offer|pending|approver` and
 **no importance level** -- `logic/children.py`'s `CHILD_DATA_KEYS` has no such
 key and core's `NOTIFY_SERVICE_SCHEMA` has no importance field, so nothing
-would carry one. Approver-facing kinds (`lockout|result|repair`) become
-persistent notifications, child-facing kinds (`offer|pending`) go through
-whichever `notify.*` services exist.
+would carry one. The child-facing kinds (`offer|pending`) go to the notify
+service the **child's own** config subentry names (`notify_service`,
+AP35/F8); the approver-facing kind (`approver`) becomes a persistent
+notification -- with a **generic** text only, because core registers
+`persistent_notification/subscribe` without an admin gate, so every account may
+read it (AP35/F7).
+
+`notify.persistent_notification` is **no** child's target: its store is read by
+every account, so the note of one child would be the sibling's leak again. The
+config flow refuses it, and the delivery skips it even for an old configuration.
 
 ## 4. `calendar.due_windows` — verified, not shipped
 
@@ -177,13 +184,22 @@ snapshot and by the notifications instead, where they are testable.
 
 ## 5. Leak discipline (why the snapshot is a whitelist)
 
-Entity attributes are visible to **every** browser user, so `ws_payload_filter.py`
+Entity attributes are visible to **every** browser user, so `status_views.py`
 stays the one serialiser (WORKINGPLAN §5 rule 2) and its `entity_status_view`
 never reads `challenge_id`, `task_id` or any key in `ANSWER_FIELDS`. Both matter:
 `logic/workflow_phases.new_challenge_id` builds
 `ch-<child_id>-<task_id>-<index>` and AP02's math `task_id` is a slug of the
 operands (`math-7-3`, see `tests/ha/test_subentry_flows.py`), so even the ids
 encode the task.
+
+**AP35 (F9)** added the second half of the discipline: an entity attribute is
+not only visible to every user, it is visible to every *sibling*. The shared
+snapshot therefore carries the **workflow** of the rotation only (the phase, the
+lockout state, the due window of the open challenge) -- the name, the class, the
+school type and the lockout *time* are facts about a person and live in the
+rights-filtered view (`child_status_view`), which shows a child their own data
+and nobody else's. The card reads the class and the school type from that view
+now (the frontend part of AP35 is with the dashboard APs).
 
 ## 6. Citations (fetched at `2026.11.3`, raw.githubusercontent.com/home-assistant/core)
 

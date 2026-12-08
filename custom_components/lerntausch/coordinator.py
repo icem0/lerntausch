@@ -73,6 +73,7 @@ from .logic import (
     rules_from_subentries,
     tasks_from_subentries,
 )
+from .notify_targets import without_notify_service
 from .storage import async_load_state, async_save_state
 
 if TYPE_CHECKING:
@@ -115,11 +116,18 @@ def configured_children(
     attributes (``unique_id`` plus ``data``) and handed to the logic layer together
     with ``state``, which only contributes the runtime data of a still-configured
     child (its lockout, the privileges the workflow unlocked).
+
+    The notify target of a child (``notify_service``, AP35/F8) is stripped before
+    the data reaches the logic layer: the model knows the person's data only and
+    refuses every other key.
     """
     subentries = entry.get_subentries_of_type(CHILD_SUBENTRY_TYPE)
     if not subentries:
         return None
-    pairs = tuple((subentry.unique_id, subentry.data) for subentry in subentries)
+    pairs = tuple(
+        (subentry.unique_id, without_notify_service(subentry.data))
+        for subentry in subentries
+    )
     return children_from_subentries(pairs, state)
 
 

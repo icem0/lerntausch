@@ -40,6 +40,7 @@ from .const import (
     DEFAULT_LOCKOUT_MIN,
     DEFAULT_MAX_ATTEMPTS,
     HISTORY_MAX_DAYS,
+    NOTIFY_SERVICE_KEY,
 )
 from .flow_selectors import (
     MAX_EXPIRY_MINUTES,
@@ -87,6 +88,7 @@ __all__ = [
     "options_form_values",
     "rule_data_from_form",
     "rule_form_values",
+    "split_notify_target",
     "task_data_from_form",
     "task_form_values",
     "text_list",
@@ -169,6 +171,11 @@ def child_data_from_form(user_input: Mapping[str, Any]) -> dict[str, object]:
     required field with an empty default blocks the submit in the frontend),
     which is why the flow asks for the number and reports the refusal as a
     form error.
+
+    The **notify target** of the child (AP35/F8) is a runtime key of the
+    subentry: the logic layer knows the person's data only and refuses every
+    other key, so the flow takes it out of the way before it validates the
+    data (:func:`split_notify_target`) and stores it beside it.
     """
     data: dict[str, object] = dict(user_input)
     data[BIRTH_YEAR_KEY] = child_birth_year(user_input)
@@ -176,7 +183,23 @@ def child_data_from_form(user_input: Mapping[str, Any]) -> dict[str, object]:
         data[HA_USER_ID_KEY] = optional_text(data[HA_USER_ID_KEY])
     if SCHOOL_TYPE_KEY in data:
         data[SCHOOL_TYPE_KEY] = optional_text(data[SCHOOL_TYPE_KEY])
+    if NOTIFY_SERVICE_KEY in data:
+        data[NOTIFY_SERVICE_KEY] = optional_text(data[NOTIFY_SERVICE_KEY])
     return data
+
+
+def split_notify_target(data: Mapping[str, Any]) -> tuple[dict[str, Any], str | None]:
+    """
+    Return the subentry data without the notify target, and the target itself.
+
+    The **notify target** of a child (AP35/F8) is a runtime key of the child
+    subentry: the logic layer knows the person's data only and refuses every
+    other key, so the flow takes it out before it validates the data and stores
+    it beside it.
+    """
+    rest = {key: value for key, value in data.items() if key != NOTIFY_SERVICE_KEY}
+    target = data.get(NOTIFY_SERVICE_KEY)
+    return rest, target if isinstance(target, str) else None
 
 
 def child_form_values(data: Mapping[str, Any]) -> dict[str, object]:
@@ -185,6 +208,7 @@ def child_form_values(data: Mapping[str, Any]) -> dict[str, object]:
     values: dict[str, object] = {
         HA_USER_ID_KEY: str(data.get(HA_USER_ID_KEY) or ""),
         SCHOOL_TYPE_KEY: str(data.get(SCHOOL_TYPE_KEY) or ""),
+        NOTIFY_SERVICE_KEY: str(data.get(NOTIFY_SERVICE_KEY) or ""),
     }
     # The birth year is a **number** field, so the suggestion is a number --
     # and a child without one suggests nothing at all.

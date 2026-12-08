@@ -14,7 +14,10 @@ Commands:
 * ``lerntausch/submit_answer`` -- grade one attempt on the viewer's own
   open challenge (or any for a parent role).
 * ``lerntausch/get_state`` -- the rights-filtered state view (see
-  :mod:`ws_payload_filter`).
+  :mod:`ws_payload_filter`). A parent gets the whole state (plus the repair
+  notes of the entry), a child their own status and their own open challenges
+  -- with the options of a multiple-choice task, but never the key that names
+  the right one (AP35/F14).
 * ``lerntausch/set_child_grade`` and ``lerntausch/reset_lockout`` -- parent-role
   adjustments.
 
@@ -277,7 +280,12 @@ async def _handle_get_state(
     coordinator = _target(hass, msg)
     viewer = _viewer(hass, connection, coordinator)
     require_role(CMD_GET_STATE, viewer)
-    return filter_payload(viewer, coordinator.state)
+    return filter_payload(
+        viewer,
+        coordinator.state,
+        coordinator.clock(),
+        coordinator.repair_issues,
+    )
 
 
 @websocket_api.websocket_command(

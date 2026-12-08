@@ -155,7 +155,7 @@ list", which is why the gate here reads the resolved viewer instead.
 | Role   | May call                                                          | May see                                                       |
 |--------|-------------------------------------------------------------------|---------------------------------------------------------------|
 | parent | every command                                                     | whole state (answers, targets, history, rules, all children)  |
-| child  | `subscribe_state`, `get_state`, `submit_answer` (own challenge)   | only their own **open** challenge: id, `kind`, `question`     |
+| child  | `subscribe_state`, `get_state`, `submit_answer` (own challenge)   | their own **status** and their own **open** challenge         |
 
 A child calling a parent-only command (offer, grade, reset) is rejected, and so
 is a child submitting to a challenge they do not own (`challenge_id` owner check).
@@ -193,30 +193,52 @@ from an empty document to the current one.
 
 ## `get_state` payload
 
-Parent (`filter_payload(Viewer(ROLE_PARENT, ...), state)`) -> the full
-`state_to_json` document (children — incl. their `ha_user_id` link —, tasks with
-payloads, rules, challenges, results).
+Parent (`filter_payload(Viewer(ROLE_PARENT, ...), state, now, repair_issues)`) ->
+the full `state_to_json` document (children — incl. their `ha_user_id` link —, tasks with
+payloads, rules, challenges, results) plus the `repair_issues` of the entry: the
+approver information lives on this rights-filtered surface and **not** in a
+`persistent_notification`, which every account may read (AP35/F7).
 
-Child (`filter_payload(Viewer(ROLE_CHILD, ...), state)`); `viewer` is always the
+Child (`filter_payload(Viewer(ROLE_CHILD, ...), state, now)`); `viewer` is always the
 enrolled `child_id`, never the HA user id:
 
 ```json
 { "viewer": "c1",
-  "open_challenges": [ { "challenge_id": "<id>", "kind": "math", "question": "11 - 6 = ?" } ] }
+  "status": { "phase": "offered", "locked": false, "locked_until": null,
+              "attempts_used": 0, "max_attempts": 2,
+              "challenge_issued_at": "2026-12-08T10:00:00",
+              "challenge_due_at": "2026-12-08T10:30:00",
+              "challenge_expiry_minutes": 30, "expired": false,
+              "child_name": "Anna", "grade": 3, "school_type": "mittelschule" },
+  "open_challenges": [ { "challenge_id": "<id>", "kind": "mc", "question": "Which one is red?",
+                         "options": ["red", "blue"] } ] }
 ```
+
+The **status** block is the child's own view (AP35/F14): the workflow facts of
+`ws_payload_filter.entity_status_view` plus the data about the *person* — the
+child may know their own name, their own class and their own school type. The
+entity attribute does **not** carry them: an entity attribute is visible to
+every browser user, so a sibling would read the class of the other child
+(AP35/F9).
+
+The **options** of a multiple-choice task are part of the child view, because
+without them the task cannot be answered at all (`logic/checkers.check_mc`
+wants an option index or an option text). The key that names the right option
+(`correct`) is not part of the view.
 
 ## Why child payloads cannot leak answers
 
 `ws_payload_filter.py` serialises a child view **only** by reading a fixed
 whitelist of scalar fields (`challenge_id`, `Task.kind.value`,
-`payload["question"]`). Every answer-carrying key — `target`, `expected`,
-`operands`, `operator` (math), `correct` and `options` (multiple choice),
-`answers` (vocabulary) — plus `task_id` (which encodes operands/operator) are
-never read, so they are structurally impossible to include: the child document
-is built as a new mapping from those three fields and nothing else. The child
-document also omits the other children, the `tasks`/`rules` catalogues and the
-`results` history, which are never iterated. Tests assert none of those key
-names appear anywhere in the JSON text of a child view.
+`payload["question"]`, `payload["options"]`). Every answer-carrying key —
+`target`, `expected`, `operands`, `operator` (math), `correct` (multiple
+choice), `word` and `answers` (vocabulary) — plus `task_id` (which encodes
+operands/operator) are never read, so they are structurally impossible to
+include: the child document is built as a new mapping from those fields and
+nothing else. The child document also omits the other children, the
+`tasks`/`rules` catalogues and the `results` history, which are never iterated.
+Tests assert none of those key names appear anywhere in the JSON text of a
+child view.
 
 ## Child account links
 

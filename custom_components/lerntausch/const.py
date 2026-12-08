@@ -28,14 +28,29 @@ PLATFORMS: tuple[str, ...] = ("sensor", "number", "button")
 # outgoing notification replaceable instead of ever growing.
 NOTIFY_DOMAIN = "notify"
 NOTIFY_TAG_PREFIX = "lerntausch"
-NOTIFICATION_KINDS: tuple[str, ...] = ("offer", "pending", "lockout", "result", "repair")
-# The approver-facing kinds become persistent notifications, which core shows in
-# the sidebar without any external notify integration (ChoreOps does the same,
+# The kinds of the notification layer. The child-facing ones (``offer``,
+# ``pending``) go to the notify target **of that child** (AP35/F8: the
+# services of the notify domain are shared by every device, so a note of one
+# child must not reach the tablet of the other). The approver-facing one
+# (``approver``) is a **generic** pointer to the rights-filtered WebSocket
+# view: core's persistent notifications are readable by *every* account, a
+# child included, so the outcome, the attempts and the lockout time may not
+# travel that way (AP35/F7).
+NOTIFICATION_KINDS: tuple[str, ...] = ("offer", "pending", "approver")
+# The approver-facing kind becomes a persistent notification, which core shows
+# in the sidebar without any external notify integration (ChoreOps does the same,
 # see docs/choreops_api.md §2 "Notifications (outgoing)").
-NOTIFICATION_KINDS_APPROVER: frozenset[str] = frozenset({"lockout", "result", "repair"})
+NOTIFICATION_KINDS_APPROVER: frozenset[str] = frozenset({"approver"})
 # ChoreOps also stores a per-user importance (min|low|default|high|max plus a
 # stored-only ``none``); LernTausch has no such config key (``logic/children.py``
 # CHILD_DATA_KEYS), so no importance is shipped here.
+
+# The key of the **notify target** of a child in its config subentry (AP35/F8):
+# the name of a service of the notify domain, e.g. ``mobile_app_ada_tablet``.
+# It is a runtime key of the subentry -- the logic layer knows the person's
+# data only -- so the seams that read a subentry strip it before they hand the
+# data to the model (``notify_targets.without_notify_service``).
+NOTIFY_SERVICE_KEY = "notify_service"
 
 # The service names, i.e. the actions of the ``services.yaml`` menu of AP16 and the
 # handlers of ``services.py``: constants since AP17, when the entity surface calls

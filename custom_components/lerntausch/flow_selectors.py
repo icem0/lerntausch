@@ -48,6 +48,7 @@ from typing import TYPE_CHECKING, Any
 import probatio
 from homeassistant.helpers import selector
 
+from .const import NOTIFY_SERVICE_KEY
 from .flow_tasks import (
     ANSWERS_KEY,
     CORRECT_KEY,
@@ -217,6 +218,11 @@ def child_schema(
 
     ``current_account`` is the account the child is linked to today; it stays
     selectable even when it is not on the list any more.
+
+    The fourth input is the **notify target** of the child (AP35/F8): the name
+    of a service of the notify domain the child's notes go to -- the tablet of
+    the children, say. It is optional: a child without a target gets no note,
+    because the shared notify services would show the sibling's note as well.
     """
     oldest, youngest = birth_year_bounds()
     return probatio.Schema(
@@ -245,6 +251,7 @@ def child_schema(
                     )
                 )
             ),
+            probatio.Optional(NOTIFY_SERVICE_KEY, default=""): text_selector(),
         }
     )
 

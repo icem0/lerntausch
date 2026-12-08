@@ -31,20 +31,22 @@
       "step": {
         "user": {
           "title": "Add child",
-          "description": "Choose the child's Home Assistant account, give their birth year and their school type. The class is derived from that automatically.",
+          "description": "Choose the child's Home Assistant account, give their birth year and their school type. The class is derived from that automatically. A notify target names the device the child's own notes go to.",
           "data": {
             "ha_user_id": "Child's Home Assistant account (choose)",
             "birth_year": "Birth year",
-            "school_type": "School type (choose)"
+            "school_type": "School type (choose)",
+            "notify_service": "Notify target (optional, e.g. notify.mobile_app_ada)"
           }
         },
         "reconfigure": {
           "title": "Edit child",
-          "description": "Change the child's account, birth year or school type. The class is derived from that automatically.",
+          "description": "Change the child's account, birth year or school type. The class is derived from that automatically. A notify target names the device the child's own notes go to.",
           "data": {
             "ha_user_id": "Child's Home Assistant account (choose)",
             "birth_year": "Birth year",
-            "school_type": "School type (choose)"
+            "school_type": "School type (choose)",
+            "notify_service": "Notify target (optional, e.g. notify.mobile_app_ada)"
           }
         }
       }

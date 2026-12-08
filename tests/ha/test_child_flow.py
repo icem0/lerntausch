@@ -210,6 +210,52 @@ def test_subentry_refuses_a_form_without_a_birth_year() -> None:
     expect(entry.subentries == {}, "nothing was enrolled")
 
 
+def test_the_notify_target_of_a_child_is_stored() -> None:
+    """The form takes the notify target of the child and stores it (AP35/F8)."""
+    hass = HomeAssistant()
+    hass.auth.async_add_user(ADA)
+    entry = ConfigEntry("eid", {"title": "Family"})
+    asyncio.run(hass.config_entries.async_add(entry))
+    flow = subentry_flow(hass, entry)
+    step = asyncio.run(flow.async_step_user(child_form(notify_service="notify.mobile_app_ada")))
+    expect(step["type"] == "create_entry", "the child is enrolled")
+    expect(
+        step["data"]["notify_service"] == "notify.mobile_app_ada",
+        "the notify target is stored with the child",
+    )
+    expect(
+        set(step["data"]) == {"name", "ha_user_id", "birth_year", "school_type", "notify_service"},
+        "and the shape of the subentry is the person's data plus the target",
+    )
+
+
+def test_a_child_without_a_notify_target_is_stored_without_one() -> None:
+    """An empty notify target is stored as unset -- the child gets no note."""
+    hass = HomeAssistant()
+    hass.auth.async_add_user(ADA)
+    entry = ConfigEntry("eid", {"title": "Family"})
+    asyncio.run(hass.config_entries.async_add(entry))
+    flow = subentry_flow(hass, entry)
+    step = asyncio.run(flow.async_step_user(child_form(notify_service="")))
+    expect(step["type"] == "create_entry", "the child is enrolled")
+    expect(step["data"]["notify_service"] is None, "the notify target is unset")
+
+
+def test_the_shared_notification_store_is_refused_as_a_target() -> None:
+    """``notify.persistent_notification`` is read by every account (AP35/F7)."""
+    hass = HomeAssistant()
+    hass.auth.async_add_user(ADA)
+    entry = ConfigEntry("eid", {"title": "Family"})
+    asyncio.run(hass.config_entries.async_add(entry))
+    flow = subentry_flow(hass, entry)
+    step = asyncio.run(
+        flow.async_step_user(child_form(notify_service="notify.persistent_notification"))
+    )
+    expect(step["type"] == "form", "the form is shown again")
+    expect("persistent_notification" in step["errors"]["base"], "the reason names the store")
+    expect(entry.subentries == {}, "and nothing was enrolled")
+
+
 def test_subentry_reconfigure_edits_one_child() -> None:
     """Editing a child keeps its ``unique_id`` and its untouched fields, then reloads."""
     hass, entry, subentry = enrolled_entry()
@@ -224,6 +270,20 @@ def test_subentry_reconfigure_edits_one_child() -> None:
     expect(edited.data["name"] == "Ada", "the name comes with the account, not the form")
     expect(edited.unique_id == "ada", "the child id of the subentry is kept")
     expect(hass.config_entries.reloads() == ["eid"], "core is told to reload the entry")
+
+
+def test_a_reconfigure_keeps_the_notify_target_of_the_child() -> None:
+    """Editing the person leaves the notify target of the child alone (AP35/F8)."""
+    hass, entry, subentry = enrolled_entry(notify_service="notify.mobile_app_ada")
+    flow = subentry_flow(hass, entry)
+    flow.context = {"subentry_id": subentry.subentry_id}
+    step = asyncio.run(flow.async_step_reconfigure({"birth_year": 2015, "school_type": ""}))
+    expect(step["type"] == "abort", "the flow aborts instead of adding a subentry")
+    edited = entry.subentries[subentry.subentry_id]
+    expect(
+        edited.data["notify_service"] == "notify.mobile_app_ada",
+        "the notify target is still there",
+    )
 
 
 def test_subentry_reconfigure_rejects_invalid_input() -> None:

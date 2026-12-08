@@ -63,6 +63,14 @@ jobs:
           npm run check
           npm run build
 
+      # The card logic is pure and testable without a browser, so the rules
+      # that decide which child the card speaks for are checked for real
+      # (AP47): a card must never show the task of another child.
+      - name: Test the frontend
+        run: |
+          cd frontend
+          npm test
+
       - name: The committed module matches its sources
         run: |
           if ! git diff --exit-code custom_components/lerntausch/frontend/lerntausch-cards.js; then

@@ -1085,6 +1085,53 @@ The hassfest build of the AP18 commit was red with one `[DEPENDENCIES]` error:
   (`frontend/src/lerntausch-cards.ts`), but a third-party client is not proven. Needs
   a run on a real HA >= 2026.11 instance.
 
+## AP35 notes (kein Datenleck zwischen Geschwistern)
+
+- **Der gemeinsame Entity-Attribut trägt keine Personendaten mehr (F9).** Eine
+  Entity-Attribute ist für **jeden** Browser-Benutzer sichtbar, also auch für
+  das Geschwister. `ENTITY_STATUS_FIELDS` (`ws_payload_filter.py`) hält jetzt
+  nur noch den Ablauf der Rotation: `phase`, `locked`, `challenge_issued_at`,
+  `challenge_due_at`, `challenge_expiry_minutes`, `attempts_used`,
+  `max_attempts`, `expired`. `child_id`, `child_name`, `grade`, `school_type`
+  und `locked_until` sind raus -- sie stehen in der **rechtsgefilterten** Sicht
+  (`status_views.child_status_view`), die einem Kind nur die *eigenen* Daten
+  zeigt.
+- **Die Statusansichten liegen jetzt in `status_views.py`** (die 400-Zeilen-
+  Grenze): `entity_status_view` (das geteilte Attribut) und
+  `child_status_view` (die eigene Sicht des Kindes mit Name, Klasse, Schulart
+  und Sperrzeitpunkt). `ws_payload_filter.py` re-exportiert beide.
+- **Der Kind-View kennt jetzt den Status und die MC-Optionen (F14).**
+  `filter_payload` liefert `{"viewer", "status", "open_challenges"}`; die
+  Optionen einer Multiple-Choice-Aufgabe stehen im Challenge-View -- **ohne**
+  `correct`. `ANSWER_FIELDS` ist jetzt die Whitelist der *antworttragenden*
+  Felder (`target`, `expected`, `operands`, `operator`, `correct`, `answers`,
+  `word`); `options` steht **nicht** darin, weil die Optionstexte die Antwort
+  nicht verraten -- nur `correct` tut das. `sanitize_task_payload` ist der
+  lebende Filter, den `child_open_challenge` benutzt (vorher toter Code).
+- **Die Approver-Notiz trägt nur noch einen generischen Text (F7).** Core
+  registriert `persistent_notification/subscribe` **ohne** Admin-Gate, also
+  liest jedes Konto die Notizen. Die Note nennt jetzt weder Kind noch Ergebnis
+  noch Versuche noch Sperrzeitpunkt; die Details stehen auf der
+  rechtsgefilterten WS-Oberfläche (der Elternview trägt den ganzen State plus
+  `repair_issues`).
+- **Jede Kind-Notiz geht nur an das Ziel des Kindes (F8).** Das Ziel steht als
+  `notify_service` in der Kind-Subentry (`notify_targets.py`); ohne Ziel geht
+  **keine** Kind-Notiz an die geteilten `notify.*`-Dienste. `notify_service` ist
+  ein **Runtime-Key** der Subentry: die Logikschicht kennt nur die
+  Personendaten und lehnt jeden anderen Key ab, deshalb strippen die beiden
+  Nahtstellen (Coordinator und Config-Flow) ihn
+  (`notify_targets.without_notify_service`). `notify.persistent_notification`
+  ist **kein** Kind-Ziel: dessen Store liest jedes Konto -- die Notiz des einen
+  Kindes wäre dort wieder das Leck des Geschwisters.
+- **Nicht angefasst (bewusst):** `logic/` bleibt unverändert -- die
+  Notify-Konfiguration liegt deshalb als HA-Schicht-Key der Subentry neben dem
+  Modell und nicht im Modell.
+- **Frontend:** ein anderer Agent arbeitet parallel an `frontend/` (AP47), also
+  bleibt die Karte dort liegen. **Offen und zu melden:** die Karte muss Name,
+  Klasse und Schulart aus dem WS-View lesen (`state.status` im Kind-View,
+  `state.children[]` im Elternview) statt aus dem Entity-Attribut, und die
+  MC-Optionen aus `open_challenges[].options` übernehmen (AP51).
+
 ## Environment notes
 
 - Local workspace uses Alpine Linux; tooling installed via apk (python3.14, pytest 9, ruff 0.15, mypy 1.19). CI uses Debian + pip installs.

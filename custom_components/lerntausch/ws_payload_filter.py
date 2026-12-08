@@ -26,23 +26,39 @@ so the rights check is ours and runs on the resolved viewer.
 Leakage is made impossible *by construction*: every serialiser for a child view
 is a **whitelist** that builds a fresh mapping from a fixed set of scalar fields.
 The answer-carrying payload keys (``target``/``expected``/``operands``/``operator``
-for math, ``correct``/``options`` for multiple choice, ``answers`` for vocabulary)
-and the ``task_id`` (which encodes operands/operator for math tasks) are never
-read, so they cannot appear unless explicitly copied -- and they never are. Child
-views additionally drop every other child, the task/rule catalogues and the
-result history.
+for math, ``correct`` for multiple choice, ``word``/``answers`` for vocabulary)
+and the ``task_id`` (which encodes operands/operator for math tasks) never reach
+a child view -- they are filtered out by :data:`ANSWER_FIELDS` and never copied
+besides. Child views additionally drop every other child, the task/rule
+catalogues and the result history.
+
+**AP35 (F9/F14)** split the two views that used to be one:
+
+* the **entity attribute** is visible to *every* browser user -- a sibling
+  included -- so it carries the workflow facts only (:data:`ENTITY_STATUS_FIELDS`):
+  the phase, the lockout state and the due window of the rotation. The
+  **person's** data (name, class, school type) and the lockout *time* are not
+  in it;
+* the **child view** of the WebSocket API is rights-filtered, so it may carry
+  the child's **own** person data (:func:`child_status_view`) -- a child may
+  know their own class -- and the options of a multiple-choice task (without
+  the key that names the right one).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
 
 from homeassistant.exceptions import Unauthorized
 
-from .logic import Child, State, state_to_json, validate_state
-from .logic.workflow_phases import child_locked, child_phase, is_expired
+from .logic import State, state_to_json, validate_state
+from .status_views import (
+    CHILD_STATUS_FIELDS,
+    ENTITY_STATUS_FIELDS,
+    child_status_view,
+    entity_status_view,
+)
 
 
 class PermissionsRequired(Unauthorized):
@@ -87,11 +103,13 @@ if TYPE_CHECKING:
 __all__ = [
     "ANSWER_FIELDS",
     "CHILD_COMMANDS",
+    "CHILD_STATUS_FIELDS",
     "ENTITY_STATUS_FIELDS",
     "ROLE_CHILD",
     "ROLE_PARENT",
     "Viewer",
     "child_open_challenge",
+    "child_status_view",
     "entity_status_view",
     "filter_payload",
     "is_parent",
@@ -104,14 +122,21 @@ __all__ = [
     "visible_events",
 ]
 
+# The payload keys that carry or identify **the answer** -- never in a child
+# view, never in a shared entity attribute. ``options`` is deliberately *not*
+# one of them: the option texts are the alternatives of the question, and only
+# ``correct`` (the index or the text of the right one) turns them into the
+# answer. A multiple-choice task is not answerable without its options
+# (AP35/F14), so the options travel with the question and the answer stays
+# behind.
 ANSWER_FIELDS: tuple[str, ...] = (
     "target",
     "expected",
     "operands",
     "operator",
     "correct",
-    "options",
     "answers",
+    "word",
 )
 
 # Commands a child may invoke. Everything else (offer, grade, reset) needs the
@@ -191,49 +216,68 @@ def viewer_for_connection(
 
 def child_open_challenge(challenge: Challenge) -> dict[str, Any]:
     """
-    Serialise one open challenge for a child: only id, kind and the question.
+    Serialise one open challenge for a child: id, kind, question and options.
 
-    Whitelist view -- nothing else is read. ``task_id`` and every payload key
-    except ``question`` are intentionally never accessed, so targets, correct
-    option indices/option texts, accepted spellings and operands cannot leak.
+    Whitelist view -- nothing else is read. The payload goes through
+    :func:`sanitize_task_payload` first, so only ``question`` and ``options``
+    can reach the view: targets, the correct option index/option text, accepted
+    spellings and operands cannot leak.
+
+    The **options** of a multiple-choice task belong here (AP35/F14): without
+    them a multiple-choice task cannot be answered at all, since
+    ``logic/checkers.check_mc`` wants an option index or an option text. They
+    travel without ``correct`` -- the key that names the right one -- so the
+    child still has to choose.
     """
-    return {
+    payload = sanitize_task_payload(challenge.task)
+    view: dict[str, Any] = {
         "challenge_id": challenge.challenge_id,
         "kind": challenge.task.kind.value,
-        "question": str(challenge.task.payload.get("question", "")),
+        "question": str(payload.get("question", "")),
     }
+    options = payload.get("options")
+    if isinstance(options, (list, tuple)):
+        view["options"] = [str(option) for option in options]
+    return view
 
 
 def sanitize_task_payload(task: Task) -> dict[str, Any]:
     """
-    Return the *parent-safe* task view: full payload but answers removed.
+    Return the payload of a task without the fields that carry the answer.
 
-    Kept for completeness: the parent view already serialises the whole state
-    (answers included), while this helper proves the sanitizer can strip
-    ``ANSWER_FIELDS`` from any payload without touching the rest.
+    The whitelist of the answer-carrying keys is :data:`ANSWER_FIELDS`: the
+    expected result of a math task, the right option of a multiple-choice task
+    and the term of a vocabulary task. Everything else -- the question, the
+    options of a multiple-choice task -- stays, because it is what the child
+    needs to answer at all.
     """
     return {
-        "task_id": task.task_id,
-        "kind": task.kind.value,
-        "payload": {
-            key: value
-            for key, value in task.payload.items()
-            if key not in ANSWER_FIELDS
-        },
+        key: value
+        for key, value in task.payload.items()
+        if key not in ANSWER_FIELDS
     }
 
 
-def filter_payload(viewer: Viewer, state: State) -> dict[str, Any]:
+def filter_payload(
+    viewer: Viewer,
+    state: State,
+    now: str,
+    repair_issues: tuple[str, ...] = (),
+) -> dict[str, Any]:
     """
     Produce the view-appropriate document for ``viewer``.
 
-    A parent receives the full ``state_to_json`` document. A child receives a
-    minimal document containing only their own *open* challenges (id, kind,
-    question); no other children, no task/rule catalogues, no result history.
+    A parent receives the full ``state_to_json`` document plus the repair notes
+    of the entry -- the approver information lives on this rights-filtered
+    surface, not in a ``persistent_notification`` every account may read
+    (AP35/F7). A child receives a minimal document containing their own status
+    (:func:`child_status_view`) and their own *open* challenges (id, kind,
+    question and the options of a multiple-choice task); no other children, no
+    task/rule catalogues, no result history.
     """
     validate_state(state)
     if is_parent(viewer):
-        return state_to_json(state)
+        return {**state_to_json(state), "repair_issues": list(repair_issues)}
     child_id = viewer.child_id or ""
     resolved = {result.challenge_id for result in state.results}
     open_here = [
@@ -241,8 +285,10 @@ def filter_payload(viewer: Viewer, state: State) -> dict[str, Any]:
         for challenge in state.challenges
         if challenge.child_id == child_id and challenge.challenge_id not in resolved
     ]
+    child = next((one for one in state.children if one.child_id == child_id), None)
     return {
         "viewer": child_id,
+        "status": child_status_view(state, child, now) if child is not None else {},
         "open_challenges": open_here,
     }
 
@@ -323,83 +369,3 @@ def visible_events(viewer: Viewer, events: list[dict[str, Any]]) -> list[dict[st
         return list(events)
     child_id = viewer.child_id or ""
     return [event for event in events if event.get("child_id") == child_id]
-
-
-# An entity attribute is visible to *every* browser user, so the per-child
-# snapshot an entity writes down and the payload a notification carries go
-# through the same whitelist as the WebSocket views (``docs/entities_notifications.md``
-# §5: WORKINGPLAN §5 rule 2, one serialiser). ``challenge_id`` and ``task_id``
-# are deliberately absent: ``logic/workflow_phases.new_challenge_id`` builds
-# ``ch-<child_id>-<task_id>-<index>`` and an AP02 math ``task_id`` is a slug of
-# its operands (``math-7-3``), so either id would hand the answer to a child.
-#
-# ``grade`` and ``school_type`` are facts about the *person* (AP24): the class
-# (Jahrgangsstufe) the child is in and the school they attend. The card shows
-# them, so they belong here -- they carry no answer and no id.
-ENTITY_STATUS_FIELDS: tuple[str, ...] = (
-    "phase",
-    "child_id",
-    "child_name",
-    "grade",
-    "school_type",
-    "locked",
-    "locked_until",
-    "challenge_issued_at",
-    "challenge_due_at",
-    "challenge_expiry_minutes",
-    "attempts_used",
-    "max_attempts",
-    "expired",
-)
-
-
-def entity_status_view(state: State, child: Child, now: str) -> dict[str, Any]:
-    """
-    Return the safe status snapshot of one child -- the only view an entity holds.
-
-    Whitelist view over the child's identity and lifecycle scalars, evaluated at
-    ``now``: the whole-child phase (``logic/workflow_phases.child_phase``), the
-    lockout and the due-window facts of the child's newest *open* challenge
-    (``issued_at`` plus ``expiry_minutes``, from which ``challenge_due_at`` is
-    derived as the ISO shape the models use). The **person's** school data comes
-    along: the class (``grade``) and the school type (``school_type``), both
-    facts about the child rather than about the rotation. Nothing else is read
-    -- no challenge/task id, no task payload, no result history.
-    """
-    resolved = {result.challenge_id for result in state.results}
-    pending = [
-        challenge
-        for challenge in state.challenges
-        if challenge.child_id == child.child_id and challenge.challenge_id not in resolved
-    ]
-    view: dict[str, Any] = {
-        "phase": child_phase(state, child.child_id, now).value,
-        "child_id": child.child_id,
-        "child_name": child.name,
-        "grade": child.grade,
-        "school_type": child.school_type,
-        "locked": child_locked(child, now),
-        "locked_until": child.locked_until,
-        "challenge_issued_at": None,
-        "challenge_due_at": None,
-        "challenge_expiry_minutes": None,
-        "attempts_used": None,
-        "max_attempts": None,
-        "expired": None,
-    }
-    if pending:
-        challenge = pending[-1]
-        issued = datetime.fromisoformat(challenge.issued_at)
-        view.update(
-            {
-                "challenge_issued_at": challenge.issued_at,
-                "challenge_due_at": (
-                    issued + timedelta(minutes=challenge.expiry_minutes)
-                ).isoformat(timespec="seconds"),
-                "challenge_expiry_minutes": challenge.expiry_minutes,
-                "attempts_used": challenge.attempts_used,
-                "max_attempts": challenge.max_attempts,
-                "expired": is_expired(challenge, now),
-            }
-        )
-    return view

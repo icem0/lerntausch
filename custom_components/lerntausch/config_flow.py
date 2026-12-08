@@ -63,7 +63,7 @@ from homeassistant.config_entries import (
     OptionsFlowWithReload,
 )
 
-from .const import DOMAIN
+from .const import DOMAIN, NOTIFY_SERVICE_KEY
 from .flow_schemas import (
     ENTRY_SCHEMA,
     OPTIONS_SCHEMA,
@@ -73,6 +73,7 @@ from .flow_schemas import (
     options_form_values,
     rule_data_from_form,
     rule_form_values,
+    split_notify_target,
     task_data_from_form,
     task_form_values,
 )
@@ -106,6 +107,7 @@ from .logic import (
     task_title,
     validate_options,
 )
+from .notify_targets import notify_target_error
 
 if TYPE_CHECKING:
     from homeassistant import ConfigEntry
@@ -259,7 +261,14 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
         try:
             submitted = child_data_from_form(user_input)
             name = await self._account_name(str(submitted.get(HA_USER_ID_KEY) or ""))
-            data = normalise_child_data({**submitted, NAME_KEY: name})
+            # The notify target of the child is a runtime key of the subentry:
+            # the logic layer validates the shape of the data and knows the
+            # person's data only, so it is taken out before the validation and
+            # stored beside it (AP35/F8).
+            person, target = split_notify_target(submitted)
+            if (problem := notify_target_error(target)) is not None:
+                raise ValueError(problem)
+            data = normalise_child_data({**person, NAME_KEY: name})
             child_id = child_id_for(None, name)
             # The class follows from the birth year, so a birth year that would
             # place the child outside the classes is refused here -- with a
@@ -285,7 +294,7 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
             )
         return self.async_create_entry(
             title=name,
-            data={**data, NAME_KEY: name},
+            data={**data, NAME_KEY: name, NOTIFY_SERVICE_KEY: target},
             unique_id=child_id,
         )
 
@@ -313,7 +322,13 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
         try:
             merged.update(child_data_from_form(user_input))
             name = await self._account_name(str(merged.get(HA_USER_ID_KEY) or ""))
-            data = normalise_child_data({**merged, NAME_KEY: name})
+            # The stored data may carry the notify target of the child; the
+            # logic layer refuses an unknown key, so it is taken out here and
+            # stored beside the data (AP35/F8).
+            person, target = split_notify_target(merged)
+            if (problem := notify_target_error(target)) is not None:
+                raise ValueError(problem)
+            data = normalise_child_data({**person, NAME_KEY: name})
             child_from_subentry(subentry.unique_id, data)
         except ValueError as err:
             return self.async_show_form(
@@ -324,7 +339,11 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
                 ),
                 errors={"base": str(err)},
             )
-        return self.async_update_reload_and_abort(entry, subentry, data=data)
+        return self.async_update_reload_and_abort(
+            entry,
+            subentry,
+            data={**data, NOTIFY_SERVICE_KEY: target},
+        )
 
 
 class LernTauschTaskSubentryFlow(ConfigSubentryFlow):

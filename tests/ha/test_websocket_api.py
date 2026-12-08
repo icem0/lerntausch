@@ -67,7 +67,11 @@ BO = User("c2", name="Bo")
 OUTSIDER = User("u-outsider", name="Stranger")
 INACTIVE = User("u-c1", name="Ada", is_active=False)
 
-ANSWER_KEYS = ("target", "expected", "operands", "operator", "correct", "options", "answers")
+# The payload keys that carry or identify the answer. The **options** of a
+# multiple-choice task are not one of them: they are the alternatives of the
+# question and the child needs them to answer -- only ``correct`` (the key that
+# names the right one) may not travel (AP35/F14).
+ANSWER_KEYS = ("target", "expected", "operands", "operator", "correct", "answers", "word")
 
 # Core requires every websocket message to carry an ``id``
 # (``components/websocket_api/messages.py``:31), and the ids have to increase.
@@ -178,8 +182,15 @@ def test_child_get_state_leak_free() -> None:
     open_here = [c for c in coordinator.state.challenges if c.child_id == "c1"]
     expect(len(open_here) == 1, "one open challenge for c1")
     payload = _ws(hass, ADA, CMD_GET_STATE)
-    expect(set(payload.keys()) == {"viewer", "open_challenges"}, "minimal child document")  # type:ignore[dict-item]
+    expect(
+        set(payload.keys()) == {"viewer", "status", "open_challenges"},  # type:ignore[dict-item]
+        "the child document: the viewer, their own status and their challenges",
+    )
     expect(payload["viewer"] == "c1", "the child is identified by their child_id")  # type:ignore[dict-item]
+    status = payload["status"]  # type:ignore[index]
+    expect(status["phase"] == "offered", "the status knows the phase")
+    expect(status["attempts_used"] == 0, "and the attempts")
+    expect(status["child_name"] == "Ada", "and the child's own name")
     challenges = payload["open_challenges"]  # type:ignore[dict-item]
     expect(len(challenges) == 1, "only their own open challenge")
     for entry in challenges:
@@ -191,6 +202,7 @@ def test_child_get_state_leak_free() -> None:
     expect('"task_id"' not in text, "the task id (encodes the answer) never leaks")
     expect('"results"' not in text, "the child view has no history")
     expect('"ha_user_id"' not in text, "the account link is not part of a child view")
+    expect("Bo" not in text, "the sibling is not part of a child view")
 
 
 def test_child_without_ha_user_id_falls_back() -> None:
@@ -198,7 +210,10 @@ def test_child_without_ha_user_id_falls_back() -> None:
     hass = HomeAssistant()
     _setup(hass)
     payload = _ws(hass, BO, CMD_GET_STATE)
-    expect(set(payload.keys()) == {"viewer", "open_challenges"}, "minimal child document")  # type:ignore[dict-item]
+    expect(
+        set(payload.keys()) == {"viewer", "status", "open_challenges"},  # type:ignore[dict-item]
+        "the child document: the viewer, their own status and their challenges",
+    )
     expect(payload["viewer"] == "c2", "the fallback token is the child_id")  # type:ignore[dict-item]
 
 

@@ -55,9 +55,9 @@ export interface Hass {
 export interface StatusView {
   phase: string;
   name?: string;
-  /** The class (Jahrgangsstufe) the child is in -- the entity attribute `grade`. */
+  /** The class (Jahrgangsstufe) the child is in. */
   grade?: number;
-  /** The school type key the entity carries (`mittelschule`, `realschule`, ...). */
+  /** The school type key (`mittelschule`, `realschule`, ...). */
   schoolType?: string;
   locked: boolean;
   lockedUntil?: string | null;
@@ -75,6 +75,23 @@ export interface ChallengeView {
   maxAttempts?: number;
 }
 
+/**
+ * The data of the person behind the rotation (AP35).
+ *
+ * The name, the class and the school type are facts about a *person*, so they
+ * travel in the rights-filtered WebSocket view and not in the entity
+ * attribute: an entity attribute is visible to every browser user, a sibling
+ * included. The card therefore reads them from the view -- for a child from
+ * their own status, for a parent from the child they configured.
+ */
+export interface ChildStatus {
+  name?: string;
+  grade?: number;
+  schoolType?: string;
+  /** The end of the child's own lockout -- in the view since AP35. */
+  lockedUntil?: string | null;
+}
+
 export interface WireChallenge {
   challenge_id?: string;
   child_id?: string;
@@ -85,13 +102,44 @@ export interface WireChallenge {
 
 export interface WireResult {
   challenge_id?: string;
+  child_id?: string;
   correct?: boolean;
+}
+
+/**
+ * The status of one child in the rights-filtered view (AP35).
+ *
+ * The child view carries the data of the child themselves
+ * (``ws_payload_filter.child_status_view``): their name, their class and
+ * their school type. Those are facts about a *person*, so they travel in the
+ * WebSocket document and not in the entity attribute -- an entity attribute is
+ * visible to every browser user, a sibling included.
+ */
+export interface WireChildStatus {
+  child_name?: string;
+  grade?: number;
+  school_type?: string;
+  locked_until?: string | null;
 }
 
 export interface WireState {
   viewer?: string;
-  open_challenges?: Array<{ challenge_id?: string; kind?: string; question?: string }>;
-  children?: Array<{ child_id?: string; name?: string; grade?: number }>;
+  /** The status of the viewer themselves -- the child view only. */
+  status?: WireChildStatus;
+  open_challenges?: Array<{
+    challenge_id?: string;
+    kind?: string;
+    question?: string;
+    /** The alternatives of a multiple-choice task -- without the right one. */
+    options?: string[];
+  }>;
+  children?: Array<{
+    child_id?: string;
+    name?: string;
+    grade?: number;
+    school_type?: string;
+    locked_until?: string | null;
+  }>;
   challenges?: WireChallenge[];
   results?: WireResult[];
 }

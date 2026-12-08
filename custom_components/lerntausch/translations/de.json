@@ -31,20 +31,22 @@
       "step": {
         "user": {
           "title": "Kind hinzufügen",
-          "description": "Wähle das Home Assistant-Konto des Kindes, gib sein Geburtsjahr und seine Schulart an. Die Klassenstufe wird daraus automatisch berechnet.",
+          "description": "Wähle das Home Assistant-Konto des Kindes, gib sein Geburtsjahr und seine Schulart an. Die Klassenstufe wird daraus automatisch berechnet. Ein Notify-Ziel benennt das Gerät, auf das die Notizen dieses Kindes gehen.",
           "data": {
             "ha_user_id": "Home Assistant-Konto des Kindes (auswählen)",
             "birth_year": "Geburtsjahr",
-            "school_type": "Schulart (auswählen)"
+            "school_type": "Schulart (auswählen)",
+            "notify_service": "Notify-Ziel (optional, z. B. notify.mobile_app_ada)"
           }
         },
         "reconfigure": {
           "title": "Kind bearbeiten",
-          "description": "Ändere das Konto, das Geburtsjahr oder die Schulart des Kindes. Die Klassenstufe wird daraus automatisch berechnet.",
+          "description": "Ändere das Konto, das Geburtsjahr oder die Schulart des Kindes. Die Klassenstufe wird daraus automatisch berechnet. Ein Notify-Ziel benennt das Gerät, auf das die Notizen dieses Kindes gehen.",
           "data": {
             "ha_user_id": "Home Assistant-Konto des Kindes (auswählen)",
             "birth_year": "Geburtsjahr",
-            "school_type": "Schulart (auswählen)"
+            "school_type": "Schulart (auswählen)",
+            "notify_service": "Notify-Ziel (optional, z. B. notify.mobile_app_ada)"
           }
         }
       }

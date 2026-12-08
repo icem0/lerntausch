@@ -11,7 +11,8 @@
   "scripts": {
     "build": "tsup",
     "build:watch": "tsup --watch src",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "test": "vitest run"
   },
   "devDependencies": {
     "tsup": "^8.0.0",

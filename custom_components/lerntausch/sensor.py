@@ -15,6 +15,12 @@ user, so neither the ids of a challenge nor a task payload may appear here --
 ``logic/workflow_phases.new_challenge_id`` embeds the task id in a challenge id,
 and an AP02 math task id is a slug of its operands (``math-7-3``).
 
+Since AP35 (F9) the snapshot also leaves out the data **about the person**: the
+name, the class and the school type of the child are facts a sibling has no
+business reading, and an entity attribute is visible to every account. They live
+in the rights-filtered view instead (:func:`ws_payload_filter.child_status_view`),
+which shows a child their own class and nobody else's.
+
 The entity pushes instead of being polled (``manifest.json`` has
 ``iot_class: local_push``): core's :class:`helpers.entity.Entity` only writes
 state on demand, so the sensor hangs a refresh on the coordinator's listener

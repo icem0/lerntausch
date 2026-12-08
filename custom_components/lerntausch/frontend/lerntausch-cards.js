@@ -155,6 +155,89 @@ function formatTime(value, language) {
   }
 }
 
+// src/card-state.ts
+function resolveCardState(state, configuredChildId) {
+  var _a;
+  const viewer = trimmed(state == null ? void 0 : state.viewer);
+  const configured = trimmed(configuredChildId);
+  const childId = viewer != null ? viewer : configured;
+  const role = viewer ? "child" : Array.isArray(state == null ? void 0 : state.children) ? "parent" : "unknown";
+  const childExists = childId !== void 0 && ((_a = state == null ? void 0 : state.children) != null ? _a : []).some((child) => (child == null ? void 0 : child.child_id) === childId);
+  const canOffer = role === "parent" && childExists;
+  let challenge;
+  if (role === "child") {
+    challenge = openChallengeFromChildView(state == null ? void 0 : state.open_challenges);
+  } else if (role === "parent" && childExists && childId !== void 0 && state) {
+    challenge = openChallengeFromParentView(state, childId);
+  }
+  const status = childStatusFrom(state, role, childId);
+  return { childId, role, canOffer, challenge, status };
+}
+function childStatusFrom(state, role, childId) {
+  var _a;
+  if (role === "child") {
+    return statusFromChildView(state == null ? void 0 : state.status);
+  }
+  if (role !== "parent" || childId === void 0) return void 0;
+  const child = ((_a = state == null ? void 0 : state.children) != null ? _a : []).find((one) => (one == null ? void 0 : one.child_id) === childId);
+  if (!child) return void 0;
+  return {
+    name: trimmed(child.name),
+    grade: typeof child.grade === "number" ? child.grade : void 0,
+    schoolType: trimmed(child.school_type),
+    lockedUntil: typeof child.locked_until === "string" ? child.locked_until : null
+  };
+}
+function statusFromChildView(status) {
+  if (!status) return void 0;
+  return {
+    name: trimmed(status.child_name),
+    grade: typeof status.grade === "number" ? status.grade : void 0,
+    schoolType: trimmed(status.school_type),
+    lockedUntil: typeof status.locked_until === "string" ? status.locked_until : null
+  };
+}
+function openChallengeFromChildView(open) {
+  const usable = (open != null ? open : []).filter((item) => Boolean(item == null ? void 0 : item.challenge_id));
+  const newest = usable[usable.length - 1];
+  if (!newest) return void 0;
+  return {
+    id: String(newest.challenge_id),
+    kind: newest.kind,
+    question: String(newest.question || ""),
+    // The alternatives of a multiple-choice task travel with the question
+    // (AP35) -- without the key that names the right one, so the child still
+    // has to choose.
+    options: Array.isArray(newest.options) ? newest.options.filter((option) => typeof option === "string") : void 0
+  };
+}
+function openChallengeFromParentView(state, childId) {
+  var _a, _b, _c, _d;
+  const resolved = new Set(
+    ((_a = state.results) != null ? _a : []).filter((result) => !result.child_id || result.child_id === childId).map((result) => result.challenge_id).filter(Boolean)
+  );
+  const usable = ((_b = state.challenges) != null ? _b : []).filter(
+    (item) => isOpenFor(item, childId) && !resolved.has(item.challenge_id)
+  );
+  const newest = usable[usable.length - 1];
+  if (!newest) return void 0;
+  const payload = ((_c = newest.task) == null ? void 0 : _c.payload) || {};
+  return {
+    id: String(newest.challenge_id),
+    kind: (_d = newest.task) == null ? void 0 : _d.kind,
+    question: typeof payload.question === "string" ? payload.question : "",
+    options: Array.isArray(payload.options) ? payload.options.filter((option) => typeof option === "string") : void 0,
+    attempts: newest.attempts_used,
+    maxAttempts: newest.max_attempts
+  };
+}
+function isOpenFor(challenge, childId) {
+  return (challenge == null ? void 0 : challenge.child_id) === childId && typeof challenge.challenge_id === "string" && challenge.challenge_id.length > 0;
+}
+function trimmed(value) {
+  return typeof value === "string" && value.trim() ? value.trim() : void 0;
+}
+
 // src/card-view.ts
 function renderBody(view) {
   var _a;
@@ -318,7 +401,7 @@ var LernTauschCardsCard = class extends HTMLElement {
   }
   _pinKey() {
     var _a;
-    return `lerntausch-pin-${this._childId || ((_a = this._config) == null ? void 0 : _a.child_id) || "unknown"}`;
+    return `lerntausch-pin-${((_a = this._config) == null ? void 0 : _a.child_id) || this._childId || "unknown"}`;
   }
   _pinUnlocked() {
     var _a;
@@ -347,6 +430,16 @@ var LernTauschCardsCard = class extends HTMLElement {
       if (entity.translation_key === "status") this._statusEntity = entity.entity_id;
     }
   }
+  /**
+   * The workflow facts of the status entity.
+   *
+   * Only the rotation is read here: the phase, the lockout state and the due
+   * window of the open challenge. The **person** data -- the name, the class
+   * and the school type -- is *not* in the attribute since AP35 (F9): an
+   * entity attribute is visible to every browser user, a sibling included. That
+   * data comes from the rights-filtered WebSocket view instead (see
+   * `resolveCardState`).
+   */
   _statusFromEntity() {
     if (!this._hass || !this._statusEntity) return void 0;
     const entity = this._hass.states[this._statusEntity];
@@ -354,19 +447,47 @@ var LernTauschCardsCard = class extends HTMLElement {
     const attributes = entity.attributes;
     return {
       phase: entity.state,
-      name: typeof attributes.child_name === "string" ? attributes.child_name : void 0,
-      grade: typeof attributes.grade === "number" ? attributes.grade : void 0,
-      schoolType: typeof attributes.school_type === "string" ? attributes.school_type : void 0,
       locked: attributes.locked === true,
-      lockedUntil: typeof attributes.locked_until === "string" ? attributes.locked_until : null,
       attempts: typeof attributes.attempts_used === "number" ? attributes.attempts_used : null,
       maxAttempts: typeof attributes.max_attempts === "number" ? attributes.max_attempts : null,
       dueAt: typeof attributes.challenge_due_at === "string" ? attributes.challenge_due_at : null
     };
   }
+  /**
+   * Merge the workflow facts of the entity into the status.
+   *
+   * The entity knows the rotation; the person data comes from the view and
+   * stays where it is.
+   */
   _updateFromEntities() {
+    var _a;
     const status = this._statusFromEntity();
-    if (status) this._status = status;
+    if (!status) return;
+    this._status = __spreadProps(__spreadValues({}, (_a = this._status) != null ? _a : { phase: "", locked: false }), {
+      phase: status.phase,
+      locked: status.locked,
+      attempts: status.attempts,
+      maxAttempts: status.maxAttempts,
+      dueAt: status.dueAt
+    });
+  }
+  /**
+   * Merge the person data of the view into the status.
+   *
+   * The name, the class, the school type and the end of the lockout are facts
+   * about a *person*, so they travel in the rights-filtered WebSocket view
+   * (AP35) and not in the shared entity attribute. They are replaced as a
+   * whole -- a card that changes its child must not keep the old name.
+   */
+  _applyPersonStatus(person) {
+    var _a, _b;
+    this._person = person;
+    this._status = __spreadProps(__spreadValues({}, (_a = this._status) != null ? _a : { phase: "", locked: false }), {
+      name: person == null ? void 0 : person.name,
+      grade: person == null ? void 0 : person.grade,
+      schoolType: person == null ? void 0 : person.schoolType,
+      lockedUntil: (_b = person == null ? void 0 : person.lockedUntil) != null ? _b : null
+    });
   }
   async _start() {
     await this._subscribe();
@@ -421,46 +542,33 @@ var LernTauschCardsCard = class extends HTMLElement {
     var _a, _b, _c;
     if (!state) return;
     this._state = state;
+    const resolved = resolveCardState(state, (_a = this._config) == null ? void 0 : _a.child_id);
+    this._canOffer = resolved.canOffer;
+    if (resolved.childId && resolved.childId !== this._childId) {
+      this._adoptChild(resolved.childId);
+    }
+    this._applyPersonStatus(resolved.status);
     this._updateFromEntities();
-    this._canOffer = Array.isArray(state.children);
-    const childId = this._childId || state.viewer;
-    if (!childId) return;
-    this._childId = childId;
-    let challenge;
-    if (Array.isArray(state.open_challenges)) {
-      const open = state.open_challenges.find((item) => Boolean(item == null ? void 0 : item.challenge_id));
-      if (open) {
-        challenge = {
-          id: String(open.challenge_id),
-          kind: open.kind,
-          question: String(open.question || "")
-        };
-      }
-    } else if (Array.isArray(state.challenges)) {
-      const resolved = new Set(
-        (state.results || []).map((result) => result.challenge_id).filter(Boolean)
-      );
-      const open = state.challenges.filter(
-        (item) => item.child_id === childId && item.challenge_id && !resolved.has(item.challenge_id)
-      ).pop();
-      if (open) {
-        const payload = ((_a = open.task) == null ? void 0 : _a.payload) || {};
-        challenge = {
-          id: String(open.challenge_id),
-          kind: (_b = open.task) == null ? void 0 : _b.kind,
-          question: typeof payload.question === "string" ? payload.question : "",
-          options: Array.isArray(payload.options) ? payload.options.filter((option) => typeof option === "string") : void 0,
-          attempts: open.attempts_used,
-          maxAttempts: open.max_attempts
-        };
-      }
-    }
-    const previous = (_c = this._challenge) == null ? void 0 : _c.id;
-    this._challenge = challenge;
-    if (previous && (challenge == null ? void 0 : challenge.id) !== previous) {
+    const previous = (_b = this._challenge) == null ? void 0 : _b.id;
+    this._challenge = resolved.challenge;
+    if (previous && ((_c = this._challenge) == null ? void 0 : _c.id) !== previous) {
       this._draft = "";
-      if (challenge) this._verdict = void 0;
+      if (this._challenge) this._verdict = void 0;
     }
+  }
+  /**
+   * Point the card at another child.
+   *
+   * The status entity and the cached status belong to the child they were
+   * read for, so both are dropped when the child changes -- otherwise the
+   * card would show the previous child's name next to the new child's task.
+   */
+  _adoptChild(childId) {
+    this._childId = childId;
+    this._statusEntity = void 0;
+    this._status = void 0;
+    this._person = void 0;
+    this._resolveChild();
   }
   _fail(error) {
     this._error = errorMessage(error);
@@ -562,8 +670,8 @@ var LernTauschCardsCard = class extends HTMLElement {
   }
   async _submit(answer) {
     if (!this._hass || !this._challenge || this._busy) return;
-    const trimmed = answer.trim();
-    if (!trimmed) return;
+    const trimmed2 = answer.trim();
+    if (!trimmed2) return;
     this._busy = true;
     this._error = void 0;
     this._render();
@@ -571,7 +679,7 @@ var LernTauschCardsCard = class extends HTMLElement {
       await this._hass.callWS({
         type: "lerntausch/submit_answer",
         challenge_id: this._challenge.id,
-        answer: trimmed
+        answer: trimmed2
       });
       this._draft = "";
     } catch (error) {
