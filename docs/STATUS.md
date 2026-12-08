@@ -627,6 +627,42 @@ The hassfest build of the AP18 commit was red with one `[DEPENDENCIES]` error:
   no unresolved component. `pytest -q`, `ruff check custom_components tests` and
   `mypy --strict custom_components/lerntausch/logic` are green.
 
+## v0.3.3 feature release (2026-12-08)
+
+Die zweite Ausbaustufe nach der Bestandsaufnahme: die Arbeitspakete, die
+**Funktion** betreffen (die P1-Pakete waren in v0.3.1/v0.3.2).
+
+- **AP36 -- die Elternrechte sind bedienbar.** Die Approver-Konten liegen in
+  `entry.options['approvers']`; der Options-Dialog bietet sie als Mehrfachauswahl
+  (nur Konten, die **kein** Kind sind), ein Kind-Konto wird abgelehnt, und der
+  Coordinator uebernimmt die Liste beim Setup und beim Reload. Die Reihenfolge ist
+  fail-safe: Admin -> Elternteil, Kind-Verknuepfung -> Kind, dann Approver-Liste.
+- **AP37 -- die Aufgaben passen zum deutschen Lehrplan.** Das kleine Einmaleins
+  ab Klasse 3 (vorher erst vollstaendig in Klasse 10), Division ab Klasse 4
+  (vorher Klasse 7), negative Ergebnisse und Dezimalzahlen ab Klasse 8, Prozente
+  ab Klasse 10. Eine geschriebene Antwort wird mit Dezimalkomma, Tausenderpunkt
+  und Einheit gelesen ("2,5", "1.234,56", "12 kg"), `nan`/`inf` werden
+  abgelehnt, und zwei Multiple-Choice-Optionen, die sich nur in der Schreibweise
+  unterscheiden, machen die Aufgabe nicht mehr mehrdeutig.
+- **AP34 -- die eingestellten Budgets wirken.** `history_max_days` wird benutzt
+  (vorher ignoriert), der Auto-Miss beim Ablauf wird sauber gemeldet und
+  gespeichert (vorher verworfen), eine abgelaufene Challenge hat die Phase
+  `EXPIRED`, und die Phase `UNLOCKED` folgt aus dem Kind statt aus der Historie.
+- **AP40 -- die Challenge-Id ist opak.** `ch-<kind>-<digest>-<index>` statt
+  `ch-<kind>-<task_id>-<index>`: die Rechenaufgabe stand damit im Payload.
+- **AP39 -- das Abonnement-Register waechst nicht mehr.** Geschlossene
+  Connections werden verworfen, dieselbe Connection nicht zweimal registriert.
+- **AP48-AP50 -- die Karte ist bedienbar.** Der Editor waehlt das Kind aus einem
+  **Entity-Dropdown** (kein getipptes `child_id` mehr; die Zuordnung laeuft ueber
+  die Entity-Registry, also exakt), `setConfig` wirft nicht mehr, wenn das Kind
+  noch nicht gefunden wurde (das war ein Race und zeigte die Error-Card), der
+  Fokus bleibt beim Tippen erhalten, die Bedienelemente sind 44px gross, das
+  Ergebnis wird vorgelesen, und der PIN wird nicht nach jedem Reload neu
+  gefragt. 64 vitest-Tests.
+- **AP42 -- aufgeräumt.** Alle Produktionsmodule liegen unter der
+  400-Zeilen-Grenze (waren bis 559 Zeilen).
+- **AP33/AP35/AP47** (in v0.3.1) und **AP24/AP43-AP46** (in v0.3.1/v0.3.2).
+
 ## v0.3.2 hassfest release (2026-12-07)
 
 - **hassfest-Fix fuer v0.3.1**: das Manifest nannte `probatio>=0.13.0` als
