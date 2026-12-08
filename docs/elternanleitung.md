@@ -30,7 +30,7 @@ die Regel nennt das Privileg.
 
 | Feld | Was du einträgst |
 |------|------------------|
-| **Home Assistant-Konto des Kindes** | Wähle aus der Liste das **eigene Konto deines Kindes**. Leg es vorher unter *Einstellungen → Personen* an (der Name ist wichtig: er wird zum Namen des Kindes und zu seiner internen ID). |
+| **Home Assistant-Konto des Kindes** | Wähle aus der Liste das **eigene Konto deines Kindes**. Leg es vorher unter *Einstellungen → Personen* an (der Name ist wichtig: er wird zum Namen des Kindes und zu seiner internen ID). Konten mit der Rolle „Elternkonto" sind markiert -- die kannst du hier nicht auswählen. |
 | **Geburtsjahr** | Das Jahr, in dem dein Kind geboren wurde. |
 | **Schulart** | Mittelschule, Realschule oder Gymnasium. |
 
@@ -44,6 +44,15 @@ den Einstellungen.
 > nicht anmelden und sieht nichts. Das Konto wird nicht für den Internet
 > freigeschaltet — ein Konto in deinem lokalen Home Assistant genügt.
 
+### Wer darf mitsteuern?
+
+Eltern brauchen in Home Assistant **Administratorrechte**, sonst sehen sie die
+Karte nicht. Wenn dein zweites Elternteil-Konto **keine** Adminrechte hat, trage
+es unter *Konfigurieren → Einstellungen → Elternkonten* ein (Mehrfachauswahl).
+Das Konto bekommt dann Elternrechte, ohne Admin zu sein.
+
+**Ein Kind-Konto wird dort abgelehnt** — ein Kind ist nie Elternteil.
+
 ---
 
 ## 3. Aufgabe anlegen
@@ -52,14 +61,18 @@ den Einstellungen.
 
 | Feld | Was du einträgst |
 |------|------------------|
-| **Art der Aufgabe** | Mathematik, Multiple Choice oder Vokabeln. |
+| **Art der Aufgabe** | Mathematik, Multiple Choice oder Vokabeln. Das Formular zeigt **nur die Felder der gewählten Art**. |
 | **Frage** | Die Aufgabe, die das Kind beantwortet, z. B. „7 + 5 = ?". |
-| **Antwort** | Bei Mathematik die richtige Zahl. |
-| **Weitere Felder** | Je nach Art: Antwortmöglichkeiten (kommagetrennt), die richtige Option, das Wort, die akzeptierten Antworten. |
+| **Klassenstufe der Aufgabe** | Optional, 1–12. Nur Kinder dieser Klasse bekommen die Aufgabe. Ohne Angabe bekommt sie jedes Kind. |
+| **Weitere Felder** | Je nach Art: Antwort (bei Mathematik), Antwortmöglichkeiten und die richtige Option (bei Multiple Choice), Wort und akzeptierte Antworten (bei Vokabeln). |
 
 Bei **Mathematik** kannst du die Aufgabe auch **automatisch erzeugen** lassen —
-das ist der Normalfall. Dann vergibt LernTausch passende Aufgaben in der
-Klassenstufe deines Kindes.
+das ist der Normalfall. Die Aufgaben passen sich der Klassenstufe deines Kindes
+an: das kleine Einmaleins ab Klasse 3, Division ab Klasse 4, negative Ergebnisse
+und Dezimalzahlen ab Klasse 8, Prozente ab Klasse 10.
+
+**Antworten werden wie in Deutschland gelesen:** „2,5" (Dezimalkomma),
+„1.234,56" (Tausenderpunkt) und „12 kg" (mit Einheit) gelten.
 
 ---
 
@@ -75,7 +88,12 @@ Klassenstufe deines Kindes.
 | **Ablauf der Herausforderung** | Wie lange die Aufgabe offen bleibt (Minuten). |
 | **Sperre** | Wie lange das Kind nach zu vielen Fehlversuchen gesperrt wird (Minuten). |
 
-**Ohne Aufgaben in der Regel gibt es kein Privileg.** Lege zuerst Aufgaben an.
+**Ohne Aufgaben in der Regel gibt es kein Privileg.** Lege zuerst Aufgaben an —
+im Formular sind sie auswählbar.
+
+> **Wichtig:** Die Aufgaben der Regel müssen auch **angelegt** sein (Schritt 3),
+> nicht nur in der Regel genannt werden. Nur dann bekommt das Kind diese Aufgabe
+> und schaltet damit das Privileg frei.
 
 ---
 
