@@ -9,6 +9,8 @@ these helpers and applies them to the dataclasses.
 
 from __future__ import annotations
 
+from datetime import date
+
 MIN_GRADE = 1
 MAX_GRADE = 12
 MIN_EXPIRY_MINUTES = 1
@@ -18,7 +20,11 @@ MIN_STATE_VERSION = 1
 #: The oldest and the youngest year a child may be born in: a child in the
 #: highest class (12) is at most 19, one in the lowest class at least 6.
 MIN_BIRTH_YEAR = 1900
-MAX_BIRTH_YEAR = 2024
+#: The newest year a birth may have: the current one. Whether the child is old
+#: enough for school is not decided here -- the class is derived from the birth
+#: year (``logic/school.py``) and that is where the message names the class the
+#: child would be in, which says far more than a year bound.
+MAX_BIRTH_YEAR = date.today().year
 
 
 def _as_int(value: object, label: str) -> int:

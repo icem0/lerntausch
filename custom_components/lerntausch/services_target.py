@@ -1,5 +1,5 @@
 """
-What a LernTausch service call addresses (AP10, AP31).
+What a LernTausch service call addresses (AP10, AP31, AP32).
 
 Every LernTausch action works on **one child of one config entry**, and the
 call says which: ``config_entry_id`` picks the entry, ``child_id`` picks the
@@ -10,6 +10,10 @@ The resolution lives here so that the handler layer, the rights gate and the
 WebSocket path all address a call the same way. A call that cannot be
 addressed is refused with :exc:`homeassistant.exceptions.ServiceValidationError`
 -- the error the actions UI shows -- and never with a silent no-op.
+
+Since AP32 the **ambiguous** case names the entries to choose from (the title
+of the entry plus its id) instead of only saying that several entries are set
+up: a caller that is told "several entries" but not which ones cannot act.
 """
 
 from __future__ import annotations
@@ -28,15 +32,38 @@ if TYPE_CHECKING:
     from homeassistant import HomeAssistant
 
 __all__ = [
+    "entry_label",
     "resolve_child_id",
     "resolve_coordinator",
     "resolve_entry",
 ]
 
 
+def entry_label(hass: HomeAssistant, entry_id: str) -> str:
+    """
+    Return a readable label for one LernTausch entry (its title, or its id).
+
+    The **title** is what the user knows the entry by ("Familie Muster"); the
+    **id** is what a ``config_entry_id`` target has to carry. The label carries
+    both, so a message that names the entries to choose from lets the user
+    find the id they have to send.
+    """
+    entries = getattr(hass, "config_entries", None)
+    entry = entries.async_get_entry(entry_id) if entries is not None else None
+    title = str(getattr(entry, "title", "") or "")
+    return f"{title} ({entry_id})" if title else entry_id
+
+
+def _target_choices(hass: HomeAssistant, bucket: Mapping[str, object]) -> str:
+    """Return the entries a caller may target, ready for a message."""
+    return ", ".join(entry_label(hass, str(entry_id)) for entry_id in sorted(bucket))
+
+
 def resolve_entry(
     hass: HomeAssistant,
     call_data: Mapping[str, object],
+    *,
+    source: str = "services",
 ) -> tuple[str, LernTauschCoordinator]:
     """
     Return the entry id and the coordinator a LernTausch service call targets.
@@ -44,10 +71,16 @@ def resolve_entry(
     A missing entry, an ambiguous singleton, an unknown ``config_entry_id`` or an
     entry without a coordinator raises :exc:`ServiceValidationError` (AP12), the
     user-facing core error the actions UI reports.
+
+    ``source`` names the surface the call came from (``"services"`` or
+    ``"websocket"``); it is only the prefix of the message, so a WebSocket
+    client is told what *it* has to do. The ambiguous case **names the entries**
+    to choose from (AP32): a message that only says "several entries are set
+    up" leaves the caller without a way to pick one.
     """
     bucket = hass.data.get(DOMAIN)
     if not isinstance(bucket, dict) or not bucket:
-        msg = "services: no LernTausch entry is set up on this Home Assistant"
+        msg = f"{source}: no LernTausch entry is set up on this Home Assistant"
         raise ServiceValidationError(msg)
     entry_id_raw = call_data.get("config_entry_id")
     if isinstance(entry_id_raw, str) and entry_id_raw.strip():
@@ -56,16 +89,17 @@ def resolve_entry(
         entry_id = next(iter(bucket))
     else:
         msg = (
-            "services: multiple LernTausch entries are set up; "
-            "a config_entry_id target is required"
+            f"{source}: multiple LernTausch entries are set up; "
+            "a config_entry_id target is required "
+            f"(choose one of: {_target_choices(hass, bucket)})"
         )
         raise ServiceValidationError(msg)
     coordinator = bucket.get(entry_id)
     if coordinator is None:
-        msg = f"services: unknown config_entry_id {entry_id!r}"
+        msg = f"{source}: unknown config_entry_id {entry_id!r}"
         raise ServiceValidationError(msg)
     if not isinstance(coordinator, LernTauschCoordinator):
-        msg = "services: the targeted entry has no LernTausch coordinator"
+        msg = f"{source}: the targeted entry has no LernTausch coordinator"
         raise ServiceValidationError(msg)
     return entry_id, coordinator
 
@@ -73,9 +107,11 @@ def resolve_entry(
 def resolve_coordinator(
     hass: HomeAssistant,
     call_data: Mapping[str, object],
+    *,
+    source: str = "services",
 ) -> LernTauschCoordinator:
     """Return the coordinator a LernTausch service call targets."""
-    return resolve_entry(hass, call_data)[1]
+    return resolve_entry(hass, call_data, source=source)[1]
 
 
 def resolve_child_id(hass: HomeAssistant, value: str) -> str:

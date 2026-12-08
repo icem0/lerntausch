@@ -655,6 +655,59 @@ The hassfest build of the AP18 commit was red with one `[DEPENDENCIES]` error:
   child's subentry derives the class from the birth year again
   (`number.py`'s module docstring says so).
 
+## AP24 notes (die Formularfelder sind echte Selektoren)
+
+- **Jedes Feld trägt einen echten Selektor.** `TextSelector` für Text,
+  `NumberSelector` für Zahlen (mit `min`/`max`/`step`/`mode=BOX`),
+  `SelectSelector` für die Auswahlen (`flow_selectors.py`,
+  `flow_schemas.py`). Der Grund: das Frontend rendert ein Feld nach dem
+  `type`-Schlüssel der Serialisierung, und `probatio.Any("", Coerce(int))`
+  serialisiert zu `{"type": "constant"}` -- das Frontend zeichnet das als
+  **statischen Text** (`ha-form-constant.ts`), also als Beschriftung **ohne**
+  Eingabefeld. Genau das war der gemeldete Fehler "das Geburtsjahr lässt sich
+  nicht eintragen".
+- **`birth_year` ist ein `NumberSelector` mit dynamischen Grenzen**:
+  `min = MIN_BIRTH_YEAR` (1900), `max = school_year_start(heute) - 6` -- das
+  Geburtsjahr des jüngsten Kindes, das noch Klasse 1 sein kann
+  (`logic/school.py`). Die alte Konstante `MAX_BIRTH_YEAR = 2024` in
+  `logic/validation.py` ist damit **veraltet** (sie liegt in der Zukunft) und
+  wird dort **nicht** geändert: `logic/` bleibt HA-frei, und die Grenze des
+  Formulars ist dynamisch. Die Logik akzeptiert weiterhin bis 2024 -- wer das
+  enger haben will, zieht die Konstante in einem eigenen AP nach.
+- **Das Geburtsjahr ist im Schema optional** (ohne Default): ein
+  Pflichtfeld mit leerem Default blockiert im Frontend das Absenden
+  (`checkAllRequiredFields`), ohne dass der Wert eingetragen werden kann. Der
+  Flow fragt die Zahl stattdessen selbst ab und meldet "a birth year is
+  required" als Formularfehler (`flow_schemas.py::child_birth_year`).
+- **Die Aufgaben einer Regel werden als Liste geführt.** Core validiert eine
+  Mehrfachauswahl gegen eine **Liste** (`helpers/selector.py`:2020-2027); der
+  kommagetrennte String wurde abgelehnt ("Value should be a list"), das
+  Bearbeiten einer Regel mit Aufgaben scheiterte daran. `rule_form_values`
+  liefert eine Liste, `rule_data_from_form` liest Liste und String.
+- **`SelectSelectorMode.DROPDOWN_MULTIPLE` gibt es in HA nicht**
+  (`helpers/selector.py`:1961-1965 kennt nur `LIST` und `DROPDOWN`). Der
+  Aufruf warf einen `AttributeError` und **der komplette Regel-Subentry-Flow
+  war tot** -- das Formular öffnete gar nicht. Der Test-Shim hatte den Wert
+  **selbst erfunden** und den Fehler damit versteckt (Shim-Honesty, §5 Regel
+  3). Behoben: `DROPDOWN` + `multiple=True`, und der Shim führt den erfundenen
+  Wert nicht mehr (er spiegelt jetzt auch core's `StrEnum`-Modi und core's
+  `NumberSelectorMode`).
+- **Fehler ohne `base`-Feld werden jetzt angezeigt.** `errors={"task_id": ...}`
+  und `errors={"rule_id": ...}` trafen Felder, die es seit **Q12** nicht mehr
+  gibt -- der Nutzer sah gar nichts. Beide tragen jetzt `base`.
+- **Zahlen kommen als `float` aus dem Selektor** (core's `NumberSelector`
+  coerced zu `float`), die Logik will `int`: `optional_int` nimmt jetzt einen
+  ganzen Float an und `number()` legt ihn als `int` ab.
+- **Verifiziert gegen echtes HA 2026.12** (`helpers/selector.py`,
+  `probatio.to_field_list`): kein Feld serialisiert zu `constant`, die
+  Grenzen stehen im Selektor, eine Liste wird für `task_ids` verlangt und ein
+  String abgelehnt.
+- Tests: `tests/ha/test_flow_selectors.py` (die Modus-Prüfung, die
+  Zahlenfelder mit ihren Grenzen, der Audit "kein Feld ist statischer Text",
+  die Liste der Aufgaben), `tests/ha/test_child_flow.py` (das Formular ohne
+  Geburtsjahr), `tests/ha/test_subentry_flows.py` (der Regel-Step zeigt sein
+  Formular -- der Test, der den `AttributeError` gefangen hätte).
+
 ## v0.2.9 dropdown release (2026-12-07)
 
 - **Keine ID mehr raten -- überall Auswahl.** **Q12** of `docs/WORKINGPLAN.md` §6
