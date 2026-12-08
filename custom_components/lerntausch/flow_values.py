@@ -22,7 +22,13 @@ def text_list(value: object) -> list[str]:
 
 
 def optional_int(value: object, label: str) -> int | None:
-    """Return an optional integer form value; ``""``/``None`` mean "not named"."""
+    """
+    Return an optional integer form value; ``""``/``None`` mean "not named".
+
+    A number **selector** hands the value over as a float (core's
+    ``NumberSelector`` coerces to ``float``, ``helpers/selector.py``:1540), so
+    a whole float is accepted and returned as the int the logic layer wants.
+    """
     if value is None or value == "":
         return None
     if isinstance(value, bool):
@@ -30,6 +36,11 @@ def optional_int(value: object, label: str) -> int | None:
         raise ValueError(msg)
     if isinstance(value, int):
         return value
+    if isinstance(value, float):
+        if not value.is_integer():
+            msg = f"{label}: expected an integer, got {value!r}"
+            raise ValueError(msg)
+        return int(value)
     if isinstance(value, str):
         try:
             return int(value.strip())
@@ -53,8 +64,12 @@ def number(value: object, label: str) -> int | float:
     if isinstance(value, bool):
         msg = f"{label}: expected a number, got bool"
         raise ValueError(msg)
-    if isinstance(value, (int, float)):
+    if isinstance(value, int):
         return value
+    if isinstance(value, float):
+        # A number selector hands the value over as a float; a whole one is
+        # stored as the int it was typed as.
+        return int(value) if value.is_integer() else value
     text = str(value or "").strip().replace(",", ".")
     if not text:
         msg = f"{label}: a number is required"

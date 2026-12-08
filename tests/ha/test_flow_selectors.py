@@ -10,22 +10,53 @@ tasks of the entry -- so the frontend draws a dropdown instead of a text field.
 The selectors are core's own objects (``homeassistant.helpers.selector``), the
 same way core's flows use them (``components/anglian_water/config_flow.py``:
 37, ``components/lastfm/config_flow.py``:114).
+
+**AP24** adds the two repairs the form audit found:
+
+* the fields that were ``probatio.Any("", probatio.Coerce(int))`` are drawn by
+  the frontend as **static text** -- a label without an input field -- so they
+  carry a ``NumberSelector`` now (with their bounds);
+* the multiple selection of the tasks uses ``DROPDOWN`` plus ``multiple=True``,
+  because core's ``SelectSelectorMode`` knows ``LIST`` and ``DROPDOWN`` **only**
+  (``helpers/selector.py``:1961-1965). The invented ``DROPDOWN_MULTIPLE`` of an
+  earlier draft raised an ``AttributeError`` in real Home Assistant and killed
+  the whole rule flow -- and the shim had invented the value, so the tests
+  stayed green (shim honesty, rule 3 of §5).
 """
 
 from __future__ import annotations
 
 import asyncio
+from datetime import date
 
+import probatio
 from conftest import User
 from homeassistant import ConfigEntry, HomeAssistant
 from homeassistant.helpers import selector
 
+from custom_components.lerntausch.flow_schemas import (
+    ENTRY_SCHEMA,
+    OPTIONS_SCHEMA,
+    rule_data_from_form,
+    rule_form_values,
+)
 from custom_components.lerntausch.flow_selectors import (
     KIND_LABELS,
+    MAX_EXPIRY_MINUTES,
+    MAX_LOCKOUT_MINUTES,
+    MAX_MAX_ATTEMPTS,
     account_options,
+    birth_year_bounds,
     child_schema,
     rule_schema,
     task_schema,
+)
+from custom_components.lerntausch.logic import (
+    MIN_BIRTH_YEAR,
+    MIN_EXPIRY_MINUTES,
+    MIN_LOCKOUT_MINUTES,
+    MIN_MAX_ATTEMPTS,
+    school_year_start,
 )
 
 
@@ -47,6 +78,22 @@ def _selector_of(schema: object, key: str) -> selector.SelectSelector:
             return value
     msg = f"{key} is not in the schema"
     raise AssertionError(msg)
+
+
+def _field_of(schema: object, key: str) -> object:
+    """Return the value a schema holds for ``key``, whatever it is."""
+    for marker, value in schema.schema.items():  # type: ignore[attr-defined]
+        if getattr(marker, "schema", None) == key:
+            return value
+    msg = f"{key} is not in the schema"
+    raise AssertionError(msg)
+
+
+def _custom_serializer(schema: object) -> object:
+    """Serialize a selector the way core's ``cv.custom_serializer`` does."""
+    if isinstance(schema, selector.Selector):
+        return schema.serialize()
+    return probatio.UNSUPPORTED
 
 
 def test_child_form_offers_the_accounts_as_a_dropdown() -> None:
@@ -103,6 +150,113 @@ def test_rule_form_offers_the_privileges_and_the_tasks() -> None:
         "the task is offered with its question as the label",
     )
     expect(tasks.config["multiple"] is True, "several tasks can be picked")
+
+
+def test_the_task_selection_uses_a_mode_core_knows() -> None:
+    """
+    The multiple selection uses ``DROPDOWN`` -- core knows no other mode.
+
+    Core's ``SelectSelectorMode`` has ``LIST`` and ``DROPDOWN`` only
+    (``helpers/selector.py``:1961-1965); the invented ``DROPDOWN_MULTIPLE``
+    raised an ``AttributeError`` and killed the whole rule subentry flow.
+    """
+    schema = rule_schema(tasks=[("t1", "Was ist 2 + 2?")])
+    tasks = _selector_of(schema, "task_ids")
+    expect(
+        tasks.config["mode"] == selector.SelectSelectorMode.DROPDOWN,
+        "the tasks are a dropdown of several values",
+    )
+    expect(
+        set(selector.SelectSelectorMode.__members__) == {"LIST", "DROPDOWN"},
+        "the shim knows no mode core does not know (shim honesty)",
+    )
+
+
+def test_the_birth_year_is_a_number_field_with_its_bounds() -> None:
+    """
+    The birth year is a number field, not a label without an input field.
+
+    ``probatio.Any("", probatio.Coerce(int))`` serialises to
+    ``{"type": "constant"}`` and the frontend draws that as *static text* --
+    the reason the birth year could not be entered at all.
+    """
+    schema = child_schema()
+    field = _field_of(schema, "birth_year")
+    expect(
+        isinstance(field, selector.NumberSelector),
+        "the birth year is a number selector",
+    )
+    oldest, youngest = birth_year_bounds()
+    expect(field.config["min"] == MIN_BIRTH_YEAR, "the oldest year is the logic bound")
+    expect(field.config["max"] == youngest, "the youngest year is the dynamic bound")
+    expect(
+        youngest == school_year_start(date.today()) - 6,
+        "the youngest child that can be in class 1 sets the bound",
+    )
+    expect(
+        youngest == date.today().year - 6 or youngest == date.today().year - 7,
+        "the bound follows the current year",
+    )
+
+
+def test_the_rule_budgets_are_number_fields_with_their_bounds() -> None:
+    """The three budgets of a rule are number fields with min and max."""
+    schema = rule_schema()
+    budgets = {
+        "max_attempts": (MIN_MAX_ATTEMPTS, MAX_MAX_ATTEMPTS),
+        "expiry_minutes": (MIN_EXPIRY_MINUTES, MAX_EXPIRY_MINUTES),
+        "lockout_minutes": (MIN_LOCKOUT_MINUTES, MAX_LOCKOUT_MINUTES),
+    }
+    for key, (lowest, highest) in budgets.items():
+        field = _field_of(schema, key)
+        expect(isinstance(field, selector.NumberSelector), f"{key} is a number selector")
+        expect(field.config["min"] == lowest, f"{key} knows its lower bound")
+        expect(field.config["max"] == highest, f"{key} knows its upper bound")
+        expect(
+            field.config["mode"] == selector.NumberSelectorMode.BOX,
+            f"{key} is a box, not a slider",
+        )
+
+
+def test_no_field_of_any_form_is_drawn_as_static_text() -> None:
+    """
+    No field of any form serialises to a ``constant`` -- the bug of v0.3.0.
+
+    The frontend renders ``{"type": "constant"}`` as a label without an input
+    field (``ha-form-constant.ts``), which is exactly what the reported
+    symptom "the birth year cannot be entered" was.
+    """
+    forms = {
+        "entry": ENTRY_SCHEMA,
+        "options": OPTIONS_SCHEMA,
+        "child": child_schema(),
+        "task": task_schema(),
+        "rule": rule_schema(),
+    }
+    for name, schema in forms.items():
+        fields = probatio.to_field_list(schema, custom_serializer=_custom_serializer)
+        expect(bool(fields), f"the {name} form has fields")
+        for field in fields:
+            expect(
+                field.get("type") != "constant",
+                f"the {name} field {field.get('name')} is an input field",
+            )
+
+
+def test_the_task_ids_are_suggested_and_read_as_a_list() -> None:
+    """
+    The tasks of a rule travel as a **list** -- core refuses a string for them.
+
+    Core validates a multiple selection against a list
+    (``helpers/selector.py``:2020-2027), so a comma-separated string made the
+    rule impossible to save.
+    """
+    values = rule_form_values({"privilege": "garden", "task_ids": ("t1", "t2")})
+    expect(values["task_ids"] == ["t1", "t2"], "the tasks are suggested as a list")
+    data = rule_data_from_form({"privilege": "garden", "task_ids": ["t1", "t2"]})
+    expect(data["task_ids"] == ["t1", "t2"], "a submitted list stays a list")
+    imported = rule_data_from_form({"privilege": "garden", "task_ids": "t1, t2"})
+    expect(imported["task_ids"] == ["t1", "t2"], "a comma-separated string is read as one")
 
 
 def test_account_options_read_the_real_account_list() -> None:

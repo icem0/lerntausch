@@ -99,6 +99,15 @@ A child calling a parent-only command (offer, grade, reset) is rejected, and so
 is a child submitting to a challenge they do not own (`challenge_id` owner check).
 A `user` key inside `msg` is never read: rights come from the connection only.
 
+The **service** path (`lerntausch.*`) has its own gate since AP31, because core
+checks no rights on a service call: the caller is read from the call's
+`context` — the account the call was made for, which core fills in for the UI
+and the WebSocket API — and the same viewer is resolved with the same rules (see
+`custom_components/lerntausch/services_rights.py`). A call **without** a user in
+its context is a *system* call (an automation) and is let through; a call from a
+user context keeps neither its `now` nor its `seed`, because the clock is not
+the caller's to choose.
+
 ## Event stream (`subscribe_state`)
 
 While subscribed, every state-changing command pushes lifecycle events. The

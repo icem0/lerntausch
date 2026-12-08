@@ -95,7 +95,7 @@ from inspect import isawaitable
 from itertools import count
 from pathlib import Path
 from types import MappingProxyType, ModuleType
-from typing import TYPE_CHECKING, Protocol, TypedDict
+from typing import TYPE_CHECKING, Any, Protocol, TypedDict
 
 import probatio
 from selector_shim import (
@@ -105,6 +105,7 @@ from selector_shim import (
     EntitySelectorConfig,
     NumberSelector,
     NumberSelectorConfig,
+    NumberSelectorMode,
     SelectOptionDict,
     Selector,
     SelectSelector,
@@ -492,11 +493,13 @@ class _FakeAuth:
     Core's ``homeassistant.auth.auth.Auth``: the account list, nothing more.
 
     Core's real ``Auth`` carries the credential providers and the store; the
-    integration only asks one question of it -- *which accounts exist?* -- so
-    that a typed Home Assistant user id can be checked against the real list
-    (:func:`custom_components.lerntausch.entities_lookup.user_id_is_known`).
-    ``async_get_users`` is core's public accessor (``auth/__init__.py``:238) and
-    is a coroutine there, so it is one here.
+    integration only asks it two questions -- *which accounts exist?* (so that a
+    typed Home Assistant user id can be checked against the real list, see
+    :func:`custom_components.lerntausch.entities_lookup.user_id_is_known`) and
+    *which account is this one?* (so that the service path can resolve the role
+    of the caller, AP31). ``async_get_users`` and ``async_get_user`` are core's
+    public accessors (``auth/__init__.py``:238 and ``:242``) and are coroutines
+    there, so they are ones here.
     """
 
     def __init__(self, hass: HomeAssistant) -> None:
@@ -512,6 +515,10 @@ class _FakeAuth:
     async def async_get_users(self) -> list[User]:
         """Return the registered accounts (core's accessor, same name and shape)."""
         return list(self.users)
+
+    async def async_get_user(self, user_id: str) -> User | None:
+        """Return the account of that id, or ``None`` (core's accessor)."""
+        return next((user for user in self.users if user.id == user_id), None)
 
 
 class User:
@@ -606,6 +613,78 @@ def cmd(*schema_args: dict[str, object]) -> object:
     return wrap
 
 
+class Context:
+    """
+    Core's ``homeassistant.core.Context``: the id and the user behind a call.
+
+    Core sets ``user_id`` when the call comes from a person -- the WebSocket
+    API builds the context in ``ActiveConnection.context``
+    (``components/websocket_api/connection.py``:124) and the REST view in
+    ``HomeAssistantView.context`` (``helpers/http.py``:144) -- while an
+    automation runs in the **system** context, whose ``user_id`` is ``None``.
+    That difference is what the LernTausch service path reads to tell a person
+    from an automation (AP31).
+    """
+
+    _CONTEXT_IDS = count(1)
+
+    def __init__(
+        self,
+        user_id: str | None = None,
+        parent_id: str | None = None,
+        id: str | None = None,  # noqa: A002 - core spells the parameter that way
+    ) -> None:
+        """Bind the user, the parent and the id of one context."""
+        self.id = id or f"ctx{next(self._CONTEXT_IDS):04d}"
+        self.user_id = user_id
+        self.parent_id = parent_id
+
+
+class ServiceCall(Mapping[str, Any]):
+    """
+    Core's ``homeassistant.core.ServiceCall``: the data and the context of a call.
+
+    Core hands a service handler a ``ServiceCall`` (``core.py``:3011), never the
+    plain data mapping: the handler reads ``call.data`` (the validated data) and
+    ``call.context`` (who the call was made for). The shim mirrors that, and
+    adds the **mapping protocol** over the data so that the fake notify targets
+    of the tests -- which stand in for core's own notify services -- keep the
+    dict shape they had. The integration itself reads ``.data`` and
+    ``.context`` only.
+    """
+
+    __slots__ = ("context", "data", "domain", "hass", "return_response", "service")
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        domain: str,
+        service: str,
+        data: Mapping[str, Any] | None = None,
+        context: Context | None = None,
+        return_response: bool = False,
+    ) -> None:
+        """Bind the call to its domain, its service, its data and its context."""
+        self.hass = hass
+        self.domain = domain
+        self.service = service
+        self.data = MappingProxyType(dict(data or {}))
+        self.context = context or Context()
+        self.return_response = return_response
+
+    def __getitem__(self, key: str) -> Any:
+        """Return one call-data value (the mapping protocol over ``data``)."""
+        return self.data[key]
+
+    def __iter__(self) -> Any:
+        """Iterate over the call-data keys (the mapping protocol over ``data``)."""
+        return iter(self.data)
+
+    def __len__(self) -> int:
+        """Return the number of call-data keys (the mapping protocol)."""
+        return len(self.data)
+
+
 class _FakeService:
     """
     One registered service, the shape core's ``Service`` hands around (``core.py``:2554).
@@ -641,6 +720,7 @@ class _FakeServices:
 
     def __init__(self, hass: HomeAssistant) -> None:
         """Bind the registry to a ``hass`` instance and start empty."""
+        self.hass = hass
         self._registry: dict[tuple[str, str], _FakeService] = {}
         self._calls: list[tuple[str, str, dict[str, object]]] = []
 
@@ -661,7 +741,7 @@ class _FakeServices:
         name: str,
         call_data: dict[str, object] | None = None,
         blocking: bool = False,
-        context: object = None,
+        context: Context | None = None,
         target: dict[str, object] | None = None,
         return_response: bool = False,
     ) -> object:
@@ -675,6 +755,13 @@ class _FakeServices:
         ``core.py``:2969). The shim runs the handler in place either way, since it has
         no event loop to schedule a task on, and it records the call so a test can see
         both that a service was reached and with which data.
+
+        The handler is called with a :class:`ServiceCall`, the way core calls it
+        (``core.py``:3011 builds the call, ``core.py``:3078 hands it to the
+        handler) -- so a handler that reads ``call.data`` and ``call.context`` is
+        exercised the way core exercises it. The ``context`` argument is the
+        context of the call: core builds one with the id of the account the call
+        was made for, and an automation calls without one (the system context).
         """
         if (domain, name) not in self._registry:
             msg = f"no service registered for {domain}.{name}"
@@ -686,7 +773,8 @@ class _FakeServices:
             data.update(target)
         self._calls.append((domain, name, data))
         data = schema(data) if schema is not None else data
-        result = handler(data)  # type: ignore[call-arg]
+        service_call = ServiceCall(self.hass, domain, name, data, context)
+        result = handler(service_call)  # type: ignore[call-arg]
         if isawaitable(result):
             result = await result
         return result
@@ -2215,7 +2303,19 @@ def async_setup_frontend(
 
 
 def _install_homeassistant_shim() -> None:
-    """Insert the fake ``homeassistant`` package tree into ``sys.modules``."""
+    """
+    Insert the fake ``homeassistant`` package tree into ``sys.modules``.
+
+    Installing twice would leave **two** sets of classes in the process: the
+    modules already imported would hold the first set while a later import
+    would find the second -- and a test comparing an exception raised by the
+    integration with the one it imported would compare two different classes.
+    The installation is therefore idempotent, which is what lets
+    ``tests/logic/conftest.py`` load this file by path (pytest imports every
+    ``conftest.py`` under the same module name).
+    """
+    if getattr(sys.modules.get("homeassistant"), "_lerntausch_shim", False):
+        return
     names = [
         "homeassistant",
         "homeassistant.components",
@@ -2228,6 +2328,7 @@ def _install_homeassistant_shim() -> None:
         "homeassistant.components.websocket_api",
         "homeassistant.config_entries",
         "homeassistant.const",
+        "homeassistant.core",
         "homeassistant.exceptions",
         "homeassistant.helpers",
         "homeassistant.helpers.config_validation",
@@ -2247,9 +2348,14 @@ def _install_homeassistant_shim() -> None:
     root.const = modules["homeassistant.const"]
     root.components = modules["homeassistant.components"]
     root.config_entries = modules["homeassistant.config_entries"]
+    root.core = modules["homeassistant.core"]
     root.exceptions = modules["homeassistant.exceptions"]
     root.helpers = modules["homeassistant.helpers"]
     root.websocket_api = modules["homeassistant.components.websocket_api"]
+
+    core = modules["homeassistant.core"]
+    core.Context = Context
+    core.ServiceCall = ServiceCall
 
     config_entries = modules["homeassistant.config_entries"]
     config_entries.ConfigFlow = ConfigFlow
@@ -2293,6 +2399,8 @@ def _install_homeassistant_shim() -> None:
     selector.Selector = Selector
     selector.TextSelector = TextSelector
     selector.NumberSelector = NumberSelector
+    selector.NumberSelectorConfig = NumberSelectorConfig
+    selector.NumberSelectorMode = NumberSelectorMode
     selector.EntitySelector = EntitySelector
     selector.ConfigEntrySelector = ConfigEntrySelector
     selector.SelectSelector = SelectSelector
@@ -2368,6 +2476,7 @@ def _install_homeassistant_shim() -> None:
 
     for name in names:
         sys.modules[name] = modules[name]
+    root._lerntausch_shim = True  # type: ignore[attr-defined]
 
 
 _INSTALL_STARTED = _install_homeassistant_shim()

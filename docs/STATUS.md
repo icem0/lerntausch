@@ -896,6 +896,65 @@ The hassfest build of the AP18 commit was red with one `[DEPENDENCIES]` error:
   config panel (AP21) and import/export (AP22) are still pending, so the card picker only
   offers the AP18 skeleton.
 
+## AP31 notes (rights in the service path)
+
+- **The gap:** core checks **no** rights on a service call. The REST view
+  (`homeassistant/components/api/__init__.py`: `APIDomainServicesView.post`) and the
+  WebSocket command `call_service` hand the call to `ServiceRegistry.async_call`,
+  which runs the handler without asking who the caller is -- so before AP31 every
+  logged-in account could call every LernTausch action.
+- **The caller:** the call's `context`. Core builds it with the id of the account the
+  call was made for -- `ActiveConnection.context`
+  (`components/websocket_api/connection.py`:124) for the WebSocket API and
+  `HomeAssistantView.context` (`helpers/http.py`:144) for the REST view -- while an
+  **automation** runs in the system context (`user_id` is `None`). The shim grew a
+  `homeassistant.core.Context`/`ServiceCall` for that, and `_FakeServices.async_call`
+  now hands the handler a `ServiceCall` the way core does (`core.py`:3011/3078)
+  instead of the bare data mapping.
+- **The role:** the *same* `resolve_viewer` the WebSocket path uses
+  (`ws_payload_filter.py`), with the same approver list -- which moved to
+  `ws_registry.py`, because `websocket_api` imports the service handlers and the
+  service path may not import `websocket_api` back. An admin or an explicitly
+  approved account is a parent, an enrolled child's account is a child; an account
+  that does not exist any more, is inactive, or matches nobody is refused with a
+  `ServiceValidationError` (the type the actions UI shows), never silently.
+- **Parent-only:** `offer_challenge`, `set_child_grade`, `reset_lockout`,
+  `repair_state`, `link_child`. **Child:** `submit_answer` -- and only for their own
+  open challenge (`require_challenge_owner`). A **system** context (an automation) is
+  let through: it is not a person, and a legitimate automation must not break.
+- **`now`/`seed`:** accepted only in the system context. In a user context `now`
+  becomes the coordinator's clock and `seed` is dropped -- a `now` in the past would
+  walk around the expiry window and the lockout, a `now` in the future would move the
+  lockout years away and prune the **whole result history**, and a `seed` would let
+  the caller pick the easiest task. They are *ignored* rather than refused, so a
+  stored automation or an action form that carries the field keeps working; the rule
+  is the same for a parent, because the clock is not the caller's to choose.
+- **`link_child`:** the account must exist and must not belong to another child (the
+  rights model resolves a caller to the *first* matching child, so a shared account
+  would leave the second child unreachable). The write into the `child` config
+  subentry and the reload that follows it are one step: a failing reload rolls the
+  subentry back and reports a `ServiceValidationError` instead of leaving an entry
+  whose configuration and runtime disagree.
+- **The split** (the file budget, 400 lines): `services.py` (336) holds the handlers
+  and the registration; `services_schemas.py` (243) the call-data contract
+  (`ACTION_FIELDS`, `TARGET_KEYS`, the `schema_*` validators); `services_rights.py`
+  (270) the rights model and the guard; `services_target.py` (105) what a call
+  addresses (entry, coordinator, child); `services_link.py` (159) the atomic account
+  link; `ws_registry.py` (69) the registry the two rights paths share.
+- **Still untested glue, honestly:** that core really hands a service handler a
+  `ServiceCall` with the session's user in its context (the REST view and the
+  WebSocket command are read from core 2026.12.0, the run on a real instance is
+  still open), that `hass.auth.async_get_user` returns the same record the WebSocket
+  connection carries, and that core shows a `ServiceValidationError` of a service
+  call in the actions UI. Needs a run on a real HA >= 2026.11 instance.
+- **Known gap, deliberately left to AP35/AP36:** the *entity* surface. A press of
+  `button.offer_challenge` or a turn of `number.grade` runs in the system context
+  (core does not hand the entity the context of the session that triggered it), so
+  the parent-only rule does not fire there. The card offers both to a parent only.
+- Tests: 13 new tests in `tests/ha/test_service_rights.py` (362 lines: the rights of
+  every action, the clock, the account link and the system context); the suite has
+  322 tests.
+
 ## Open
 
 - **Plan approved: `docs/WORKINGPLAN.md`** (missing config surface in **Settings >

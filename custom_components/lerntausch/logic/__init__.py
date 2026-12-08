@@ -138,6 +138,7 @@ from .tasks import (
 )
 from .validation import (
     MAX_GRADE,
+    MIN_BIRTH_YEAR,
     MIN_EXPIRY_MINUTES,
     MIN_GRADE,
     MIN_LOCKOUT_MINUTES,
@@ -164,6 +165,7 @@ __all__ = [
     "MATH_TOLERANCE",
     "MAX_GRADE",
     "MAX_TABLE",
+    "MIN_BIRTH_YEAR",
     "MIN_EXPIRY_MINUTES",
     "MIN_GRADE",
     "MIN_HISTORY_DAYS",

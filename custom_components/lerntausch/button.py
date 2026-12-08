@@ -97,6 +97,12 @@ class LerntauschOfferEntity(ButtonEntity):
         a stale one in. ``config_entry_id`` is passed explicitly rather than left
         to the implicit singleton, which is what makes the button work with more
         than one entry.
+
+        The press runs in the **system context**: core does not hand the press
+        the context of the browser session that triggered it, so the service sees
+        no account and the parent-only rule of AP31 does not fire here. That is a
+        known gap of the *entity* surface (AP35/AP36 own it), and it is why the
+        card offers this button to a parent only.
         """
         await self.hass.services.async_call(
             DOMAIN,

@@ -9,10 +9,18 @@ clicked *Configure*. This module owns the real schemas and the conversion
 between what the browser submits (plain strings, comma-separated lists) and
 what the Home-Assistant-free ``logic`` layer validates.
 
+**AP24**: every field of every form carries a **selector**, because that is
+what the frontend draws as an input field -- a plain ``str`` or
+``probatio.Any("", probatio.Coerce(int))`` is drawn as a string input or (in
+the case of the ``Any``) as *static text* without any input field at all. The
+selectors themselves live in :mod:`flow_selectors`; this module owns the
+entry-level schemas and the conversion between the form and the logic layer.
+
 Two shapes are accepted on purpose:
 
-* the **form shape** -- every list is one comma-separated string, every
-  optional number is either an integer or ``""`` (an untouched form field);
+* the **form shape** -- every list is one comma-separated string or a list of
+  strings, every optional number is either a number or ``""`` (an untouched
+  form field);
 * the **subentry shape** -- the JSON mapping core stores (lists stay lists,
   ``None`` stays ``None``), which is what tests and JSON imports hand in.
 
@@ -32,6 +40,14 @@ from .const import (
     DEFAULT_LOCKOUT_MIN,
     DEFAULT_MAX_ATTEMPTS,
     HISTORY_MAX_DAYS,
+)
+from .flow_selectors import (
+    MAX_EXPIRY_MINUTES,
+    MAX_HISTORY_DAYS,
+    MAX_LOCKOUT_MINUTES,
+    MAX_MAX_ATTEMPTS,
+    number_selector,
+    text_selector,
 )
 from .flow_tasks import (
     task_data_from_form,
@@ -63,6 +79,7 @@ if TYPE_CHECKING:
 __all__ = [
     "ENTRY_SCHEMA",
     "OPTIONS_SCHEMA",
+    "child_birth_year",
     "child_data_from_form",
     "child_form_values",
     "entry_children",
@@ -78,9 +95,6 @@ __all__ = [
 TITLE_KEY = "title"
 CHILDREN_KEY = "children"
 
-_GRADE_FIELD = probatio.Any("", probatio.Coerce(int))
-_OPTIONAL_INT_FIELD = probatio.Any("", probatio.Coerce(int))
-
 
 def _default_palette() -> str:
     """Return the default palette as the comma-separated form string."""
@@ -92,7 +106,7 @@ def _default_palette() -> str:
 
 ENTRY_SCHEMA = probatio.Schema(
     {
-        probatio.Required(TITLE_KEY, default="LernTausch"): str,
+        probatio.Required(TITLE_KEY, default="LernTausch"): text_selector(),
     }
 )
 
@@ -101,20 +115,20 @@ OPTIONS_SCHEMA = probatio.Schema(
         probatio.Required(
             "challenge_expiry_minutes",
             default=DEFAULT_CHALLENGE_EXPIRY_MIN,
-        ): probatio.All(probatio.Coerce(int), probatio.Range(min=MIN_EXPIRY_MINUTES)),
+        ): number_selector(MIN_EXPIRY_MINUTES, MAX_EXPIRY_MINUTES),
         probatio.Required(
             "max_attempts",
             default=DEFAULT_MAX_ATTEMPTS,
-        ): probatio.All(probatio.Coerce(int), probatio.Range(min=MIN_MAX_ATTEMPTS)),
+        ): number_selector(MIN_MAX_ATTEMPTS, MAX_MAX_ATTEMPTS),
         probatio.Required(
             "lockout_minutes",
             default=DEFAULT_LOCKOUT_MIN,
-        ): probatio.All(probatio.Coerce(int), probatio.Range(min=MIN_LOCKOUT_MINUTES)),
+        ): number_selector(MIN_LOCKOUT_MINUTES, MAX_LOCKOUT_MINUTES),
         probatio.Required(
             "history_max_days",
             default=HISTORY_MAX_DAYS,
-        ): probatio.All(probatio.Coerce(int), probatio.Range(min=MIN_HISTORY_DAYS)),
-        probatio.Required(PALETTE_KEY, default=_default_palette()): str,
+        ): number_selector(MIN_HISTORY_DAYS, MAX_HISTORY_DAYS),
+        probatio.Required(PALETTE_KEY, default=_default_palette()): text_selector(),
     }
 )
 
@@ -125,6 +139,23 @@ def entry_children(value: object) -> list[str] | None:
     return None
 
 
+def child_birth_year(user_input: Mapping[str, Any]) -> int:
+    """
+    Return the birth year the child form names, or refuse a missing one.
+
+    The class of a child follows from the birth year (``logic/school.py``), so
+    a child without one has no class at all. The field is **optional** in the
+    schema (a required field with an empty default blocks the submit in the
+    frontend), so the flow asks for the number here and reports the refusal as
+    a form error.
+    """
+    year = optional_int(user_input.get(BIRTH_YEAR_KEY), BIRTH_YEAR_KEY)
+    if year is None:
+        msg = "child: a birth year is required -- the class is derived from it"
+        raise ValueError(msg)
+    return year
+
+
 def child_data_from_form(user_input: Mapping[str, Any]) -> dict[str, object]:
     """
     Convert one submitted child form (or subentry mapping) to logic data.
@@ -132,10 +163,15 @@ def child_data_from_form(user_input: Mapping[str, Any]) -> dict[str, object]:
     The form carries the **person's** data (**Q13**): the account, the birth
     year and the school type. The class, the privileges and the PIN are not
     fields of the form any more.
+
+    The birth year is **required** here: the class follows from it, so a form
+    without one names no class. The field is optional in the schema (a
+    required field with an empty default blocks the submit in the frontend),
+    which is why the flow asks for the number and reports the refusal as a
+    form error.
     """
     data: dict[str, object] = dict(user_input)
-    if BIRTH_YEAR_KEY in data:
-        data[BIRTH_YEAR_KEY] = optional_int(data[BIRTH_YEAR_KEY], BIRTH_YEAR_KEY)
+    data[BIRTH_YEAR_KEY] = child_birth_year(user_input)
     if HA_USER_ID_KEY in data:
         data[HA_USER_ID_KEY] = optional_text(data[HA_USER_ID_KEY])
     if SCHOOL_TYPE_KEY in data:
@@ -146,17 +182,24 @@ def child_data_from_form(user_input: Mapping[str, Any]) -> dict[str, object]:
 def child_form_values(data: Mapping[str, Any]) -> dict[str, object]:
     """Return the form values that suggest one stored child subentry."""
     birth_year = data.get(BIRTH_YEAR_KEY)
-    return {
+    values: dict[str, object] = {
         HA_USER_ID_KEY: str(data.get(HA_USER_ID_KEY) or ""),
-        BIRTH_YEAR_KEY: "" if birth_year is None else str(birth_year),
         SCHOOL_TYPE_KEY: str(data.get(SCHOOL_TYPE_KEY) or ""),
     }
+    # The birth year is a **number** field, so the suggestion is a number --
+    # and a child without one suggests nothing at all.
+    if birth_year is not None:
+        values[BIRTH_YEAR_KEY] = int(birth_year)
+    return values
 
 
 def rule_data_from_form(user_input: Mapping[str, Any]) -> dict[str, object]:
     """Convert one submitted rule form (or subentry mapping) to logic data."""
     data: dict[str, object] = dict(user_input)
     if TASK_IDS_KEY in data:
+        # Core validates a multiple selection against a **list**
+        # (``helpers/selector.py``:2020-2027); a comma-separated string is
+        # accepted as well, because that is what an import hands in.
         data[TASK_IDS_KEY] = text_list(data[TASK_IDS_KEY])
     for key in (MAX_ATTEMPTS_KEY, EXPIRY_MINUTES_KEY, LOCKOUT_MINUTES_KEY):
         if key in data:
@@ -169,11 +212,14 @@ def rule_form_values(data: Mapping[str, Any]) -> dict[str, object]:
     task_ids = data.get(TASK_IDS_KEY) or ()
     values: dict[str, object] = {
         PRIVILEGE_KEY: str(data.get(PRIVILEGE_KEY) or ""),
-        TASK_IDS_KEY: ", ".join(str(item) for item in task_ids),
+        # A multiple selection is suggested as a **list** -- core refuses a
+        # string for it ("Value should be a list").
+        TASK_IDS_KEY: [str(item) for item in task_ids],
     }
     for key in (MAX_ATTEMPTS_KEY, EXPIRY_MINUTES_KEY, LOCKOUT_MINUTES_KEY):
         value = data.get(key)
-        values[key] = "" if value is None else str(value)
+        if value is not None:
+            values[key] = int(value)
     return values
 
 

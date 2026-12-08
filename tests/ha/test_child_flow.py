@@ -191,6 +191,25 @@ def test_subentry_rejects_a_birth_year_outside_the_school_years() -> None:
     expect(entry.subentries == {}, "nothing was enrolled")
 
 
+def test_subentry_refuses_a_form_without_a_birth_year() -> None:
+    """
+    A form without a birth year is a form error -- the class follows from it.
+
+    The field is optional in the schema (a required field with an empty default
+    blocks the submit in the frontend without letting the user fill it in), so
+    the flow asks for the number itself.
+    """
+    hass = HomeAssistant()
+    hass.auth.async_add_user(ADA)
+    entry = ConfigEntry("eid", {"title": "Family"})
+    asyncio.run(hass.config_entries.async_add(entry))
+    flow = subentry_flow(hass, entry)
+    step = asyncio.run(flow.async_step_user({"ha_user_id": "user-ada"}))
+    expect(step["type"] == "form", "the form is shown again")
+    expect("birth year" in step["errors"]["base"], "the reason names the birth year")
+    expect(entry.subentries == {}, "nothing was enrolled")
+
+
 def test_subentry_reconfigure_edits_one_child() -> None:
     """Editing a child keeps its ``unique_id`` and its untouched fields, then reloads."""
     hass, entry, subentry = enrolled_entry()

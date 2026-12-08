@@ -34,10 +34,8 @@ from typing import TYPE_CHECKING
 
 from homeassistant.components import websocket_api
 
-from .const import DOMAIN
 from .logic import State
 from .services import (
-    _resolve_coordinator,
     schema_offer_challenge,
     schema_reset_lockout,
     schema_set_child_grade,
@@ -47,6 +45,7 @@ from .services import (
     svc_set_child_grade,
     svc_submit_answer,
 )
+from .services_target import resolve_coordinator
 from .ws_payload_filter import (
     PermissionsRequired,
     Viewer,
@@ -56,6 +55,13 @@ from .ws_payload_filter import (
     transition_events,
     viewer_for_connection,
     visible_events,
+)
+from .ws_registry import (
+    WS_APPROVERS_KEY,
+    WS_CONNECTIONS_KEY,
+    WS_REGISTRY_KEY,
+    approver_ids,
+    set_approvers,
 )
 
 if TYPE_CHECKING:
@@ -94,10 +100,6 @@ COMMANDS: tuple[str, ...] = (
     CMD_RESET_LOCKOUT,
 )
 
-WS_REGISTRY_KEY = f"{DOMAIN}.ws"
-WS_CONNECTIONS_KEY = "connections"
-WS_APPROVERS_KEY = "approvers"
-
 
 def _call_data(msg: dict[str, Any]) -> dict[str, Any]:
     """
@@ -120,33 +122,10 @@ def _registry(hass: HomeAssistant) -> list[tuple[Any, Viewer]]:
     return connections
 
 
-def _approvers(hass: HomeAssistant) -> tuple[str, ...]:
-    """Return the explicitly approved (parent-role) user ids recorded on ``hass``."""
-    bucket = hass.data.setdefault(WS_REGISTRY_KEY, {})
-    recorded = bucket.get(WS_APPROVERS_KEY, ())
-    if not isinstance(recorded, tuple):
-        msg = "websocket: approver registry is malformed"
-        raise PermissionsRequired(msg)
-    return recorded
-
-
-def set_approvers(hass: HomeAssistant, user_ids: tuple[str, ...]) -> None:
-    """
-    Record the explicit parent/approver Home Assistant user ids for this run.
-
-    ``ws_payload_filter`` grants the parent role to those ids as well as to every
-    ``user.is_admin``. The config surface that stores such links (entry options in
-    AP14, child subentries in AP15) writes through this hook; reading it back
-    defaults to the empty tuple, i.e. admins only.
-    """
-    bucket = hass.data.setdefault(WS_REGISTRY_KEY, {})
-    bucket[WS_APPROVERS_KEY] = tuple(user_id for user_id in user_ids if user_id.strip())
-
-
 def _viewer(hass: HomeAssistant, connection: Any) -> Viewer:
     """Resolve the rights viewer behind ``connection`` (core ``ActiveConnection.user``)."""
-    coordinator = _resolve_coordinator(hass, {})
-    return viewer_for_connection(connection, coordinator.state, _approvers(hass))
+    coordinator = resolve_coordinator(hass, {})
+    return viewer_for_connection(connection, coordinator.state, approver_ids(hass))
 
 
 async def _broadcast(hass: HomeAssistant, before: State, after: State) -> None:
@@ -168,7 +147,7 @@ async def _handle_subscribe_state(
 ) -> dict[str, Any]:
     """Subscribe ``connection`` and emit the current lifecycle events."""
     viewer = _viewer(hass, connection)
-    coordinator = _resolve_coordinator(hass, _call_data(msg))
+    coordinator = resolve_coordinator(hass, _call_data(msg))
     events = visible_events(
         viewer,
         transition_events(State(), coordinator.state),
@@ -190,7 +169,7 @@ async def _handle_offer_challenge(
     viewer = _viewer(hass, connection)
     require_role(CMD_OFFER_CHALLENGE, viewer)
     call_data = schema_offer_challenge(_call_data(msg))
-    coordinator = _resolve_coordinator(hass, call_data)
+    coordinator = resolve_coordinator(hass, call_data)
     before = coordinator.state
     challenge_id = await svc_offer_challenge(hass, call_data)
     await _broadcast(hass, before, coordinator.state)
@@ -207,7 +186,7 @@ async def _handle_submit_answer(
     """Grade an answer on the viewer's own open challenge and persist it."""
     viewer = _viewer(hass, connection)
     call_data = schema_submit_answer(_call_data(msg))
-    coordinator = _resolve_coordinator(hass, call_data)
+    coordinator = resolve_coordinator(hass, call_data)
     require_challenge_owner(coordinator.state, str(call_data["challenge_id"]), viewer)
     before = coordinator.state
     await svc_submit_answer(hass, call_data)
@@ -224,7 +203,7 @@ async def _handle_get_state(
 ) -> dict[str, Any]:
     """Return the rights-filtered state document for the viewer."""
     viewer = _viewer(hass, connection)
-    coordinator = _resolve_coordinator(hass, _call_data(msg))
+    coordinator = resolve_coordinator(hass, _call_data(msg))
     return filter_payload(viewer, coordinator.state)
 
 
@@ -239,7 +218,7 @@ async def _handle_set_child_grade(
     viewer = _viewer(hass, connection)
     require_role(CMD_SET_CHILD_GRADE, viewer)
     call_data = schema_set_child_grade(_call_data(msg))
-    coordinator = _resolve_coordinator(hass, call_data)
+    coordinator = resolve_coordinator(hass, call_data)
     before = coordinator.state
     grade = await svc_set_child_grade(hass, call_data)
     await _broadcast(hass, before, coordinator.state)
@@ -257,7 +236,7 @@ async def _handle_reset_lockout(
     viewer = _viewer(hass, connection)
     require_role(CMD_RESET_LOCKOUT, viewer)
     call_data = schema_reset_lockout(_call_data(msg))
-    coordinator = _resolve_coordinator(hass, call_data)
+    coordinator = resolve_coordinator(hass, call_data)
     before = coordinator.state
     previous = await svc_reset_lockout(hass, call_data)
     await _broadcast(hass, before, coordinator.state)

@@ -310,8 +310,8 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
             )
 
         merged = dict(subentry.data)
-        merged.update(child_data_from_form(user_input))
         try:
+            merged.update(child_data_from_form(user_input))
             name = await self._account_name(str(merged.get(HA_USER_ID_KEY) or ""))
             data = normalise_child_data({**merged, NAME_KEY: name})
             child_from_subentry(subentry.unique_id, data)
@@ -364,7 +364,10 @@ class LernTauschTaskSubentryFlow(ConfigSubentryFlow):
             return self.async_show_form(
                 step_id="user",
                 data_schema=schema,
-                errors={"task_id": f"Task id {task_id} is already configured"},
+                # The form has no ``task_id`` field any more (the id is the
+                # subentry's ``unique_id``), so an error keyed by it would
+                # never be shown -- the error belongs to the form as a whole.
+                errors={"base": f"Task id {task_id} is already configured"},
             )
         return self.async_create_entry(
             title=task_title(data),
@@ -467,7 +470,10 @@ class LernTauschRuleSubentryFlow(ConfigSubentryFlow):
             return self.async_show_form(
                 step_id="user",
                 data_schema=schema,
-                errors={"rule_id": f"Rule id {rule_id} is already configured"},
+                # The form has no ``rule_id`` field any more (the id is the
+                # subentry's ``unique_id``), so an error keyed by it would
+                # never be shown -- the error belongs to the form as a whole.
+                errors={"base": f"Rule id {rule_id} is already configured"},
             )
         privileges = {
             str(subentry.data.get(PRIVILEGE_KEY, ""))

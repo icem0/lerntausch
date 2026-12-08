@@ -157,7 +157,7 @@ def test_task_rejects_a_duplicate_task_id() -> None:
         task_flow(hass, entry).async_step_user({TASK_ID_KEY: "math-7-3", **MATH_FORM})
     )
     expect(step["type"] == "form", "no second subentry is created")
-    expect("already configured" in step["errors"]["task_id"], "the configured id is reported")
+    expect("already configured" in step["errors"]["base"], "the configured id is reported")
     expect(len(entry.get_subentries_of_type(TASK_SUBENTRY_TYPE)) == 1, "still one task")
 
 
@@ -208,6 +208,23 @@ def test_task_removal_is_cores_own() -> None:
     expect(entry.get_subentries_of_type(TASK_SUBENTRY_TYPE) == [], "the task is gone")
     with pytest.raises(UnknownSubEntry):
         hass.config_entries.async_remove_subentry(entry, subentry.subentry_id)
+
+
+def test_rule_step_shows_form() -> None:
+    """
+    With no input yet the rule step asks for its own form.
+
+    Building the rule form is where the invented ``DROPDOWN_MULTIPLE`` mode
+    died: core knows no such mode, so the schema could not even be built and
+    the whole rule flow was dead. The shim no longer offers the mode either
+    (shim honesty), so this test fails loudly if it comes back.
+    """
+    hass = HomeAssistant()
+    entry = ConfigEntry("eid", {"title": "Family"})
+    asyncio.run(hass.config_entries.async_add(entry))
+    step = asyncio.run(rule_flow(hass, entry).async_step_user(None))
+    expect(step["type"] == "form", "the step shows a form")
+    expect(step["step_id"] == "user", "the rule flow starts at user")
 
 
 def test_rule_user_step_adds_one_rule() -> None:

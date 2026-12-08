@@ -94,7 +94,7 @@ class FrontendAssets:
     registration and the removal talk about the same files the copy produced.
     """
 
-    directory: TemporaryDirectory
+    directory: TemporaryDirectory[str]
     version: str
     paths: dict[str, str]
 
@@ -162,7 +162,8 @@ async def async_get_frontend_assets(hass: HomeAssistant) -> FrontendAssets | Non
         await hass.async_add_executor_job(assets.cleanup)
 
     hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, async_cleanup_snapshot)
-    return assets
+    snapshot: FrontendAssets = assets
+    return snapshot
 
 
 def module_url(assets: FrontendAssets) -> str:

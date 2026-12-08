@@ -130,6 +130,12 @@ class LerntauschGradeEntity(NumberEntity):
         :exc:`ServiceValidationError`, the user-facing error core reports from an
         action. The entity then re-reads the state instead of trusting the call's
         return value, which is what makes the number show what was stored.
+
+        The write runs in the **system context**: core does not hand the knob the
+        context of the browser session that turned it, so the service sees no
+        account and the parent-only rule of AP31 does not fire here. That is a
+        known gap of the *entity* surface (AP35/AP36 own it), and it is why the
+        card offers this knob to a parent only.
         """
         try:
             grade = validate_grade(_whole_number(value), GRADE_KEY)

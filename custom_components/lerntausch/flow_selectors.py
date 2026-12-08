@@ -1,19 +1,27 @@
 """
-The dropdown schemas of the LernTausch config subentry flows (AP24).
+The form schemas of the LernTausch config subentry flows (AP24).
 
 **Q12** of ``docs/WORKINGPLAN.md`` §6: no reference to an existing object is
 typed by hand any more -- every field that names one becomes a dropdown whose
 options carry the **real** data, so the user picks "Anna" or "Ben" instead of
 guessing an id.
 
-Home Assistant renders a **selector** for that: the flow hands core a
-``probatio.Schema`` whose values may be selector objects, and the frontend
-draws the matching input (core's own flows do exactly this, e.g.
-``components/anglian_water/config_flow.py``:37 puts a ``TextSelector`` into a
-schema, ``components/lastfm/config_flow.py``:114 a ``SelectSelector`` whose
-options carry the known accounts). The options have to be built **at runtime**,
-because the accounts, the children, the tasks and the rules of an entry are
-what the dropdown lists -- so the schemas here are functions, not constants.
+**AP24** goes one step further: *every* field of *every* form carries a
+**selector**, because that is what the frontend draws as an input field. The
+pattern that made the forms unusable was ``probatio.Any("", probatio.Coerce(int))``:
+it serialises to ``{"type": "constant", "value": ""}`` and the frontend renders
+a constant as **static text** (``ha-form-constant.ts``) -- a label without an
+input field. A number therefore gets a :class:`selector.NumberSelector` (with
+its bounds and the box mode), a text a :class:`selector.TextSelector` and a
+choice a :class:`selector.SelectSelector`.
+
+The dropdown modes are core's own: ``SelectSelectorMode`` knows ``LIST`` and
+``DROPDOWN`` **only** (``helpers/selector.py``:1961-1965) -- a *multiple*
+selection is ``DROPDOWN`` plus ``multiple=True``, which the frontend draws as
+a chip selection. The ``DROPDOWN_MULTIPLE`` of an earlier draft does not exist
+in core: it raised an ``AttributeError`` and killed the whole rule flow, while
+the test shim -- which had invented the value -- kept the tests green (shim
+honesty, rule 3 of §5).
 
 What each dropdown offers:
 
@@ -34,6 +42,7 @@ the logic layer stays Home-Assistant-free and the flow decides what to pass.
 
 from __future__ import annotations
 
+from datetime import date
 from typing import TYPE_CHECKING, Any
 
 import probatio
@@ -56,11 +65,16 @@ from .logic import (
     KIND_KEY,
     LOCKOUT_MINUTES_KEY,
     MAX_ATTEMPTS_KEY,
+    MIN_BIRTH_YEAR,
+    MIN_EXPIRY_MINUTES,
+    MIN_LOCKOUT_MINUTES,
+    MIN_MAX_ATTEMPTS,
     PRIVILEGE_KEY,
     QUESTION_KEY,
     SCHOOL_TYPE_KEY,
     SCHOOL_TYPES,
     TASK_IDS_KEY,
+    school_year_start,
 )
 
 if TYPE_CHECKING:
@@ -68,11 +82,28 @@ if TYPE_CHECKING:
 
 __all__ = [
     "KIND_LABELS",
+    "MAX_EXPIRY_MINUTES",
+    "MAX_HISTORY_DAYS",
+    "MAX_LOCKOUT_MINUTES",
+    "MAX_MAX_ATTEMPTS",
     "account_options",
+    "birth_year_bounds",
     "child_schema",
+    "number_selector",
     "rule_schema",
     "task_schema",
+    "text_selector",
 ]
+
+#: The upper bounds the numeric fields offer. The logic layer names only the
+#: lower ones (a budget may not be negative), so the form needs a sane upper
+#: one: more than 100 attempts is not a challenge any more, and a window
+#: longer than a day is not a homework deadline. The bounds are a *form*
+#: guard, not a cap on the stored value (**Q4**).
+MAX_MAX_ATTEMPTS = 100
+MAX_EXPIRY_MINUTES = 24 * 60
+MAX_LOCKOUT_MINUTES = 24 * 60
+MAX_HISTORY_DAYS = 3650
 
 
 async def account_options(hass: Any) -> list[tuple[str, str]]:
@@ -95,6 +126,57 @@ KIND_LABELS: dict[str, str] = {
     "mc": "Multiple Choice",
     "vocab": "Vokabeln",
 }
+
+
+def text_selector(multiline: bool = False) -> selector.TextSelector:
+    """
+    Return a text selector for a free-text field.
+
+    A plain ``str`` validator is drawn as a string input by the frontend, but
+    a **selector** is what the core flows use (``components/anglian_water/
+    config_flow.py``:37) -- and what carries the field's type (single line,
+    multiline) to the browser.
+    """
+    return selector.TextSelector(selector.TextSelectorConfig(multiline=multiline))
+
+
+def number_selector(
+    minimum: float,
+    maximum: float,
+    step: float = 1,
+) -> selector.NumberSelector:
+    """
+    Return a number selector for a numeric field, with its bounds.
+
+    Core draws a **slider** when it knows both bounds and a **box** otherwise
+    (``helpers/selector.py``:1496-1506); the box is chosen explicitly, because
+    a budget is a number a parent types, not one they drag. Both bounds are
+    always given: without a ``max`` the frontend shows no limit at all, and
+    without a ``min`` it accepts values the logic layer refuses afterwards.
+    """
+    return selector.NumberSelector(
+        selector.NumberSelectorConfig(
+            min=minimum,
+            max=maximum,
+            step=step,
+            mode=selector.NumberSelectorMode.BOX,
+        )
+    )
+
+
+def birth_year_bounds(today: date | None = None) -> tuple[int, int]:
+    """
+    Return the ``(oldest, youngest)`` birth year the child form offers.
+
+    The oldest year is the one the logic layer accepts (``MIN_BIRTH_YEAR``).
+    The youngest one is **dynamic**: a child enters school in the year they
+    turn six, so the youngest child that can be in class 1 of the running
+    school year was born in ``school_year - 6`` (``logic/school.py``). A
+    fixed bound would offer years that lie in the future -- the stale
+    ``MAX_BIRTH_YEAR = 2024`` of ``logic/validation.py`` did exactly that.
+    """
+    moment = today if today is not None else date.today()
+    return MIN_BIRTH_YEAR, school_year_start(moment) - 6
 
 
 def _options(
@@ -125,13 +207,15 @@ def child_schema(
 
     Three inputs: the Home Assistant **account** (a dropdown of the accounts
     this Home Assistant knows, labelled with their names), the **birth year**
-    (the class follows from it, so it is not asked for) and the **school type**
-    (a dropdown of Mittelschule, Realschule and Gymnasium). The name comes with
+    (a number field with the bounds the school years allow -- the class
+    follows from it, so it is not asked for) and the **school type** (a
+    dropdown of Mittelschule, Realschule and Gymnasium). The name comes with
     the account, the child id is derived from it -- so neither is typed.
 
     ``current_account`` is the account the child is linked to today; it stays
     selectable even when it is not on the list any more.
     """
+    oldest, youngest = birth_year_bounds()
     return probatio.Schema(
         {
             probatio.Required(HA_USER_ID_KEY, default=""): selector.SelectSelector(
@@ -141,9 +225,12 @@ def child_schema(
                     mode=selector.SelectSelectorMode.DROPDOWN,
                 )
             ),
-            probatio.Required(BIRTH_YEAR_KEY, default=""): probatio.Any(
-                "", probatio.Coerce(int)
-            ),
+            # The birth year is **optional** in the schema on purpose: a
+            # required field with an empty default blocks the submit in the
+            # frontend (``checkAllRequiredFields``) without letting the user
+            # fill it in. The flow asks for the number instead and reports a
+            # form error when it is missing.
+            probatio.Optional(BIRTH_YEAR_KEY): number_selector(oldest, youngest),
             probatio.Required(SCHOOL_TYPE_KEY, default="mittelschule"): (
                 selector.SelectSelector(
                     selector.SelectSelectorConfig(
@@ -172,14 +259,14 @@ def task_schema() -> probatio.Schema:
                     mode=selector.SelectSelectorMode.DROPDOWN,
                 )
             ),
-            probatio.Required(QUESTION_KEY, default=""): str,
-            probatio.Optional(TARGET_KEY, default=""): str,
-            probatio.Optional(OPERANDS_KEY, default=""): str,
-            probatio.Optional(OPERATOR_KEY, default=""): str,
-            probatio.Optional(OPTIONS_KEY, default=""): str,
-            probatio.Optional(CORRECT_KEY, default=""): str,
-            probatio.Optional(WORD_KEY, default=""): str,
-            probatio.Optional(ANSWERS_KEY, default=""): str,
+            probatio.Required(QUESTION_KEY, default=""): text_selector(),
+            probatio.Optional(TARGET_KEY, default=""): text_selector(),
+            probatio.Optional(OPERANDS_KEY, default=""): text_selector(),
+            probatio.Optional(OPERATOR_KEY, default=""): text_selector(),
+            probatio.Optional(OPTIONS_KEY, default=""): text_selector(),
+            probatio.Optional(CORRECT_KEY, default=""): text_selector(),
+            probatio.Optional(WORD_KEY, default=""): text_selector(),
+            probatio.Optional(ANSWERS_KEY, default=""): text_selector(),
         }
     )
 
@@ -196,6 +283,10 @@ def rule_schema(
     already use, ``tasks`` the ``(task id, question)`` pairs of its task
     subentries -- the question is what the user recognises a task by, not its
     id. ``current_privilege`` keeps the stored value selectable.
+
+    The tasks are a **multiple** selection: core's ``SelectSelector`` wants a
+    *list* for that (``helpers/selector.py``:2020-2027), and the mode is the
+    plain ``DROPDOWN`` -- the frontend draws the chips.
     """
     return probatio.Schema(
         {
@@ -206,24 +297,24 @@ def rule_schema(
                     mode=selector.SelectSelectorMode.DROPDOWN,
                 )
             ),
-            probatio.Required(TASK_IDS_KEY, default=""): selector.SelectSelector(
+            probatio.Required(TASK_IDS_KEY, default=list): selector.SelectSelector(
                 selector.SelectSelectorConfig(
                     options=[
                         {"value": task_id, "label": label} for task_id, label in tasks
                     ],
                     custom_value=True,
                     multiple=True,
-                    mode=selector.SelectSelectorMode.DROPDOWN_MULTIPLE,
+                    mode=selector.SelectSelectorMode.DROPDOWN,
                 )
             ),
-            probatio.Optional(MAX_ATTEMPTS_KEY, default=""): probatio.Any(
-                "", probatio.Coerce(int)
+            probatio.Optional(MAX_ATTEMPTS_KEY): number_selector(
+                MIN_MAX_ATTEMPTS, MAX_MAX_ATTEMPTS
             ),
-            probatio.Optional(EXPIRY_MINUTES_KEY, default=""): probatio.Any(
-                "", probatio.Coerce(int)
+            probatio.Optional(EXPIRY_MINUTES_KEY): number_selector(
+                MIN_EXPIRY_MINUTES, MAX_EXPIRY_MINUTES
             ),
-            probatio.Optional(LOCKOUT_MINUTES_KEY, default=""): probatio.Any(
-                "", probatio.Coerce(int)
+            probatio.Optional(LOCKOUT_MINUTES_KEY): number_selector(
+                MIN_LOCKOUT_MINUTES, MAX_LOCKOUT_MINUTES
             ),
         }
     )
