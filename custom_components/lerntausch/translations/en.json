@@ -31,24 +31,24 @@
       "step": {
         "user": {
           "title": "Add child",
-          "description": "Add a child. To let the child log in themselves, link it to their own Home Assistant user account (find the user ID under Settings → People → [Name] → User ID).",
+          "description": "Add a child. Pick the account in “Child's Home Assistant user” that the child may log in with – the child then sees only their own data, parents see everything.",
           "data": {
             "name": "Child's name",
             "child_id": "Child ID (optional, auto-generated from name)",
             "grade": "School grade (optional, 1–12)",
             "privileges": "Privileges (optional, comma separated, e.g. tablet, tv)",
-            "ha_user_id": "Home Assistant user of the child (select from dropdown)",
+            "ha_user_id": "Child's Home Assistant user (choose)",
             "pin": "Card PIN (optional, only for dashboard card, not a permission)"
           }
         },
         "reconfigure": {
           "title": "Edit child",
-          "description": "Edit an enrolled child; the child ID stays the same. You can change the user link here (user ID found under Settings → People → [Name] → User ID).",
+          "description": "Add a child. Pick the account in “Child's Home Assistant user” that the child may log in with – the child then sees only their own data, parents see everything.",
           "data": {
             "name": "Child's name",
             "grade": "School grade",
             "privileges": "Privileges (comma separated)",
-            "ha_user_id": "Home Assistant user of the child (select from dropdown)",
+            "ha_user_id": "Child's Home Assistant user (choose)",
             "pin": "Card PIN"
           }
         }
@@ -66,7 +66,7 @@
           "description": "Configure one learning task, its answer included.",
           "data": {
             "task_id": "Task id (optional, derived from kind and question)",
-            "kind": "Kind",
+            "kind": "Task kind (choose)",
             "question": "Question",
             "target": "Answer (number)",
             "operands": "Operands (optional, comma separated)",
@@ -81,7 +81,7 @@
           "title": "Change a task",
           "description": "Edit one configured task; its task id stays put.",
           "data": {
-            "kind": "Kind",
+            "kind": "Task kind (choose)",
             "question": "Question",
             "target": "Answer (number)",
             "operands": "Operands (optional, comma separated)",
@@ -106,8 +106,8 @@
           "description": "Configure one rule: which privilege is unlocked by solving the named tasks.",
           "data": {
             "rule_id": "Rule id (optional, the privilege by default)",
-            "privilege": "Unlocks (freischaltet)",
-            "task_ids": "Task ids (comma separated)",
+            "privilege": "Privilege to unlock (choose)",
+            "task_ids": "Tasks (choose)",
             "max_attempts": "Maximum attempts (optional)",
             "expiry_minutes": "Challenge expiry (minutes, optional)",
             "lockout_minutes": "Lockout (minutes, optional)"
@@ -117,8 +117,8 @@
           "title": "Change a rule",
           "description": "Edit one configured rule; its rule id stays put.",
           "data": {
-            "privilege": "Unlocks (freischaltet)",
-            "task_ids": "Task ids (comma separated)",
+            "privilege": "Privilege to unlock (choose)",
+            "task_ids": "Tasks (choose)",
             "max_attempts": "Maximum attempts",
             "expiry_minutes": "Challenge expiry (minutes)",
             "lockout_minutes": "Lockout (minutes)"

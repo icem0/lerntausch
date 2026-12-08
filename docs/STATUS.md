@@ -39,7 +39,7 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 
 ## Decisions
 
-- Repo is a Marketplace/custom integration repository (integration + bundled card), version `0.2.8`; see `docs/marketplace.md`.
+- Repo is a Marketplace/custom integration repository (integration + bundled card), version `0.2.9`; see `docs/marketplace.md`.
 - Domain `lerntausch`; issue tracker key `lerntausch`.
 - Storage key `lerntausch.data`, version `1`, migration hook reserved.
 - Storage `Store` call fixed in AP09 to the HA core argument order `Store(hass, version, key)` (was swapped in AP07); the key/version semantics are unchanged, only the binding.
@@ -619,6 +619,40 @@ The hassfest build of the AP18 commit was red with one `[DEPENDENCIES]` error:
   collector over `custom_components/lerntausch/**/*.py` with the new manifest reports
   no unresolved component. `pytest -q`, `ruff check custom_components tests` and
   `mypy --strict custom_components/lerntausch/logic` are green.
+
+## v0.2.9 dropdown release (2026-12-07)
+
+- **Keine ID mehr raten -- überall Auswahl.** **Q12** of `docs/WORKINGPLAN.md` §6
+  ("no manual IDs anywhere") is implemented on both surfaces:
+  - **Config-Flows** (`flow_selectors.py`, new): the forms are built **at runtime**
+    so their options carry the real data. The child form offers the Home Assistant
+    **accounts** as a dropdown, labelled with their names
+    (`hass.auth.async_get_users()`, core `auth/__init__.py`:238); the task form
+    offers the kinds with German labels ("Mathematik", "Multiple Choice",
+    "Vokabeln"); the rule form offers the entry's **privileges** and its
+    **tasks** (labelled with the question, which is what the user recognises).
+    A stored value that is not on the list any more stays selectable, and
+    `custom_value` lets a new value be typed in.
+    Core renders those as dropdowns because a flow may put selector objects into
+    a `probatio.Schema` -- core's own flows do (`components/anglian_water/config_flow.py`:37,
+    `components/lastfm/config_flow.py`:114).
+  - **Action menu** (`services.yaml`): the `child_id` field is an **entity
+    selector** on the entry's own status sensors, so the user picks "Anna" from a
+    dropdown of the real children. The handler resolves the entity id to the
+    child id through the entity registry (unique id `{entry_id}-{child_id}-status`,
+    `entities_lookup.py`).
+- **The `user` selector does not exist in Home Assistant** (verified against core
+  2026.11.3 and 2026.12.0: `helpers/selector.py` registers 46 selector types,
+  none of them `user`). The `user: {}` selector of v0.2.6/v0.2.7/v0.2.8 therefore
+  made **hassfest fail** ("Unknown selector type user") -- the CI of those three
+  releases was red, and this release fixes it. The action menu takes the account
+  as free text and `svc_link_child` checks it against the real account list
+  (`user_id_is_known`), so a typo is refused instead of linking nothing.
+- ruff D213 in `config_flow.py`/`services.py` fixed (the CI of v0.2.7/v0.2.8 was
+  red on that too).
+- New test files: `tests/ha/test_flow_selectors.py` (the dropdowns) and
+  `tests/ha/selector_shim.py` (core's `helpers/selector.py` surface, mirroring
+  core's API rather than hiding it).
 
 ## v0.2.8 benutzerfreundliche Texte release (2026-12-07)
 

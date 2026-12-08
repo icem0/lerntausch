@@ -34,15 +34,6 @@ from .const import (
     HISTORY_MAX_DAYS,
 )
 from .flow_tasks import (
-    ANSWERS_KEY,
-    CORRECT_KEY,
-    MATH_KEY,
-    OPERANDS_KEY,
-    OPERATOR_KEY,
-    OPTIONS_KEY,
-    TARGET_KEY,
-    TASK_KINDS,
-    WORD_KEY,
     task_data_from_form,
     task_form_values,
 )
@@ -52,7 +43,6 @@ from .logic import (
     EXPIRY_MINUTES_KEY,
     GRADE_KEY,
     HA_USER_ID_KEY,
-    KIND_KEY,
     LOCKOUT_MINUTES_KEY,
     MAX_ATTEMPTS_KEY,
     MIN_EXPIRY_MINUTES,
@@ -64,7 +54,6 @@ from .logic import (
     PIN_KEY,
     PRIVILEGE_KEY,
     PRIVILEGES_KEY,
-    QUESTION_KEY,
     TASK_IDS_KEY,
     normalise_options,
     options_defaults,
@@ -75,11 +64,8 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
 
 __all__ = [
-    "CHILD_SCHEMA",
     "ENTRY_SCHEMA",
     "OPTIONS_SCHEMA",
-    "RULE_SCHEMA",
-    "TASK_SCHEMA",
     "child_data_from_form",
     "child_form_values",
     "entry_children",
@@ -131,52 +117,6 @@ OPTIONS_SCHEMA = probatio.Schema(
         probatio.Required(PALETTE_KEY, default=_default_palette()): str,
     }
 )
-
-CHILD_SCHEMA = probatio.Schema(
-    {
-        probatio.Optional(CHILD_ID_KEY, default=""): str,
-        probatio.Required(NAME_KEY, default=""): str,
-        probatio.Optional(GRADE_KEY, default=""): _GRADE_FIELD,
-        probatio.Optional(PRIVILEGES_KEY, default=""): str,
-        probatio.Optional(
-            HA_USER_ID_KEY,
-            default="",
-            description={
-                "label": "Home Assistant account (optional)",
-                "description": (
-                    "The HA user id of the child's own account. "
-                    "Find it under Users > [name] > ID in Home Assistant."
-                ),
-            },
-        ): str,
-        probatio.Optional(PIN_KEY, default=""): str,
-    }
-)
-
-TASK_SCHEMA = probatio.Schema(
-    {
-        probatio.Required(KIND_KEY, default=MATH_KEY): probatio.In(TASK_KINDS),
-        probatio.Required(QUESTION_KEY, default=""): str,
-        probatio.Optional(TARGET_KEY, default=""): str,
-        probatio.Optional(OPERANDS_KEY, default=""): str,
-        probatio.Optional(OPERATOR_KEY, default=""): str,
-        probatio.Optional(OPTIONS_KEY, default=""): str,
-        probatio.Optional(CORRECT_KEY, default=""): str,
-        probatio.Optional(WORD_KEY, default=""): str,
-        probatio.Optional(ANSWERS_KEY, default=""): str,
-    }
-)
-
-RULE_SCHEMA = probatio.Schema(
-    {
-        probatio.Required(PRIVILEGE_KEY, default=""): str,
-        probatio.Required(TASK_IDS_KEY, default=""): str,
-        probatio.Optional(MAX_ATTEMPTS_KEY, default=""): _OPTIONAL_INT_FIELD,
-        probatio.Optional(EXPIRY_MINUTES_KEY, default=""): _OPTIONAL_INT_FIELD,
-        probatio.Optional(LOCKOUT_MINUTES_KEY, default=""): _OPTIONAL_INT_FIELD,
-    }
-)
-
 
 def entry_children(value: object) -> list[str] | None:
     """Return the child names of the entry form, ``None`` for an unusable value."""

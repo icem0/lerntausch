@@ -65,11 +65,8 @@ from homeassistant.config_entries import (
 
 from .const import DOMAIN
 from .flow_schemas import (
-    CHILD_SCHEMA,
     ENTRY_SCHEMA,
     OPTIONS_SCHEMA,
-    RULE_SCHEMA,
-    TASK_SCHEMA,
     child_data_from_form,
     child_form_values,
     options_data_from_form,
@@ -79,13 +76,21 @@ from .flow_schemas import (
     task_data_from_form,
     task_form_values,
 )
+from .flow_selectors import (
+    account_options,
+    child_schema,
+    rule_schema,
+    task_schema,
+)
 from .logic import (
     CHILD_ID_KEY,
     CHILD_SUBENTRY_TYPE,
+    HA_USER_ID_KEY,
     KIND_KEY,
     NAME_KEY,
     PAYLOAD_KEY,
     PRIVILEGE_KEY,
+    QUESTION_KEY,
     RULE_ID_KEY,
     RULE_SUBENTRY_TYPE,
     TASK_ID_KEY,
@@ -215,10 +220,11 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
     One enrolled child as an editable subentry of the entry: add, change, remove.
 
     The ``ha_user_id`` field of the child form links the child to a Home
-    Assistant account. Because :mod:`probatio` schemas cannot render HA-native
-    selectors, it stays a plain text field -- but its label and description
-    (see :data:`CHILD_SCHEMA`) point the user at *Users > [name] > ID* in Home
-    Assistant, where the account id can be copied from.
+    Assistant account, and it is a **dropdown**: the form is built with the
+    accounts this Home Assistant knows (:func:`account_options`), labelled with
+    their names, so the user picks "Ben" instead of copying an id out of the
+    user list. An account that is not on the list may still be typed in
+    (``custom_value``), so a newly created account can be linked right away.
     """
 
     async def async_step_user(
@@ -226,8 +232,9 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
         user_input: dict[str, object] | None = None,
     ) -> SubentryFlowResult:
         """Ask for one child and add it as a ``child`` subentry of the entry."""
+        schema = child_schema(await account_options(self.hass))
         if user_input is None:
-            return self.async_show_form(step_id="user", data_schema=CHILD_SCHEMA)
+            return self.async_show_form(step_id="user", data_schema=schema)
 
         try:
             data = normalise_child_data(
@@ -237,7 +244,7 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
         except ValueError as err:
             return self.async_show_form(
                 step_id="user",
-                data_schema=CHILD_SCHEMA,
+                data_schema=schema,
                 errors={"base": str(err)},
             )
 
@@ -248,6 +255,7 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
         if child_id in configured:
             return self.async_show_form(
                 step_id="user",
+                data_schema=schema,
                 errors={"child_id": f"Child id {child_id} is already enrolled"},
             )
         return self.async_create_entry(
@@ -263,11 +271,15 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
         """Change one child subentry, keeping its ``unique_id`` (its child id)."""
         entry = self._get_entry()
         subentry = self._get_reconfigure_subentry()
+        schema = child_schema(
+            await account_options(self.hass),
+            current_account=subentry.data.get(HA_USER_ID_KEY),
+        )
         if user_input is None:
             return self.async_show_form(
                 step_id="reconfigure",
                 data_schema=self.add_suggested_values_to_schema(
-                    CHILD_SCHEMA,
+                    schema,
                     child_form_values(subentry.data),
                 ),
             )
@@ -280,7 +292,7 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
             return self.async_show_form(
                 step_id="reconfigure",
                 data_schema=self.add_suggested_values_to_schema(
-                    CHILD_SCHEMA,
+                    schema,
                     child_form_values(subentry.data),
                 ),
                 errors={"base": str(err)},
@@ -296,8 +308,9 @@ class LernTauschTaskSubentryFlow(ConfigSubentryFlow):
         user_input: dict[str, object] | None = None,
     ) -> SubentryFlowResult:
         """Ask for one task (kind + payload) and add it as a ``task`` subentry."""
+        schema = task_schema()
         if user_input is None:
-            return self.async_show_form(step_id="user", data_schema=TASK_SCHEMA)
+            return self.async_show_form(step_id="user", data_schema=schema)
 
         try:
             data = normalise_task_data(
@@ -312,7 +325,7 @@ class LernTauschTaskSubentryFlow(ConfigSubentryFlow):
         except ValueError as err:
             return self.async_show_form(
                 step_id="user",
-                data_schema=TASK_SCHEMA,
+                data_schema=schema,
                 errors={"base": str(err)},
             )
 
@@ -323,6 +336,7 @@ class LernTauschTaskSubentryFlow(ConfigSubentryFlow):
         if task_id in configured:
             return self.async_show_form(
                 step_id="user",
+                data_schema=schema,
                 errors={"task_id": f"Task id {task_id} is already configured"},
             )
         return self.async_create_entry(
@@ -338,11 +352,12 @@ class LernTauschTaskSubentryFlow(ConfigSubentryFlow):
         """Change one task subentry, keeping its ``unique_id`` (its task id)."""
         entry = self._get_entry()
         subentry = self._get_reconfigure_subentry()
+        schema = task_schema()
         if user_input is None:
             return self.async_show_form(
                 step_id="reconfigure",
                 data_schema=self.add_suggested_values_to_schema(
-                    TASK_SCHEMA,
+                    schema,
                     task_form_values(subentry.data),
                 ),
             )
@@ -356,7 +371,7 @@ class LernTauschTaskSubentryFlow(ConfigSubentryFlow):
             return self.async_show_form(
                 step_id="reconfigure",
                 data_schema=self.add_suggested_values_to_schema(
-                    TASK_SCHEMA,
+                    schema,
                     task_form_values(subentry.data),
                 ),
                 errors={"base": str(err)},
@@ -365,15 +380,46 @@ class LernTauschTaskSubentryFlow(ConfigSubentryFlow):
 
 
 class LernTauschRuleSubentryFlow(ConfigSubentryFlow):
-    """One privilege rule as an editable subentry: ``unique_id`` = the rule id."""
+    """
+    One privilege rule as an editable subentry: ``unique_id`` = the rule id.
+
+    The form offers the entry's **existing** data as dropdowns: the privileges
+    its rules already unlock, and the tasks its task subentries declare (the
+    question is the label, because that is what the user recognises a task by).
+    A value outside the list may still be typed in, so a new privilege or task
+    can be named right away.
+    """
+
+    def _privilege_options(self, entry: ConfigEntry) -> list[tuple[str, str]]:
+        """Return the ``(privilege, label)`` pairs the entry's rules already use."""
+        seen: list[tuple[str, str]] = []
+        for subentry in entry.get_subentries_of_type(RULE_SUBENTRY_TYPE):
+            privilege = str(subentry.data.get(PRIVILEGE_KEY, ""))
+            if privilege and privilege not in {value for value, _ in seen}:
+                seen.append((privilege, privilege))
+        return seen
+
+    def _task_options(self, entry: ConfigEntry) -> list[tuple[str, str]]:
+        """Return the ``(task id, question)`` pairs of the entry's task subentries."""
+        seen: list[tuple[str, str]] = []
+        for subentry in entry.get_subentries_of_type(TASK_SUBENTRY_TYPE):
+            task_id = str(subentry.unique_id)
+            question = str(subentry.data.get(QUESTION_KEY, "") or task_id)
+            seen.append((task_id, question))
+        return seen
 
     async def async_step_user(
         self,
         user_input: dict[str, object] | None = None,
     ) -> SubentryFlowResult:
         """Ask for one rule (privilege + task ids + budgets) and add it as a subentry."""
+        entry = self._get_entry()
+        schema = rule_schema(
+            privileges=self._privilege_options(entry),
+            tasks=self._task_options(entry),
+        )
         if user_input is None:
-            return self.async_show_form(step_id="user", data_schema=RULE_SCHEMA)
+            return self.async_show_form(step_id="user", data_schema=schema)
 
         try:
             data = normalise_rule_data(
@@ -383,17 +429,17 @@ class LernTauschRuleSubentryFlow(ConfigSubentryFlow):
         except ValueError as err:
             return self.async_show_form(
                 step_id="user",
-                data_schema=RULE_SCHEMA,
+                data_schema=schema,
                 errors={"base": str(err)},
             )
 
-        entry = self._get_entry()
         configured = {
             subentry.unique_id for subentry in entry.get_subentries_of_type(RULE_SUBENTRY_TYPE)
         }
         if rule_id in configured:
             return self.async_show_form(
                 step_id="user",
+                data_schema=schema,
                 errors={"rule_id": f"Rule id {rule_id} is already configured"},
             )
         privileges = {
@@ -403,6 +449,7 @@ class LernTauschRuleSubentryFlow(ConfigSubentryFlow):
         if str(data[PRIVILEGE_KEY]) in privileges:
             return self.async_show_form(
                 step_id="user",
+                data_schema=schema,
                 errors={
                     "privilege": f"Privilege {data[PRIVILEGE_KEY]!r} is already unlocked by a rule"
                 },
@@ -420,11 +467,16 @@ class LernTauschRuleSubentryFlow(ConfigSubentryFlow):
         """Change one rule subentry, keeping its ``unique_id`` (its rule id)."""
         entry = self._get_entry()
         subentry = self._get_reconfigure_subentry()
+        schema = rule_schema(
+            privileges=self._privilege_options(entry),
+            tasks=self._task_options(entry),
+            current_privilege=subentry.data.get(PRIVILEGE_KEY),
+        )
         if user_input is None:
             return self.async_show_form(
                 step_id="reconfigure",
                 data_schema=self.add_suggested_values_to_schema(
-                    RULE_SCHEMA,
+                    schema,
                     rule_form_values(subentry.data),
                 ),
             )
@@ -437,7 +489,7 @@ class LernTauschRuleSubentryFlow(ConfigSubentryFlow):
             return self.async_show_form(
                 step_id="reconfigure",
                 data_schema=self.add_suggested_values_to_schema(
-                    RULE_SCHEMA,
+                    schema,
                     rule_form_values(subentry.data),
                 ),
                 errors={"base": str(err)},

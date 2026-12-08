@@ -31,7 +31,7 @@
       "step": {
         "user": {
           "title": "Kind hinzufügen",
-          "description": "Füge ein Kind hinzu. Damit das Kind sich selbst anmelden kann, verknüpfe es mit seinem eigenen Home Assistant-Benutzerkonto (ID findest du unter: Einstellungen → Personen → [Name] → Benutzer-ID).",
+          "description": "Füge ein Kind hinzu. Wähle im Feld „Home Assistant-Benutzer des Kindes“ das Konto aus, mit dem sich das Kind selbst anmelden darf – das Kind sieht dann nur seine eigenen Daten, Eltern sehen alles.",
           "data": {
             "name": "Name des Kindes",
             "child_id": "Kind-ID (optional, wird automatisch aus dem Namen erzeugt)",
@@ -43,7 +43,7 @@
         },
         "reconfigure": {
           "title": "Kind bearbeiten",
-          "description": "Bearbeite ein Kind. Die Kind-ID bleibt unverändert. Die Benutzerverknüpfung kannst du hier ändern (ID findest du unter: Einstellungen → Personen → [Name] → Benutzer-ID).",
+          "description": "Füge ein Kind hinzu. Wähle im Feld „Home Assistant-Benutzer des Kindes“ das Konto aus, mit dem sich das Kind selbst anmelden darf – das Kind sieht dann nur seine eigenen Daten, Eltern sehen alles.",
           "data": {
             "name": "Name des Kindes",
             "grade": "Klassenstufe",
@@ -66,7 +66,7 @@
           "description": "Eine Lernaufgabe samt ihrer Antwort konfigurieren.",
           "data": {
             "task_id": "Aufgabe-ID (optional, wird aus Art und Frage abgeleitet)",
-            "kind": "Art",
+            "kind": "Art der Aufgabe (auswählen)",
             "question": "Frage",
             "target": "Antwort (Zahl)",
             "operands": "Operanden (optional, kommagetrennt)",
@@ -81,7 +81,7 @@
           "title": "Aufgabe ändern",
           "description": "Eine konfigurierte Aufgabe anpassen; ihre Aufgabe-ID bleibt bestehen.",
           "data": {
-            "kind": "Art",
+            "kind": "Art der Aufgabe (auswählen)",
             "question": "Frage",
             "target": "Antwort (Zahl)",
             "operands": "Operanden (optional, kommagetrennt)",
@@ -106,8 +106,8 @@
           "description": "Eine Regel konfigurieren: welches Privileg durch das Lösen der genannten Aufgaben freigeschaltet wird.",
           "data": {
             "rule_id": "Regel-ID (optional, standardmäßig das Privileg)",
-            "privilege": "Freischaltet",
-            "task_ids": "Aufgabe-IDs (kommagetrennt)",
+            "privilege": "Freischaltetes Privileg (auswählen)",
+            "task_ids": "Aufgaben (auswählen)",
             "max_attempts": "Maximale Versuche (optional)",
             "expiry_minutes": "Ablauf der Herausforderung (Minuten, optional)",
             "lockout_minutes": "Sperre (Minuten, optional)"
@@ -117,8 +117,8 @@
           "title": "Regel ändern",
           "description": "Eine konfigurierte Regel anpassen; ihre Regel-ID bleibt bestehen.",
           "data": {
-            "privilege": "Freischaltet",
-            "task_ids": "Aufgabe-IDs (kommagetrennt)",
+            "privilege": "Freischaltetes Privileg (auswählen)",
+            "task_ids": "Aufgaben (auswählen)",
             "max_attempts": "Maximale Versuche",
             "expiry_minutes": "Ablauf der Herausforderung (Minuten)",
             "lockout_minutes": "Sperre (Minuten)"

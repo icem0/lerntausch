@@ -98,6 +98,21 @@ from types import MappingProxyType, ModuleType
 from typing import TYPE_CHECKING, Protocol, TypedDict
 
 import probatio
+from selector_shim import (
+    ConfigEntrySelector,
+    ConfigEntrySelectorConfig,
+    EntitySelector,
+    EntitySelectorConfig,
+    NumberSelector,
+    NumberSelectorConfig,
+    SelectOptionDict,
+    Selector,
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
+    TextSelector,
+    TextSelectorConfig,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -2190,6 +2205,7 @@ def _install_homeassistant_shim() -> None:
         "homeassistant.helpers.entity_component",
         "homeassistant.helpers.entity_platform",
         "homeassistant.helpers.entity_registry",
+        "homeassistant.helpers.selector",
         "homeassistant.helpers.storage",
     ]
     modules = {name: ModuleType(name) for name in names}
@@ -2239,7 +2255,23 @@ def _install_homeassistant_shim() -> None:
     helpers.entity_component = modules["homeassistant.helpers.entity_component"]
     helpers.entity_platform = modules["homeassistant.helpers.entity_platform"]
     helpers.entity_registry = modules["homeassistant.helpers.entity_registry"]
+    helpers.selector = modules["homeassistant.helpers.selector"]
     helpers.storage = modules["homeassistant.helpers.storage"]
+
+    selector = modules["homeassistant.helpers.selector"]
+    selector.Selector = Selector
+    selector.TextSelector = TextSelector
+    selector.NumberSelector = NumberSelector
+    selector.EntitySelector = EntitySelector
+    selector.ConfigEntrySelector = ConfigEntrySelector
+    selector.SelectSelector = SelectSelector
+    selector.SelectSelectorConfig = SelectSelectorConfig
+    selector.SelectSelectorMode = SelectSelectorMode
+    selector.SelectOptionDict = SelectOptionDict
+    selector.TextSelectorConfig = TextSelectorConfig
+    selector.NumberSelectorConfig = NumberSelectorConfig
+    selector.EntitySelectorConfig = EntitySelectorConfig
+    selector.ConfigEntrySelectorConfig = ConfigEntrySelectorConfig
 
     config_validation = modules["homeassistant.helpers.config_validation"]
     config_validation.config_entry_only_config_schema = config_entry_only_config_schema
