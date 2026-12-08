@@ -680,6 +680,18 @@ Bruch, also eine Minor-Version.
   Uebersetzungsdatei validiert: "hassfest would pass".
 - **AP53 -- echte Frontend-Tests.** 81 vitest-Tests in 6 Dateien (Ausfuehrung
   statt Substring-Greps), `npm test` in der CI neben `npm run check`.
+- **AP38 -- Sperren und Punkte.** Der Punktestand steht **am Kind**
+  (`Child.streak`): zwei richtige Antworten in Folge heben die Klasse, zwei
+  falsche senken sie, ein gemischtes Paar lässt sie stehen -- und der Stand
+  ueberlebt das Pruning des Ergebnisverlaufs. Die **Sperre waechst** mit jedem
+  Streich (die eingestellten Minuten verdoppelt, gedeckelt bei einem Tag), und
+  das Zuruecksetzen durch die Eltern setzt auch die Striche zurueck. Der
+  **Auto-Miss ist neutral** (das Kind war in der Schule): er zaehlt als "nicht
+  geloest" fuer das Privileg, bewegt aber weder Klasse noch Streich. Und die
+  zugeordneten Aufgaben bleiben erreichbar -- die Zuordnung akzeptiert eine
+  Klassenstufe Abstand, sonst wuerde ein Kind, das zweimal richtig antwortet,
+  die konfigurierten Aufgaben und damit die Privilegien verlieren.
+  13 neue Tests in `tests/logic/test_progress.py`.
 - **AP33/AP35/AP47** (in v0.3.1) und **AP24/AP43-AP46** (in v0.3.1/v0.3.2).
 
 ## v0.3.2 hassfest release (2026-12-07)

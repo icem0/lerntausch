@@ -133,6 +133,22 @@ Karte, und du setzt sie zurück:
 
 *Aktionen → LernTausch → Sperre zurücksetzen* → Kind wählen.
 
+**Die Sperre wird länger.** Wer immer wieder falsch antwortet, ist beim
+nächsten Mal länger gesperrt — jede Sperre verdoppelt sich (höchstens ein
+Tag). Das Zurücksetzen beendet auch diese Steigerung: danach gilt wieder die
+von dir eingestellte Sperrdauer.
+
+### Die Klasse passt sich an
+
+Zwei richtige Antworten **in Folge** heben die Klasse um eine Stufe, zwei
+falsche senken sie um eine Stufe. Eine richtige und eine falsche Antwort
+lassen die Klasse stehen. Das ist ein Punktekonto am Kind: es bleibt erhalten,
+auch wenn der Verlauf der Aufgaben irgendwann gekürzt wird.
+
+Die Aufgaben, die du in LernTausch angelegt hast, bleiben dabei erreichbar —
+die Anpassung betrifft die **zusätzlich erzeugten** Aufgaben, nicht deine
+eigenen.
+
 ### Benachrichtigungen
 
 LernTausch schickt Benachrichtigungen an die `notify.*`-Dienste deines

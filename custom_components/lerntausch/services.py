@@ -78,7 +78,7 @@ from .const import (
     SERVICE_SET_CHILD_GRADE,
     SERVICE_SUBMIT_ANSWER,
 )
-from .logic import Child, Workflow
+from .logic import Child, Workflow, reset_lockout
 from .services_link import link_child_account
 from .services_rights import guard_service_call
 from .services_schemas import (
@@ -259,17 +259,16 @@ async def svc_reset_lockout(
     child_id = resolve_child_id(hass, str(call_data["child_id"]))
     previous: str | None = None
     found = False
-    children: list[Child] = []
     for child in coordinator.state.children:
         if child.child_id == child_id:
             found = True
             previous = child.locked_until
-            child = replace(child, locked_until=None, lockout_count=0)
-        children.append(child)
     if not found:
         msg = f"services: unknown child_id {child_id!r}"
         raise ServiceValidationError(msg)
-    coordinator.state = replace(coordinator.state, children=tuple(children))
+    # ``reset_lockout`` knows the strike semantics (AP38): it clears the penalty
+    # **and** the strikes, so the child starts over with the configured lockout.
+    coordinator.state = reset_lockout(coordinator.state, child_id)
     await coordinator.async_save()
     return previous
 
