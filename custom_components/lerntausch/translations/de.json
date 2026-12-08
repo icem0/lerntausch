@@ -45,8 +45,7 @@
           "data_description": {
             "ha_user_id": "Das Konto, mit dem sich das Kind anmeldet. Wähle hier kein Elternkonto.",
             "birth_year": "Einschulung mit 6, Schuljahr ab 1. August. Daraus wird die Klassenstufe berechnet.",
-            "school_type": "Die Schule, die das Kind besucht.",
-            "grade": "Die Klasse, in der das Kind ist. Ohne Angabe bekommt jedes Kind die Aufgabe."
+            "school_type": "Die Schule, die das Kind besucht."
           }
         },
         "reconfigure": {
@@ -61,8 +60,7 @@
           "data_description": {
             "ha_user_id": "Das Konto, mit dem sich das Kind anmeldet. Wähle hier kein Elternkonto.",
             "birth_year": "Einschulung mit 6, Schuljahr ab 1. August. Daraus wird die Klassenstufe berechnet.",
-            "school_type": "Die Schule, die das Kind besucht.",
-            "grade": "Die Klasse, in der das Kind ist. Ohne Angabe bekommt jedes Kind die Aufgabe."
+            "school_type": "Die Schule, die das Kind besucht."
           }
         }
       },

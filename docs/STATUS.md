@@ -39,7 +39,7 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 
 ## Decisions
 
-- Repo is a Marketplace/custom integration repository (integration + bundled card), version `0.3.1`; see `docs/marketplace.md`.
+- Repo is a Marketplace/custom integration repository (integration + bundled card), version `0.3.2`; see `docs/marketplace.md`.
 - Domain `lerntausch`; issue tracker key `lerntausch`.
 - Storage key `lerntausch.data`, version `1`, migration hook reserved.
 - Storage `Store` call fixed in AP09 to the HA core argument order `Store(hass, version, key)` (was swapped in AP07); the key/version semantics are unchanged, only the binding.
@@ -619,6 +619,19 @@ The hassfest build of the AP18 commit was red with one `[DEPENDENCIES]` error:
   collector over `custom_components/lerntausch/**/*.py` with the new manifest reports
   no unresolved component. `pytest -q`, `ruff check custom_components tests` and
   `mypy --strict custom_components/lerntausch/logic` are green.
+
+## v0.3.2 hassfest release (2026-12-07)
+
+- **hassfest-Fix fuer v0.3.1**: das Manifest nannte `probatio>=0.13.0` als
+  `requirements` -- probatio ist eine **Abhaengigkeit von Home Assistant selbst**
+  und darf in einem Custom-Integration-Manifest nicht stehen ("Requirement
+  probatio>=0.13.0 is a dependency of Home Assistant itself"). Der Import ist
+  ueber den Core abgedeckt; der Eintrag ist entfernt.
+- **Uebersetzungs-Fix**: der Hilfetext `data_description.grade` stand im
+  Kind-Subentry, obwohl es dort kein Klassen-Feld gibt (die Klasse wird
+  berechnet). Hassfest meldet: "data_description key grade is not in data".
+  Der Hilfetext gehoert zum **Aufgaben**-Subentry und steht dort.
+- Version bumped to `0.3.2`.
 
 ## v0.3.1 bugfix release (2026-12-07)
 

@@ -45,8 +45,7 @@
           "data_description": {
             "ha_user_id": "The account the child logs in with. Do not pick a parent account here.",
             "birth_year": "School starts at 6, the school year begins on 1 August. The class is derived from this.",
-            "school_type": "The school the child attends.",
-            "grade": "The class the child is in. Without it every child gets the task."
+            "school_type": "The school the child attends."
           }
         },
         "reconfigure": {
@@ -61,8 +60,7 @@
           "data_description": {
             "ha_user_id": "The account the child logs in with. Do not pick a parent account here.",
             "birth_year": "School starts at 6, the school year begins on 1 August. The class is derived from this.",
-            "school_type": "The school the child attends.",
-            "grade": "The class the child is in. Without it every child gets the task."
+            "school_type": "The school the child attends."
           }
         }
       },
