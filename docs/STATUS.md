@@ -551,17 +551,24 @@ Untested glue and deliberate deviations, honestly listed (`docs/WORKINGPLAN.md` 
   `custom:lerntausch-cards` and DevTools must show
   `GET /lerntausch/frontend/lerntausch-cards.js?v=0.1.0` with the long-lived
   `Cache-Control` of core's `CachingStaticResource`;
-  3. a card without `child_id` must show core's error card (the module's `setConfig`
-  throws), one with `child_id` must render an empty element until AP19;
+  3. a card **without** a child shows the empty state, not an error card: since
+  **AP49** `setConfig` throws only on a broken configuration, never because the
+  child is not (yet) known -- the card picks its child from an **entity
+  dropdown** (AP48) and resolves it through the entity registry, so no id is
+  typed;
   4. bump `FRONTEND_VERSION` and rebuild: the browser must fetch the new file at all,
   which is what the `?v=` query is for.
-- **The committed JS is hand-authored, not generated** -- neither this workspace nor CI
-  ships Node, so `npm run build` and the tsup config are unrun. The options used
-  (`name`, named `entry` mapping, `outDir`, `format: ["esm"]`, `bundle`/`splitting`,
-  `treeshake`, `target`, `platform`, `minify`, `sourcemap`, `banner.js`) were read from
-  tsup's own `Options` type (`egoist/tsup` `src/options.ts`), not executed. `.gitattributes`
-  already marks `custom_components/lerntausch/frontend/**` as `linguist-generated`, so the
-  committed output stays reviewable and out of the language stats.
+- **The committed JS is the build of the committed sources** -- the build runs
+  here and in CI: `tests.yml` runs `npm ci`, `npm run check` (tsc), `npm test`
+  (vitest) and `npm run build`, and then checks that the committed module is
+  **unchanged** by that build (`git diff --exit-code`). A TypeScript error or a
+  drift between the sources and the module therefore fails the CI instead of
+  reaching a release. The tsup options (`name`, named `entry` mapping, `outDir`,
+  `format: ["esm"]`, `bundle`/`splitting`, `treeshake`, `target`, `platform`,
+  `minify`, `sourcemap`, `banner.js`) are executed, not just read.
+  `.gitattributes` still marks `custom_components/lerntausch/frontend/**` as
+  `linguist-generated`, so the committed output stays reviewable and out of the
+  language stats.
 - **No static-path removal exists in core** (`HomeAssistantHTTP` only adds routes), so an
   unload removes the module URL and keeps the snapshot for the rest of the run --
   browser_mod's exact shape, and the reason a re-add without a restart still serves. The
