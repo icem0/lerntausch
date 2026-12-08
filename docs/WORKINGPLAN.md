@@ -252,3 +252,54 @@ AP24 (Selektoren)  ->  AP25 (Geburtsjahr-Prüfung)  ->  AP27 (Konto Pflicht)
 AP24 ist die Voraussetzung für alles andere: ohne echte Selektoren ist kein
 Formular bedienbar. AP28 ist die Absicherung, dass AP24 nicht wieder
 verloren geht.
+
+## 10. Arbeitsplan AP31-AP42 — die Bestandsaufnahme (2026-12-07)
+
+Eine Bestandsaufnahme über das ganze Repository (fünf Analyseläufe: Formulare,
+Frontend, Fachlogik, Rechte/Sicherheit, Tests/CI/Doku) hat Befunde ergeben, die
+über die Bedienbarkeit hinausgehen. Drei davon waren **sofort** kaputt und sind
+bereits behoben (Commit `40050ee`):
+
+| Befund | Wirkung | Stand |
+|---|---|---|
+| **WS-Handler-Parameter vertauscht** (Core ruft `func(hass, connection, msg)`, LernTausch hatte `(hass, msg, connection)`) | Die **gesamte** WebSocket-API wäre in echtem HA tot: die Connection landete im `msg`, `connection.user` wurde `None`, jeder Befehl endete als *unauthorized*. | ✅ behoben + Test |
+| **`user.active` gibt es in Core nicht** (es heißt `is_active`) | Der Rechte-Gate warf einen `AttributeError` -- für **alle** Benutzer. | ✅ behoben |
+| **Alte Dokumente nicht ladbar** (`birth_year`/`school_type` Pflicht) | Ein Upgrade von v0.2.x ließ den Config-Entry **nicht aufsetzen**. | ✅ behoben |
+| **`challenge_id` doppelt vergeben** (Index = Anzahl statt höchster Index) | Nach dem Pruning ein doppelter Id -> `validate_state` schlug fehl -> der State war **nicht mehr ladbar**. | ✅ behoben |
+
+Der Shim hatte den Signaturfehler verdeckt (er rief die Handler in der
+LernTausch-Reihenfolge auf). Der Shim-Decorator gibt jetzt wie Core die
+**Funktion** zurück, die Metadaten hängen daran.
+
+### 10.1 Die offenen Arbeitspakete
+
+| AP | Inhalt | Befunde | Aufwand |
+|----|--------|---------|---------|
+| **AP31** | **Rechte im Service-Pfad.** Ein angemeldeter Benutzer darf **jeden** Service aufrufen (Core prüft dort nichts). Ein Kind kann heute `reset_lockout` (eigene Sperre lösen), `set_child_grade` (Klasse selbst setzen -> leichtere Aufgaben), `offer_challenge` (Aufgaben mit `seed` wählen) und `submit_answer` (**fremde** Challenges beantworten). Die Service-Handler prüfen die Rolle über `context.user_id` -> `resolve_viewer` -> `require_role`; `submit_answer` bekommt den Besitzer-Check. `now`/`seed` werden nur im Systemkontext akzeptiert (sonst umgeht ein Kind Ablauffrist und Sperre und kann mit einem `now` in der Zukunft die **gesamte Ergebnis-Historie** löschen). `link_child` prüft die Eindeutigkeit **vor** dem Schreiben und rollt bei einem Fehler zurück. | F3, F5, F4, P3-20 | M |
+| **AP32** | **Das WS-Protokoll stimmt nicht mit der Doku überein.** Core validiert jede Nachricht mit `PREVENT_EXTRA` -- die in `docs/ws_api.md` dokumentierten Felder (`now`, `config_entry_id`) werden **abgelehnt**. `config_entry_id` kommt in die Schemata (optional), `now`/`seed` fliegen aus dem Wire-Protokoll, `require_role` steht als erste Zeile in **jedem** Handler (fail-closed), und der Viewer wird gegen **denselben** Entry aufgelöst, den der Befehl bearbeitet (heute: gegen den Singleton -- bei zwei Entries ist die WS-API komplett kaputt). | F6, F10, F16 | M |
+| **AP33** | **Privilegien und Budgets werden im Betrieb nie erreicht** -- das Kernversprechen der App. Der Aufgaben-Pool besteht ausschliesslich aus *zufällig generierten* Mathe-Aufgaben, deren Ids nie mit den `task_ids` einer Regel zusammenfallen: das Privileg wird nie freigeschaltet, und `max_attempts`/`expiry_minutes`/`lockout_minutes` aus Regel **und** Options sind wirkungslos (es greifen immer die `const.py`-Defaults). Der Pool wird aus `state.tasks` (die konfigurierten Aufgaben) **plus** Generator gebildet; eine von Hand angelegte Aufgabe bekommt ein eigenes `grade`-Feld (statt der Ids-Konvention), und die Task-Payload wird **beim Speichern** validiert, nicht erst beim Antworten. | P1-1, P2-9, P3-17 | M |
+| **AP34** | **Die eingestellten Budgets wirken.** `history_max_days` wird validiert, gespeichert und dann ignoriert (die Historie nutzt die Konstante). Der Ablauf-Auto-Miss wird verworfen und als "already resolved" gemeldet. Eine abgelaufene Challenge bleibt unbegrenzt in der Phase "offered" (die Karte sagt "Aufgabe wartet", während sie tot ist). Die Phase `UNLOCKED` hängt an der Historie statt am Kind -- nach dem Pruning verliert das Kind den Status, obwohl es das Privileg hat. | P2-7, P2-4, P2-5, P3-14 | S |
+| **AP35** | **Kein Datenleck zwischen Geschwistern.** Entity-Attribute sind für **jeden** Benutzer sichtbar: ein Kind sieht Name, Klasse, Schulart, Versuche und Sperrzeitpunkt des Geschwisters (das betrifft die in v0.3.0 ergänzten Felder `grade`/`school_type` direkt). Die Kind-Notifikationen gehen an **alle** `notify.*`-Dienste (das Tablet der Kinder bekommt die Notiz des Geschwisters). Die Approver-Notizen (Ergebnis, Sperre, Reparatur) liegen in `persistent_notification`, das **jedes** Konto lesen darf. Der Kind-View ist zu eng, sodass die Karte auf die sichtbaren Entity-Attribute ausweicht und Multiple-Choice-Optionen gar nicht anzeigen kann. | F7, F8, F9, F14 | M |
+| **AP36** | **Die Elternrechte sind das, was Q6 versprochen hat.** `set_approvers` wird nirgends aufgerufen -- die Approver-Liste ist toter Code, real wirkt nur `is_admin`. Ein zweites Elternteil-Konto ohne Admin-Rechte kommt nicht in die Karte. Die Liste wird in den Einstellungen des Eintrags bedienbar; der Fallback "Kind ohne Konto" wird eine klare Meldung statt eines stillen Scheiterns. | F13, F12 | M |
+| **AP37** | **Aufgaben-Inhalte, die ein Kind ab Klasse 5 braucht.** Die Schwierigkeitskurve folgt nicht dem Lehrplan (das kleine 1x1 wird erst in Klasse 10 erreicht, Division erst ab Klasse 7; Klasse 12 bekommt `28+28`, `42-42`). Es fehlen Dezimalzahlen, Brüche, negative Zahlen, Terme, Prozent und Sachaufgaben. Für `mc` und `vocab` gibt es **keinen** Generator (jede solche Aufgabe muss heute von Hand getippt werden). Eine Einheit oder ein deutscher Tausenderpunkt ("1.234,56") bricht die Abgabe mit einem rohen `ValueError` ab; zwei normalisierte MC-Optionen werden falsch bewertet. | P2-10, P2-13, P2-11, P2-12 | L |
+| **AP38** | **Sperren und Punkte.** Die Sperre ist immer exakt `lockout_minutes` (keine Eskalation, kein Zähler); wer die Aufgaben liegen lässt, bekommt gar keine. Die "Note" ist ein flüchtiger ±1-Versatz ohne Punktekonto, und der Auto-Miss zählt als falsche Antwort, obwohl das Kind in der Schule war. Ein persistenter Streak-Zähler im `Child`, eine wachsende Sperrdauer und ein neutraler Auto-Miss; bereits gelöste Aufgaben kommen nicht mehr vor. | P2-6, P3-18, P2-8 | M |
+| **AP39** | **Zustandshygiene.** Das Abonnement-Register wächst unbegrenzt (geschlossene Sockets und veraltete Viewer-Snapshots bleiben), wiederholtes `subscribe_state` dupliziert den Eintrag. Generierte Aufgaben sammeln sich dauerhaft im gespeicherten Dokument (bis ~1900 Aufgaben je Klasse). | F11, P3-16, P3-15 | S |
+| **AP40** | **Die Challenge-Id ist opak.** `ch-{kind}-{task_id}-{index}` steckt die `task_id` in die Id, und die `task_id` einer Matheaufgabe ist der Rechenausdruck ("math:g3:7-3") -- die Formel steht damit im Payload. Die Id wird auf einen Hash umgestellt, und die Invariante "eine `task_id` kodiert nie die Antwort" wird als Test festgeschrieben (die freie `task_id` im Config-Flow darf sie nicht verletzen). | F15 | M |
+| **AP41** | **Die Karte ehrlich machen.** Die PIN ist ein reines Render-Gate und schützt nichts (sie steht im Dashboard-YAML im Klartext) -- das Label sagt das ("nur Anzeigeschutz"), und der State wird erst nach dem Unlock geladen. Der tote Code (`sanitize_task_payload`, `ANSWER_FIELDS`) und der alte `PIN_KEY`-Dokumentationssatz werden aufgeräumt. | F17, F19, F18 | S |
+| **AP42** | **Aufräumen und Doku.** `config_flow.py` (554 Zeilen), `services.py` (529) und `notify_helper.py` (451) liegen über der 400-Zeilen-Grenze des Repos und werden geteilt. `docs/ws_api.md` beschreibt ein Protokoll, das es so nicht gibt (AP32 korrigiert das), `docs/config_ui.md` und `README.md` beschreiben die Kind-Konfiguration. Ein Test prüft die **Versionskette** (manifest ↔ const ↔ pyproject ↔ frontend), damit ein Release nie wieder an einem vergessenen Marker scheitert. | F20, Zeilengrenzen, Doku | M |
+
+### 10.2 Reihenfolge
+
+```
+AP31 (Service-Rechte)  ->  AP32 (WS-Protokoll)  ->  AP36 (Elternrechte)
+       ->  AP33 (Privilegien werden erreicht)  ->  AP34 (Budgets wirken)
+       ->  AP35 (kein Geschwisterleck)  ->  AP40 (opake Challenge-Id)
+       ->  AP38 (Sperren und Punkte)  ->  AP37 (Aufgaben-Inhalte)
+       ->  AP39 (Zustandshygiene)  ->  AP41 (Karte ehrlich)  ->  AP42 (Aufräumen)
+```
+
+**AP31 und AP32 zuerst**: ohne sie ist die App nicht benutzbar (die Karten-
+Interaktion und die Rechtegrenze). **AP33** folgt direkt: ohne den Aufgaben-Pool
+aus den konfigurierten Aufgaben wird das Privileg nie freigeschaltet -- das ist
+der Kern des Produkts. **AP35** ist sicherheitsrelevant (Geschwister sehen
+einander Klasse und Sperre).
