@@ -163,8 +163,8 @@ async def _broadcast(hass: HomeAssistant, before: State, after: State) -> None:
 @websocket_api.async_response
 async def _handle_subscribe_state(
     hass: HomeAssistant,
-    msg: dict[str, Any],
     connection: Any,
+    msg: dict[str, Any],
 ) -> dict[str, Any]:
     """Subscribe ``connection`` and emit the current lifecycle events."""
     viewer = _viewer(hass, connection)
@@ -183,8 +183,8 @@ async def _handle_subscribe_state(
 @websocket_api.async_response
 async def _handle_offer_challenge(
     hass: HomeAssistant,
-    msg: dict[str, Any],
     connection: Any,
+    msg: dict[str, Any],
 ) -> dict[str, Any]:
     """Offer a fresh challenge to a child (parent role only); persist it."""
     viewer = _viewer(hass, connection)
@@ -201,8 +201,8 @@ async def _handle_offer_challenge(
 @websocket_api.async_response
 async def _handle_submit_answer(
     hass: HomeAssistant,
-    msg: dict[str, Any],
     connection: Any,
+    msg: dict[str, Any],
 ) -> dict[str, Any]:
     """Grade an answer on the viewer's own open challenge and persist it."""
     viewer = _viewer(hass, connection)
@@ -219,8 +219,8 @@ async def _handle_submit_answer(
 @websocket_api.async_response
 async def _handle_get_state(
     hass: HomeAssistant,
-    msg: dict[str, Any],
     connection: Any,
+    msg: dict[str, Any],
 ) -> dict[str, Any]:
     """Return the rights-filtered state document for the viewer."""
     viewer = _viewer(hass, connection)
@@ -232,8 +232,8 @@ async def _handle_get_state(
 @websocket_api.async_response
 async def _handle_set_child_grade(
     hass: HomeAssistant,
-    msg: dict[str, Any],
     connection: Any,
+    msg: dict[str, Any],
 ) -> dict[str, Any]:
     """Set one child's grade (parent role only) and persist it."""
     viewer = _viewer(hass, connection)
@@ -250,8 +250,8 @@ async def _handle_set_child_grade(
 @websocket_api.async_response
 async def _handle_reset_lockout(
     hass: HomeAssistant,
-    msg: dict[str, Any],
     connection: Any,
+    msg: dict[str, Any],
 ) -> dict[str, Any]:
     """Clear one child's lockout penalty (parent role only) and persist it."""
     viewer = _viewer(hass, connection)

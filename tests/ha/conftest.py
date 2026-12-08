@@ -438,17 +438,18 @@ class _FakeWebSocket:
     """
     Minimal ``hass.websocket`` stand-in: register commands and dispatch messages.
 
-    ``async_register_command`` records a :class:`Command` (built by the ``cmd``
-    decorator). ``async_handle_message`` finds the command whose type and required
-    keys match the message and awaits its handler, mirroring how HA resolves a
-    websocket command from a parsed ``WebSocketMessageDict``.
+    ``async_register_command`` records the decorated **handler function** (the
+    ``cmd`` decorator attaches the command type and the required keys to it),
+    and ``async_handle_message`` finds the command whose type and required keys
+    match the message and awaits its handler -- in core's call order,
+    ``func(hass, connection, msg)`` (``components/websocket_api/decorators.py``:26).
     """
 
     def __init__(self) -> None:
         """Start with an empty command registry."""
-        self._commands: list[Command] = []
+        self._commands: list[object] = []
 
-    def async_register_command(self, command: Command) -> None:
+    def async_register_command(self, command: object) -> None:
         """Remember a registered websocket command."""
         self._commands.append(command)
 
@@ -458,13 +459,20 @@ class _FakeWebSocket:
         msg: dict[str, object],
         connection: Connection,
     ) -> object:
-        """Dispatch ``msg`` to the matching command's handler and await it."""
+        """
+        Dispatch ``msg`` to the matching command's handler and await it.
+
+        Core calls a websocket handler as ``func(hass, connection, msg)``
+        (``components/websocket_api/decorators.py``:26), so the shim calls it in
+        that order too -- a handler that takes ``(hass, msg, connection)`` would
+        get the connection as the message and die in real Home Assistant.
+        """
         message_type = msg.get("type")
         for command in self._commands:
             if command.command_type == message_type and all(
                 key in msg for key in command.required_keys
             ):
-                return await command.async_handle_message(hass, msg, connection)
+                return await command(hass, connection, msg)
         msg = f"websocket: no command registered for {message_type!r}"
         raise KeyError(msg)
 
@@ -516,14 +524,20 @@ class User:
         name: str = "",
         is_admin: bool = False,
         is_owner: bool = False,
-        active: bool = True,
+        is_active: bool = True,
     ) -> None:
-        """Bind the attributes the rights model reads (core ``User`` shape)."""
+        """
+        Bind the attributes the rights model reads (core ``User`` shape).
+
+        Core's ``User`` (``auth/models.py``) carries ``is_active`` -- not
+        ``active`` -- and derives ``is_admin`` from the admin group, so the shim
+        names the fields the same way.
+        """
         self.id = uid
         self.name = name
         self.is_admin = is_admin
         self.is_owner = is_owner
-        self.active = active
+        self.is_active = is_active
 
 
 class Connection:
@@ -544,8 +558,16 @@ class Connection:
         self.result = payload
 
 
-def async_register_ws_command(hass: HomeAssistant, handler: Command) -> None:
-    """Register one decorated command on the fake ``hass.websocket`` registry."""
+def async_register_ws_command(hass: HomeAssistant, handler: object) -> None:
+    """
+    Register one decorated command on the fake ``hass.websocket`` registry.
+
+    Core's ``websocket_api.async_register_command`` takes the **handler
+    function** and reads the command type off the decorator's metadata; the
+    shim does the same, so the handler stays a plain function and the
+    dispatcher's call order (``func(hass, connection, msg)``, core
+    ``decorators.py``:26) is the one core uses.
+    """
     hass.websocket.async_register_command(handler)
 
 
@@ -556,12 +578,19 @@ def async_response(handler: object) -> object:
 
 def cmd(*schema_args: dict[str, object]) -> object:
     """
-    Decorate an ``async`` websocket handler into a :class:`Command`.
+    Decorate an ``async`` websocket handler, the way core's decorator does.
 
-    HA's real decorator validates the message with ``probatio.Schema``; without
-    ``volupta`` here we only capture the ``type`` and the required (non-``type``)
-    keys so the fake registry can match a message. The handler's own schema
-    validation is done by reusing the ``services.py`` validators.
+    Core's ``websocket_api.websocket_command`` returns the **handler function**
+    with the command type and the required keys attached
+    (``components/websocket_api/decorators.py``:87) -- it does not replace the
+    function with an object. The shim does the same, so the module attribute
+    stays the function a caller would inspect, and the type and the required
+    keys travel with it.
+
+    HA's real decorator validates the message with ``probatio.Schema``; here we
+    only capture the ``type`` and the required (non-``type``) keys so the fake
+    registry can match a message. The handler's own schema validation is done
+    by reusing the ``services.py`` validators.
     """
     schema: dict[str, object] = {}
     for arg in schema_args:
@@ -569,8 +598,10 @@ def cmd(*schema_args: dict[str, object]) -> object:
     command_type = str(schema.get("type", ""))
     required = tuple(key for key in schema if key != "type")
 
-    def wrap(handler: object) -> Command:
-        return Command(command_type, required, handler)
+    def wrap(handler: object) -> object:
+        handler.command_type = command_type
+        handler.required_keys = required
+        return handler
 
     return wrap
 

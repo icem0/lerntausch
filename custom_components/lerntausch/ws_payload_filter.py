@@ -161,7 +161,7 @@ def resolve_viewer(
     if user is None:
         msg = "websocket: the connection carries no authenticated user"
         raise PermissionsRequired(msg)
-    if not user.active:
+    if not user.is_active:
         msg = f"websocket: user {user.id!r} is not active"
         raise PermissionsRequired(msg)
     if user.is_admin or user.id in approver_ids:

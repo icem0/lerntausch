@@ -61,7 +61,7 @@ APPROVER = User("u-approver", name="Approver User")
 ADA = User("u-c1", name="Ada")
 BO = User("c2", name="Bo")
 OUTSIDER = User("u-outsider", name="Stranger")
-INACTIVE = User("u-c1", name="Ada", active=False)
+INACTIVE = User("u-c1", name="Ada", is_active=False)
 
 ANSWER_KEYS = ("target", "expected", "operands", "operator", "correct", "options", "answers")
 
@@ -103,6 +103,36 @@ def test_register_commands() -> None:
     hass = HomeAssistant()
     _setup(hass)
     expect(len(hass.websocket._commands) == len(COMMANDS), "all commands registered")  # type: ignore[attr-defined]
+
+
+def test_handlers_use_the_core_argument_order() -> None:
+    """
+    Every handler takes ``(hass, connection, msg)`` -- the order core calls them.
+
+    Core dispatches a websocket command as ``func(hass, connection, msg)``
+    (``components/websocket_api/decorators.py``:26). A handler that takes
+    ``(hass, msg, connection)`` gets the connection as the message and the
+    message as the connection -- in real Home Assistant the user would then be
+    read off the message dictionary (``None``) and every command would end as
+    *unauthorized*. The shim calls the handlers in core's order, so this test
+    pins the convention the shim and core share.
+    """
+    import inspect
+
+    from custom_components.lerntausch import websocket_api
+
+    handlers = [
+        getattr(websocket_api, name)
+        for name in dir(websocket_api)
+        if name.startswith("_handle_") and inspect.isfunction(getattr(websocket_api, name))
+    ]
+    expect(len(handlers) == len(COMMANDS), "every command has a handler")
+    for handler in handlers:
+        parameters = list(inspect.signature(handler).parameters)
+        expect(
+            parameters == ["hass", "connection", "msg"],
+            f"{handler.__name__} takes (hass, connection, msg), not {parameters}",
+        )
 
 
 def test_admin_get_state_full() -> None:

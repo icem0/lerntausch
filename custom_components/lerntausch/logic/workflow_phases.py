@@ -89,8 +89,26 @@ def rule_config_for(state: State, task: Task) -> tuple[int, int, int]:
 
 
 def new_challenge_id(state: State, child_id: str, task: Task) -> str:
-    """Derive a fresh challenge id unique across ``state.challenges``."""
-    index = sum(1 for challenge in state.challenges if challenge.child_id == child_id)
+    """
+    Derive a fresh challenge id unique across ``state.challenges``.
+
+    The index is the **highest** index this child has used, plus one -- not the
+    number of its challenges. The two differ as soon as a challenge is pruned
+    (the history keeps a window, ``prune_history``), and with the count the id
+    would be handed out twice: a duplicated ``challenge_id`` breaks
+    ``validate_state``, so the document could not be loaded any more and the
+    entry would not set up.
+    """
+    prefix = f"ch-{child_id}-"
+    highest = -1
+    for challenge in state.challenges:
+        if not challenge.challenge_id.startswith(prefix):
+            continue
+        suffix = challenge.challenge_id.rsplit("-", 1)[-1]
+        if not suffix.isdigit():
+            continue
+        highest = max(highest, int(suffix))
+    index = highest + 1
     return f"ch-{child_id}-{task.task_id}-{index}"
 
 

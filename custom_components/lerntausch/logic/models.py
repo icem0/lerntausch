@@ -180,7 +180,12 @@ def state_from_json_text(text: str) -> State:
 def child_from_json(data: object) -> Child:
     """Build a validated ``Child`` from a plain dict or raise ``ValueError``."""
     mapping = _as_mapping(data, "child")
-    _expect_keys(mapping, Child, "child", optional=("ha_user_id",))
+    _expect_keys(
+        mapping,
+        Child,
+        "child",
+        optional=("ha_user_id", "birth_year", "school_type"),
+    )
     child = Child(
         child_id=_as_str(mapping, "child_id"),
         name=_as_str(mapping, "name"),
