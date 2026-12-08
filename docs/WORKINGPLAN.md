@@ -190,3 +190,65 @@ Still open (answer before the AP that needs it):
   after Q1), and "Next AP" points at the new AP12.
 - `docs/ws_api.md` must be corrected where it documents `msg["user"]`/`PARENT_VIEWER`
   (AP13).
+
+## 9. Arbeitsplan AP24-AP30 — die Formulare wirklich bedienbar
+
+### 9.1 Auslöser
+
+Nach v0.3.0 (Q13, nur Personendaten im Kind-Formular) meldete der Nutzer: **im
+Formular steht „Geburtsjahr", aber es lässt sich nichts eintragen**. Die Ursache
+ist nicht das Geburtsjahr allein, sondern ein **Grundsatzfehler in allen
+Formularen**:
+
+> Home Assistant rendert ein Formularfeld nur dann als Eingabefeld, wenn der
+> Schema-Wert ein **Selektor-Objekt** ist (`homeassistant.helpers.selector`).
+> Ein reiner Validator (`str`, `probatio.Any(...)`, `probatio.All(...)`) wird
+> nicht als bedienbares Feld dargestellt.
+
+Core macht es so -- `components/anglian_water/config_flow.py`:37 setzt einen
+`TextSelector` in das Schema, `components/lastfm/config_flow.py`:114 einen
+`SelectSelector`. In LernTausch sind bisher **nur die Dropdowns** echte
+Selektoren (`flow_selectors.py`); alle übrigen Felder sind Validatoren:
+
+| Datei | Feld | heute | wird |
+|---|---|---|---|
+| `flow_selectors.py` | `birth_year` | `probatio.Any("", Coerce(int))` | `NumberSelector` |
+| `flow_selectors.py` | `question`, `target`, `operands`, `operator`, `options`, `correct`, `word`, `answers` | `str` | `TextSelector` |
+| `flow_selectors.py` | `max_attempts`, `expiry_minutes`, `lockout_minutes` | `probatio.Any("", Coerce(int))` | `NumberSelector` |
+| `flow_schemas.py` | `title` | `str` | `TextSelector` |
+| `flow_schemas.py` | `challenge_expiry_minutes`, `max_attempts`, `lockout_minutes`, `history_max_days` | `probatio.All(Coerce(int), Range(...))` | `NumberSelector` |
+| `flow_schemas.py` | `color_palette` | `str` | `TextSelector` |
+
+### 9.2 Die Arbeitspakete
+
+| AP | Inhalt | Dateien | Risiko |
+|----|--------|---------|--------|
+| **AP24** | **Alle Formularfelder werden echte HA-Selektoren.** Jedes Feld bekommt den Selektor, der zu ihm passt: `TextSelector` für Text, `NumberSelector` für Zahlen (mit `min`/`max`/`step`/`mode=BOX`), `SelectSelector` für die Auswahlen. Die Zahlenfelder bekommen ihre Grenzen aus den Validatoren der Logik (`MIN_MAX_ATTEMPTS`, `MIN_EXPIRY_MINUTES`, `MIN_LOCKOUT_MINUTES`, `MIN_HISTORY_DAYS`, `MIN_BIRTH_YEAR`, `MAX_BIRTH_YEAR`), damit das Formular schon vor dem Speichern prüft. | `flow_schemas.py`, `flow_selectors.py`, `tests/ha/selector_shim.py` | Ein Selektor validiert den Wert beim Absenden; ein leeres Pflichtfeld (z.B. `birth_year`) muss der Flow als **Formularfehler** melden, nicht als kaputten Entry |
+| **AP25** | **Das Geburtsjahr wird im Formular geprüft.** Der Flow berechnet die Klasse schon beim Absenden (`class_for_birth_year`) und meldet ein unbrauchbares Geburtsjahr **im Formular** („das wäre Klasse 15, das geht nicht") statt erst beim Speichern. Das Geburtsjahr bekommt zusätzlich einen Hilfetext, der die Regel nennt (Schuljahresbeginn 1. August, Einschulung mit 6). | `config_flow.py`, `flow_selectors.py`, `translations/{en,de}.json` | Die Meldung muss lesbar sein und die Klasse nennen |
+| **AP26** | **Die abgeleitete Klasse ist überall sichtbar.** Die Karte zeigt sie (v0.3.0), jetzt auch: die Subentry-Liste (der Titel des Kind-Subentries), die Entität `sensor.status` (Attribut `grade`, schon da) und die Elternansicht. Ein Kind, dessen Klasse aus dem Geburtsjahr kommt, ist damit überall ablesbar, ohne das Formular zu öffnen. | `config_flow.py`, `ws_payload_filter.py`, `translations/*` | Der Subentry-Titel ist der Name; die Klasse kommt daneben in die Übersetzung |
+| **AP27** | **Ein Kind anlegen ohne Formular-Fehler:** Der Account-Dropdown muss ein **Pflichtfeld** sein (heute ist er `Required` mit Default `""`), und ein leeres Konto darf nicht zu einem Kind ohne Konto führen. Der Flow meldet „bitte ein Konto wählen". | `config_flow.py`, `flow_selectors.py` | Ein Kind ohne Konto kann sich nicht anmelden -- das soll nicht stillschweigend passieren |
+| **AP28** | **Formular-Audit als Test.** Ein Test liest alle Schemata der Integration und prüft, dass **jedes** Feld einen Selektor trägt (kein Validator, kein `str`) -- damit der Grundsatzfehler von v0.3.0 nicht zurückkommt. Der Test nennt das Selektor-Muster der Core-Referenz (`components/anglian_water/config_flow.py`). | `tests/ha/test_flow_selectors.py`, `tests/ha/selector_shim.py` | Der Shim muss die benutzten Selektoren vollständig spiegeln |
+| **AP29** | **Fehlermeldungen lesbar.** Alle Formularfehler (leerer Titel, unbekanntes Konto, unbrauchbares Geburtsjahr, unbekannte Schulart) kommen als übersetzter Text im Feld, nicht als roher Python-Fehler. | `translations/{en,de}.json`, `config_flow.py` | Die Fehlertexte gehören in `config.error` |
+| **AP30** | **Doku und Release.** README, `docs/STATUS.md`, `docs/config_ui.md` beschreiben die bedienbaren Formulare; Release **v0.3.1** mit den AP24-AP29. | `README.md`, `docs/*` | — |
+
+### 9.3 Konventionen für die Umsetzung
+
+- **Ein AP pro Subagent, nacheinander** (kein Parallel-Arbeitskonflikt auf denselben Dateien).
+- `pytest -q tests`, `ruff check custom_components tests` und
+  `mypy --strict custom_components/lerntausch/logic` müssen nach **jedem** AP grün sein.
+- Python-Dateien ≤ 400 Zeilen, TS-Dateien ≤ 500 Zeilen.
+- Docstring-Summary auf der **zweiten** Zeile (ruff D213).
+- Der Shim (`tests/ha/selector_shim.py`) spiegelt **Core** (`helpers/selector.py`),
+  er darf den Fehler nicht verstecken.
+
+### 9.4 Reihenfolge
+
+```
+AP24 (Selektoren)  ->  AP25 (Geburtsjahr-Prüfung)  ->  AP27 (Konto Pflicht)
+       ->  AP26 (Klasse sichtbar)  ->  AP28 (Audit-Test)  ->  AP29 (Fehlertexte)
+       ->  AP30 (Doku + Release v0.3.1)
+```
+
+AP24 ist die Voraussetzung für alles andere: ohne echte Selektoren ist kein
+Formular bedienbar. AP28 ist die Absicherung, dass AP24 nicht wieder
+verloren geht.
