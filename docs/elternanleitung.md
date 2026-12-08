@@ -101,17 +101,24 @@ im Formular sind sie auswählbar.
 
 ### Die Karte
 
-Füge die Karte **LernTausch** zu einem Dashboard hinzu und wähle im Editor das
-Kind. Die Karte zeigt:
+Füge die Karte **LernTausch** zu einem Dashboard hinzu. Im Editor wählst du das
+Kind aus einer **Liste** — es wird nichts getippt. Die Karte zeigt:
 
 - die **Klassenstufe** und die **Schulart** des Kindes,
 - die **Phase**: keine Aufgabe offen, Aufgabe wartet, Challenge offen,
-  beantwortet, gesperrt oder Privileg freigeschaltet,
-- die **Antwort-Eingabe** für die offene Aufgabe,
+  beantwortet, gesperrt, abgelaufen oder Privileg freigeschaltet,
+- die **Antwort-Eingabe** für die offene Aufgabe — bei Multiple Choice als
+  **Knöpfe** mit den Antwortmöglichkeiten,
 - den **Fortschritt**.
 
 Das Kind meldet sich mit seinem **eigenen** Home Assistant-Konto an und sieht
 nur seine Karte — nicht die der Geschwister.
+
+**Optional: PIN.** Wenn du der Karte eine PIN gibst, wird sie erst nach der
+Eingabe gelesen — das Gate schützt die Daten, nicht nur die Anzeige. Die PIN
+ist **kein Recht**: sie steht im Karten-Config im Klartext und schützt nicht
+gegen ein Kind, das in den Entwicklerwerkzeugen nachschaut. Sie hält nur
+verhindert, dass am gemeinsamen Tablet versehentlich mitgelesen wird.
 
 ### Das Privileg freischalten
 
