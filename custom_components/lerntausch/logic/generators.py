@@ -11,11 +11,19 @@ The ``operands``/``operator``/``target`` triple is always self-consistent, so
 
 Grade to difficulty mapping (school grade 1..12, the AP02 grade range):
 
-    grade 1-3   :  +  -           addends 1..add_high; minuend 1..sub_high,
-                                   subtrahend 1..minuend (result never negative)
-    grade 4-6   :  +  -  *        factors MIN_TABLE..table_high
-    grade 7-12  :  +  -  *  /     divisor MIN_TABLE..table_high, quotient
-                                   MIN_TABLE..table_high, dividend = product (exact)
+    grade 1-2   :  +  -           the small numbers up to 20
+    grade 3-5   :  +  -  *        the times table up to 10 (the "Einmaleins"
+                                    is learned in class 3, not in class 10)
+    grade 6-7   :  +  -  *  /     bigger numbers, division with an exact result
+    grade 8-9   :  +  -  *  /     negative results in the subtraction, decimals
+    grade 10-12 :  +  -  *  /     negatives, decimals, percentages and terms
+                                    (brackets, order of operations)
+
+The **decimals, negatives and percentages** are properties of the difficulty
+(:attr:`MathDifficulty.decimals`, :attr:`MathDifficulty.negatives`,
+:attr:`MathDifficulty.percent`), not new operators: the payload stays the
+``operands``/``operator``/``target`` triple the checker knows, and a decimal
+number is written with a comma, as in Germany.
 
 with the bounds scaling linearly with the grade::
 

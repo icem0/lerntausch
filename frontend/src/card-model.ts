@@ -200,6 +200,7 @@ const DE: Strings = {
     unlocked: "Freigeschaltet",
     graded: "Bewertet",
     locked_out: "Gesperrt",
+    expired: "Aufgabe abgelaufen",
   },
 };
 
@@ -228,6 +229,7 @@ const EN: Strings = {
     unlocked: "Unlocked",
     graded: "Graded",
     locked_out: "Locked",
+    expired: "Challenge expired",
   },
 };
 

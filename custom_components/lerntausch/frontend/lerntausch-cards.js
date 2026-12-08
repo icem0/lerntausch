@@ -47,7 +47,8 @@ var DE = {
     answered: "Antwort abgegeben",
     unlocked: "Freigeschaltet",
     graded: "Bewertet",
-    locked_out: "Gesperrt"
+    locked_out: "Gesperrt",
+    expired: "Aufgabe abgelaufen"
   }
 };
 var EN = {
@@ -74,7 +75,8 @@ var EN = {
     answered: "Answer sent",
     unlocked: "Unlocked",
     graded: "Graded",
-    locked_out: "Locked"
+    locked_out: "Locked",
+    expired: "Challenge expired"
   }
 };
 var SCHOOL_TYPE_LABELS = {

@@ -6,10 +6,16 @@ The LernTausch challenge lifecycle state machine (AP06).
 ``wrong-attempt -> locked out -> idle`` (lockout penalty). Expired-but-open
 challenges are auto-missed on every transition (expiry window honoured); the
 selector (AP05) supplies the next task and the checkers (AP03) grade the
-answer; the recorded result history is pruned to ``HISTORY_MAX_DAYS``.
-Every transition is a pure function over the ``State``: the input document is
-never mutated, a new document is returned and its JSON roundtrip stays
-lossless.
+answer; the recorded result history is pruned to the entry's own
+``history_max_days`` window. Every transition is a pure function over the
+``State``: the input document is never mutated, a new document is returned and
+its JSON roundtrip stays lossless.
+
+**AP34** made the budgets reach the state machine: the history window is a
+parameter (``history_days``) instead of the ``HISTORY_MAX_DAYS`` constant, and
+an answer that arrives after the window closed raises
+:class:`ChallengeExpiredError` -- which carries the **resolved state**, so the
+auto-miss of the expiry is not thrown away any more.
 
 Randomness is only used to pick which task to offer; it follows the AP04/AP05
 convention (standard library PRNG) and never protects anything.
@@ -21,6 +27,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from .checkers import check
+from .history import prune_history
 from .models import Challenge, Child, State, TaskResult
 from .selector import Assignment, generate_allocation
 from .workflow_phases import (
@@ -32,8 +39,9 @@ from .workflow_phases import (
     child_locked,
     child_phase,
     completed_privileges,
+    deadline_of,
+    is_expiry_miss,
     lockout_until,
-    prune_history,
     resolved_challenge_ids,
     stable_answer,
 )
@@ -41,7 +49,23 @@ from .workflow_phases import (
 if TYPE_CHECKING:
     from random import Random
 
-__all__ = ["ChallengePhase", "Workflow"]
+__all__ = ["ChallengeExpiredError", "ChallengePhase", "Workflow"]
+
+
+class ChallengeExpiredError(ValueError):
+    """
+    The answer arrived after the challenge's window closed (AP34).
+
+    The error carries the **resolved state**: the auto-miss that the expiry
+    recorded is in it, so the caller can persist the miss and report the
+    expiry to the child instead of losing the result. The message names the
+    expiry -- the old "already resolved" said nothing about the deadline.
+    """
+
+    def __init__(self, message: str, *, state: State, challenge_id: str) -> None:
+        super().__init__(message)
+        self.state = state
+        self.challenge_id = challenge_id
 
 
 class Workflow:
@@ -62,13 +86,15 @@ class Workflow:
         rng: Random | None = None,
         seed: int | None = None,
         budgets: tuple[int, int, int] | None = None,
+        history_days: int | None = None,
     ) -> State:
         """
         Offer ``child_id`` a fresh challenge (idle -> offered).
 
         Rejects a child who is locked out or already has an open challenge;
         the selector (``generate_allocation``) picks the task. ``budgets`` are the
-        entry's own knobs -- the fallback for a task no rule names (**Q4**).
+        entry's own knobs -- the fallback for a task no rule names (**Q4**);
+        ``history_days`` is the window the result history is pruned to (AP34).
         """
         advanced = advance_expiry(state, now)
         _require_open_child(advanced, child_id, now)
@@ -82,7 +108,7 @@ class Workflow:
             tasks=tuple(tasks),
             challenges=(*advanced.challenges, challenge),
         )
-        return prune_history(offered, now)
+        return prune_history(offered, now, history_days)
 
     def submit_answer(
         self,
@@ -92,6 +118,7 @@ class Workflow:
         now: str,
         *,
         budgets: tuple[int, int, int] | None = None,
+        history_days: int | None = None,
     ) -> State:
         """
         Grade one attempt against an open challenge (offered/answered -> graded).
@@ -101,16 +128,28 @@ class Workflow:
         attempt; once the attempt budget is exhausted, records a miss and
         applies the ``lockout_minutes`` penalty from the matching rule (0
         disables the penalty). ``budgets`` are the entry's own knobs -- the
-        fallback for a task no rule names (**Q4**).
+        fallback for a task no rule names (**Q4**); ``history_days`` is the
+        window the result history is pruned to (AP34).
+
+        An answer that arrives **after** the window closed raises
+        :class:`ChallengeExpiredError`: the challenge is auto-missed, and the
+        error carries that resolved state so the miss is not lost (AP34). A
+        challenge that an earlier call already auto-missed reports the expiry
+        too -- not the misleading "already resolved".
         """
         advanced = advance_expiry(state, now)
         challenge = _find_challenge(advanced, challenge_id)
         if challenge is None:
             msg = f"submit_answer: unknown challenge_id {challenge_id!r}"
             raise ValueError(msg)
-        if challenge.challenge_id in resolved_challenge_ids(advanced):
+        recorded = _recorded_result(state, challenge.challenge_id)
+        if recorded is not None:
+            if is_expiry_miss(challenge, recorded):
+                raise _expired_error(challenge, advanced, now, history_days)
             msg = f"submit_answer: challenge {challenge_id!r} already resolved"
             raise ValueError(msg)
+        if challenge.challenge_id in resolved_challenge_ids(advanced):
+            raise _expired_error(challenge, advanced, now, history_days)
         graded = check(challenge.task.kind, challenge.task.payload, answer)
         used = challenge.attempts_used + 1
         updated_challenge = replace(challenge, attempts_used=used)
@@ -133,7 +172,11 @@ class Workflow:
                 challenges=challenges,
                 results=advanced.results + (result,),
             )
-            return prune_history(_apply_unlocks(with_result, challenge.child_id), now)
+            return prune_history(
+                _apply_unlocks(with_result, challenge.child_id),
+                now,
+                history_days,
+            )
         if used >= challenge.max_attempts:
             _budget, _window, lockout_minutes = budgets_for(
                 advanced, challenge.task, budgets
@@ -153,9 +196,13 @@ class Workflow:
                 results=advanced.results + (result,),
             )
             penalty = lockout_until(now, lockout_minutes)
-            return prune_history(_lock_child(with_result, challenge.child_id, penalty), now)
+            return prune_history(
+                _lock_child(with_result, challenge.child_id, penalty),
+                now,
+                history_days,
+            )
         open_state = replace(advanced, challenges=challenges)
-        return prune_history(open_state, now)
+        return prune_history(open_state, now, history_days)
 
     def phase_of_challenge(self, state: State, challenge: Challenge, now: str) -> ChallengePhase:
         """Return the lifecycle phase of a single challenge at ``now``."""
@@ -199,6 +246,38 @@ def _find_challenge(state: State, challenge_id: str) -> Challenge | None:
         if challenge.challenge_id == challenge_id:
             return challenge
     return None
+
+
+def _recorded_result(state: State, challenge_id: str) -> TaskResult | None:
+    """Return the result recorded for ``challenge_id`` or ``None`` if there is none."""
+    for result in state.results:
+        if result.challenge_id == challenge_id:
+            return result
+    return None
+
+
+def _expired_error(
+    challenge: Challenge,
+    state: State,
+    now: str,
+    history_days: int | None,
+) -> ChallengeExpiredError:
+    """
+    Build the error of an answer that arrived after the window closed.
+
+    The error carries the **resolved state**: the auto-miss of the expiry is
+    in it, so the caller can persist the miss instead of losing it (AP34).
+    """
+    deadline = deadline_of(challenge)
+    msg = (
+        f"submit_answer: challenge {challenge.challenge_id!r} expired at {deadline} "
+        "-- the answer arrived after the window closed"
+    )
+    return ChallengeExpiredError(
+        msg,
+        state=prune_history(state, now, history_days),
+        challenge_id=challenge.challenge_id,
+    )
 
 
 def _pick_assignment(

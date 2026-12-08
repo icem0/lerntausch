@@ -54,15 +54,16 @@ def expect(condition: object, message: str) -> None:
 
 
 def test_phase_enum_complete() -> None:
-    """The enum names exactly the six lifecycle phases of a challenge."""
+    """The enum names exactly the seven lifecycle phases of a challenge."""
     expect(ChallengePhase.IDLE == "idle", "IDLE string value")
     expect(ChallengePhase.OFFERED == "offered", "OFFERED string value")
     expect(ChallengePhase.ANSWERED == "answered", "ANSWERED string value")
     expect(ChallengePhase.GRADED == "graded", "GRADED string value")
     expect(ChallengePhase.UNLOCKED == "unlocked", "UNLOCKED string value")
     expect(ChallengePhase.LOCKED_OUT == "locked_out", "LOCKED_OUT string value")
-    expect(len(tuple(ChallengePhase)) == 6, "six distinct phases")
-    expect(len({phase.value for phase in ChallengePhase}) == 6, "distinct values")
+    expect(ChallengePhase.EXPIRED == "expired", "EXPIRED string value")
+    expect(len(tuple(ChallengePhase)) == 7, "seven distinct phases")
+    expect(len({phase.value for phase in ChallengePhase}) == 7, "distinct values")
 
 
 def test_idle_before_any_challenge() -> None:

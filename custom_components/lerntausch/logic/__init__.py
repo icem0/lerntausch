@@ -4,10 +4,11 @@ Public API of the LernTausch logic layer (AP02 through AP06).
 Re-exports the domain models, the JSON roundtrip helpers, the validation
 functions, the answer checkers, the math task generators, the task selector
 (allocation + adaptive grading), the challenge lifecycle state machine
-(``Workflow`` + ``ChallengePhase``), the config-entry options helpers
-(``options.py``), the child config-subentry helpers (``children.py``) and the
-task/rule config-subentry helpers (``tasks.py`` + ``rules.py``) so
-that callers only import from
+(``Workflow`` + ``ChallengePhase`` + ``ChallengeExpiredError``), the config-entry
+options helpers (``options.py``), the result history and its window
+(``history.py``), the opaque challenge ids (``challenge_ids.py``), the child
+config-subentry helpers (``children.py``) and the task/rule config-subentry
+helpers (``tasks.py`` + ``rules.py``) so that callers only import from
 ``custom_components.lerntausch.logic``.
 """
 
@@ -50,6 +51,7 @@ from .generators import (
     math_difficulty,
     seeded_random,
 )
+from .history import history_days_from_options, prune_history
 from .models import (
     Challenge,
     Child,
@@ -158,12 +160,14 @@ from .validation import (
     validate_version,
 )
 from .workflow import (
+    ChallengeExpiredError,
     ChallengePhase,
     Workflow,
 )
 
 __all__ = [
     "APPROVERS_KEY",
+    "ChallengeExpiredError",
     "ChallengePhase",
     "Workflow",
     "ADAPTIVE_STREAK",
@@ -205,7 +209,9 @@ __all__ = [
     "check_vocab",
     "generate_math_batch",
     "generate_math_task",
+    "history_days_from_options",
     "math_difficulty",
+    "prune_history",
     "seeded_random",
     "allocate",
     "eligible_children",

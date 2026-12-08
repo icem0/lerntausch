@@ -268,7 +268,7 @@ def test_status_snapshot_stays_inside_the_whitelist() -> None:
     written = hass.states.get("sensor.ada_status")
     expect(written is not None, "the sensor wrote a state")
     expect(set(written.attributes) <= set(ENTITY_STATUS_FIELDS), "the whitelist only")
-    phases = {"idle", "offered", "answered", "unlocked", "locked_out"}
+    phases = {"idle", "offered", "answered", "unlocked", "locked_out", "expired"}
     expect(written.state in phases, "a workflow phase")
     button = platform_entities(hass, "button", entry.entry_id)[0]
     asyncio.run(button._async_press_action())  # noqa: SLF001  # core's final press path

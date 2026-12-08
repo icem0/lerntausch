@@ -179,6 +179,10 @@ async def svc_offer_challenge(
         child_id,
         now,
         seed=_seed_of(call_data),
+        # The entry's own budgets and its history window (AP34): without them
+        # the action ignored both the rule's values and the Options dialog.
+        budgets=coordinator.budgets(),
+        history_days=coordinator.history_days(),
     )
     fresh = [c for c in offered.challenges if c.challenge_id not in before_ids]
     if not fresh:

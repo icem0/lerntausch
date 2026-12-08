@@ -65,6 +65,7 @@ from .logic import (
     CHILD_SUBENTRY_TYPE,
     RULE_SUBENTRY_TYPE,
     TASK_SUBENTRY_TYPE,
+    ChallengeExpiredError,
     Child,
     Rule,
     State,
@@ -73,6 +74,7 @@ from .logic import (
     approver_ids_from_options,
     children_from_subentries,
     entry_budgets,
+    history_days_from_options,
     normalise_options,
     options_defaults,
     reconcile_children,
@@ -253,6 +255,16 @@ class LernTauschCoordinator:
         """Return the wall clock the runtime views of ``state`` are evaluated at."""
         return datetime.now().isoformat(timespec="seconds")
 
+    def history_days(self) -> int:
+        """
+        Return the entry's own history window in days (AP34).
+
+        The knob ``history_max_days`` in the Options dialog used to be ignored --
+        the pruning used the constant instead. The window belongs to the entry,
+        so it is read from its options.
+        """
+        return history_days_from_options(self.options)
+
     def budgets(self) -> tuple[int, int, int]:
         """
         Return the entry's own budgets as the fallback for a task no rule names.
@@ -368,7 +380,12 @@ class LernTauschCoordinator:
         """Offer ``child_id`` a task and grade ``answer``; return the challenge id."""
         before = self._challenge_ids(self.state)
         offered = Workflow().start_challenge(
-            self.state, child_id, now, seed=seed, budgets=self.budgets()
+            self.state,
+            child_id,
+            now,
+            seed=seed,
+            budgets=self.budgets(),
+            history_days=self.history_days(),
         )
         fresh = [
             challenge for challenge in offered.challenges if challenge.challenge_id not in before
@@ -378,7 +395,12 @@ class LernTauschCoordinator:
             raise ValueError(msg)
         challenge_id = fresh[-1].challenge_id
         self.state = Workflow().submit_answer(
-            offered, challenge_id, answer, now, budgets=self.budgets()
+            offered,
+            challenge_id,
+            answer,
+            now,
+            budgets=self.budgets(),
+            history_days=self.history_days(),
         )
         await self.async_save()
         return challenge_id
@@ -390,7 +412,19 @@ class LernTauschCoordinator:
         now: str,
     ) -> None:
         """Grade an answer against an already-open challenge and persist."""
-        self.state = Workflow().submit_answer(
-            self.state, challenge_id, answer, now, budgets=self.budgets()
-        )
+        try:
+            self.state = Workflow().submit_answer(
+                self.state,
+                challenge_id,
+                answer,
+                now,
+                budgets=self.budgets(),
+                history_days=self.history_days(),
+            )
+        except ChallengeExpiredError as err:
+            # The auto-miss the expiry recorded is in the error's state: it must
+            # be persisted, or the miss and the resolved challenge are lost.
+            self.state = err.state
+            await self.async_save()
+            raise
         await self.async_save()

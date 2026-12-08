@@ -187,10 +187,13 @@ snapshot and by the notifications instead, where they are testable.
 Entity attributes are visible to **every** browser user, so `status_views.py`
 stays the one serialiser (WORKINGPLAN §5 rule 2) and its `entity_status_view`
 never reads `challenge_id`, `task_id` or any key in `ANSWER_FIELDS`. Both matter:
-`logic/workflow_phases.new_challenge_id` builds
-`ch-<child_id>-<task_id>-<index>` and AP02's math `task_id` is a slug of the
-operands (`math-7-3`, see `tests/ha/test_subentry_flows.py`), so even the ids
-encode the task.
+`logic/challenge_ids.new_challenge_id` builds
+`ch-<child_id>-<digest>-<index>`, where the digest is a one-way hash over the
+domain, the child, the task and the index -- **AP40** replaced the older
+`ch-<child_id>-<task_id>-<index>`, which put AP02's math `task_id` (a slug of
+the operands, `math-7-3`) into the id and therefore the formula into the
+payload. The invariant "a `task_id` never encodes the answer" is pinned by
+`tests/logic/test_challenge_ids.py`.
 
 **AP35 (F9)** added the second half of the discipline: an entity attribute is
 not only visible to every user, it is visible to every *sibling*. The shared

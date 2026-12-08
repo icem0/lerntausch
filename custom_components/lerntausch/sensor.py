@@ -12,8 +12,8 @@ The snapshot itself is the whitelist of :func:`ws_payload_filter.entity_status_v
 (:data:`ENTITY_STATUS_FIELDS`), which is the same serialiser the WebSocket views
 use (WORKINGPLAN §5 rule 2): an entity attribute is visible to *every* browser
 user, so neither the ids of a challenge nor a task payload may appear here --
-``logic/workflow_phases.new_challenge_id`` embeds the task id in a challenge id,
-and an AP02 math task id is a slug of its operands (``math-7-3``).
+``logic/challenge_ids.new_challenge_id`` hashes the task into the challenge id
+(**AP40**), and an AP02 math task id is a slug of its operands (``math-7-3``).
 
 Since AP35 (F9) the snapshot also leaves out the data **about the person**: the
 name, the class and the school type of the child are facts a sibling has no

@@ -10,8 +10,19 @@ Lifecycle (per child): idle -> offered (a task with an expiry window) ->
 answered (a wrong attempt inside the attempt budget) -> graded -> unlocked
 (the rule's privilege is added to the child) or wrong-attempt exhausted ->
 locked out for ``lockout_minutes`` -> idle again. Expired-but-open
-challenges auto-miss on every transition, and history is pruned by
-timestamp to ``HISTORY_MAX_DAYS``.
+challenges auto-miss on every transition, and the history is pruned by
+timestamp to the entry's own ``history_max_days`` window.
+
+**AP34** corrected three things here: the history window is a parameter
+(``prune_history``) instead of the ``HISTORY_MAX_DAYS`` constant; an expired
+challenge that nobody answered has the phase ``expired`` instead of
+``offered`` (the task is dead -- the card must not offer it); and the phase
+``unlocked`` is read from the **child's own** privileges, so the pruning of
+old results cannot take a privilege away from the child.
+
+**AP40** made the **challenge id opaque**: it is a one-way digest of the
+challenge, so no id a child sees spells out the task -- and with it the
+answer a freely configured task id may carry.
 
 Randomness follows the AP04/AP05 convention (standard library PRNG via the
 selector); it is only used to pick which task to offer and never protects
@@ -20,16 +31,18 @@ anything.
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import timedelta
 from enum import StrEnum
 
 from ..const import (
     DEFAULT_CHALLENGE_EXPIRY_MIN,
     DEFAULT_LOCKOUT_MIN,
     DEFAULT_MAX_ATTEMPTS,
-    HISTORY_MAX_DAYS,
 )
+from .challenge_ids import new_challenge_id
+from .history import history_days_from_options, prune_history
 from .models import Challenge, Child, State, Task, TaskResult
+from .timestamps import format_timestamp, parse_timestamp
 from .validation import validate_lockout_minutes
 
 __all__ = [
@@ -39,8 +52,12 @@ __all__ = [
     "challenge_phase",
     "child_locked",
     "child_phase",
+    "child_privileges",
     "completed_privileges",
+    "deadline_of",
+    "history_days_from_options",
     "is_expired",
+    "is_expiry_miss",
     "lockout_until",
     "new_challenge_id",
     "prune_history",
@@ -59,20 +76,9 @@ class ChallengePhase(StrEnum):
     UNLOCKED = "unlocked"
     GRADED = "graded"
     LOCKED_OUT = "locked_out"
-
-
-def _parse_time(label: str, value: str) -> datetime:
-    """Parse an ISO-8601 timestamp or raise ``ValueError`` naming the field."""
-    try:
-        return datetime.fromisoformat(value)
-    except ValueError as exc:
-        msg = f"{label}: expected an ISO-8601 timestamp, got {value!r}"
-        raise ValueError(msg) from exc
-
-
-def _format_time(value: datetime) -> str:
-    """Render a datetime as the ISO-8601 shape used by the models."""
-    return value.isoformat(timespec="seconds")
+    #: AP34.3: the window closed and nobody answered -- the task is dead,
+    #: so the card must not offer it any more.
+    EXPIRED = "expired"
 
 
 def rule_config_for(state: State, task: Task) -> tuple[int, int, int]:
@@ -88,28 +94,17 @@ def rule_config_for(state: State, task: Task) -> tuple[int, int, int]:
     return DEFAULT_MAX_ATTEMPTS, DEFAULT_CHALLENGE_EXPIRY_MIN, DEFAULT_LOCKOUT_MIN
 
 
-def new_challenge_id(state: State, child_id: str, task: Task) -> str:
+def deadline_of(challenge: Challenge) -> str:
     """
-    Derive a fresh challenge id unique across ``state.challenges``.
+    Return the ISO timestamp at which the challenge's window closes.
 
-    The index is the **highest** index this child has used, plus one -- not the
-    number of its challenges. The two differ as soon as a challenge is pruned
-    (the history keeps a window, ``prune_history``), and with the count the id
-    would be handed out twice: a duplicated ``challenge_id`` breaks
-    ``validate_state``, so the document could not be loaded any more and the
-    entry would not set up.
+    The deadline is ``issued_at`` plus the challenge's own ``expiry_minutes``
+    -- the same window ``is_expired`` measures against. It is what the caller
+    reports when an answer arrives too late (AP34): the child learns *when*
+    the task died, not just that it did.
     """
-    prefix = f"ch-{child_id}-"
-    highest = -1
-    for challenge in state.challenges:
-        if not challenge.challenge_id.startswith(prefix):
-            continue
-        suffix = challenge.challenge_id.rsplit("-", 1)[-1]
-        if not suffix.isdigit():
-            continue
-        highest = max(highest, int(suffix))
-    index = highest + 1
-    return f"ch-{child_id}-{task.task_id}-{index}"
+    issued = parse_timestamp(f"challenge {challenge.challenge_id}.issued_at", challenge.issued_at)
+    return format_timestamp(issued + timedelta(minutes=challenge.expiry_minutes))
 
 
 def build_challenge(
@@ -166,8 +161,8 @@ def resolved_challenge_ids(state: State) -> frozenset[str]:
 
 def is_expired(challenge: Challenge, now: str) -> bool:
     """Report whether an open challenge has reached its expiry window at ``now``."""
-    issued = _parse_time(f"challenge {challenge.challenge_id}.issued_at", challenge.issued_at)
-    return _parse_time("now", now) >= issued + timedelta(minutes=challenge.expiry_minutes)
+    issued = parse_timestamp(f"challenge {challenge.challenge_id}.issued_at", challenge.issued_at)
+    return parse_timestamp("now", now) >= issued + timedelta(minutes=challenge.expiry_minutes)
 
 
 def advance_expiry(state: State, now: str) -> State:
@@ -216,7 +211,7 @@ def lockout_until(now: str, minutes: int) -> str | None:
     validated = validate_lockout_minutes(minutes, "lockout_minutes")
     if validated <= 0:
         return None
-    return _format_time(_parse_time("now", now) + timedelta(minutes=validated))
+    return format_timestamp(parse_timestamp("now", now) + timedelta(minutes=validated))
 
 
 def completed_privileges(state: State, child_id: str) -> tuple[str, ...]:
@@ -233,25 +228,75 @@ def completed_privileges(state: State, child_id: str) -> tuple[str, ...]:
     )
 
 
+def child_privileges(state: State, child_id: str) -> tuple[str, ...]:
+    """
+    Return the privileges a child **owns** -- read from the child, not the history.
+
+    A privilege is earned once and stays: the child carries it in
+    ``child.privileges``, while the *result history* that proves it is pruned
+    by the history window (AP34). So the phase of a challenge must be read
+    from the child -- otherwise the pruning would take a privilege away from
+    the child that owns it.
+    """
+    for child in state.children:
+        if child.child_id == child_id:
+            return child.privileges
+    return ()
+
+
 def child_locked(child: Child, now: str) -> bool:
     """Report whether a child's lockout is still active at ``now``."""
     if child.locked_until is None:
         return False
-    return _parse_time("child.locked_until", child.locked_until) > _parse_time("now", now)
+    return parse_timestamp("child.locked_until", child.locked_until) > parse_timestamp("now", now)
+
+
+def is_expiry_miss(challenge: Challenge, result: TaskResult) -> bool:
+    """
+    Report whether a recorded result is the auto-miss of the expiry window.
+
+    The auto-miss (:func:`advance_expiry`) records the miss **at** the moment
+    the window closed -- so the result is resolved at or after the deadline. A
+    miss the child caused itself (the attempts exhausted) was recorded before
+    the deadline: an answer that arrives too late never reaches the checker
+    (see :meth:`Workflow.submit_answer`), it is auto-missed instead.
+    """
+    if result.correct:
+        return False
+    resolved = parse_timestamp(
+        f"result {result.challenge_id}.resolved_at",
+        result.resolved_at,
+    )
+    deadline = parse_timestamp(
+        f"challenge {challenge.challenge_id}.issued_at",
+        challenge.issued_at,
+    ) + timedelta(minutes=challenge.expiry_minutes)
+    return resolved >= deadline
 
 
 def challenge_phase(state: State, challenge: Challenge, now: str) -> ChallengePhase:
-    """Classify a single challenge by its lifecycle phase at ``now``."""
+    """
+    Classify a single challenge by its lifecycle phase at ``now``.
+
+    An **expired** challenge has the phase ``expired`` (AP34): its window
+    closed, nobody answered, and the task is dead -- the card must not offer
+    it as if it were waiting. That holds both while the challenge is still
+    open and after the auto-miss recorded the miss.
+
+    The phase ``unlocked`` is read from the **child's own** privileges
+    (AP34): the result history that proves the rule is pruned by the history
+    window, but the privilege the child earned stays with the child.
+    """
     resolved = resolved_challenge_ids(state)
     if challenge.challenge_id not in resolved:
         if is_expired(challenge, now):
-            return ChallengePhase.OFFERED
+            return ChallengePhase.EXPIRED
         if challenge.attempts_used == 0:
             return ChallengePhase.OFFERED
         return ChallengePhase.ANSWERED
     result = next(item for item in state.results if item.challenge_id == challenge.challenge_id)
     if result.correct:
-        privileges = completed_privileges(state, result.child_id)
+        privileges = child_privileges(state, result.child_id)
         unlocked_here = any(
             challenge.task.task_id in rule.task_ids and rule.privilege in privileges
             for rule in state.rules
@@ -262,6 +307,8 @@ def challenge_phase(state: State, challenge: Challenge, now: str) -> ChallengePh
     for child in state.children:
         if child.child_id == result.child_id and child_locked(child, now):
             return ChallengePhase.LOCKED_OUT
+    if is_expiry_miss(challenge, result):
+        return ChallengePhase.EXPIRED
     return ChallengePhase.GRADED
 
 
@@ -296,29 +343,3 @@ def stable_answer(value: object) -> object:
         return list(value)
     return value
 
-
-def prune_history(state: State, now: str) -> State:
-    """Drop results older than ``HISTORY_MAX_DAYS`` and their challenges."""
-    cutoff = _parse_time("now", now) - timedelta(days=HISTORY_MAX_DAYS)
-    kept_results: list[TaskResult] = []
-    dropped_challenge_ids: set[str] = set()
-    for result in state.results:
-        if _parse_time(f"result {result.challenge_id}.resolved_at", result.resolved_at) < cutoff:
-            dropped_challenge_ids.add(result.challenge_id)
-        else:
-            kept_results.append(result)
-    if not dropped_challenge_ids:
-        return state
-    kept_challenges = tuple(
-        challenge
-        for challenge in state.challenges
-        if challenge.challenge_id not in dropped_challenge_ids
-    )
-    return State(
-        version=state.version,
-        children=state.children,
-        tasks=state.tasks,
-        rules=state.rules,
-        challenges=kept_challenges,
-        results=tuple(kept_results),
-    )
