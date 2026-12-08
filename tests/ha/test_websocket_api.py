@@ -9,13 +9,19 @@ duplicated transitions). The tests assert the rights model built on the
 role, ``Child.ha_user_id`` -> child role, unknown/missing/inactive -> rejected),
 a leak-free child payload, command round-trips that persist through storage, and
 that subscribed connections receive ``offered``/``graded``/``lockout`` events.
+
+Since AP32 the wire protocol is core's: every message carries the ``id`` core
+requires and only the fields the command declares -- no ``now``, no ``seed``
+(see ``tests/ha/test_websocket_protocol.py`` for the protocol tests).
 """
 
 from __future__ import annotations
 
 import asyncio
 import json
+from itertools import count
 
+import probatio
 import pytest
 from homeassistant import HomeAssistant
 from homeassistant.components.websocket_api import Connection, User
@@ -43,8 +49,6 @@ from custom_components.lerntausch.websocket_api import (
 )
 from custom_components.lerntausch.ws_payload_filter import PermissionsRequired
 
-T0 = "2026-12-03T16:00:00"
-T1 = "2026-12-03T16:01:00"
 TASK = generate_math_task(3, seed=17)
 STATE = State(
     children=(
@@ -64,6 +68,10 @@ OUTSIDER = User("u-outsider", name="Stranger")
 INACTIVE = User("u-c1", name="Ada", is_active=False)
 
 ANSWER_KEYS = ("target", "expected", "operands", "operator", "correct", "options", "answers")
+
+# Core requires every websocket message to carry an ``id``
+# (``components/websocket_api/messages.py``:31), and the ids have to increase.
+_MESSAGE_IDS = count(1)
 
 
 def expect(condition: object, message: str) -> None:
@@ -86,7 +94,7 @@ def _setup(hass: HomeAssistant) -> LernTauschCoordinator:
 
 def _ws(hass: HomeAssistant, user: User | None, command: str, **fields: object) -> object:
     """Dispatch a websocket message over a connection authenticated as ``user``."""
-    msg: dict[str, object] = {"type": command, **fields}
+    msg: dict[str, object] = {"id": next(_MESSAGE_IDS), "type": command, **fields}
     return asyncio.run(hass.websocket.async_handle_message(hass, msg, Connection(user)))
 
 
@@ -165,7 +173,7 @@ def test_child_get_state_leak_free() -> None:
     """A child (``connection.user.id == Child.ha_user_id``) sees no answer field."""
     hass = HomeAssistant()
     coordinator = _setup(hass)
-    offer = _ws(hass, ADMIN, CMD_OFFER_CHALLENGE, child_id="c1", now=T0, seed=17)
+    offer = _ws(hass, ADMIN, CMD_OFFER_CHALLENGE, child_id="c1")
     expect(isinstance(offer, dict), "offer returns an acknowledgement")
     open_here = [c for c in coordinator.state.challenges if c.child_id == "c1"]
     expect(len(open_here) == 1, "one open challenge for c1")
@@ -199,7 +207,7 @@ def test_child_cannot_offer_or_grade() -> None:
     hass = HomeAssistant()
     _setup(hass)
     with pytest.raises(PermissionsRequired, match="requires the parent"):
-        _ws(hass, ADA, CMD_OFFER_CHALLENGE, child_id="c1", now=T0)
+        _ws(hass, ADA, CMD_OFFER_CHALLENGE, child_id="c1")
     with pytest.raises(PermissionsRequired, match="requires the parent"):
         _ws(hass, ADA, CMD_SET_CHILD_GRADE, child_id="c1", grade=5)
 
@@ -216,7 +224,7 @@ def test_missing_connection_user_is_rejected() -> None:
     """A connection without an authenticated user is rejected (nothing in ``msg``)."""
     hass = HomeAssistant()
     _setup(hass)
-    msg = {"type": CMD_GET_STATE}
+    msg = {"id": 41, "type": CMD_GET_STATE}
     with pytest.raises(PermissionsRequired, match="no authenticated user"):
         asyncio.run(hass.websocket.async_handle_message(hass, msg, Connection()))
 
@@ -233,8 +241,8 @@ def test_user_field_in_msg_has_no_rights() -> None:
     """Rights never come from ``msg``: a legacy user field cannot grant anything."""
     hass = HomeAssistant()
     _setup(hass)
-    msg = {"type": CMD_GET_STATE, "user": "parent"}
-    with pytest.raises(PermissionsRequired, match="no authenticated user"):
+    msg = {"id": 42, "type": CMD_GET_STATE, "user": "parent"}
+    with pytest.raises(probatio.Invalid):
         asyncio.run(hass.websocket.async_handle_message(hass, msg, Connection(None)))
     payload = _ws(hass, ADA, CMD_GET_STATE, **{})
     expect(payload["viewer"] == "c1", "the connection user decides, not msg")  # type:ignore[dict-item]
@@ -251,10 +259,10 @@ def test_child_submits_own_challenge() -> None:
     """A child may grade their own open challenge; it persists through storage."""
     hass = HomeAssistant()
     coordinator = _setup(hass)
-    offer = _ws(hass, ADMIN, CMD_OFFER_CHALLENGE, child_id="c1", now=T0, seed=17)
+    offer = _ws(hass, ADMIN, CMD_OFFER_CHALLENGE, child_id="c1")
     challenge_id = offer["challenge_id"]  # type:ignore[dict-item]
     target = coordinator.state.challenges[-1].task.payload["target"]
-    ack = _ws(hass, ADA, CMD_SUBMIT_ANSWER, challenge_id=challenge_id, answer=target, now=T1)
+    ack = _ws(hass, ADA, CMD_SUBMIT_ANSWER, challenge_id=challenge_id, answer=target)
     expect(ack["ack"] == "submitted", "submit acknowledged")  # type:ignore[dict-item]
     expect(len(coordinator.state.results) == 1, "a result was recorded")
     expect(coordinator.state.results[0].correct is True, "the graded answer was correct")
@@ -265,10 +273,10 @@ def test_child_cannot_submit_others_challenge() -> None:
     """A child may only submit to their own open challenge (challenge owner check)."""
     hass = HomeAssistant()
     _setup(hass)
-    offer = _ws(hass, ADMIN, CMD_OFFER_CHALLENGE, child_id="c1", now=T0, seed=17)
+    offer = _ws(hass, ADMIN, CMD_OFFER_CHALLENGE, child_id="c1")
     challenge_id = offer["challenge_id"]  # type: ignore[dict-item]
     with pytest.raises(PermissionsRequired, match="belongs to"):
-        _ws(hass, BO, CMD_SUBMIT_ANSWER, challenge_id=challenge_id, answer=0, now=T1)
+        _ws(hass, BO, CMD_SUBMIT_ANSWER, challenge_id=challenge_id, answer=0)
 
 
 def test_admin_set_grade_and_reset_lockout_persist() -> None:
@@ -291,7 +299,7 @@ def test_subscribe_state_streams_events() -> None:
     with_sub = asyncio.run(
         hass.websocket.async_handle_message(
             hass,
-            {"type": CMD_SUBSCRIBE_STATE},
+            {"id": 51, "type": CMD_SUBSCRIBE_STATE},
             admin_conn,
         )
     )
@@ -299,11 +307,11 @@ def test_subscribe_state_streams_events() -> None:
     asyncio.run(
         hass.websocket.async_handle_message(
             hass,
-            {"type": CMD_SUBSCRIBE_STATE},
+            {"id": 52, "type": CMD_SUBSCRIBE_STATE},
             child_conn,
         )
     )
-    offer = _ws(hass, ADMIN, CMD_OFFER_CHALLENGE, child_id="c1", now=T0, seed=17)
+    offer = _ws(hass, ADMIN, CMD_OFFER_CHALLENGE, child_id="c1")
     challenge_id = offer["challenge_id"]  # type: ignore[dict-item]
     admin_offered = [e for e in admin_conn.events if e.get("event") == "offered"]  # type: ignore[list-item]
     child_offered = [e for e in child_conn.events if e.get("event") == "offered"]  # type: ignore[list-item]
@@ -311,7 +319,7 @@ def test_subscribe_state_streams_events() -> None:
     expect(len(child_offered) == 1, "the child stream sees their own offer")
     expect(child_offered[0]["child_id"] == "c1", "no foreign-child event leaks")  # type: ignore[dict-item]
     target = hass.data[DOMAIN]["eid"].state.challenges[-1].task.payload["target"]  # type: ignore[literal-required]
-    _ws(hass, ADA, CMD_SUBMIT_ANSWER, challenge_id=challenge_id, answer=target, now=T1)
+    _ws(hass, ADA, CMD_SUBMIT_ANSWER, challenge_id=challenge_id, answer=target)
     graded = [e for e in child_conn.events if e.get("event") == "graded"]  # type: ignore[list-item]
     expect(len(graded) == 1, "the child gets graded feedback for their own challenge")
     allowed = {"type", "event", "challenge_id", "child_id", "kind", "correct"}

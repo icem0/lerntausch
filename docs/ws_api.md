@@ -20,36 +20,63 @@ specified".
 > v0.2.1 also verifies the import/registration path against a real
 > `homeassistant==2026.11.3`. The wire shapes below match HA's websocket protocol
 > (a JSON message with a `"type"` discriminator); the authenticated user comes
-> from the **connection**, not from the message (see "Rights model").
+> from the **connection**, not from the message (see "Rights model"). Since AP32
+> the shim **validates the message the way core does** -- unknown fields are
+> refused -- so the suite cannot pass a protocol that real Home Assistant
+> rejects.
 
 ## Transport
 
-Every request is a JSON object with `"type"` naming the command. Nothing in the
-message identifies the caller: core injects the authenticated user on the
-connection — `ActiveConnection.user`, a `User` record with `id`, `name`, `is_admin`
-and `is_owner` — and hands that connection to the command handler (see
-`docs/config_ui.md` §2.6). A real frontend only ever sends the fields listed
-below; there is no user/rights field to fill in.
+Every request is a JSON object with `"type"` naming the command and `"id"`
+numbering it. Nothing in the message identifies the caller: core injects the
+authenticated user on the connection — `ActiveConnection.user`, a `User` record
+with `id`, `name`, `is_admin` and `is_owner` — and hands that connection to the
+command handler (see `docs/config_ui.md` §2.6). A real frontend only ever sends
+the fields listed below; there is no user/rights field to fill in.
 
 The command acknowledgement is the object returned on the `result` field;
 event subscriptions are pushed as separate JSON messages while subscribed.
 
+### What core does with the message (AP32)
+
+Core **validates** every message before a handler sees it
+(`components/websocket_api/connection.py`:325 calls `schema(msg)`) and that
+schema **rejects unknown fields**: `probatio`'s default `PREVENT_EXTRA`, which
+`BASE_COMMAND_MESSAGE_SCHEMA` (`components/websocket_api/messages.py`:31) does
+not override. Three consequences for a client:
+
+* the fields listed per command are the **whole** protocol — a message with
+  any other field (an old `now`, a `user`, a typo) is refused with core's
+  `invalid_format` and never reaches the handler;
+* every message needs an `"id"` (a positive integer) — core requires it and
+  refuses a repeated one;
+* `"config_entry_id"` is **optional** on every command and names the entry the
+  command works on (see "Entry target").
+
+Earlier revisions of this document listed `now` and `seed` as fields of
+`offer_challenge` and `submit_answer`. They are **not** part of the protocol: a
+message that carries one is refused. Neither the clock nor the task choice is
+the caller's to make anyway (see "The clock").
+
 ## Commands
 
-| Command (`type`)                | Rights            | Fields                                                     | Returns (ack)                                       |
-|---------------------------------|-------------------|------------------------------------------------------------|-----------------------------------------------------|
-| `lerntausch/subscribe_state`    | parent, child     | —                                                          | `{"ack":"subscribed","events":[...]}`               |
-| `lerntausch/offer_challenge`    | parent            | `child_id` (req), `now`, `seed`, `config_entry_id`         | `{"challenge_id": "<id>"}`                          |
-| `lerntausch/submit_answer`      | parent, own-child | `challenge_id` (req), `answer` (req), `now`, `config_entry_id` | `{"ack":"submitted","challenge_id":"<id>"}`          |
-| `lerntausch/get_state`          | parent, child     | —                                                          | the rights-filtered state view (see below)          |
-| `lerntausch/set_child_grade`    | parent            | `child_id` (req), `grade` (req), `config_entry_id`        | `{"child_id":"<id>","grade":<int>}`                 |
-| `lerntausch/reset_lockout`      | parent            | `child_id` (req), `config_entry_id`                       | `{"child_id":"<id>","locked_until":<str|null>}`     |
+| Command (`type`)                | Rights            | Fields                                                       | Returns (ack)                                       |
+|---------------------------------|-------------------|--------------------------------------------------------------|-----------------------------------------------------|
+| `lerntausch/subscribe_state`    | parent, child     | `config_entry_id` (opt)                                      | `{"ack":"subscribed","events":[...]}`               |
+| `lerntausch/offer_challenge`    | parent            | `child_id` (req), `config_entry_id` (opt)                    | `{"challenge_id": "<id>"}`                          |
+| `lerntausch/submit_answer`      | parent, own-child | `challenge_id` (req), `answer` (req), `config_entry_id` (opt) | `{"ack":"submitted","challenge_id":"<id>"}`          |
+| `lerntausch/get_state`          | parent, child     | `config_entry_id` (opt)                                      | the rights-filtered state view (see below)          |
+| `lerntausch/set_child_grade`    | parent            | `child_id` (req), `grade` (req), `config_entry_id` (opt)     | `{"child_id":"<id>","grade":<int>}`                 |
+| `lerntausch/reset_lockout`      | parent            | `child_id` (req), `config_entry_id` (opt)                    | `{"child_id":"<id>","locked_until":<str|null>}`     |
+
+Every message carries the `"id"` and the `"type"` on top of the fields above.
 
 Bad call data and an unresolvable entry raise `ServiceValidationError` with the
-same precise messages the service validators build (AP12); a workflow rejection
-such as an unknown child still surfaces the logic layer's `ValueError`. An
-unauthenticated, inactive or unrecognised **connection user**, and a rights
-violation, raise `PermissionsRequired`, a local subclass of core
+same precise messages the service validators build (AP12); the prefix of the
+message names the surface the call came from (`services:` or `websocket:`). A
+workflow rejection such as an unknown child still surfaces the logic layer's
+`ValueError`. An unauthenticated, inactive or unrecognised **connection user**,
+and a rights violation, raise `PermissionsRequired`, a local subclass of core
 `homeassistant.exceptions.Unauthorized`, so core reports `code: unauthorized`.
 
 ### Example: child submits an answer
@@ -57,8 +84,10 @@ violation, raise `PermissionsRequired`, a local subclass of core
 Send (over a connection whose `user.id` equals a child's `ha_user_id`):
 
 ```json
-{ "type": "lerntausch/submit_answer",
-  "challenge_id": "ch-c1-math:g3:11-6-0", "answer": 5, "now": "2026-12-03T16:01:00" }
+{ "id": 7,
+  "type": "lerntausch/submit_answer",
+  "challenge_id": "ch-c1-math:g3:11-6-0",
+  "answer": 5 }
 ```
 
 Receive ack:
@@ -66,6 +95,39 @@ Receive ack:
 ```json
 { "ack": "submitted", "challenge_id": "ch-c1-math:g3:11-6-0" }
 ```
+
+## Entry target
+
+Every command works on **one** config entry. `config_entry_id` names it; with a
+single entry set up that one is the implicit target. With **several** entries a
+command without a target is refused with a `ServiceValidationError` that
+**names the entries to choose from** (the title of the entry and its id):
+
+```
+websocket: multiple LernTausch entries are set up; a config_entry_id target is required (choose one of: Familie Ada (eid-a), Familie Cem (eid-b))
+```
+
+The **viewer** is resolved against that same entry: the children of the
+targeted entry are the ones a caller may be, and the parent's view is the state
+of that entry. A viewer resolved against another entry would be resolved
+against the wrong children — before AP32 the viewer was resolved against the
+singleton, which broke **every** command as soon as a second entry was set up.
+
+A client that shows a specific child therefore has to name the entry too — the
+bundled card does not yet (AP20).
+
+## The clock
+
+A command runs on the **coordinator's** clock — the wall clock of the machine
+Home Assistant runs on. The protocol has no `now` and no `seed`: a message that
+carries one is refused by core's schema validation.
+
+That is not a formality. A caller that could set the clock would walk around
+the expiry window (`now` in the past), move the lockout years away (`now` in
+the future — the result history is pruned with it) and pick the easiest task
+(`seed`). The **service** path has the same rule: `now` and `seed` count only
+in the system context, i.e. for an automation
+(`custom_components/lerntausch/services_rights.py`).
 
 ## Rights model
 
@@ -98,6 +160,12 @@ list", which is why the gate here reads the resolved viewer instead.
 A child calling a parent-only command (offer, grade, reset) is rejected, and so
 is a child submitting to a challenge they do not own (`challenge_id` owner check).
 A `user` key inside `msg` is never read: rights come from the connection only.
+
+**Every** handler runs the role check before it does anything at all (AP32):
+`require_role(command, viewer)` is the first statement of each handler, after
+the entry and the viewer are resolved. `submit_answer` runs the owner check on
+top of it. The gate is therefore *fail-closed*: a command that is not listed as
+a child command is a parent command, whatever the handler forgets to say.
 
 The **service** path (`lerntausch.*`) has its own gate since AP31, because core
 checks no rights on a service call: the caller is read from the call's

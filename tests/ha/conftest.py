@@ -81,6 +81,19 @@ Simplifications, recorded in ``docs/STATUS.md``: an entity's object-id base is i
 *translation key* rather than core's translated full name, entities are added
 synchronously rather than as tasks, and unloading a config entry forgets its entities
 outright instead of keeping core's orphaned ones.
+
+Since AP32 the shim's **websocket dispatcher validates the message** the way
+core does: the ``cmd`` decorator builds the command's schema the way core's
+``websocket_command`` does (``components/websocket_api/decorators.py``:152
+extends ``messages.BASE_COMMAND_MESSAGE_SCHEMA``, which requires the message
+``id`` and rejects unknown keys -- ``probatio``'s default ``PREVENT_EXTRA``),
+and the dispatcher hands the handler the **validated** message
+(``components/websocket_api/connection.py``:325). A message with a field the
+command does not declare is therefore refused with ``probatio.Invalid`` -- the
+exception core reports as ``invalid_format`` -- instead of reaching the
+handler. Before AP32 the shim only checked that the required keys were
+present, so the whole suite ran a protocol that real Home Assistant rejects
+(shim honesty, WORKINGPLAN §5 rule 3).
 """
 
 from __future__ import annotations
@@ -435,15 +448,34 @@ class UnauthorizedError(HomeAssistantError):
     """Core's ``homeassistant.exceptions.Unauthorized`` (AP11 rights gate)."""
 
 
+# Core's base schema for every websocket message
+# (``components/websocket_api/messages.py``:31): it requires the ``id`` of the
+# message and -- because ``probatio``'s default ``PREVENT_EXTRA`` is not
+# overridden -- **rejects unknown keys**. Core's ``cv.positive_int`` is
+# ``probatio.All(probatio.Coerce(int), probatio.NonNegative())``
+# (``helpers/config_validation.py``:180), which the shim mirrors.
+_BASE_COMMAND_MESSAGE_SCHEMA = probatio.Schema(
+    {probatio.Required("id"): probatio.All(probatio.Coerce(int), probatio.NonNegative())},
+)
+
+
 class _FakeWebSocket:
     """
     Minimal ``hass.websocket`` stand-in: register commands and dispatch messages.
 
     ``async_register_command`` records the decorated **handler function** (the
-    ``cmd`` decorator attaches the command type and the required keys to it),
-    and ``async_handle_message`` finds the command whose type and required keys
-    match the message and awaits its handler -- in core's call order,
-    ``func(hass, connection, msg)`` (``components/websocket_api/decorators.py``:26).
+    ``cmd`` decorator attaches the command type and the message schema to it),
+    and ``async_handle_message`` finds the command whose type matches the
+    message, **validates the message against that command's schema** and awaits
+    its handler -- in core's call order, ``func(hass, connection, msg)``
+    (``components/websocket_api/decorators.py``:26).
+
+    The validation is core's, not a convenience: core validates every message
+    before the handler sees it (``components/websocket_api/connection.py``:325
+    calls ``schema(msg)``) and hands the handler the **validated** message. The
+    shim does the same, so a protocol the real core would refuse -- an unknown
+    field, a missing ``id``, a wrong type -- cannot pass here (AP32, shim
+    honesty: WORKINGPLAN §5 rule 3).
     """
 
     def __init__(self) -> None:
@@ -461,30 +493,41 @@ class _FakeWebSocket:
         connection: Connection,
     ) -> object:
         """
-        Dispatch ``msg`` to the matching command's handler and await it.
+        Validate ``msg`` against the command's schema, then run its handler.
 
         Core calls a websocket handler as ``func(hass, connection, msg)``
         (``components/websocket_api/decorators.py``:26), so the shim calls it in
         that order too -- a handler that takes ``(hass, msg, connection)`` would
-        get the connection as the message and die in real Home Assistant.
+        get the connection as the message and die in real Home Assistant. The
+        message is validated first (``schema(msg)``, core's
+        ``connection.py``:325) and the **validated** message is handed over, so
+        a field the command does not declare is refused with
+        ``probatio.Invalid`` -- the exception core reports as ``invalid_format``
+        -- instead of reaching the handler.
         """
         message_type = msg.get("type")
         for command in self._commands:
-            if command.command_type == message_type and all(
-                key in msg for key in command.required_keys
-            ):
-                return await command(hass, connection, msg)
+            if command.command_type == message_type:
+                validated = command.schema(msg)
+                return await command(hass, connection, validated)
         msg = f"websocket: no command registered for {message_type!r}"
         raise KeyError(msg)
 
 
 class Command:
-    """A registered websocket command: a type, required keys and a handler."""
+    """A registered websocket command: a type, its schema and a handler."""
 
-    def __init__(self, command_type: str, required_keys: tuple[str, ...], handler: object) -> None:
-        """Bind the command type, required message keys and the handler."""
+    def __init__(
+        self,
+        command_type: str,
+        required_keys: tuple[str, ...],
+        handler: object,
+        schema: probatio.Schema,
+    ) -> None:
+        """Bind the command type, required message keys, the schema and the handler."""
         self.command_type = command_type
         self.required_keys = required_keys
+        self.schema = schema
         self.async_handle_message = handler
 
 
@@ -583,34 +626,63 @@ def async_response(handler: object) -> object:
     return handler
 
 
-def cmd(*schema_args: dict[str, object]) -> object:
+def cmd(*schema_args: dict[object, object]) -> object:
     """
     Decorate an ``async`` websocket handler, the way core's decorator does.
 
     Core's ``websocket_api.websocket_command`` returns the **handler function**
-    with the command type and the required keys attached
+    with the command type and the message schema attached
     (``components/websocket_api/decorators.py``:87) -- it does not replace the
     function with an object. The shim does the same, so the module attribute
-    stays the function a caller would inspect, and the type and the required
-    keys travel with it.
+    stays the function a caller would inspect, and the type and the schema
+    travel with it.
 
-    HA's real decorator validates the message with ``probatio.Schema``; here we
-    only capture the ``type`` and the required (non-``type``) keys so the fake
-    registry can match a message. The handler's own schema validation is done
-    by reusing the ``services.py`` validators.
+    The schema is the one core builds (``decorators.py``:152):
+    ``messages.BASE_COMMAND_MESSAGE_SCHEMA.extend(schema)`` -- the base schema
+    (``messages.py``:31) requires the ``id`` of the message and rejects unknown
+    keys, because ``probatio``'s default ``PREVENT_EXTRA`` is not overridden.
+    The command's own fields are the extension, so they are declared with
+    ``probatio.Required``/``probatio.Optional`` -- the way core declares its
+    own commands (``components/websocket_api/commands.py``:345). A field the
+    command does not declare is therefore **refused** (AP32): before AP32 the
+    shim only checked that the required keys were present, so the whole suite
+    ran a protocol that real Home Assistant rejects.
     """
-    schema: dict[str, object] = {}
+    schema: dict[object, object] = {}
     for arg in schema_args:
         schema.update(arg)
-    command_type = str(schema.get("type", ""))
-    required = tuple(key for key in schema if key != "type")
+    command_type = str(_schema_value(schema, "type"))
+    message_schema = _BASE_COMMAND_MESSAGE_SCHEMA.extend(schema)
 
     def wrap(handler: object) -> object:
         handler.command_type = command_type
-        handler.required_keys = required
+        handler.required_keys = _required_keys(schema)
+        handler.schema = message_schema
         return handler
 
     return wrap
+
+
+def _schema_key_name(key: object) -> str:
+    """Return the literal name of a schema key (core matches on it)."""
+    return str(getattr(key, "schema", key))
+
+
+def _schema_value(schema: dict[object, object], name: str) -> object:
+    """Return the value a schema declares under ``name`` (markers count)."""
+    for key, value in schema.items():
+        if _schema_key_name(key) == name:
+            return value
+    return ""
+
+
+def _required_keys(schema: dict[object, object]) -> tuple[str, ...]:
+    """Return the names of the keys a schema declares as required."""
+    return tuple(
+        _schema_key_name(key)
+        for key in schema
+        if isinstance(key, probatio.Required) and _schema_key_name(key) != "type"
+    )
 
 
 class Context:

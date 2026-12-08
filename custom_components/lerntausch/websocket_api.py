@@ -1,5 +1,5 @@
 """
-Home Assistant WebSocket API surface for LernTausch (AP11, rights AP13).
+Home Assistant WebSocket API surface for LernTausch (AP11, rights AP13, AP32).
 
 Registers ``lerntausch/...`` websocket commands that mirror the service
 semantics of ``services.py`` -- they reuse the same schema validators and
@@ -18,20 +18,42 @@ Commands:
 * ``lerntausch/set_child_grade`` and ``lerntausch/reset_lockout`` -- parent-role
   adjustments.
 
+**The wire protocol is core's, not ours (AP32).** Core validates every message
+before a handler sees it (``components/websocket_api/connection.py``:325 calls
+``schema(msg)``) and the schema **rejects unknown keys**: ``probatio``'s
+default ``PREVENT_EXTRA``, which ``BASE_COMMAND_MESSAGE_SCHEMA``
+(``components/websocket_api/messages.py``:31) does not override. So the fields
+declared here are the whole protocol -- a message with a field that is not
+declared is refused with core's ``invalid_format`` instead of being silently
+ignored. Every command therefore declares an optional ``config_entry_id`` (the
+entry it works on) and **neither ``now`` nor ``seed``**: the clock is the
+coordinator's, not the caller's -- a caller that could move it would walk
+around the expiry window and the lockout (the rule the service path applies
+in the user context, see :mod:`custom_components.lerntausch.services_rights`).
+
 Rights come from the authenticated user **on the connection** (core's
 ``ActiveConnection.user``, a ``User`` record with ``id``/``name``/``is_admin``/
 ``is_owner``) -- never from a field inside ``msg``, which a real frontend cannot
 populate anyway. :func:`ws_payload_filter.viewer_for_connection` resolves that
 record (plus the optional ``Child.ha_user_id`` link) to a viewer; a missing,
 inactive or unknown user raises :exc:`~.ws_payload_filter.PermissionsRequired`
-(a core ``Unauthorized``). See
-``docs/ws_api.md`` for the full wire protocol.
+(a core ``Unauthorized``).
+
+Every handler resolves the **entry** first and the viewer **against that very
+entry**: the targeted entry's coordinator decides which children exist, so a
+viewer resolved against another entry would be resolved against the wrong
+children (AP32 -- the old order resolved the viewer against the singleton and
+broke every command as soon as a second entry was set up). Every handler then
+runs ``require_role`` before it does anything at all, and ``submit_answer``
+runs ``require_challenge_owner`` on top of it. See ``docs/ws_api.md`` for the
+full wire protocol.
 """
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import probatio
 from homeassistant.components import websocket_api
 
 from .logic import State
@@ -45,7 +67,7 @@ from .services import (
     svc_set_child_grade,
     svc_submit_answer,
 )
-from .services_target import resolve_coordinator
+from .services_target import resolve_entry
 from .ws_payload_filter import (
     PermissionsRequired,
     Viewer,
@@ -68,6 +90,8 @@ if TYPE_CHECKING:
     from typing import Any
 
     from homeassistant import HomeAssistant
+
+    from .coordinator import LernTauschCoordinator
 
 __all__ = [
     "CMD_GET_STATE",
@@ -101,15 +125,21 @@ COMMANDS: tuple[str, ...] = (
 )
 
 
-def _call_data(msg: dict[str, Any]) -> dict[str, Any]:
+def _call_data(msg: dict[str, Any], **fields: Any) -> dict[str, Any]:
     """
-    Strip the routing key (``type``) to build raw service data.
+    Build the service call data of a message: its own fields plus the target.
 
-    The message carries no user/rights field at all: the authenticated user is
-    on the connection. Any other stray key is ignored downstream, because every
-    ``schema_*`` validator rebuilds a fresh mapping from its known fields.
+    The message carries **no** clock and **no** seed -- the wire protocol does
+    not have such fields (core refuses a message with an unknown key), and the
+    clock is not the caller's to choose. Only the entry target is taken from
+    the message; every other field is named by the handler, so nothing can slip
+    in behind the protocol.
     """
-    return {key: value for key, value in msg.items() if key != "type"}
+    data = dict(fields)
+    entry_id = msg.get("config_entry_id")
+    if isinstance(entry_id, str) and entry_id.strip():
+        data["config_entry_id"] = entry_id.strip()
+    return data
 
 
 def _registry(hass: HomeAssistant) -> list[tuple[Any, Viewer]]:
@@ -122,9 +152,24 @@ def _registry(hass: HomeAssistant) -> list[tuple[Any, Viewer]]:
     return connections
 
 
-def _viewer(hass: HomeAssistant, connection: Any) -> Viewer:
-    """Resolve the rights viewer behind ``connection`` (core ``ActiveConnection.user``)."""
-    coordinator = resolve_coordinator(hass, {})
+def _target(hass: HomeAssistant, msg: dict[str, Any]) -> LernTauschCoordinator:
+    """
+    Return the coordinator of the entry a message targets.
+
+    The message's ``config_entry_id`` names the entry; with a single entry set
+    up that one is the implicit target. Several entries and no target is an
+    error that **names the entries** the caller may choose from.
+    """
+    _entry_id, coordinator = resolve_entry(hass, _call_data(msg), source="websocket")
+    return coordinator
+
+
+def _viewer(
+    hass: HomeAssistant,
+    connection: Any,
+    coordinator: LernTauschCoordinator,
+) -> Viewer:
+    """Resolve the rights viewer behind ``connection`` against the target entry."""
     return viewer_for_connection(connection, coordinator.state, approver_ids(hass))
 
 
@@ -138,7 +183,12 @@ async def _broadcast(hass: HomeAssistant, before: State, after: State) -> None:
             connection.send_message(event)
 
 
-@websocket_api.websocket_command({"type": CMD_SUBSCRIBE_STATE})
+@websocket_api.websocket_command(
+    {
+        probatio.Required("type"): CMD_SUBSCRIBE_STATE,
+        probatio.Optional("config_entry_id"): str,
+    }
+)
 @websocket_api.async_response
 async def _handle_subscribe_state(
     hass: HomeAssistant,
@@ -146,8 +196,9 @@ async def _handle_subscribe_state(
     msg: dict[str, Any],
 ) -> dict[str, Any]:
     """Subscribe ``connection`` and emit the current lifecycle events."""
-    viewer = _viewer(hass, connection)
-    coordinator = resolve_coordinator(hass, _call_data(msg))
+    coordinator = _target(hass, msg)
+    viewer = _viewer(hass, connection, coordinator)
+    require_role(CMD_SUBSCRIBE_STATE, viewer)
     events = visible_events(
         viewer,
         transition_events(State(), coordinator.state),
@@ -158,7 +209,13 @@ async def _handle_subscribe_state(
     return {"ack": "subscribed", "events": events}
 
 
-@websocket_api.websocket_command({"type": CMD_OFFER_CHALLENGE, "child_id": str})
+@websocket_api.websocket_command(
+    {
+        probatio.Required("type"): CMD_OFFER_CHALLENGE,
+        probatio.Required("child_id"): str,
+        probatio.Optional("config_entry_id"): str,
+    }
+)
 @websocket_api.async_response
 async def _handle_offer_challenge(
     hass: HomeAssistant,
@@ -166,17 +223,24 @@ async def _handle_offer_challenge(
     msg: dict[str, Any],
 ) -> dict[str, Any]:
     """Offer a fresh challenge to a child (parent role only); persist it."""
-    viewer = _viewer(hass, connection)
+    coordinator = _target(hass, msg)
+    viewer = _viewer(hass, connection, coordinator)
     require_role(CMD_OFFER_CHALLENGE, viewer)
-    call_data = schema_offer_challenge(_call_data(msg))
-    coordinator = resolve_coordinator(hass, call_data)
+    call_data = schema_offer_challenge(_call_data(msg, child_id=msg["child_id"]))
     before = coordinator.state
     challenge_id = await svc_offer_challenge(hass, call_data)
     await _broadcast(hass, before, coordinator.state)
     return {"challenge_id": challenge_id}
 
 
-@websocket_api.websocket_command({"type": CMD_SUBMIT_ANSWER, "challenge_id": str, "answer": object})
+@websocket_api.websocket_command(
+    {
+        probatio.Required("type"): CMD_SUBMIT_ANSWER,
+        probatio.Required("challenge_id"): str,
+        probatio.Required("answer"): object,
+        probatio.Optional("config_entry_id"): str,
+    }
+)
 @websocket_api.async_response
 async def _handle_submit_answer(
     hass: HomeAssistant,
@@ -184,9 +248,12 @@ async def _handle_submit_answer(
     msg: dict[str, Any],
 ) -> dict[str, Any]:
     """Grade an answer on the viewer's own open challenge and persist it."""
-    viewer = _viewer(hass, connection)
-    call_data = schema_submit_answer(_call_data(msg))
-    coordinator = resolve_coordinator(hass, call_data)
+    coordinator = _target(hass, msg)
+    viewer = _viewer(hass, connection, coordinator)
+    require_role(CMD_SUBMIT_ANSWER, viewer)
+    call_data = schema_submit_answer(
+        _call_data(msg, challenge_id=msg["challenge_id"], answer=msg["answer"]),
+    )
     require_challenge_owner(coordinator.state, str(call_data["challenge_id"]), viewer)
     before = coordinator.state
     await svc_submit_answer(hass, call_data)
@@ -194,7 +261,12 @@ async def _handle_submit_answer(
     return {"ack": "submitted", "challenge_id": str(call_data["challenge_id"])}
 
 
-@websocket_api.websocket_command({"type": CMD_GET_STATE})
+@websocket_api.websocket_command(
+    {
+        probatio.Required("type"): CMD_GET_STATE,
+        probatio.Optional("config_entry_id"): str,
+    }
+)
 @websocket_api.async_response
 async def _handle_get_state(
     hass: HomeAssistant,
@@ -202,12 +274,20 @@ async def _handle_get_state(
     msg: dict[str, Any],
 ) -> dict[str, Any]:
     """Return the rights-filtered state document for the viewer."""
-    viewer = _viewer(hass, connection)
-    coordinator = resolve_coordinator(hass, _call_data(msg))
+    coordinator = _target(hass, msg)
+    viewer = _viewer(hass, connection, coordinator)
+    require_role(CMD_GET_STATE, viewer)
     return filter_payload(viewer, coordinator.state)
 
 
-@websocket_api.websocket_command({"type": CMD_SET_CHILD_GRADE, "child_id": str, "grade": int})
+@websocket_api.websocket_command(
+    {
+        probatio.Required("type"): CMD_SET_CHILD_GRADE,
+        probatio.Required("child_id"): str,
+        probatio.Required("grade"): int,
+        probatio.Optional("config_entry_id"): str,
+    }
+)
 @websocket_api.async_response
 async def _handle_set_child_grade(
     hass: HomeAssistant,
@@ -215,17 +295,25 @@ async def _handle_set_child_grade(
     msg: dict[str, Any],
 ) -> dict[str, Any]:
     """Set one child's grade (parent role only) and persist it."""
-    viewer = _viewer(hass, connection)
+    coordinator = _target(hass, msg)
+    viewer = _viewer(hass, connection, coordinator)
     require_role(CMD_SET_CHILD_GRADE, viewer)
-    call_data = schema_set_child_grade(_call_data(msg))
-    coordinator = resolve_coordinator(hass, call_data)
+    call_data = schema_set_child_grade(
+        _call_data(msg, child_id=msg["child_id"], grade=msg["grade"]),
+    )
     before = coordinator.state
     grade = await svc_set_child_grade(hass, call_data)
     await _broadcast(hass, before, coordinator.state)
     return {"child_id": str(call_data["child_id"]), "grade": grade}
 
 
-@websocket_api.websocket_command({"type": CMD_RESET_LOCKOUT, "child_id": str})
+@websocket_api.websocket_command(
+    {
+        probatio.Required("type"): CMD_RESET_LOCKOUT,
+        probatio.Required("child_id"): str,
+        probatio.Optional("config_entry_id"): str,
+    }
+)
 @websocket_api.async_response
 async def _handle_reset_lockout(
     hass: HomeAssistant,
@@ -233,10 +321,10 @@ async def _handle_reset_lockout(
     msg: dict[str, Any],
 ) -> dict[str, Any]:
     """Clear one child's lockout penalty (parent role only) and persist it."""
-    viewer = _viewer(hass, connection)
+    coordinator = _target(hass, msg)
+    viewer = _viewer(hass, connection, coordinator)
     require_role(CMD_RESET_LOCKOUT, viewer)
-    call_data = schema_reset_lockout(_call_data(msg))
-    coordinator = resolve_coordinator(hass, call_data)
+    call_data = schema_reset_lockout(_call_data(msg, child_id=msg["child_id"]))
     before = coordinator.state
     previous = await svc_reset_lockout(hass, call_data)
     await _broadcast(hass, before, coordinator.state)

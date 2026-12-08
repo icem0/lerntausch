@@ -1034,6 +1034,57 @@ The hassfest build of the AP18 commit was red with one `[DEPENDENCIES]` error:
   callback API is read.
 - Additional task types (fill-in-the-blank, photo) -> out of scope for v0.1.0.
 
+## AP32 notes (the WebSocket wire protocol)
+
+- **The gap:** core validates every websocket message **before** a handler sees it
+  (`components/websocket_api/connection.py`:325 calls `schema(msg)`) and the schema
+  **rejects unknown keys** -- `probatio`'s default `PREVENT_EXTRA`, which
+  `BASE_COMMAND_MESSAGE_SCHEMA` (`components/websocket_api/messages.py`:31) does not
+  override. The schemas of `websocket_api.py` declared only `type` plus the required
+  fields, while `docs/ws_api.md` documented `now` and `config_entry_id` as well: every
+  message that carried one of them was refused with core's `invalid_format`. The
+  documented protocol simply did not exist.
+- **The schemas now:** every command declares its fields with `probatio.Required` /
+  `probatio.Optional` (the way core declares its own commands,
+  `components/websocket_api/commands.py`:345) -- `config_entry_id` is **optional on
+  every command**, `now` and `seed` are **gone from the wire protocol**. The handlers
+  build the service call data from the named fields only, so the clock is the
+  coordinator's and the task choice is not the caller's (the same rule the service
+  path applies in a user context, see AP31).
+- **The entry target:** `config_entry_id` names the entry a command works on. The
+  **viewer is now resolved against that entry** -- the order was reversed: the viewer
+  used to be resolved against the singleton (`resolve_coordinator(hass, {})`), so with
+  two entries set up *every* command died with "multiple LernTausch entries are set
+  up", even when the message named an entry. The ambiguous case now **names the
+  entries to choose from** (title plus id) instead of only counting them
+  (`services_target.resolve_entry` grew the `source` prefix, so the message says
+  "websocket:" or "services:").
+- **The role gate is fail-closed now:** `require_role(command, viewer)` is the first
+  statement of **every** handler -- `submit_answer` had only the owner check, so the
+  `CHILD_COMMANDS` list was never read (two lists with the same truth, one of them
+  dead). `submit_answer` keeps `require_challenge_owner` on top.
+- **The shim validates like core (shim honesty, WORKINGPLAN §5 rule 3):** the `cmd`
+  decorator builds the command's schema the way core's `websocket_command` does
+  (`BASE_COMMAND_MESSAGE_SCHEMA.extend(schema)`, which requires the message `id` and
+  rejects unknown keys), and the dispatcher hands the handler the **validated**
+  message. Before AP32 the shim only checked that the required keys were present, so
+  the whole suite ran a protocol that real Home Assistant rejects. The shim invents
+  no core function: the base schema and `cv.positive_int` are core's own definitions
+  (`helpers/config_validation.py`:180), mirrored here.
+- **Verified against real HA 2026.12.0**: the six commands register, every schema
+  accepts the documented message and refuses `now`, `seed` and `user` with
+  `probatio.Invalid` (core's `invalid_format`), and a message without `id` is refused.
+- Tests: 8 new tests in `tests/ha/test_websocket_protocol.py` (the protocol itself:
+  the refused unknown field, the refused `seed`, the refused missing `id`, the viewer
+  against the targeted entry, the message that names the entries, the command that
+  works with two entries, the coordinator's clock and the schema contract of every
+  command); the existing websocket tests now send the `id` core requires and no
+  `now`/`seed`.
+- **Still untested glue, honestly:** that a *real* browser client sends the `id` and
+  the declared fields only -- the bundled card does
+  (`frontend/src/lerntausch-cards.ts`), but a third-party client is not proven. Needs
+  a run on a real HA >= 2026.11 instance.
+
 ## Environment notes
 
 - Local workspace uses Alpine Linux; tooling installed via apk (python3.14, pytest 9, ruff 0.15, mypy 1.19). CI uses Debian + pip installs.
