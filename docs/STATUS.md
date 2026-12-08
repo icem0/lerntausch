@@ -39,7 +39,7 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 
 ## Decisions
 
-- Repo is a Marketplace/custom integration repository (integration + bundled card), version `0.3.2`; see `docs/marketplace.md`.
+- Repo is a Marketplace/custom integration repository (integration + bundled card), version `0.4.0`; see `docs/marketplace.md`.
 - Domain `lerntausch`; issue tracker key `lerntausch`.
 - Storage key `lerntausch.data`, version `1`, migration hook reserved.
 - Storage `Store` call fixed in AP09 to the HA core argument order `Store(hass, version, key)` (was swapped in AP07); the key/version semantics are unchanged, only the binding.
@@ -627,10 +627,17 @@ The hassfest build of the AP18 commit was red with one `[DEPENDENCIES]` error:
   no unresolved component. `pytest -q`, `ruff check custom_components tests` and
   `mypy --strict custom_components/lerntausch/logic` are green.
 
-## v0.3.3 feature release (2026-12-08)
+## v0.4.0 feature release (2026-12-08)
 
 Die zweite Ausbaustufe nach der Bestandsaufnahme: die Arbeitspakete, die
 **Funktion** betreffen (die P1-Pakete waren in v0.3.1/v0.3.2).
+
+**Warum 0.4.0 und nicht 0.3.3:** AP38 aendert das Zustandsdokument (am Kind
+stehen jetzt ``streak`` und ``lockout_count``) und die interne Auswahl-API
+(``next_grade`` rechnet aus dem persistenten Streak statt aus den letzten
+zwei Ergebnissen). Alte Dokumente laden weiterhin -- die neuen Felder sind
+optional --, aber die Aenderung an der internen Schnittstelle ist ein
+Bruch, also eine Minor-Version.
 
 - **AP36 -- die Elternrechte sind bedienbar.** Die Approver-Konten liegen in
   `entry.options['approvers']`; der Options-Dialog bietet sie als Mehrfachauswahl
