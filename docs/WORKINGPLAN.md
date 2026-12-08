@@ -354,3 +354,48 @@ Kleine Begleitarbeiten aus demselben Audit (in AP43-AP46 hinein):
   des Setup-Formulars ist.
 - Eine Regel ist ohne Aufgabe nicht anlegbar (`task_ids` ist `Required`) -- das Formular
   sagt dem Nutzer nicht, dass er zuerst Aufgaben anlegen muss.
+
+## 12. Arbeitsplan AP47-AP50 -- die Dashboard-Karte (2026-12-07)
+
+Der Audit der Frontend-Schicht hat drei Befunde gefunden, die die Karte -- die
+**Hauptoberflaeche fuer das Kind** -- praktisch unbrauchbar machen.
+
+| AP | Inhalt | Befunde | Aufwand |
+|----|--------|---------|---------|
+| **AP47** | **Die Karte zeigt die falschen Kind-Daten (Cross-Child-Leak).** Die Kind-ID wird aus dem **Konfigurationswert** oder dem geratenen `state.viewer` genommen; `state.viewer` existiert aber **nur in der Kind-Sicht** (`filter_payload`). Beim Eltern-Viewer ist es `undefined` -> die Challenge wird **gar nicht angezeigt**, obwohl `state.challenges` sie enthaelt (die Karte sagt "keine offene Aufgabe", waehrend das Kind eine offene hat). Und `_canOffer = Array.isArray(state.children)` ist fuer Eltern immer `true`, sobald *irgendein* Kind existiert -- der "Aufgabe stellen"-Button erscheint also auch fuer ein Kind, das es gar nicht gibt. Die Kind-ID wird **aus der Autoritaet** abgeleitet (`state.viewer` zuerst, dann die Konfiguration), und das Angebot-Button-Zurueck haengt an der Rolle, nicht an der Existenz. | B1 | S |
+| **AP48** | **Die Kind-Auswahl ist ein Freitextfeld -- der Widerspruch zu Q12/Q13.** Die Karte verlangt `child_id` als getippte ID (`anna-mustermann`), obwohl das Projekt gerade **alle** manuellen IDs aus den Formularen entfernt hat. Der Slug kennt der Nutzer nicht. Die Auswahl wird eine **Entity-Auswahl** auf die eigenen Status-Sensoren (`sensor.<name>_status`), also eine Liste der echten Kindernamen; `getStubConfig` fuellt nur bei **genau einem** Kind automatisch. | B2 | M |
+| **AP49** | **Die Karte findet ihr Kind nicht zuverlaessig.** `_resolveChild()` sucht ueber die **Geraete**-Registry statt ueber die Entity, und `hass.devices`/`hass.entities` sind im Frontend `null`, bis die Registries geladen sind. Dann ist `detectChildId()` `undefined`, `getStubConfig()` liefert `{}`, `setConfig` **wirft** -- und der Nutzer sieht eine **Error-Card** statt einer nutzbaren Karte. Das ist ein Race, der beim Oeffnen des Dashboards regelmaessig zuschlaegt. Die Aufloesung geht ueber den bekannten Entity-Namen bzw. die Entity-Auswahl aus AP48, nicht ueber Registry-Indizes. | B3 | M |
+| **AP50** | **Die Karte ist bedienbar und ehrlich.** Der Render schreibt per `innerHTML` das **ganze** Shadow-DOM neu -- beim Tippen im Antwortfeld verlieren Eingabefeld und Cursor ihre Position (auf dem Tablet sehr spuerbar). Die Buttons sind mit ~38 px zu klein fuer Touch (WCAG empfiehlt 44 px), das Antwortfeld hat kein `inputmode="numeric"`, und das Richtig/Falsch-Ergebnis hat kein `role="status"`/`aria-live` -- ein Screenreader meldet es nicht. Dazu: der PIN-Schluessel nutzt die *geratene* statt der *konfigurierte* Kind-ID (der Unlock wird unter einem anderen Key gespeichert, als er gelesen wird -- der PIN wird nach jedem Reload erneut gefragt), die Schulart-Labels sind nur auf Deutsch vorhanden, und die Karten-Beschreibung im Picker ist hart englisch verdrahtet. | B6, B7, B8, B5, B13 | M |
+
+Ergänzend aus demselben Audit, kleiner und mit aufgenommen:
+
+- **AP51 -- Multiple Choice ist fuer ein Kind nicht beantwortbar.** Die Kind-Sicht
+  (`child_open_challenge`) liefert **keine** `options`, `check_mc` verlangt aber einen
+  Optionsindex oder -text. Die Karte faellt auf den Text-Input zurueck, und bei
+  `correct` als Index kann das nie stimmen. Die Optionen gehoeren in die Kind-Sicht
+  -- **ohne** `correct`, sonst waere es die Antwort. Das ist die Backend-Haelfte von
+  B1 und gehoert zu AP35 (Kind-View) mit.
+- **AP52 -- Die Karte spricht nur Deutsch und Englisch.** `hass.localize` bzw. die
+  Backend-Uebersetzungen werden nicht genutzt; ein HA-Frontend auf Franzoesisch zeigt
+  die Karte auf Englisch. Der Plan (AP19) verlangt "translations via `hass.localize`"
+  ausdruecklich -- das ist nicht umgesetzt.
+- **AP53 -- Das Frontend hat keinen Test-Runner.** Die ~500 Zeilen TS-Logik in
+  `card-model.ts` (`stringsFor`, `escapeHtml`, `formatTime`, `schoolTypeLabel`,
+  `detectChildId`) sind rein funktional und perfekt unit-testbar, werden aber nur
+  per **Substring-Suche im gebauten JS** geprueft (`tests/ha/test_frontend_card.py`).
+  Der B1-Leak, ein `escapeHtml`-Fehler oder ein fehlender String-Key fallen dadurch
+  nie auf. `frontend/package.json` bekommt einen Test-Runner (`vitest`), `npm test`
+  kommt in die CI neben `npm run check`.
+
+### 12.1 Reihenfolge
+
+```
+AP47 (Cross-Child-Leak)  ->  AP48 (Kind-Auswahl)  ->  AP49 (Kind-Aufloesung)
+       ->  AP50 (Bedienbarkeit)  ->  AP51 (MC-Optionen, mit AP35)
+       ->  AP52 (Sprache)  ->  AP53 (Frontend-Tests)
+```
+
+**AP47 zuerst**: ein Kind, das die Daten eines anderen Kindes sieht oder seine
+eigene Challenge nicht sieht, ist ein Datenleck und ein Totalausfall zugleich.
+**AP48 und AP49 zusammen** machen die Karte ueberhaupt bedienbar (die ID ist ein
+Slug, den der Nutzer nicht kennt).
