@@ -108,6 +108,15 @@ describe("the normalisation of a configuration (AP49)", () => {
     expect(() => normalizeCardConfig(null)).toThrow();
     expect(() => normalizeCardConfig({ child_entity: 42 })).toThrow();
   });
+
+  it("takes the configuration out of a wrapper", () => {
+    // Should Home Assistant ever hand the detail of the `config-changed`
+    // event to the card instead of the configuration itself, the card keeps
+    // its child.
+    expect(
+      normalizeCardConfig({ config: { child_entity: "sensor.anna_status" } }).child_entity,
+    ).toBe("sensor.anna_status");
+  });
 });
 
 describe("the PIN key (AP50)", () => {

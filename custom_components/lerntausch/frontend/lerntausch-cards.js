@@ -23,6 +23,8 @@ var __spreadValues = (a, b) => {
 var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
 
 // src/card-model.ts
+var CARD_TYPE = "lerntausch-cards";
+var DOMAIN = "lerntausch";
 var DE = {
   noChild: "Kein LernTausch-Kind gefunden. Bitte die Integration einrichten.",
   noChallenge: "Keine offene Aufgabe.",
@@ -191,7 +193,6 @@ function withPersonStatus(status, person) {
 }
 
 // src/card-child.ts
-var DOMAIN = "lerntausch";
 var STATUS_KEY = "status";
 var STATUS_SUFFIX = `_${STATUS_KEY}`;
 function looksLikeEntityId(value) {
@@ -296,18 +297,18 @@ function slugify(text) {
 }
 
 // src/card-config.ts
-var CARD_TYPE = "lerntausch-cards";
-var DOMAIN2 = "lerntausch";
 function normalizeCardConfig(config) {
   if (!config || typeof config !== "object") {
     throw new Error(`${CARD_TYPE}: a configuration object is required`);
   }
   const raw = config;
+  const nested = raw.config;
+  const source = nested && typeof nested === "object" ? nested : raw;
   return {
-    child_entity: optionalText(raw.child_entity, "child_entity"),
-    child_id: optionalText(raw.child_id, "child_id"),
-    pin: optionalText(raw.pin, "pin"),
-    title: optionalText(raw.title, "title")
+    child_entity: optionalText(source.child_entity, "child_entity"),
+    child_id: optionalText(source.child_id, "child_id"),
+    pin: optionalText(source.pin, "pin"),
+    title: optionalText(source.title, "title")
   };
 }
 function optionalText(value, name) {
@@ -325,7 +326,7 @@ function configForm(german) {
         name: "child_entity",
         required: true,
         selector: {
-          entity: { filter: { integration: DOMAIN2, domain: "sensor" } }
+          entity: { filter: { integration: DOMAIN, domain: "sensor" } }
         }
       },
       { name: "pin", selector: { text: { type: "password" } } },
@@ -542,7 +543,6 @@ function renderInto(root, view) {
 }
 
 // src/lerntausch-cards.ts
-var CARD_TYPE2 = "lerntausch-cards";
 var MODULE_VERSION = "0.3.2";
 var LernTauschCardsCard = class extends HTMLElement {
   constructor() {
@@ -584,6 +584,7 @@ var LernTauschCardsCard = class extends HTMLElement {
     if (this._hass) {
       this._resolveChild();
       this._render();
+      if (!this._unsub && !this._subscribing) void this._start();
     }
   }
   set hass(hass) {
@@ -632,11 +633,14 @@ var LernTauschCardsCard = class extends HTMLElement {
    * for the moment (AP49).
    */
   _resolveChild() {
+    var _a;
     if (!this._hass) return;
     const resolution = resolveConfiguredChild(this._config, this._state, this._hass);
-    if (resolution.childId && resolution.childId !== this._childId) {
-      this._adoptChild(resolution.childId, resolution.entityId);
-    } else if (resolution.entityId) {
+    const viewer = (_a = this._state) == null ? void 0 : _a.viewer;
+    const target = viewer || resolution.childId;
+    if (target && target !== this._childId) {
+      this._adoptChild(target, viewer ? void 0 : resolution.entityId);
+    } else if (!viewer && resolution.entityId) {
       this._statusEntity = resolution.entityId;
     }
     if (resolution.childId && resolution.exact) {
@@ -884,12 +888,12 @@ var LernTauschCardsCard = class extends HTMLElement {
 };
 
 // src/index.ts
-customElements.define(CARD_TYPE2, LernTauschCardsCard);
+customElements.define(CARD_TYPE, LernTauschCardsCard);
 var browserWindow = window;
 var customCards = browserWindow.customCards || [];
 browserWindow.customCards = customCards;
 customCards.push({
-  type: CARD_TYPE2,
+  type: CARD_TYPE,
   name: "LernTausch",
   // The description follows the language of the browser (AP50): it used to be
   // a hard-wired English sentence, so a German dashboard offered an English

@@ -28,6 +28,7 @@
  */
 
 import {
+  CARD_TYPE,
   type CardConfig,
   type ChallengeView,
   type ChildStatus,
@@ -49,7 +50,7 @@ import { type CardViewState, renderKey } from "./card-view";
 import { renderInto } from "./card-render";
 
 /** The card type, which doubles as the custom element's tag name. */
-export const CARD_TYPE = "lerntausch-cards";
+export { CARD_TYPE };
 
 /**
  * Version of this built module. It is the `?v=` cache handle the integration
@@ -126,6 +127,10 @@ export class LernTauschCardsCard extends HTMLElement {
     if (this._hass) {
       this._resolveChild();
       this._render();
+      // A card that is configured while the home is already running has to
+      // open its subscription and read the state -- otherwise it would wait
+      // for the next event that may never come.
+      if (!this._unsub && !this._subscribing) void this._start();
     }
   }
 
@@ -179,9 +184,13 @@ export class LernTauschCardsCard extends HTMLElement {
   private _resolveChild(): void {
     if (!this._hass) return;
     const resolution = resolveConfiguredChild(this._config, this._state, this._hass);
-    if (resolution.childId && resolution.childId !== this._childId) {
-      this._adoptChild(resolution.childId, resolution.entityId);
-    } else if (resolution.entityId) {
+    // The child view names its own child (AP47): the configuration may not
+    // take that child away from the card -- the viewer is the authority.
+    const viewer = this._state?.viewer;
+    const target = viewer || resolution.childId;
+    if (target && target !== this._childId) {
+      this._adoptChild(target, viewer ? undefined : resolution.entityId);
+    } else if (!viewer && resolution.entityId) {
       this._statusEntity = resolution.entityId;
     }
     // The child id belongs into the configuration: it is what the card needs

@@ -148,13 +148,16 @@ def test_the_card_renders_the_class_and_the_school_type() -> None:
 def test_the_card_translates_the_school_type_keys() -> None:
     """The three school types are mapped to the names the user reads."""
     text = module_text()
-    for key, label in (
-        ("mittelschule", "Mittelschule"),
-        ("realschule", "Realschule"),
-        ("gymnasium", "Gymnasium"),
+    for key, german, english in (
+        ("mittelschule", "Mittelschule", "Secondary school"),
+        ("realschule", "Realschule", "Realschule"),
+        ("gymnasium", "Gymnasium", "Gymnasium"),
     ):
-        expect(f'{key}: "{label}"' in text, f"{key} resolves to {label}")
-    expect("function schoolTypeLabel(key)" in text, "the label helper is built in")
+        expect(
+            f'{key}: {{ de: "{german}", en: "{english}" }}' in text,
+            f"{key} resolves to {german} and {english}",
+        )
+    expect("function schoolTypeLabel(key, language)" in text, "the label helper is built in")
 
 
 def test_the_card_speaks_for_the_child_of_the_authority() -> None:
@@ -182,3 +185,91 @@ def test_the_card_never_shows_a_vocabulary_answer() -> None:
     text = module_text()
     for forbidden in ('payload["word"]', "payload.word", 'payload["answers"]'):
         expect(forbidden not in text, f"the card must not read {forbidden}")
+
+
+def test_the_card_offers_a_dropdown_of_the_own_sensors() -> None:
+    """The child is chosen from the integration's own sensors (AP48)."""
+    text = module_text()
+    expect(
+        'entity: { filter: { integration: DOMAIN, domain: "sensor" } }' in text,
+        "the editor offers an entity dropdown on the own sensors",
+    )
+    expect('name: "child_entity"' in text, "the dropdown is the child field")
+    expect(
+        'name: "child_id", required: true, selector: { text: {} }' not in text,
+        "no typed child id any more",
+    )
+
+
+def test_the_card_resolves_the_child_of_the_picked_sensor() -> None:
+    """The sensor is mapped to the child id the card needs (AP48)."""
+    text = module_text()
+    expect("resolveConfiguredChild" in text, "the card resolves its child")
+    expect("childIdOfEntity" in text, "the entity registry names the child")
+    expect("childIdFromView" in text, "the rights-filtered view names it too")
+    expect(
+        "hass.devices[status.device_id]" not in text,
+        "the resolution does not start at the device registry any more",
+    )
+
+
+def test_the_card_does_not_throw_for_a_missing_child() -> None:
+    """A card without a child is a valid card (AP49)."""
+    text = module_text()
+    expect(
+        "child_id is required" not in text,
+        "the card may not refuse a configuration without a child",
+    )
+    expect(
+        "a configuration object is required" in text,
+        "a broken configuration is still refused",
+    )
+
+
+def test_the_card_keeps_the_answer_field_usable() -> None:
+    """The render does not throw away the cursor of the child (AP50)."""
+    text = module_text()
+    expect("function renderKey(view)" in text, "the render key is computed")
+    expect("setSelectionRange" in text, "the cursor position is restored")
+    expect("input.focus()" in text, "the focus is restored")
+    key_body = text.split("function renderKey(view)")[1][:600]
+    expect(
+        "draft" not in key_body,
+        "the draft is not part of the render key",
+    )
+
+
+def test_the_card_is_accessible() -> None:
+    """Touch targets, labels and the announced verdict (AP50)."""
+    text = module_text()
+    expect("min-height: 44px" in text, "the touch targets are 44px tall")
+    expect('inputmode="numeric"' in text, "the answer field is a numeric field")
+    expect('aria-label="' in text, "the fields are labelled")
+    expect('role="status"' in text, "the verdict is announced")
+    expect('aria-live="polite"' in text, "the verdict is announced politely")
+    expect('autocomplete="off"' in text, "the fields do not autofill")
+
+
+def test_the_pin_is_stored_under_the_configured_child() -> None:
+    """The unlock is written and read under the same key (AP50)."""
+    text = module_text()
+    expect("function pinKey(config)" in text, "the key is a function of the configuration")
+    expect("`lerntausch-pin-${scope}`" in text, "the key names the configured child")
+    expect(
+        "lerntausch-pin-${this._childId" not in text,
+        "the guessed child may not be part of the key",
+    )
+
+
+def test_the_picker_description_follows_the_language() -> None:
+    """The picker entry is not hard-wired English (AP50)."""
+    text = module_text()
+    expect("pickerDescription" in text, "the description follows the language")
+    expect(
+        "description: pickerDescription(navigator.language)" in text,
+        "the picker asks for the description of the browser's language",
+    )
+    expect(
+        "de: \"Status, Klasse, Schulart und die offene Aufgabe eines LernTausch-Kindes\"" in text,
+        "the German description is built in",
+    )

@@ -17,14 +17,14 @@
  *   (AP50).
  */
 
-import { type CardConfig, type HassRegistries, configLabel } from "./card-model";
+import {
+  CARD_TYPE,
+  DOMAIN,
+  type CardConfig,
+  type HassRegistries,
+  configLabel,
+} from "./card-model";
 import { statusEntities } from "./card-child";
-
-/** The card type, which doubles as the custom element's tag name. */
-const CARD_TYPE = "lerntausch-cards";
-
-/** The platform the integration's own entities belong to. */
-const DOMAIN = "lerntausch";
 
 /**
  * Normalise a configuration that came from Home Assistant.
@@ -38,11 +38,21 @@ export function normalizeCardConfig(config: unknown): CardConfig {
     throw new Error(`${CARD_TYPE}: a configuration object is required`);
   }
   const raw = config as Record<string, unknown>;
+  // The card writes the resolved child id back into the configuration with a
+  // `config-changed` event. Home Assistant reads the new configuration from
+  // `event.detail.config`; should a version read the detail itself, the
+  // nested configuration is used instead of the wrapper -- the card then
+  // keeps its child in either case.
+  const nested = raw.config;
+  const source =
+    nested && typeof nested === "object"
+      ? (nested as Record<string, unknown>)
+      : raw;
   return {
-    child_entity: optionalText(raw.child_entity, "child_entity"),
-    child_id: optionalText(raw.child_id, "child_id"),
-    pin: optionalText(raw.pin, "pin"),
-    title: optionalText(raw.title, "title"),
+    child_entity: optionalText(source.child_entity, "child_entity"),
+    child_id: optionalText(source.child_id, "child_id"),
+    pin: optionalText(source.pin, "pin"),
+    title: optionalText(source.title, "title"),
   };
 }
 

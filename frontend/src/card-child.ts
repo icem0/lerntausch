@@ -33,10 +33,7 @@
  * are testable without a browser (see ``card-child.test.ts``).
  */
 
-import type { CardConfig, HassRegistries, WireState } from "./card-model";
-
-/** The platform the integration's own entities belong to. */
-const DOMAIN = "lerntausch";
+import { DOMAIN, type CardConfig, type HassRegistries, type WireState } from "./card-model";
 
 /** The translation key of the status sensor (AP17). */
 const STATUS_KEY = "status";

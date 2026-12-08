@@ -6,6 +6,24 @@
  * budget. Nothing here touches the DOM or the Home Assistant connection.
  */
 
+/**
+ * The card type, which doubles as the custom element's tag name.
+ *
+ * It lives here, in the shared module, because the element and the
+ * configuration surface both name it -- and one name in one place is what
+ * keeps the built module free of a renamed duplicate.
+ */
+export const CARD_TYPE = "lerntausch-cards";
+
+/**
+ * The domain of the integration -- the platform its own entities belong to.
+ *
+ * The entity dropdown of the card filters on it
+ * (``integration: lerntausch, domain: sensor``), just like the action menu
+ * does.
+ */
+export const DOMAIN = "lerntausch";
+
 /** The configuration one LernTausch card takes. */
 export interface CardConfig {
   /**

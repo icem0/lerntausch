@@ -157,4 +157,23 @@ describe("the card element (AP49)", () => {
     const detail = (changed[0] as CustomEvent).detail as { config: { child_id?: string } };
     expect(detail.config.child_id).toBe("anna");
   });
+
+  it("lets the child view win over the configured child (AP47)", async () => {
+    // The child view names its own child; the configuration may not take that
+    // child away from the card.
+    const card = new LernTauschCardsCard();
+    card.setConfig({ child_entity: "sensor.anna_status" });
+    const hass = hassWithChild();
+    hass.callWS = async <T>(_message: Record<string, unknown>): Promise<T> =>
+      ({
+        viewer: "bob",
+        status: { child_name: "Bob" },
+        open_challenges: [],
+      }) as unknown as T;
+    card.hass = hass;
+    await settle();
+    const markup = card.shadowRoot?.innerHTML || "";
+    expect(markup).toContain("Bob");
+    expect(markup).not.toContain("Anna");
+  });
 });
