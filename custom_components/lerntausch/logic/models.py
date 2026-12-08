@@ -13,6 +13,11 @@ rights model can resolve ``ActiveConnection.user`` to that child. It is optional
 key still decodes (see ``_expect_keys`` ``optional`` keys), which keeps the
 roundtrip lossless and deterministic.
 
+**AP38** added two more runtime counters to the child: ``lockout_count`` (the
+strikes the child collected -- the lockout grows with them) and ``streak`` (the
+child's account of their streaks of answers, which the class follows). Both are
+optional in the same way, so a document written before AP38 still loads.
+
 Task kinds (math, multiple choice, vocabulary) are modelled generically with a
 kind discriminator plus a free-form payload, so the checkers (AP03) and
 generators (AP04) can plug in their own payload schema. The module stays free
@@ -71,6 +76,12 @@ class Child:
     # about the learning rotation.
     birth_year: int | None = None
     school_type: str | None = None
+    # AP38: the strikes of the child (the lockout grows with every strike and
+    # ``reset_lockout`` sets them back) and the streak account of the child (the
+    # class follows it: two correct answers in a row raise the class, two wrong
+    # answers in a row lower it, a mixed pair leaves it standing).
+    lockout_count: int = 0
+    streak: int = 0
 
 
 @dataclass(frozen=True)

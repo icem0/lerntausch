@@ -360,7 +360,8 @@ def test_both_languages_translate_the_same_card_strings() -> None:
 
 
 def test_the_card_reads_nothing_while_the_pin_gate_is_closed() -> None:
-    """The PIN gate hides the data, not only the rendering (AP41).
+    """
+    The PIN gate hides the data, not only the rendering (AP41).
 
     Before, the card subscribed and read the state in any case and the gate only
     hid the result -- a child with the dashboard open saw everything in the
