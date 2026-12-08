@@ -177,3 +177,29 @@ describe("the card element (AP49)", () => {
     expect(markup).not.toContain("Anna");
   });
 });
+
+describe("the language of the card (AP52)", () => {
+  it("shows the strings of Home Assistant once they have arrived", async () => {
+    const card = new LernTauschCardsCard();
+    card.setConfig({});
+    const hass = hassWithChild();
+    hass.loadBackendTranslation = async () => (key: string) =>
+      key.endsWith(".options.no_child") ? "Nichts gefunden (HA)." : "";
+    card.hass = hass;
+    await settle();
+    const markup = card.shadowRoot?.innerHTML || "";
+    expect(markup).toContain("Nichts gefunden (HA).");
+  });
+
+  it("shows the fallback while the translations are still loading", async () => {
+    const card = new LernTauschCardsCard();
+    card.setConfig({});
+    const hass = hassWithChild();
+    // The load never resolves: the card must still show its fallback.
+    hass.loadBackendTranslation = () => new Promise(() => undefined);
+    card.hass = hass;
+    await settle();
+    const markup = card.shadowRoot?.innerHTML || "";
+    expect(markup).toContain("No LernTausch child found");
+  });
+});

@@ -369,5 +369,35 @@
         }
       }
     }
+  },
+  "selector": {
+    "card": {
+      "options": {
+        "no_child": "Kein LernTausch-Kind gefunden. Bitte die Integration einrichten.",
+        "no_challenge": "Keine offene Aufgabe.",
+        "offer": "Aufgabe stellen",
+        "submit": "Antwort senden",
+        "answer": "Antwort",
+        "correct": "Richtig!",
+        "wrong": "Leider falsch. Neuer Versuch?",
+        "locked": "Gesperrt bis",
+        "attempts": "Versuch",
+        "due": "Fällig",
+        "grade": "Klasse",
+        "school_type": "Schulart",
+        "pin": "PIN",
+        "unlock": "Entsperren",
+        "wrong_pin": "Falsche PIN.",
+        "error": "Fehler",
+        "loading": "Lade …",
+        "phases_idle": "Bereit",
+        "phases_offered": "Aufgabe offen",
+        "phases_answered": "Antwort abgegeben",
+        "phases_unlocked": "Freigeschaltet",
+        "phases_graded": "Bewertet",
+        "phases_locked_out": "Gesperrt",
+        "phases_expired": "Aufgabe abgelaufen"
+      }
+    }
   }
 }

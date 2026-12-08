@@ -369,5 +369,35 @@
         }
       }
     }
+  },
+  "selector": {
+    "card": {
+      "options": {
+        "no_child": "No LernTausch child found. Set up the integration first.",
+        "no_challenge": "No open challenge.",
+        "offer": "Offer a challenge",
+        "submit": "Send answer",
+        "answer": "Answer",
+        "correct": "Correct!",
+        "wrong": "Not quite. Try again?",
+        "locked": "Locked until",
+        "attempts": "Attempt",
+        "due": "Due",
+        "grade": "Class",
+        "school_type": "School type",
+        "pin": "PIN",
+        "unlock": "Unlock",
+        "wrong_pin": "Wrong PIN.",
+        "error": "Error",
+        "loading": "Loading …",
+        "phases_idle": "Ready",
+        "phases_offered": "Challenge open",
+        "phases_answered": "Answer sent",
+        "phases_unlocked": "Unlocked",
+        "phases_graded": "Graded",
+        "phases_locked_out": "Locked",
+        "phases_expired": "Challenge expired"
+      }
+    }
   }
 }

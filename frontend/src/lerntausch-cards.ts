@@ -45,6 +45,7 @@ import {
   statusEntityOfChild,
 } from "./card-child";
 import { configForm, normalizeCardConfig, pinKey, sameChild, stubConfig } from "./card-config";
+import { CardStrings } from "./card-i18n";
 import { resolveCardState } from "./card-state";
 import { type CardViewState, renderKey } from "./card-view";
 import { renderInto } from "./card-render";
@@ -87,6 +88,13 @@ export class LernTauschCardsCard extends HTMLElement {
   private _refreshing = false;
   private _refreshTimer?: number;
   private _renderKey = "";
+  /**
+   * The strings of Home Assistant (AP52).
+   *
+   * They arrive asynchronously: until they are there the card shows its
+   * built-in fallback.
+   */
+  private readonly _strings = new CardStrings();
 
   constructor() {
     super();
@@ -139,6 +147,10 @@ export class LernTauschCardsCard extends HTMLElement {
     this._hass = hass;
     if (!this._config) return;
     this._resolveChild();
+    // The strings of Home Assistant (AP52) are loaded **asynchronously**:
+    // the card shows its built-in fallback until they arrive, and renders
+    // again with them.
+    void this._loadStrings();
     if (first) {
       void this._start();
     } else {
@@ -162,6 +174,22 @@ export class LernTauschCardsCard extends HTMLElement {
 
   private _language(): string | undefined {
     return this._hass?.language || navigator.language;
+  }
+
+  /**
+   * Load the strings of the card from Home Assistant (AP52).
+   *
+   * The load is **asynchronous**: the card keeps its built-in fallback until
+   * the translations have arrived, and renders again once they are there.
+   * A load that fails leaves the fallback in place -- a card in English is
+   * better than a card in nothing.
+   */
+  private async _loadStrings(): Promise<void> {
+    const hass = this._hass;
+    if (!hass) return;
+    if (!(await this._strings.load(hass, this._language() || "en"))) return;
+    this._renderKey = "";
+    this._render();
   }
 
   private _pinUnlocked(): boolean {
@@ -364,7 +392,7 @@ export class LernTauschCardsCard extends HTMLElement {
     const root = this.shadowRoot;
     if (!root) return;
     const view: CardViewState = {
-      strings: stringsFor(this._language()),
+      strings: stringsFor(this._language(), this._strings.overrides),
       status: this._status,
       challenge: this._challenge,
       title: this._config?.title,
@@ -409,7 +437,7 @@ export class LernTauschCardsCard extends HTMLElement {
 
   private _unlock(pin: string): void {
     if (!this._config?.pin || pin !== this._config.pin) {
-      this._error = stringsFor(this._language()).wrongPin;
+      this._error = stringsFor(this._language(), this._strings.overrides).wrongPin;
       this._render();
       return;
     }

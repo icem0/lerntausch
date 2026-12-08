@@ -19,6 +19,7 @@ The built module therefore has to render them, whichever source it reads.
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from custom_components.lerntausch.const import (
@@ -273,3 +274,86 @@ def test_the_picker_description_follows_the_language() -> None:
         "de: \"Status, Klasse, Schulart und die offene Aufgabe eines LernTausch-Kindes\"" in text,
         "the German description is built in",
     )
+
+
+def test_the_card_asks_home_assistant_for_its_translations() -> None:
+    """The card strings come from the backend translations of the integration (AP52)."""
+    text = module_text()
+    expect("loadBackendTranslation" in text, "the card uses the core translation API")
+    expect("loadCardStrings" in text, "the card loads its strings through it")
+    # The category is the second level of the translation file; the core
+    # backend reads it as ``component_strings.get(category)``
+    # (homeassistant/helpers/translation.py) and flattens the block to
+    # ``component.<domain>.<category>.<block>.options.<name>``.
+    expect('CARD_CATEGORY = "selector"' in text, "the category is the selector block")
+    expect('CARD_DOMAIN = "lerntausch"' in text, "the domain is the integration")
+    expect('CARD_BLOCK = "card"' in text, "the block of the category is the card")
+    expect(
+        "component.${CARD_DOMAIN}.${CARD_CATEGORY}.${CARD_BLOCK}.options.${name}" in text,
+        "the key of a string is built from the domain, the category and the block",
+    )
+
+
+def test_the_card_falls_back_while_the_translations_are_loading() -> None:
+    """The load is asynchronous: the fallback answers until it has arrived (AP52)."""
+    text = module_text()
+    expect(
+        "loadBackendTranslation" in text and "await load(" in text,
+        "the card waits for the promise of the core API",
+    )
+    expect(
+        "this._overrides = overrides" in text,
+        "the loaded strings are kept for the next render",
+    )
+    expect(
+        "stringsFor(this._language(), this._strings.overrides)" in text,
+        "the render uses the loaded strings over the fallback",
+    )
+
+
+def test_the_backend_translations_carry_the_card_strings() -> None:
+    """The card strings live in the backend translations of the integration (AP52)."""
+    for language in ("en", "de"):
+        path = (
+            Path(__file__).parents[2]
+            / "custom_components"
+            / DOMAIN
+            / "translations"
+            / f"{language}.json"
+        )
+        data = json.loads(path.read_text(encoding="utf-8"))
+        options = data.get("selector", {}).get("card", {}).get("options")
+        expect(isinstance(options, dict), f"{language} carries the card options")
+        expect(len(options) > 0, f"{language} carries the card options")
+        for key in ("offer", "submit", "answer", "no_child", "school_type"):
+            expect(key in options, f"{language} translates {key}")
+        for phase in ("idle", "offered", "answered", "unlocked", "graded", "locked_out", "expired"):
+            expect(f"phases_{phase}" in options, f"{language} translates the phase {phase}")
+        # The core schema accepts translation keys only in lower case
+        # (``RE_TRANSLATION_KEY`` in script/hassfest/translations.py).
+        for key in options:
+            expect(
+                key == key.lower() and " " not in key,
+                f"{language} has a valid translation key: {key}",
+            )
+
+
+def test_both_languages_translate_the_same_card_strings() -> None:
+    """A string that exists in one language exists in the other (AP52)."""
+    root = Path(__file__).parents[2] / "custom_components" / DOMAIN / "translations"
+    english = json.loads((root / "en.json").read_text(encoding="utf-8"))
+    german = json.loads((root / "de.json").read_text(encoding="utf-8"))
+    en_options = english["selector"]["card"]["options"]
+    de_options = german["selector"]["card"]["options"]
+    expect(
+        set(en_options) == set(de_options),
+        "both languages translate the same card strings",
+    )
+    # A few strings are the same in both languages by nature ("PIN" is an
+    # abbreviation); the rest has to differ -- otherwise the German file is
+    # a copy of the English one and nobody translated anything.
+    identical = {"pin"}
+    for key, value in en_options.items():
+        if key in identical:
+            continue
+        expect(value != de_options[key], f"the string {key} is really translated")

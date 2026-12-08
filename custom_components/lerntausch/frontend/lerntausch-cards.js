@@ -129,8 +129,19 @@ var STYLE = `
   .locked, .error { color: var(--error-color); font-size: 0.95rem; }
   .muted { color: var(--secondary-text-color); }
 `;
-function stringsFor(language) {
-  return (language || "en").toLowerCase().startsWith("de") ? DE : EN;
+function stringsFor(language, overrides) {
+  const base = (language || "en").toLowerCase().startsWith("de") ? DE : EN;
+  if (!overrides) return base;
+  const strings = __spreadProps(__spreadValues({}, base), { phases: __spreadValues({}, base.phases) });
+  const plain = overrides.strings;
+  for (const field of Object.keys(plain)) {
+    const value = plain[field];
+    if (typeof value === "string" && value) strings[field] = value;
+  }
+  for (const [phase, value] of Object.entries(overrides.phases)) {
+    if (value) strings.phases[phase] = value;
+  }
+  return strings;
 }
 function configLabel(name, german) {
   const label = FORM_LABELS[name];
@@ -353,6 +364,82 @@ function sameChild(before, after) {
   return before.child_entity === after.child_entity && before.child_id === after.child_id;
 }
 
+// src/card-i18n.ts
+var CARD_CATEGORY = "selector";
+var CARD_DOMAIN = "lerntausch";
+var CARD_BLOCK = "card";
+function cardKey(name) {
+  return `component.${CARD_DOMAIN}.${CARD_CATEGORY}.${CARD_BLOCK}.options.${name}`;
+}
+var STRING_NAMES = {
+  noChild: "no_child",
+  noChallenge: "no_challenge",
+  offer: "offer",
+  submit: "submit",
+  answer: "answer",
+  correct: "correct",
+  wrong: "wrong",
+  locked: "locked",
+  attempts: "attempts",
+  due: "due",
+  grade: "grade",
+  schoolType: "school_type",
+  pin: "pin",
+  unlock: "unlock",
+  wrongPin: "wrong_pin",
+  error: "error",
+  loading: "loading"
+};
+var PHASE_NAMES = {
+  idle: "phases_idle",
+  offered: "phases_offered",
+  answered: "phases_answered",
+  unlocked: "phases_unlocked",
+  graded: "phases_graded",
+  locked_out: "phases_locked_out",
+  expired: "phases_expired"
+};
+async function loadCardStrings(hass) {
+  const overrides = { strings: {}, phases: {} };
+  const load = hass.loadBackendTranslation;
+  if (!load) return overrides;
+  let localize;
+  try {
+    localize = await load(CARD_CATEGORY, CARD_DOMAIN);
+  } catch (e) {
+    return overrides;
+  }
+  for (const [field, name] of Object.entries(STRING_NAMES)) {
+    const value = localize(cardKey(name));
+    if (value) overrides.strings[field] = value;
+  }
+  for (const [phase, name] of Object.entries(PHASE_NAMES)) {
+    const value = localize(cardKey(name));
+    if (value) overrides.phases[phase] = value;
+  }
+  return overrides;
+}
+var CardStrings = class {
+  /** The strings of Home Assistant, once they have arrived. */
+  get overrides() {
+    return this._overrides;
+  }
+  /**
+   * Load the strings of a language and report whether they have arrived.
+   *
+   * The card renders again when they have: the strings are part of the
+   * markup, so the card has to show them as soon as they are there.
+   */
+  async load(hass, language) {
+    if (this._language === language) return false;
+    this._language = language;
+    const overrides = await loadCardStrings(hass);
+    if (this._language !== language) return false;
+    this._overrides = overrides;
+    return true;
+  }
+};
+
 // src/card-state.ts
 function resolveCardState(state, configuredChildId) {
   var _a;
@@ -554,6 +641,13 @@ var LernTauschCardsCard = class extends HTMLElement {
     this._subscribing = false;
     this._refreshing = false;
     this._renderKey = "";
+    /**
+     * The strings of Home Assistant (AP52).
+     *
+     * They arrive asynchronously: until they are there the card shows its
+     * built-in fallback.
+     */
+    this._strings = new CardStrings();
     const root = this.attachShadow({ mode: "open" });
     root.addEventListener("click", (event) => this._onClick(event));
     root.addEventListener("submit", (event) => this._onSubmit(event));
@@ -592,6 +686,7 @@ var LernTauschCardsCard = class extends HTMLElement {
     this._hass = hass;
     if (!this._config) return;
     this._resolveChild();
+    void this._loadStrings();
     if (first) {
       void this._start();
     } else {
@@ -614,6 +709,21 @@ var LernTauschCardsCard = class extends HTMLElement {
   _language() {
     var _a;
     return ((_a = this._hass) == null ? void 0 : _a.language) || navigator.language;
+  }
+  /**
+   * Load the strings of the card from Home Assistant (AP52).
+   *
+   * The load is **asynchronous**: the card keeps its built-in fallback until
+   * the translations have arrived, and renders again once they are there.
+   * A load that fails leaves the fallback in place -- a card in English is
+   * better than a card in nothing.
+   */
+  async _loadStrings() {
+    const hass = this._hass;
+    if (!hass) return;
+    if (!await this._strings.load(hass, this._language() || "en")) return;
+    this._renderKey = "";
+    this._render();
   }
   _pinUnlocked() {
     var _a;
@@ -787,7 +897,7 @@ var LernTauschCardsCard = class extends HTMLElement {
     const root = this.shadowRoot;
     if (!root) return;
     const view = {
-      strings: stringsFor(this._language()),
+      strings: stringsFor(this._language(), this._strings.overrides),
       status: this._status,
       challenge: this._challenge,
       title: (_a = this._config) == null ? void 0 : _a.title,
@@ -831,7 +941,7 @@ var LernTauschCardsCard = class extends HTMLElement {
   _unlock(pin) {
     var _a;
     if (!((_a = this._config) == null ? void 0 : _a.pin) || pin !== this._config.pin) {
-      this._error = stringsFor(this._language()).wrongPin;
+      this._error = stringsFor(this._language(), this._strings.overrides).wrongPin;
       this._render();
       return;
     }

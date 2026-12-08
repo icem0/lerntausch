@@ -97,6 +97,22 @@ export interface Hass {
   language?: string;
   callWS<T = unknown>(message: Record<string, unknown>): Promise<T>;
   connection?: HassConnection;
+  /**
+   * The backend translations of Home Assistant (AP52).
+   *
+   * ``loadBackendTranslation(category, domain)`` asks the backend for the
+   * *category* of the integration -- the second level of its translation
+   * file -- and answers with a function that localizes a key of it. The
+   * promise resolves when the translations have arrived, so the card keeps
+   * its own fallback until then.
+   *
+   * It is optional: a frontend that does not know the API (or a card that
+   * is used outside of Home Assistant) simply has no translations.
+   */
+  loadBackendTranslation?(
+    category: string,
+    domain?: string | string[],
+  ): Promise<(key: string) => string>;
 }
 
 export interface StatusView {
@@ -230,6 +246,22 @@ export interface Strings {
   loading: string;
   phases: Record<string, string>;
 }
+
+/**
+ * The strings of Home Assistant, as far as they were found (AP52).
+ *
+ * Only the strings that were really delivered are in here -- the card
+ * merges them over its fallback, so a missing one keeps the built-in text.
+ */
+export interface StringOverrides {
+  /** The plain strings of the card, by their field name. */
+  strings: Partial<Omit<Strings, "phases">>;
+  /** The phase names of the card, by their phase. */
+  phases: Record<string, string>;
+}
+
+/** The fields of `Strings` that are plain texts (the phases are a map). */
+export type PlainField = Exclude<keyof Strings, "phases">;
 
 const DE: Strings = {
   noChild: "Kein LernTausch-Kind gefunden. Bitte die Integration einrichten.",
@@ -373,9 +405,31 @@ export const STYLE = `
   .muted { color: var(--secondary-text-color); }
 `;
 
-/** Return the strings for a Home Assistant language code. */
-export function stringsFor(language?: string): Strings {
-  return (language || "en").toLowerCase().startsWith("de") ? DE : EN;
+/**
+ * Return the strings for a Home Assistant language code.
+ *
+ * The **translations of Home Assistant win** (AP52): they are the ones the
+ * HA translators maintain and they cover every language the frontend knows.
+ * The built-in trees are the fallback -- they answer while the translations
+ * are still loading and for every string Home Assistant does not know.
+ *
+ * The overrides arrive in the shape of the card: the plain strings by their
+ * field name and the phases by their phase. The phases of the fallback stay
+ * for the phases that were not delivered.
+ */
+export function stringsFor(language?: string, overrides?: StringOverrides): Strings {
+  const base = (language || "en").toLowerCase().startsWith("de") ? DE : EN;
+  if (!overrides) return base;
+  const strings: Strings = { ...base, phases: { ...base.phases } };
+  const plain = overrides.strings as Partial<Record<PlainField, string>>;
+  for (const field of Object.keys(plain) as PlainField[]) {
+    const value = plain[field];
+    if (typeof value === "string" && value) strings[field] = value;
+  }
+  for (const [phase, value] of Object.entries(overrides.phases)) {
+    if (value) strings.phases[phase] = value;
+  }
+  return strings;
 }
 
 /** Return the visual-editor label of one config field. */
