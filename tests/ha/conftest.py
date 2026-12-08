@@ -591,13 +591,24 @@ class User:
 
 
 class Connection:
-    """A fake websocket connection: it carries the authenticated core ``User``."""
+    """
+    A fake websocket connection: it carries the authenticated core ``User``.
+
+    Core's ``ActiveConnection`` has a ``subscriptions`` map (its own
+    subscriptions); an empty map means the browser hung up. The shim carries it
+    too, so the code that prunes the subscription registry can be tested.
+    """
 
     def __init__(self, user: User | None = None) -> None:
         """Bind the authenticated user record (rights never come from ``msg``)."""
         self.user = user
         self.result: object = None
         self.events: list[object] = []
+        # A connection that subscribed counts as open: core's map holds its
+        # subscriptions, and an empty map means the browser hung up. The shim
+        # starts with one entry, so a fresh connection behaves like a browser
+        # that is connected.
+        self.subscriptions: dict[str, object] = {"lerntausch/state": object()}
 
     def send_message(self, payload: object) -> None:
         """Deliver one JSON message to the connection (core's method name)."""

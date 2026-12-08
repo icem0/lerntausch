@@ -74,7 +74,6 @@ from .services import (
 )
 from .services_target import resolve_entry
 from .ws_payload_filter import (
-    PermissionsRequired,
     Viewer,
     filter_payload,
     is_parent,
@@ -91,6 +90,7 @@ from .ws_registry import (
     approver_ids,
     set_approvers,
 )
+from .ws_subscriptions import prune, register_subscription, subscriptions
 
 if TYPE_CHECKING:
     from typing import Any
@@ -148,16 +148,6 @@ def _call_data(msg: dict[str, Any], **fields: Any) -> dict[str, Any]:
     return data
 
 
-def _registry(hass: HomeAssistant) -> list[tuple[Any, Viewer]]:
-    """Return the per-hass list of subscribed ``(connection, viewer)`` pairs."""
-    bucket = hass.data.setdefault(WS_REGISTRY_KEY, {})
-    connections = bucket.setdefault(WS_CONNECTIONS_KEY, [])
-    if not isinstance(connections, list):
-        msg = "websocket: subscription registry is malformed"
-        raise PermissionsRequired(msg)
-    return connections
-
-
 def _target(hass: HomeAssistant, msg: dict[str, Any]) -> LernTauschCoordinator:
     """
     Return the coordinator of the entry a message targets.
@@ -184,7 +174,8 @@ async def _broadcast(hass: HomeAssistant, before: State, after: State) -> None:
     events = transition_events(before, after)
     if not events:
         return
-    for connection, viewer in _registry(hass):
+    prune(hass)
+    for connection, viewer in subscriptions(hass):
         for event in visible_events(viewer, events):
             connection.send_message(event)
 
@@ -211,7 +202,9 @@ async def _handle_subscribe_state(
     )
     for event in events:
         connection.send_message(event)
-    _registry(hass).append((connection, viewer))
+    # A connection that subscribes again (the card does after every dashboard
+    # reload) must not be registered twice (AP39).
+    register_subscription(hass, connection, viewer)
     return {"ack": "subscribed", "events": events}
 
 

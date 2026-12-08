@@ -5,6 +5,10 @@
  * shadow-root HTML. Keeping the markup here leaves the element
  * (`lerntausch-cards.ts`) responsible only for the lifecycle, the single
  * subscription and the WebSocket actions.
+ *
+ * **Accessibility** (AP50): the buttons are at least 44px tall (WCAG 2.5.8),
+ * the answer field is a numeric field with a label and no autofill, and the
+ * verdict is announced by a screen reader (``role="status"``).
  */
 
 import {
@@ -38,7 +42,8 @@ function renderBody(view: CardViewState): string {
   if (!view.unlocked) {
     return `
       <form data-form="pin">
-        <input data-input="pin" type="password" inputmode="numeric" placeholder="${escapeHtml(strings.pin)}" />
+        <input data-input="pin" type="password" inputmode="numeric" autocomplete="off"
+          aria-label="${escapeHtml(strings.pin)}" placeholder="${escapeHtml(strings.pin)}" />
         <button type="submit">${escapeHtml(strings.unlock)}</button>
       </form>`;
   }
@@ -63,11 +68,34 @@ function renderBody(view: CardViewState): string {
   }
   body += `
     <form data-form="answer">
-      <input data-input="answer" autocomplete="off" placeholder="${escapeHtml(strings.answer)}"
+      <input data-input="answer" inputmode="numeric" autocomplete="off"
+        aria-label="${escapeHtml(strings.answer)}" placeholder="${escapeHtml(strings.answer)}"
         value="${escapeHtml(view.draft)}" ${busy ? "disabled" : ""} />
       <button type="submit" ${busy ? "disabled" : ""}>${escapeHtml(strings.submit)}</button>
     </form>`;
   return body;
+}
+
+/**
+ * The key that decides whether the card has to be rendered again.
+ *
+ * The **draft is not part of it** (AP50): the answer field is written by the
+ * child, and a render that replaces the field would throw away the cursor
+ * position and the focus -- very noticeable on a tablet. A render therefore
+ * only happens when something *else* changed.
+ */
+export function renderKey(view: CardViewState): string {
+  return JSON.stringify({
+    status: view.status,
+    challenge: view.challenge,
+    verdict: view.verdict,
+    error: view.error,
+    unlocked: view.unlocked,
+    canOffer: view.canOffer,
+    busy: view.busy,
+    title: view.title,
+    childId: view.childId,
+  });
 }
 
 /** Render the whole card for one resolved view state. */
@@ -86,7 +114,7 @@ export function renderCard(view: CardViewState): string {
   const verdict =
     view.verdict === undefined
       ? ""
-      : `<div class="verdict ${view.verdict ? "ok" : "no"}">${escapeHtml(
+      : `<div class="verdict ${view.verdict ? "ok" : "no"}" role="status" aria-live="polite">${escapeHtml(
           view.verdict ? strings.correct : strings.wrong,
         )}</div>`;
   const locked =
@@ -105,7 +133,7 @@ export function renderCard(view: CardViewState): string {
   const school =
     status?.schoolType !== undefined
       ? `<span class="school">${escapeHtml(strings.schoolType)} ${escapeHtml(
-          schoolTypeLabel(status.schoolType),
+          schoolTypeLabel(status.schoolType, view.language),
         )}</span>`
       : "";
 

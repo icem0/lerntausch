@@ -34,6 +34,9 @@ from conftest import User
 from homeassistant import ConfigEntry, HomeAssistant
 from homeassistant.helpers import selector
 
+from custom_components.lerntausch.flow_accounts import (
+    account_options,
+)
 from custom_components.lerntausch.flow_schemas import (
     ENTRY_SCHEMA,
     OPTIONS_SCHEMA,
@@ -45,7 +48,6 @@ from custom_components.lerntausch.flow_selectors import (
     MAX_EXPIRY_MINUTES,
     MAX_LOCKOUT_MINUTES,
     MAX_MAX_ATTEMPTS,
-    account_options,
     birth_year_bounds,
     child_schema,
     rule_schema,
@@ -338,7 +340,7 @@ def test_a_parent_account_is_marked_in_the_dropdown() -> None:
     """
     import asyncio
 
-    from custom_components.lerntausch.flow_selectors import account_options
+    from custom_components.lerntausch.flow_accounts import account_options
 
     hass = HomeAssistant()
     hass.auth.async_add_user(User("user-ada", name="Ada"))

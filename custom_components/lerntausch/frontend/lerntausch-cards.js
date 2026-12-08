@@ -80,19 +80,28 @@ var EN = {
   }
 };
 var SCHOOL_TYPE_LABELS = {
-  mittelschule: "Mittelschule",
-  realschule: "Realschule",
-  gymnasium: "Gymnasium"
+  mittelschule: { de: "Mittelschule", en: "Secondary school" },
+  realschule: { de: "Realschule", en: "Realschule" },
+  gymnasium: { de: "Gymnasium", en: "Gymnasium" }
 };
-function schoolTypeLabel(key) {
+function schoolTypeLabel(key, language) {
   const label = SCHOOL_TYPE_LABELS[key];
-  return label === void 0 ? key : label;
+  if (label === void 0) return key;
+  return (language || "en").toLowerCase().startsWith("de") ? label.de : label.en;
 }
 var FORM_LABELS = {
+  child_entity: { de: "Kind", en: "Child" },
   child_id: { de: "Kind-ID", en: "Child id" },
   pin: { de: "PIN (optional)", en: "PIN (optional)" },
   title: { de: "Titel (optional)", en: "Title (optional)" }
 };
+var PICKER_DESCRIPTION = {
+  de: "Status, Klasse, Schulart und die offene Aufgabe eines LernTausch-Kindes",
+  en: "Status, class, school type and the open challenge of one LernTausch child"
+};
+function pickerDescription(language) {
+  return (language || "en").toLowerCase().startsWith("de") ? PICKER_DESCRIPTION.de : PICKER_DESCRIPTION.en;
+}
 var STYLE = `
   ha-card { overflow: hidden; }
   .lt { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
@@ -108,8 +117,9 @@ var STYLE = `
   .options { display: flex; flex-direction: column; gap: 8px; }
   .options button { text-align: left; }
   form { display: flex; gap: 8px; }
-  input { flex: 1; min-width: 0; padding: 10px; border-radius: 8px; border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); font-size: 1rem; }
-  button { padding: 10px 14px; border-radius: 8px; border: 1px solid var(--primary-color); background: var(--primary-color); color: var(--text-primary-color); font-size: 1rem; cursor: pointer; }
+  input { flex: 1; min-width: 0; min-height: 44px; padding: 10px; border-radius: 8px; border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); font-size: 1rem; }
+  /* Touch targets: WCAG 2.5.8 asks for 44px, the buttons were 38px (AP50). */
+  button { min-height: 44px; min-width: 44px; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--primary-color); background: var(--primary-color); color: var(--text-primary-color); font-size: 1rem; cursor: pointer; }
   button.secondary { background: transparent; color: var(--primary-color); }
   button:disabled { opacity: 0.6; cursor: default; }
   .verdict.ok { color: var(--success-color, #2e7d32); font-weight: 600; }
@@ -123,16 +133,6 @@ function stringsFor(language) {
 function configLabel(name, german) {
   const label = FORM_LABELS[name];
   return label ? german ? label.de : label.en : name;
-}
-function detectChildId(hass) {
-  const entities = Object.values(hass.entities || {});
-  const status = entities.find(
-    (entity) => entity.platform === "lerntausch" && entity.translation_key === "status"
-  );
-  if (!(status == null ? void 0 : status.device_id)) return void 0;
-  const device = (hass.devices || {})[status.device_id];
-  const identifier = ((device == null ? void 0 : device.identifiers) || []).find(([domain]) => domain === "lerntausch");
-  return identifier == null ? void 0 : identifier[1];
 }
 function escapeHtml(value) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -155,6 +155,201 @@ function formatTime(value, language) {
   } catch (e) {
     return date.toLocaleString();
   }
+}
+
+// src/card-entity.ts
+function statusFromEntity(hass, entityId) {
+  if (!hass || !entityId) return void 0;
+  const entity = hass.states[entityId];
+  if (!entity) return void 0;
+  const attributes = entity.attributes;
+  return {
+    phase: entity.state,
+    locked: attributes.locked === true,
+    attempts: typeof attributes.attempts_used === "number" ? attributes.attempts_used : null,
+    maxAttempts: typeof attributes.max_attempts === "number" ? attributes.max_attempts : null,
+    dueAt: typeof attributes.challenge_due_at === "string" ? attributes.challenge_due_at : null
+  };
+}
+function withEntityStatus(status, entity) {
+  return __spreadProps(__spreadValues({}, status != null ? status : { phase: "", locked: false }), {
+    phase: entity.phase,
+    locked: entity.locked,
+    attempts: entity.attempts,
+    maxAttempts: entity.maxAttempts,
+    dueAt: entity.dueAt
+  });
+}
+function withPersonStatus(status, person) {
+  var _a;
+  return __spreadProps(__spreadValues({}, status != null ? status : { phase: "", locked: false }), {
+    name: person == null ? void 0 : person.name,
+    grade: person == null ? void 0 : person.grade,
+    schoolType: person == null ? void 0 : person.schoolType,
+    lockedUntil: (_a = person == null ? void 0 : person.lockedUntil) != null ? _a : null
+  });
+}
+
+// src/card-child.ts
+var DOMAIN = "lerntausch";
+var STATUS_KEY = "status";
+var STATUS_SUFFIX = `_${STATUS_KEY}`;
+function looksLikeEntityId(value) {
+  return /^[a-z][a-z0-9_]*\.[a-z0-9_]+$/.test(value);
+}
+function statusEntities(hass) {
+  if (!hass) return [];
+  return Object.values(hass.entities || {}).filter(
+    (entity) => entity.platform === DOMAIN && entity.translation_key === STATUS_KEY
+  ).map((entity) => entity.entity_id).filter((entityId) => typeof entityId === "string");
+}
+function childIdOfEntity(hass, entityId) {
+  if (!hass) return void 0;
+  const entity = (hass.entities || {})[entityId];
+  const deviceId = entity == null ? void 0 : entity.device_id;
+  if (!deviceId) return void 0;
+  const device = (hass.devices || {})[deviceId];
+  for (const [domain, identifier] of (device == null ? void 0 : device.identifiers) || []) {
+    if (domain === DOMAIN && identifier) return identifier;
+  }
+  return void 0;
+}
+function statusEntityOfChild(hass, childId) {
+  if (!hass) return void 0;
+  for (const entity of Object.values(hass.entities || {})) {
+    if (entity.platform !== DOMAIN || entity.translation_key !== STATUS_KEY) continue;
+    const deviceId = entity.device_id;
+    if (!deviceId) continue;
+    const device = (hass.devices || {})[deviceId];
+    const owns = ((device == null ? void 0 : device.identifiers) || []).some(
+      ([domain, identifier]) => domain === DOMAIN && identifier === childId
+    );
+    if (owns) return entity.entity_id;
+  }
+  return void 0;
+}
+function childIdFromView(state, entityId) {
+  const children = (state == null ? void 0 : state.children) || [];
+  for (const child of children) {
+    const named = child.entity_id || child.status_entity;
+    if (named && named === entityId) {
+      return { childId: child.child_id, exact: true };
+    }
+  }
+  const slug = nameSlugOfEntity(entityId);
+  if (!slug) return { exact: false };
+  for (const child of children) {
+    const id = child.child_id;
+    if (!id) continue;
+    if (id === slug || id.replace(/-/g, "_") === slug) {
+      return { childId: id, exact: false };
+    }
+    if (child.name && slugify(child.name) === slug) {
+      return { childId: id, exact: false };
+    }
+  }
+  return { exact: false };
+}
+function resolveConfiguredChild(config, state, hass) {
+  const configuredEntity = entityOf(config == null ? void 0 : config.child_entity) || entityOf(config == null ? void 0 : config.child_id);
+  const configuredChild = childOf(config == null ? void 0 : config.child_id);
+  if (configuredEntity) {
+    const exact = childIdOfEntity(hass, configuredEntity);
+    if (exact) return { childId: exact, entityId: configuredEntity, exact: true };
+    const fromView = childIdFromView(state, configuredEntity);
+    if (fromView.childId) {
+      return {
+        childId: fromView.childId,
+        entityId: configuredEntity,
+        exact: fromView.exact
+      };
+    }
+    return { childId: configuredChild, entityId: configuredEntity, exact: false };
+  }
+  if (configuredChild) {
+    return {
+      childId: configuredChild,
+      entityId: statusEntityOfChild(hass, configuredChild),
+      exact: true
+    };
+  }
+  return { exact: false };
+}
+function entityOf(value) {
+  const trimmed2 = value == null ? void 0 : value.trim();
+  if (!trimmed2 || !looksLikeEntityId(trimmed2)) return void 0;
+  return trimmed2;
+}
+function childOf(value) {
+  const trimmed2 = value == null ? void 0 : value.trim();
+  if (!trimmed2 || looksLikeEntityId(trimmed2)) return void 0;
+  return trimmed2;
+}
+function nameSlugOfEntity(entityId) {
+  const objectId = entityId.split(".")[1];
+  if (!objectId || !objectId.endsWith(STATUS_SUFFIX)) return void 0;
+  const slug = objectId.slice(0, -STATUS_SUFFIX.length);
+  return slug || void 0;
+}
+function slugify(text) {
+  return text.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_+|_+$/g, "").toLowerCase();
+}
+
+// src/card-config.ts
+var CARD_TYPE = "lerntausch-cards";
+var DOMAIN2 = "lerntausch";
+function normalizeCardConfig(config) {
+  if (!config || typeof config !== "object") {
+    throw new Error(`${CARD_TYPE}: a configuration object is required`);
+  }
+  const raw = config;
+  return {
+    child_entity: optionalText(raw.child_entity, "child_entity"),
+    child_id: optionalText(raw.child_id, "child_id"),
+    pin: optionalText(raw.pin, "pin"),
+    title: optionalText(raw.title, "title")
+  };
+}
+function optionalText(value, name) {
+  if (value === void 0 || value === null) return void 0;
+  if (typeof value !== "string") {
+    throw new Error(`${CARD_TYPE}: ${name} must be a string`);
+  }
+  const trimmed2 = value.trim();
+  return trimmed2 || void 0;
+}
+function configForm(german) {
+  return {
+    schema: [
+      {
+        name: "child_entity",
+        required: true,
+        selector: {
+          entity: { filter: { integration: DOMAIN2, domain: "sensor" } }
+        }
+      },
+      { name: "pin", selector: { text: { type: "password" } } },
+      { name: "title", selector: { text: {} } }
+    ],
+    computeLabel: (schema) => configLabel(schema.name, german)
+  };
+}
+function stubConfig(hass) {
+  const entities = statusEntities(hass);
+  return entities.length === 1 ? { child_entity: entities[0] } : {};
+}
+function pinKey(config) {
+  const scope = (config == null ? void 0 : config.child_entity) || (config == null ? void 0 : config.child_id) || "unknown";
+  return `lerntausch-pin-${scope}`;
+}
+function sameChild(before, after) {
+  if (before.child_entity && after.child_entity) {
+    return before.child_entity === after.child_entity;
+  }
+  if (before.child_id && after.child_id) {
+    return before.child_id === after.child_id;
+  }
+  return before.child_entity === after.child_entity && before.child_id === after.child_id;
 }
 
 // src/card-state.ts
@@ -247,7 +442,8 @@ function renderBody(view) {
   if (!view.unlocked) {
     return `
       <form data-form="pin">
-        <input data-input="pin" type="password" inputmode="numeric" placeholder="${escapeHtml(strings.pin)}" />
+        <input data-input="pin" type="password" inputmode="numeric" autocomplete="off"
+          aria-label="${escapeHtml(strings.pin)}" placeholder="${escapeHtml(strings.pin)}" />
         <button type="submit">${escapeHtml(strings.unlock)}</button>
       </form>`;
   }
@@ -267,11 +463,25 @@ function renderBody(view) {
   }
   body += `
     <form data-form="answer">
-      <input data-input="answer" autocomplete="off" placeholder="${escapeHtml(strings.answer)}"
+      <input data-input="answer" inputmode="numeric" autocomplete="off"
+        aria-label="${escapeHtml(strings.answer)}" placeholder="${escapeHtml(strings.answer)}"
         value="${escapeHtml(view.draft)}" ${busy ? "disabled" : ""} />
       <button type="submit" ${busy ? "disabled" : ""}>${escapeHtml(strings.submit)}</button>
     </form>`;
   return body;
+}
+function renderKey(view) {
+  return JSON.stringify({
+    status: view.status,
+    challenge: view.challenge,
+    verdict: view.verdict,
+    error: view.error,
+    unlocked: view.unlocked,
+    canOffer: view.canOffer,
+    busy: view.busy,
+    title: view.title,
+    childId: view.childId
+  });
 }
 function renderCard(view) {
   const { strings, status } = view;
@@ -282,7 +492,7 @@ function renderCard(view) {
     meta.push(`${strings.attempts} ${status.attempts}/${status.maxAttempts}`);
   }
   if (status == null ? void 0 : status.dueAt) meta.push(`${strings.due} ${formatTime(status.dueAt, view.language)}`);
-  const verdict = view.verdict === void 0 ? "" : `<div class="verdict ${view.verdict ? "ok" : "no"}">${escapeHtml(
+  const verdict = view.verdict === void 0 ? "" : `<div class="verdict ${view.verdict ? "ok" : "no"}" role="status" aria-live="polite">${escapeHtml(
     view.verdict ? strings.correct : strings.wrong
   )}</div>`;
   const locked = (status == null ? void 0 : status.locked) && status.lockedUntil ? `<div class="locked">${escapeHtml(strings.locked)} ${escapeHtml(
@@ -291,7 +501,7 @@ function renderCard(view) {
   const error = view.error ? `<div class="error">${escapeHtml(strings.error)}: ${escapeHtml(view.error)}</div>` : "";
   const grade = (status == null ? void 0 : status.grade) !== void 0 ? `<span class="grade">${escapeHtml(strings.grade)} ${status.grade}</span>` : "";
   const school = (status == null ? void 0 : status.schoolType) !== void 0 ? `<span class="school">${escapeHtml(strings.schoolType)} ${escapeHtml(
-    schoolTypeLabel(status.schoolType)
+    schoolTypeLabel(status.schoolType, view.language)
   )}</span>` : "";
   return `<style>${STYLE}</style>
     <ha-card>
@@ -313,8 +523,26 @@ function renderCard(view) {
     </ha-card>`;
 }
 
+// src/card-render.ts
+function renderInto(root, view) {
+  var _a, _b, _c, _d;
+  const focused = root.activeElement;
+  const keepFocus = ((_a = focused == null ? void 0 : focused.dataset) == null ? void 0 : _a.input) === "answer";
+  const selection = keepFocus ? [(_b = focused == null ? void 0 : focused.selectionStart) != null ? _b : null, (_c = focused == null ? void 0 : focused.selectionEnd) != null ? _c : null] : void 0;
+  root.innerHTML = renderCard(view);
+  const input = (_d = root.querySelector) == null ? void 0 : _d.call(root, '[data-input="answer"]');
+  if (!input) return;
+  if (input.value !== view.draft) input.value = view.draft;
+  if (keepFocus) {
+    input.focus();
+    if (selection && selection[0] !== null && selection[1] !== null) {
+      input.setSelectionRange(selection[0], selection[1]);
+    }
+  }
+}
+
 // src/lerntausch-cards.ts
-var CARD_TYPE = "lerntausch-cards";
+var CARD_TYPE2 = "lerntausch-cards";
 var MODULE_VERSION = "0.3.2";
 var LernTauschCardsCard = class extends HTMLElement {
   constructor() {
@@ -336,37 +564,22 @@ var LernTauschCardsCard = class extends HTMLElement {
     });
   }
   static getStubConfig(hass) {
-    const childId = hass ? detectChildId(hass) : void 0;
-    return childId ? { child_id: childId } : {};
+    return stubConfig(hass);
   }
   static getConfigForm() {
     const german = (navigator.language || "en").toLowerCase().startsWith("de");
-    return {
-      schema: [
-        { name: "child_id", required: true, selector: { text: {} } },
-        { name: "pin", selector: { text: { type: "password" } } },
-        { name: "title", selector: { text: {} } }
-      ],
-      computeLabel: (schema) => configLabel(schema.name, german)
-    };
+    return configForm(german);
   }
   setConfig(config) {
-    var _a, _b;
-    if (!config || typeof config !== "object") {
-      throw new Error(`${CARD_TYPE}: a configuration object is required`);
-    }
-    if (config.child_id !== void 0 && typeof config.child_id !== "string") {
-      throw new Error(`${CARD_TYPE}: child_id must be a string`);
-    }
-    this._config = __spreadProps(__spreadValues({}, config), {
-      child_id: ((_a = config.child_id) == null ? void 0 : _a.trim()) || void 0,
-      pin: ((_b = config.pin) == null ? void 0 : _b.trim()) || void 0
-    });
-    this._childId = this._config.child_id;
+    const normalized = normalizeCardConfig(config);
+    const previous = this._config;
+    this._config = normalized;
     this._unlocked = this._pinUnlocked();
-    this._challenge = void 0;
-    this._verdict = void 0;
     this._error = void 0;
+    if (previous && !sameChild(previous, normalized)) {
+      this._challenge = void 0;
+      this._verdict = void 0;
+    }
     this._renderKey = "";
     if (this._hass) {
       this._resolveChild();
@@ -401,59 +614,66 @@ var LernTauschCardsCard = class extends HTMLElement {
     var _a;
     return ((_a = this._hass) == null ? void 0 : _a.language) || navigator.language;
   }
-  _pinKey() {
-    var _a;
-    return `lerntausch-pin-${((_a = this._config) == null ? void 0 : _a.child_id) || this._childId || "unknown"}`;
-  }
   _pinUnlocked() {
     var _a;
     if (!((_a = this._config) == null ? void 0 : _a.pin)) return true;
     try {
-      return window.sessionStorage.getItem(this._pinKey()) === "1";
+      return window.sessionStorage.getItem(pinKey(this._config)) === "1";
     } catch (e) {
       return false;
     }
   }
+  /**
+   * Find the child the card speaks for.
+   *
+   * The resolution runs from the configured sensor to the child id (AP48) and
+   * never depends on the registries being loaded already: the view names the
+   * children too, and if neither is known yet the card simply has no child
+   * for the moment (AP49).
+   */
   _resolveChild() {
-    var _a;
     if (!this._hass) return;
-    if (!this._childId) {
-      this._childId = ((_a = this._config) == null ? void 0 : _a.child_id) || detectChildId(this._hass);
+    const resolution = resolveConfiguredChild(this._config, this._state, this._hass);
+    if (resolution.childId && resolution.childId !== this._childId) {
+      this._adoptChild(resolution.childId, resolution.entityId);
+    } else if (resolution.entityId) {
+      this._statusEntity = resolution.entityId;
     }
-    if (!this._childId) return;
-    const device = Object.values(this._hass.devices || {}).find(
-      (candidate) => (candidate.identifiers || []).some(
-        ([domain, identifier]) => domain === "lerntausch" && identifier === this._childId
-      )
-    );
-    if (!device) return;
-    for (const entity of Object.values(this._hass.entities || {})) {
-      if (entity.device_id !== device.id || entity.platform !== "lerntausch") continue;
-      if (entity.translation_key === "status") this._statusEntity = entity.entity_id;
+    if (resolution.childId && resolution.exact) {
+      this._publishChildId(resolution.childId);
     }
   }
   /**
-   * The workflow facts of the status entity.
+   * Point the card at another child.
    *
-   * Only the rotation is read here: the phase, the lockout state and the due
-   * window of the open challenge. The **person** data -- the name, the class
-   * and the school type -- is *not* in the attribute since AP35 (F9): an
-   * entity attribute is visible to every browser user, a sibling included. That
-   * data comes from the rights-filtered WebSocket view instead (see
-   * `resolveCardState`).
+   * The status entity and the cached status belong to the child they were
+   * read for, so both are dropped when the child changes -- otherwise the
+   * card would show the previous child's name next to the new child's task.
    */
-  _statusFromEntity() {
-    if (!this._hass || !this._statusEntity) return void 0;
-    const entity = this._hass.states[this._statusEntity];
-    if (!entity) return void 0;
-    const attributes = entity.attributes;
-    return {
-      phase: entity.state,
-      locked: attributes.locked === true,
-      attempts: typeof attributes.attempts_used === "number" ? attributes.attempts_used : null,
-      maxAttempts: typeof attributes.max_attempts === "number" ? attributes.max_attempts : null,
-      dueAt: typeof attributes.challenge_due_at === "string" ? attributes.challenge_due_at : null
-    };
+  _adoptChild(childId, entityId) {
+    this._childId = childId;
+    this._statusEntity = entityId || statusEntityOfChild(this._hass, childId);
+    this._status = void 0;
+    this._person = void 0;
+  }
+  /**
+   * Write the resolved child id back into the configuration.
+   *
+   * The visual editor listens for `config-changed` and stores the new
+   * configuration, so the card ends up naming the child it shows -- and a
+   * dashboard that is only read keeps its configuration untouched.
+   */
+  _publishChildId(childId) {
+    if (!this._config || this._config.child_id === childId) return;
+    const config = __spreadProps(__spreadValues({}, this._config), { child_id: childId });
+    this._config = config;
+    this.dispatchEvent(
+      new CustomEvent("config-changed", {
+        detail: { config },
+        bubbles: true,
+        composed: true
+      })
+    );
   }
   /**
    * Merge the workflow facts of the entity into the status.
@@ -462,16 +682,9 @@ var LernTauschCardsCard = class extends HTMLElement {
    * stays where it is.
    */
   _updateFromEntities() {
-    var _a;
-    const status = this._statusFromEntity();
+    const status = statusFromEntity(this._hass, this._statusEntity);
     if (!status) return;
-    this._status = __spreadProps(__spreadValues({}, (_a = this._status) != null ? _a : { phase: "", locked: false }), {
-      phase: status.phase,
-      locked: status.locked,
-      attempts: status.attempts,
-      maxAttempts: status.maxAttempts,
-      dueAt: status.dueAt
-    });
+    this._status = withEntityStatus(this._status, status);
   }
   /**
    * Merge the person data of the view into the status.
@@ -482,14 +695,8 @@ var LernTauschCardsCard = class extends HTMLElement {
    * whole -- a card that changes its child must not keep the old name.
    */
   _applyPersonStatus(person) {
-    var _a, _b;
     this._person = person;
-    this._status = __spreadProps(__spreadValues({}, (_a = this._status) != null ? _a : { phase: "", locked: false }), {
-      name: person == null ? void 0 : person.name,
-      grade: person == null ? void 0 : person.grade,
-      schoolType: person == null ? void 0 : person.schoolType,
-      lockedUntil: (_b = person == null ? void 0 : person.lockedUntil) != null ? _b : null
-    });
+    this._status = withPersonStatus(this._status, person);
   }
   async _start() {
     await this._subscribe();
@@ -541,76 +748,58 @@ var LernTauschCardsCard = class extends HTMLElement {
     this._render();
   }
   _applyState(state) {
-    var _a, _b, _c;
+    var _a, _b;
     if (!state) return;
     this._state = state;
-    const resolved = resolveCardState(state, (_a = this._config) == null ? void 0 : _a.child_id);
+    this._resolveChild();
+    const resolved = resolveCardState(state, this._childId);
     this._canOffer = resolved.canOffer;
     if (resolved.childId && resolved.childId !== this._childId) {
       this._adoptChild(resolved.childId);
     }
     this._applyPersonStatus(resolved.status);
     this._updateFromEntities();
-    const previous = (_b = this._challenge) == null ? void 0 : _b.id;
+    const previous = (_a = this._challenge) == null ? void 0 : _a.id;
     this._challenge = resolved.challenge;
-    if (previous && ((_c = this._challenge) == null ? void 0 : _c.id) !== previous) {
+    if (previous && ((_b = this._challenge) == null ? void 0 : _b.id) !== previous) {
       this._draft = "";
       if (this._challenge) this._verdict = void 0;
     }
-  }
-  /**
-   * Point the card at another child.
-   *
-   * The status entity and the cached status belong to the child they were
-   * read for, so both are dropped when the child changes -- otherwise the
-   * card would show the previous child's name next to the new child's task.
-   */
-  _adoptChild(childId) {
-    this._childId = childId;
-    this._statusEntity = void 0;
-    this._status = void 0;
-    this._person = void 0;
-    this._resolveChild();
   }
   _fail(error) {
     this._error = errorMessage(error);
     this._render();
   }
+  /**
+   * Render the card.
+   *
+   * The render **key** does not contain the draft (AP50): a render that
+   * replaces the answer field would throw away the cursor position and the
+   * focus of the child who is typing. When a render does happen, the field is
+   * handed its value and its focus back.
+   */
   _render() {
-    var _a, _b, _c;
+    var _a, _b;
     const root = this.shadowRoot;
     if (!root) return;
-    const status = this._status;
-    const challenge = this._challenge;
-    const unlocked = !((_a = this._config) == null ? void 0 : _a.pin) || this._unlocked;
-    const key = JSON.stringify({
-      status,
-      challenge,
-      verdict: this._verdict,
-      error: this._error,
-      unlocked,
-      canOffer: this._canOffer,
-      busy: this._busy,
-      draft: this._draft,
-      title: (_b = this._config) == null ? void 0 : _b.title,
-      childId: this._childId
-    });
-    if (key === this._renderKey) return;
-    this._renderKey = key;
-    root.innerHTML = renderCard({
+    const view = {
       strings: stringsFor(this._language()),
-      status,
-      challenge,
-      title: (_c = this._config) == null ? void 0 : _c.title,
+      status: this._status,
+      challenge: this._challenge,
+      title: (_a = this._config) == null ? void 0 : _a.title,
       childId: this._childId,
-      unlocked,
+      unlocked: !((_b = this._config) == null ? void 0 : _b.pin) || this._unlocked,
       canOffer: this._canOffer,
       verdict: this._verdict,
       error: this._error,
       busy: this._busy,
       draft: this._draft,
       language: this._language()
-    });
+    };
+    const key = renderKey(view);
+    if (key === this._renderKey) return;
+    this._renderKey = key;
+    renderInto(root, view);
   }
   _onClick(event) {
     var _a, _b;
@@ -645,7 +834,7 @@ var LernTauschCardsCard = class extends HTMLElement {
     this._unlocked = true;
     this._error = void 0;
     try {
-      window.sessionStorage.setItem(this._pinKey(), "1");
+      window.sessionStorage.setItem(pinKey(this._config), "1");
     } catch (e) {
     }
     this._render();
@@ -695,14 +884,17 @@ var LernTauschCardsCard = class extends HTMLElement {
 };
 
 // src/index.ts
-customElements.define(CARD_TYPE, LernTauschCardsCard);
+customElements.define(CARD_TYPE2, LernTauschCardsCard);
 var browserWindow = window;
 var customCards = browserWindow.customCards || [];
 browserWindow.customCards = customCards;
 customCards.push({
-  type: CARD_TYPE,
+  type: CARD_TYPE2,
   name: "LernTausch",
-  description: "Status, class, school type and the open challenge of one LernTausch child",
+  // The description follows the language of the browser (AP50): it used to be
+  // a hard-wired English sentence, so a German dashboard offered an English
+  // card.
+  description: pickerDescription(navigator.language),
   preview: false,
   // The version is in the URL, so a card that is loaded out of a stale module
   // still points a user at the docs of the build they actually got.

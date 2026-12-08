@@ -8,7 +8,24 @@
 
 /** The configuration one LernTausch card takes. */
 export interface CardConfig {
-  /** Which child the card shows (the child config subentry id). */
+  /**
+   * The status sensor of the child -- what the entity dropdown writes (AP48).
+   *
+   * The card addresses a child by the entity that belongs to them, exactly as
+   * the action menu does (``services.yaml`` offers the entry's own status
+   * sensors and ``entities_lookup.child_id_of_entity`` maps the choice back):
+   * the user picks "Anna" from a dropdown of the real children and never types
+   * a slug. The ``child_id`` is resolved from this at render time.
+   */
+  child_entity?: string;
+  /**
+   * The child the card speaks for (the child config subentry id).
+   *
+   * It is what the card needs internally -- the offer command and the rights
+   * model work with the child id, not with an entity. The card derives it
+   * from ``child_entity`` and writes it back into the configuration, so the
+   * stored card names the child and not only its sensor.
+   */
   child_id?: string;
   /** Card-level PIN gate, never the WebSocket identity (WORKINGPLAN Q7). */
   pin?: string;
@@ -33,6 +50,18 @@ export interface HassDevice {
   name?: string | null;
   name_by_user?: string | null;
   identifiers?: [string, string][];
+}
+
+/**
+ * The part of `hass` the child resolution reads (AP48/AP49).
+ *
+ * The registries are the only thing the resolution needs, and they are the
+ * part that is `null` until Home Assistant has loaded them -- so they are a
+ * type of their own: the resolution takes them and never the whole `hass`.
+ */
+export interface HassRegistries {
+  entities?: Record<string, HassRegistryEntity>;
+  devices?: Record<string, HassDevice>;
 }
 
 export interface HassConnection {
@@ -139,6 +168,15 @@ export interface WireState {
     grade?: number;
     school_type?: string;
     locked_until?: string | null;
+    /**
+     * The status sensor of the child -- the backend may deliver it (AP48).
+     *
+     * The frontend reads it when it is there and falls back to the entity
+     * registry otherwise, so the card keeps working with a backend that does
+     * not name the entity yet.
+     */
+    entity_id?: string;
+    status_entity?: string;
   }>;
   challenges?: WireChallenge[];
   results?: WireResult[];
@@ -240,11 +278,17 @@ const EN: Strings = {
  * The same three the Python side knows (``logic/school.py``); the logic layer
  * has its own label helper, and the browser needs its own map because the
  * frontend never imports the Python one.
+ *
+ * **Two language trees** (AP50): the labels used to be German only, so an
+ * English user interface showed "Mittelschule" -- a German word inside an
+ * English sentence. Every label therefore names its German *and* its English
+ * text; the German one is the name of the school type, the English one the
+ * name an English reader knows it by.
  */
-const SCHOOL_TYPE_LABELS: Record<string, string | undefined> = {
-  mittelschule: "Mittelschule",
-  realschule: "Realschule",
-  gymnasium: "Gymnasium",
+const SCHOOL_TYPE_LABELS: Record<string, { de: string; en: string } | undefined> = {
+  mittelschule: { de: "Mittelschule", en: "Secondary school" },
+  realschule: { de: "Realschule", en: "Realschule" },
+  gymnasium: { de: "Gymnasium", en: "Gymnasium" },
 };
 
 /**
@@ -254,16 +298,36 @@ const SCHOOL_TYPE_LABELS: Record<string, string | undefined> = {
  * version does not know still shows what it says (the Python helper
  * ``logic/school.py::school_type_label`` behaves the same way).
  */
-export function schoolTypeLabel(key: string): string {
+export function schoolTypeLabel(key: string, language?: string): string {
   const label = SCHOOL_TYPE_LABELS[key];
-  return label === undefined ? key : label;
+  if (label === undefined) return key;
+  return (language || "en").toLowerCase().startsWith("de") ? label.de : label.en;
 }
 
 const FORM_LABELS: Record<string, { de: string; en: string }> = {
+  child_entity: { de: "Kind", en: "Child" },
   child_id: { de: "Kind-ID", en: "Child id" },
   pin: { de: "PIN (optional)", en: "PIN (optional)" },
   title: { de: "Titel (optional)", en: "Title (optional)" },
 };
+
+/**
+ * The description of the card in the dashboard picker (AP50).
+ *
+ * It used to be a hard-wired English sentence, so a German dashboard offered
+ * an English card. Two trees, like every other text of the card.
+ */
+const PICKER_DESCRIPTION: { de: string; en: string } = {
+  de: "Status, Klasse, Schulart und die offene Aufgabe eines LernTausch-Kindes",
+  en: "Status, class, school type and the open challenge of one LernTausch child",
+};
+
+/** Return the picker description for a Home Assistant language code. */
+export function pickerDescription(language?: string): string {
+  return (language || "en").toLowerCase().startsWith("de")
+    ? PICKER_DESCRIPTION.de
+    : PICKER_DESCRIPTION.en;
+}
 
 export const STYLE = `
   ha-card { overflow: hidden; }
@@ -280,8 +344,9 @@ export const STYLE = `
   .options { display: flex; flex-direction: column; gap: 8px; }
   .options button { text-align: left; }
   form { display: flex; gap: 8px; }
-  input { flex: 1; min-width: 0; padding: 10px; border-radius: 8px; border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); font-size: 1rem; }
-  button { padding: 10px 14px; border-radius: 8px; border: 1px solid var(--primary-color); background: var(--primary-color); color: var(--text-primary-color); font-size: 1rem; cursor: pointer; }
+  input { flex: 1; min-width: 0; min-height: 44px; padding: 10px; border-radius: 8px; border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); font-size: 1rem; }
+  /* Touch targets: WCAG 2.5.8 asks for 44px, the buttons were 38px (AP50). */
+  button { min-height: 44px; min-width: 44px; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--primary-color); background: var(--primary-color); color: var(--text-primary-color); font-size: 1rem; cursor: pointer; }
   button.secondary { background: transparent; color: var(--primary-color); }
   button:disabled { opacity: 0.6; cursor: default; }
   .verdict.ok { color: var(--success-color, #2e7d32); font-weight: 600; }
@@ -299,18 +364,6 @@ export function stringsFor(language?: string): Strings {
 export function configLabel(name: string, german: boolean): string {
   const label = FORM_LABELS[name];
   return label ? (german ? label.de : label.en) : name;
-}
-
-/** Find the child id of the first LernTausch status entity, if registered. */
-export function detectChildId(hass: Hass): string | undefined {
-  const entities = Object.values(hass.entities || {});
-  const status = entities.find(
-    (entity) => entity.platform === "lerntausch" && entity.translation_key === "status",
-  );
-  if (!status?.device_id) return undefined;
-  const device = (hass.devices || {})[status.device_id];
-  const identifier = (device?.identifiers || []).find(([domain]) => domain === "lerntausch");
-  return identifier?.[1];
 }
 
 /** Escape a value for interpolation into the card's markup. */

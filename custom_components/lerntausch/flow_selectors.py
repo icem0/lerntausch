@@ -43,7 +43,7 @@ the logic layer stays Home-Assistant-free and the flow decides what to pass.
 from __future__ import annotations
 
 from datetime import date
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import probatio
 from homeassistant import data_entry_flow as flow
@@ -93,7 +93,6 @@ __all__ = [
     "MAX_HISTORY_DAYS",
     "MAX_LOCKOUT_MINUTES",
     "MAX_MAX_ATTEMPTS",
-    "account_options",
     "birth_year_bounds",
     "child_schema",
     "number_selector",
@@ -112,47 +111,6 @@ MAX_EXPIRY_MINUTES = 24 * 60
 MAX_LOCKOUT_MINUTES = 24 * 60
 MAX_HISTORY_DAYS = 3650
 
-
-async def account_options(hass: Any) -> list[tuple[str, str]]:
-    """
-    Return the ``(user id, account name)`` pairs of the Home Assistant accounts.
-
-    Core's public accessor (``auth/__init__.py``:238) lists the accounts; the
-    dropdown shows their names, so the user picks "Ben" instead of copying an
-    id. An account without a name is labelled with its id, so the list never
-    has an empty entry.
-
-    A **parent** account (one with admin rights) is labelled as such (AP45):
-    the child's name is taken from the account, so a parent account chosen by
-    mistake would name the child "Admin" -- and a parent could end up
-    enrolled as a child. The flow refuses such an account outright.
-    """
-    users = await hass.auth.async_get_users()
-    return [
-        (user.id, account_label(user)) for user in users
-    ]
-
-
-def account_label(user: Any) -> str:
-    """Return the label of an account: its name, marked when it is a parent one."""
-    name = user.name or user.id
-    if getattr(user, "is_admin", False):
-        return f"{name} (Elternkonto)"
-    return name
-
-
-async def is_parent_account(hass: Any, user_id: str) -> bool:
-    """
-    Report whether the account ``user_id`` is a parent account (admin rights).
-
-    Core's ``User.is_admin`` (``auth/models.py``:92) is a cached property over the
-    admin group, so the check is the account's own.
-    """
-    users = await hass.auth.async_get_users()
-    for user in users:
-        if user.id == user_id:
-            return bool(getattr(user, "is_admin", False))
-    return False
 
 # The German labels of the three task kinds. The values stay the technical
 # keys the logic layer knows ("math", "mc", "vocab"); only the label the user

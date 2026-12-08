@@ -43,6 +43,7 @@ from custom_components.lerntausch.websocket_api import (
     CMD_SUBMIT_ANSWER,
     CMD_SUBSCRIBE_STATE,
     COMMANDS,
+    WS_CONNECTIONS_KEY,
     WS_REGISTRY_KEY,
     register_commands,
     set_approvers,
@@ -390,3 +391,44 @@ def test_registry_is_separate_from_domain() -> None:
     _ws(hass, BO, CMD_GET_STATE)
     expect(set(hass.data[DOMAIN].keys()) == {"eid"}, "domain still holds only the entry")
     expect(WS_REGISTRY_KEY in hass.data, "subscriptions tracked under their own key")
+
+
+def test_the_subscription_registry_does_not_grow() -> None:
+    """
+    A repeated subscribe must not register the connection twice (AP39).
+
+    The card subscribes again after every dashboard reload; before, every call
+    appended the connection again, so the registry grew without bound.
+    """
+    hass = HomeAssistant()
+    _setup(hass)
+    connection = Connection(ADMIN)
+    connection.subscriptions = {"lerntausch/state": object()}
+    msg = {"id": 1, "type": CMD_SUBSCRIBE_STATE}
+    asyncio.run(hass.websocket.async_handle_message(hass, msg, connection))
+    asyncio.run(hass.websocket.async_handle_message(hass, msg, connection))
+    registry = hass.data[WS_REGISTRY_KEY][WS_CONNECTIONS_KEY]
+    expect(len(registry) == 1, "the connection is registered once")
+
+
+def test_a_closed_connection_is_dropped_from_the_registry() -> None:
+    """
+    A connection without a subscription is gone (AP39).
+
+    The registry kept every closed socket for the whole life of the process.
+    """
+    hass = HomeAssistant()
+    _setup(hass)
+    gone = Connection(ADMIN)
+    gone.subscriptions = {}
+    alive = Connection(ADMIN)
+    alive.subscriptions = {"lerntausch/state": object()}
+    msg = {"id": 1, "type": CMD_SUBSCRIBE_STATE}
+    asyncio.run(hass.websocket.async_handle_message(hass, msg, gone))
+    asyncio.run(hass.websocket.async_handle_message(hass, msg, alive))
+    registry = hass.data[WS_REGISTRY_KEY][WS_CONNECTIONS_KEY]
+    expect(
+        all(connection is not gone for connection, _ in registry),
+        "the closed connection is gone",
+    )
+    expect(any(connection is alive for connection, _ in registry), "the open one stays")

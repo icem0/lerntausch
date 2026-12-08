@@ -13,6 +13,7 @@
  */
 
 import { CARD_TYPE, LernTauschCardsCard, MODULE_VERSION } from "./lerntausch-cards";
+import { pickerDescription } from "./card-model";
 
 customElements.define(CARD_TYPE, LernTauschCardsCard);
 
@@ -32,7 +33,10 @@ browserWindow.customCards = customCards;
 customCards.push({
   type: CARD_TYPE,
   name: "LernTausch",
-  description: "Status, class, school type and the open challenge of one LernTausch child",
+  // The description follows the language of the browser (AP50): it used to be
+  // a hard-wired English sentence, so a German dashboard offered an English
+  // card.
+  description: pickerDescription(navigator.language),
   preview: false,
   // The version is in the URL, so a card that is loaded out of a stale module
   // still points a user at the docs of the build they actually got.

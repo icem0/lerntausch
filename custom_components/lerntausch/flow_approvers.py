@@ -33,7 +33,7 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.helpers import selector
 
-from .flow_selectors import account_label
+from .flow_accounts import account_label
 from .logic import CHILD_SUBENTRY_TYPE, HA_USER_ID_KEY
 
 if TYPE_CHECKING:
