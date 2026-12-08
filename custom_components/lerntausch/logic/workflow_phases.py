@@ -112,9 +112,22 @@ def new_challenge_id(state: State, child_id: str, task: Task) -> str:
     return f"ch-{child_id}-{task.task_id}-{index}"
 
 
-def build_challenge(state: State, child_id: str, task: Task, now: str) -> Challenge:
-    """Create an offered challenge with the config of its rule or the defaults."""
-    max_attempts, expiry_minutes, _lockout = rule_config_for(state, task)
+def build_challenge(
+    state: State,
+    child_id: str,
+    task: Task,
+    now: str,
+    budgets: tuple[int, int, int] | None = None,
+) -> Challenge:
+    """
+    Create an offered challenge with the config of its rule or the defaults.
+
+    The budgets are resolved in this order (**Q4**): the **rule** that names the
+    task wins, then the entry's own knobs (``budgets``, the fallback the caller
+    passes), and only then the ``const.py`` defaults -- a rule that names its own
+    values overrides the entry, an entry value overrides the default.
+    """
+    max_attempts, expiry_minutes, _lockout = budgets_for(state, task, budgets)
     return Challenge(
         challenge_id=new_challenge_id(state, child_id, task),
         child_id=child_id,
@@ -124,6 +137,26 @@ def build_challenge(state: State, child_id: str, task: Task, now: str) -> Challe
         attempts_used=0,
         issued_at=now,
     )
+
+
+def budgets_for(
+    state: State,
+    task: Task,
+    budgets: tuple[int, int, int] | None = None,
+) -> tuple[int, int, int]:
+    """
+    Return the ``(max_attempts, expiry_minutes, lockout_minutes)`` of a task.
+
+    **Q4**: a rule that names the task wins over the entry's own knobs, and the
+    entry's knobs win over the ``const.py`` defaults. ``rule_config_for`` answers
+    the same question for the rule alone; this one adds the fallback.
+    """
+    for rule in state.rules:
+        if task.task_id in rule.task_ids:
+            return rule.max_attempts, rule.expiry_minutes, rule.lockout_minutes
+    if budgets is not None:
+        return budgets
+    return DEFAULT_MAX_ATTEMPTS, DEFAULT_CHALLENGE_EXPIRY_MIN, DEFAULT_LOCKOUT_MIN
 
 
 def resolved_challenge_ids(state: State) -> frozenset[str]:

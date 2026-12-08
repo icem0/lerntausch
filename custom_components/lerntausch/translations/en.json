@@ -69,7 +69,11 @@
             "options": "Options (multiple choice, comma separated)",
             "correct": "Correct option (index or text)",
             "word": "Word (vocabulary)",
-            "answers": "Accepted answers (comma separated)"
+            "answers": "Accepted answers (comma separated)",
+            "grade": "Class of the task (optional, 1–12)"
+          },
+          "data_description": {
+            "grade": "Only children of that class get the task. Without it every child gets it."
           }
         },
         "reconfigure": {
@@ -84,7 +88,11 @@
             "options": "Options (multiple choice, comma separated)",
             "correct": "Correct option (index or text)",
             "word": "Word (vocabulary)",
-            "answers": "Accepted answers (comma separated)"
+            "answers": "Accepted answers (comma separated)",
+            "grade": "Class of the task (optional, 1–12)"
+          },
+          "data_description": {
+            "grade": "Only children of that class get the task. Without it every child gets it."
           }
         }
       }

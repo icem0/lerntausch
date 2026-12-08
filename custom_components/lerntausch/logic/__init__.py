@@ -78,6 +78,7 @@ from .models import (
 from .options import (
     MIN_HISTORY_DAYS,
     OPTION_KEYS,
+    entry_budgets,
     normalise_options,
     options_defaults,
     options_suggestions,
@@ -249,6 +250,7 @@ __all__ = [
     "child_id_from_name",
     "child_to_subentry",
     "children_from_subentries",
+    "entry_budgets",
     "normalise_child_data",
     "reconcile_children",
     "EXPIRY_MINUTES_KEY",

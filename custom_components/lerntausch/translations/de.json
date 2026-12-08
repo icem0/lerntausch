@@ -69,7 +69,11 @@
             "options": "Antwortmöglichkeiten (kommagetrennt)",
             "correct": "Richtige Option (Index oder Text)",
             "word": "Wort (Vokabel)",
-            "answers": "Akzeptierte Antworten (kommagetrennt)"
+            "answers": "Akzeptierte Antworten (kommagetrennt)",
+            "grade": "Klassenstufe der Aufgabe (optional, 1–12)"
+          },
+          "data_description": {
+            "grade": "Nur Kinder dieser Klassenstufe bekommen die Aufgabe. Ohne Angabe bekommt sie jedes Kind."
           }
         },
         "reconfigure": {
@@ -84,7 +88,11 @@
             "options": "Antwortmöglichkeiten (kommagetrennt)",
             "correct": "Richtige Option (Index oder Text)",
             "word": "Wort (Vokabel)",
-            "answers": "Akzeptierte Antworten (kommagetrennt)"
+            "answers": "Akzeptierte Antworten (kommagetrennt)",
+            "grade": "Klassenstufe der Aufgabe (optional, 1–12)"
+          },
+          "data_description": {
+            "grade": "Nur Kinder dieser Klassenstufe bekommen die Aufgabe. Ohne Angabe bekommt sie jedes Kind."
           }
         }
       }

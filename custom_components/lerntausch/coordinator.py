@@ -65,6 +65,7 @@ from .logic import (
     Task,
     Workflow,
     children_from_subentries,
+    entry_budgets,
     normalise_options,
     options_defaults,
     reconcile_children,
@@ -236,6 +237,16 @@ class LernTauschCoordinator:
         """Return the wall clock the runtime views of ``state`` are evaluated at."""
         return datetime.now().isoformat(timespec="seconds")
 
+    def budgets(self) -> tuple[int, int, int]:
+        """
+        Return the entry's own budgets as the fallback for a task no rule names.
+
+        **Q4**: a rule that names its own values wins over these, and these win
+        over the ``const.py`` defaults -- so the Options dialog really reaches
+        the challenges (AP33).
+        """
+        return entry_budgets(self.options)
+
     def _challenge_ids(self, state: State) -> frozenset[str]:
         """Return the set of challenge ids already present in ``state``."""
         return frozenset(challenge.challenge_id for challenge in state.challenges)
@@ -320,7 +331,9 @@ class LernTauschCoordinator:
     ) -> str:
         """Offer ``child_id`` a task and grade ``answer``; return the challenge id."""
         before = self._challenge_ids(self.state)
-        offered = Workflow().start_challenge(self.state, child_id, now, seed=seed)
+        offered = Workflow().start_challenge(
+            self.state, child_id, now, seed=seed, budgets=self.budgets()
+        )
         fresh = [
             challenge for challenge in offered.challenges if challenge.challenge_id not in before
         ]
@@ -328,7 +341,9 @@ class LernTauschCoordinator:
             msg = f"request_challenge: child {child_id!r} produced no new challenge"
             raise ValueError(msg)
         challenge_id = fresh[-1].challenge_id
-        self.state = Workflow().submit_answer(offered, challenge_id, answer, now)
+        self.state = Workflow().submit_answer(
+            offered, challenge_id, answer, now, budgets=self.budgets()
+        )
         await self.async_save()
         return challenge_id
 
@@ -339,5 +354,7 @@ class LernTauschCoordinator:
         now: str,
     ) -> None:
         """Grade an answer against an already-open challenge and persist."""
-        self.state = Workflow().submit_answer(self.state, challenge_id, answer, now)
+        self.state = Workflow().submit_answer(
+            self.state, challenge_id, answer, now, budgets=self.budgets()
+        )
         await self.async_save()

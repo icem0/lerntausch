@@ -61,12 +61,15 @@ from .flow_tasks import (
 from .logic import (
     BIRTH_YEAR_KEY,
     EXPIRY_MINUTES_KEY,
+    GRADE_KEY,
     HA_USER_ID_KEY,
     KIND_KEY,
     LOCKOUT_MINUTES_KEY,
     MAX_ATTEMPTS_KEY,
+    MAX_GRADE,
     MIN_BIRTH_YEAR,
     MIN_EXPIRY_MINUTES,
+    MIN_GRADE,
     MIN_LOCKOUT_MINUTES,
     MIN_MAX_ATTEMPTS,
     PRIVILEGE_KEY,
@@ -247,7 +250,13 @@ def child_schema(
 
 
 def task_schema() -> probatio.Schema:
-    """Return the form of one task, with the kinds as a labelled dropdown."""
+    """
+    Return the form of one task, with the kinds as a labelled dropdown.
+
+    The **class** is an optional number field (1..12): a task that names it is
+    only offered to the children of that class (AP33). A task without it stays
+    grade-neutral and is offered to every child.
+    """
     return probatio.Schema(
         {
             probatio.Required(KIND_KEY, default=MATH_KEY): selector.SelectSelector(
@@ -260,6 +269,9 @@ def task_schema() -> probatio.Schema:
                 )
             ),
             probatio.Required(QUESTION_KEY, default=""): text_selector(),
+            probatio.Optional(GRADE_KEY, default=""): number_selector(
+                MIN_GRADE, MAX_GRADE
+            ),
             probatio.Optional(TARGET_KEY, default=""): text_selector(),
             probatio.Optional(OPERANDS_KEY, default=""): text_selector(),
             probatio.Optional(OPERATOR_KEY, default=""): text_selector(),

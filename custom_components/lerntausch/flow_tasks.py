@@ -14,8 +14,9 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from .flow_values import correct, number, text_list
+from .flow_values import correct, number, optional_int, text_list
 from .logic import (
+    GRADE_KEY,
     KIND_KEY,
     PAYLOAD_KEY,
     QUESTION_KEY,
@@ -42,6 +43,7 @@ ANSWERS_KEY = "answers"
 TASK_FORM_KEYS: frozenset[str] = frozenset(
     {
         KIND_KEY,
+        GRADE_KEY,
         QUESTION_KEY,
         TARGET_KEY,
         OPERANDS_KEY,
@@ -66,6 +68,9 @@ def _math_payload(data: Mapping[str, Any]) -> dict[str, object]:
     operator = str(data.get(OPERATOR_KEY) or "").strip()
     if operator:
         payload[OPERATOR_KEY] = operator
+    grade = optional_int(data.get(GRADE_KEY), GRADE_KEY)
+    if grade is not None:
+        payload[GRADE_KEY] = grade
     return payload
 
 
@@ -78,6 +83,9 @@ def _mc_payload(data: Mapping[str, Any]) -> dict[str, object]:
     answer = correct(data.get(CORRECT_KEY))
     if answer is not None:
         payload[CORRECT_KEY] = answer
+    grade = optional_int(data.get(GRADE_KEY), GRADE_KEY)
+    if grade is not None:
+        payload[GRADE_KEY] = grade
     return payload
 
 
@@ -90,6 +98,9 @@ def _vocab_payload(data: Mapping[str, Any]) -> dict[str, object]:
     answers = text_list(data.get(ANSWERS_KEY))
     if answers:
         payload[ANSWERS_KEY] = answers
+    grade = optional_int(data.get(GRADE_KEY), GRADE_KEY)
+    if grade is not None:
+        payload[GRADE_KEY] = grade
     return payload
 
 

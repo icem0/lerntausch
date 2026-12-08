@@ -14,6 +14,8 @@ from typing import TYPE_CHECKING
 from .json_helpers import _require_iso, _require_unique
 from .task_kinds import TaskKind
 from .validation import (
+    MAX_GRADE,
+    MIN_GRADE,
     validate_attempt_count,
     validate_birth_year,
     validate_expiry_minutes,
@@ -28,6 +30,8 @@ from .validation import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from .models import Challenge, Child, Rule, State, Task, TaskResult
 
 
@@ -55,9 +59,14 @@ def validate_task(task: Task) -> Task:
 
     The basic payload sanity is enforced here; the kind-specific payload schema
     belongs to the checkers and generators of the later APs.
+
+    Since AP33 the **class** a configured task names in its payload is checked
+    too (1..12), and the kind-specific fields are checked **here** and not only
+    when the child answers -- a broken task must not reach a child.
     """
     validate_text(task.task_id, "task.task_id")
     validate_text(task.payload.get("question"), "task.payload['question']")
+    _validate_task_grade(task)
     if task.kind is TaskKind.MC:
         options = task.payload.get("options")
         if not isinstance(options, (list, tuple)) or not options:
@@ -65,9 +74,60 @@ def validate_task(task: Task) -> Task:
             raise ValueError(msg)
         for index, option in enumerate(options):
             validate_text(option, f"task.payload['options'][{index}]")
+        _validate_task_correct(task, options)
     if task.kind is TaskKind.VOCAB:
         validate_text(task.payload.get("word"), "task.payload['word']")
+        answers = task.payload.get("answers")
+        if answers is not None:
+            if not isinstance(answers, (list, tuple)) or not answers:
+                msg = "task.payload['answers']: vocabulary tasks need a non-empty answer list"
+                raise ValueError(msg)
+            for index, answer in enumerate(answers):
+                validate_text(answer, f"task.payload['answers'][{index}]")
     return task
+
+
+def _validate_task_grade(task: Task) -> None:
+    """Check the class a task names in its payload (1..12), if it names one."""
+    grade = task.payload.get("grade")
+    if grade is None:
+        return
+    if isinstance(grade, bool) or not isinstance(grade, int):
+        msg = f"task.payload['grade']: expected an integer, got {type(grade).__name__}"
+        raise ValueError(msg)
+    if grade < MIN_GRADE or grade > MAX_GRADE:
+        msg = (
+            f"task.payload['grade']: grade must be between {MIN_GRADE} and "
+            f"{MAX_GRADE}, got {grade}"
+        )
+        raise ValueError(msg)
+
+
+def _validate_task_correct(task: Task, options: Sequence[object]) -> None:
+    """
+    Check that a multiple choice task names one of its own options as correct.
+
+    ``correct`` is optional -- a task may be stored before the parent names the
+    right option. But **when** it is named, it has to be one of the options: a
+    task naming an answer that is not among them is unanswerable, and the child
+    would find that out the hard way.
+    """
+    correct = task.payload.get("correct")
+    if correct is None:
+        return
+    if isinstance(correct, int) and not isinstance(correct, bool):
+        if not 0 <= correct < len(options):
+            msg = (
+                f"task.payload['correct']: index {correct} is outside the "
+                f"{len(options)} options"
+            )
+            raise ValueError(msg)
+        return
+    validate_text(correct, "task.payload['correct']")
+    texts = [str(option).strip().casefold() for option in options]
+    if str(correct).strip().casefold() not in texts:
+        msg = f"task.payload['correct']: {correct!r} is not one of the options"
+        raise ValueError(msg)
 
 
 def validate_task_result(result: TaskResult) -> TaskResult:

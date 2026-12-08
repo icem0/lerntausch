@@ -155,6 +155,26 @@ def options_suggestions(value: object) -> dict[str, object]:
     return normalise_options(value)
 
 
+def entry_budgets(value: object) -> tuple[int, int, int]:
+    """
+    Return the ``(max_attempts, expiry_minutes, lockout_minutes)`` of the entry.
+
+    These are the **fallback** budgets of a challenge: a rule that names its own
+    values wins over them (**Q4**), and they in turn win over the ``const.py``
+    defaults. The coordinator reads them from the entry's options and passes
+    them down, so the Options dialog really reaches the challenges.
+
+    ``rules.budgets_from_options`` answers the same question as a mapping
+    keyed by the rule's field names; this one is the tuple the workflow wants.
+    """
+    options = normalise_options(value)
+    return (
+        _as_int(options[ATTEMPTS_KEY], ATTEMPTS_KEY),
+        _as_int(options[EXPIRY_KEY], EXPIRY_KEY),
+        _as_int(options[LOCKOUT_KEY], LOCKOUT_KEY),
+    )
+
+
 def validate_options(value: object) -> dict[str, object]:
     """Require an already-complete options mapping and return it normalised."""
     if isinstance(value, Mapping):

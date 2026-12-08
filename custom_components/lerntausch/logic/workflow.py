@@ -26,6 +26,7 @@ from .selector import Assignment, generate_allocation
 from .workflow_phases import (
     ChallengePhase,
     advance_expiry,
+    budgets_for,
     build_challenge,
     challenge_phase,
     child_locked,
@@ -34,7 +35,6 @@ from .workflow_phases import (
     lockout_until,
     prune_history,
     resolved_challenge_ids,
-    rule_config_for,
     stable_answer,
 )
 
@@ -61,17 +61,19 @@ class Workflow:
         *,
         rng: Random | None = None,
         seed: int | None = None,
+        budgets: tuple[int, int, int] | None = None,
     ) -> State:
         """
         Offer ``child_id`` a fresh challenge (idle -> offered).
 
         Rejects a child who is locked out or already has an open challenge;
-        the selector (``generate_allocation``) picks the task.
+        the selector (``generate_allocation``) picks the task. ``budgets`` are the
+        entry's own knobs -- the fallback for a task no rule names (**Q4**).
         """
         advanced = advance_expiry(state, now)
         _require_open_child(advanced, child_id, now)
         assignment = _pick_assignment(advanced, child_id, now, rng=rng, seed=seed)
-        challenge = build_challenge(advanced, child_id, assignment.task, now)
+        challenge = build_challenge(advanced, child_id, assignment.task, now, budgets)
         tasks = list(advanced.tasks)
         if not any(existing.task_id == assignment.task.task_id for existing in tasks):
             tasks.append(assignment.task)
@@ -88,6 +90,8 @@ class Workflow:
         challenge_id: str,
         answer: object,
         now: str,
+        *,
+        budgets: tuple[int, int, int] | None = None,
     ) -> State:
         """
         Grade one attempt against an open challenge (offered/answered -> graded).
@@ -96,7 +100,8 @@ class Workflow:
         whose whole task set is now solved by that child. On wrong: burns an
         attempt; once the attempt budget is exhausted, records a miss and
         applies the ``lockout_minutes`` penalty from the matching rule (0
-        disables the penalty).
+        disables the penalty). ``budgets`` are the entry's own knobs -- the
+        fallback for a task no rule names (**Q4**).
         """
         advanced = advance_expiry(state, now)
         challenge = _find_challenge(advanced, challenge_id)
@@ -130,7 +135,9 @@ class Workflow:
             )
             return prune_history(_apply_unlocks(with_result, challenge.child_id), now)
         if used >= challenge.max_attempts:
-            _budget, _window, lockout_minutes = rule_config_for(advanced, challenge.task)
+            _budget, _window, lockout_minutes = budgets_for(
+                advanced, challenge.task, budgets
+            )
             result = TaskResult(
                 challenge_id=challenge.challenge_id,
                 child_id=challenge.child_id,

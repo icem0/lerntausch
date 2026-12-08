@@ -23,6 +23,16 @@ Adaptive grading (``next_grade``)
     wrong results it steps down (floored at ``MIN_GRADE``); anything else leaves it
     unchanged. ``generate_allocation`` feeds this back into allocation by generating
     each child's task pool at that child's ``next_grade`` before distributing it.
+    A result of a task that carries **no** grade does not steer the grade at all
+    (AP33): its difficulty is unknown, so it must not move a child up or down.
+
+The pool (AP33)
+    The pool is the tasks the entry **configures** (``state.tasks``) -- they are
+    what a rule names, so they are what unlocks a privilege -- plus the generated
+    math tasks as a **fallback** for the children no configured task fits. The
+    configured tasks are handed out first, so a configured task is never crowded
+    out by a generated one, and a task the child already solved is not offered
+    again (the rule may well name a second task that is still open).
 
 Challenge lifecycle (AP02)
     Children who are currently locked out are skipped: a child whose ``locked_until``
@@ -42,7 +52,7 @@ from .generators import generate_math_batch, seeded_random
 from .validation import MAX_GRADE, MIN_GRADE, validate_grade
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
 
     from .models import Child, State, Task, TaskResult
 
@@ -80,11 +90,19 @@ def _rng_source(rng: random.Random | None, seed: int | None) -> random.Random:
 
 def task_grade(task: Task) -> int | None:
     """
-    Read the school grade encoded in a task id, or ``None`` if untagged.
+    Read the school grade of a task, or ``None`` if it carries none.
 
-    Math task ids embed the grade (``math:g7:12/4``); other kinds carry no
-    difficulty marker and are therefore grade-neutral.
+    The **payload** comes first (AP33): a task the entry configures by hand
+    names its class there (``{"grade": 3}``), because its id (``math-7-3``) says
+    nothing about the difficulty. Only a generated math task encodes the class in
+    its id (``math:g7:12/4``); other kinds carry no difficulty marker and are
+    therefore grade-neutral.
     """
+    payload_grade = task.payload.get("grade")
+    if isinstance(payload_grade, int) and not isinstance(payload_grade, bool):
+        if MIN_GRADE <= payload_grade <= MAX_GRADE:
+            return payload_grade
+        return None
     prefix = "math:g"
     if not task.task_id.startswith(prefix):
         return None
@@ -127,7 +145,11 @@ def eligible_children(state: State, now: str | None = None) -> tuple[Child, ...]
     return tuple(child for child in state.children if not _is_locked(child, now))
 
 
-def next_grade(child: Child, recent_results: Sequence[TaskResult]) -> int:
+def next_grade(
+    child: Child,
+    recent_results: Sequence[TaskResult],
+    tasks: Sequence[Task] = (),
+) -> int:
     """
     Adapt a child's grade from its two most recent results.
 
@@ -135,9 +157,21 @@ def next_grade(child: Child, recent_results: Sequence[TaskResult]) -> int:
     two consecutive wrong results step it down (never below ``MIN_GRADE``); a
     mixed pair, a single result or none leave the grade unchanged. Only one step
     is taken per call regardless of a longer streak.
+
+    A result of a task that carries **no** grade (AP33) does not steer the grade
+    at all: its difficulty is unknown, so it must not move a child up or down.
+    ``tasks`` are the entry's tasks -- with them the class is read from the task
+    itself (its payload, or the id convention of a generated one); without them
+    only the id convention counts, and a task whose class cannot be established
+    never moves the grade.
     """
     grade = validate_grade(child.grade, "child.grade")
-    outcomes = [result.correct for result in recent_results if result.child_id == child.child_id]
+    by_id = {task.task_id: task for task in tasks}
+    outcomes = [
+        result.correct
+        for result in recent_results
+        if result.child_id == child.child_id and _result_has_grade(result, by_id)
+    ]
     if len(outcomes) < ADAPTIVE_STREAK:
         return grade
     recent = outcomes[-ADAPTIVE_STREAK:]
@@ -148,9 +182,33 @@ def next_grade(child: Child, recent_results: Sequence[TaskResult]) -> int:
     return grade
 
 
+def _result_has_grade(result: TaskResult, tasks: Mapping[str, Task]) -> bool:
+    """
+    Report whether the task a result belongs to carries a class.
+
+    With the entry's tasks at hand the class is read from the task itself (its
+    payload, or the id convention of a generated one) -- a task **without** a
+    class does not steer the grade, because its difficulty is unknown.
+
+    Without the tasks the question cannot be answered, so the result counts as
+    graded (the behaviour before AP33): a caller that does not know its tasks
+    must not see a child's class freeze.
+    """
+    if not tasks:
+        return True
+    task = tasks.get(result.task_id)
+    if task is not None:
+        return task_grade(task) is not None
+    prefix = "math:g"
+    if not result.task_id.startswith(prefix):
+        return False
+    number, separator, _ = result.task_id[len(prefix):].partition(":")
+    return bool(separator and number.isdigit())
+
+
 def _effective_grade(state: State, child: Child) -> int:
     """Return the grade this child should be served at, given its recorded history."""
-    return next_grade(child, results_for_child(state, child.child_id))
+    return next_grade(child, results_for_child(state, child.child_id), state.tasks)
 
 
 def _eligible_lists(
@@ -173,8 +231,16 @@ def _hand_out(
     order: Sequence[Child],
     eligible: dict[str, list[Task]],
     rounds: int,
+    reusable: frozenset[str] = frozenset(),
 ) -> dict[str, list[Task]]:
-    """Serve candidate tasks round-robin so per-child counts stay balanced."""
+    """
+    Serve candidate tasks round-robin so per-child counts stay balanced.
+
+    A task in ``reusable`` -- one the entry **configures** (AP33) -- is a
+    template: several children may work on it at the same time, so it is not
+    consumed. A generated task is handed out once, so no child gets the same
+    sum twice in one batch.
+    """
     used: set[str] = set()
     pointers = dict.fromkeys(eligible, 0)
     taken: dict[str, list[Task]] = {key: [] for key in eligible}
@@ -191,7 +257,8 @@ def _hand_out(
                 continue
             task = bucket[index]
             pointers[key] = index + 1
-            used.add(task.task_id)
+            if task.task_id not in reusable:
+                used.add(task.task_id)
             taken[key].append(task)
             progressed = True
         if not progressed:
@@ -207,6 +274,7 @@ def allocate(
     now: str | None = None,
     seed: int | None = None,
     per_child: int | None = None,
+    reusable: frozenset[str] = frozenset(),
 ) -> list[Assignment]:
     """
     Distribute a task pool fairly over the children who are not locked out.
@@ -219,6 +287,10 @@ def allocate(
     The randomness (task choice plus child rotation) is injectable through ``rng``
     or ``seed``; a fixed seed reproduces the identical allocation. Locked-out
     children (``locked_until`` in the future relative to ``now``) are skipped.
+
+    The tasks named in ``reusable`` are exempt from the "at most once" rule: a
+    task the entry **configures** is a template that several children may work
+    on at the same time (AP33).
     """
     active = eligible_children(state, now)
     pool = tuple(candidates)
@@ -232,7 +304,7 @@ def allocate(
     offset = source.randrange(len(active))
     order = active[offset:] + active[:offset]
     rounds = per_child if per_child is not None else len(pool)
-    taken = _hand_out(order, eligible, rounds)
+    taken = _hand_out(order, eligible, rounds, reusable)
     assignments: list[Assignment] = []
     for child in active:
         for task in taken[child.child_id]:
@@ -251,19 +323,34 @@ def generate_allocation(
     """
     Build each child's pool at its adaptive ``next_grade`` and allocate it fairly.
 
-    This wires the adaptive rules into allocation: before distributing, every
-    eligible child's candidate tasks are generated at that child's effective grade
-    (the grade ``next_grade`` would move them to given recent results), so harder
-    or easier tasks follow performance. The pool is then handed to ``allocate``
-    using the same randomness stream, keeping the whole run reproducible for a
-    fixed seed.
+    The pool is built in two layers (AP33):
+
+    1. the tasks the entry **configures** (``state.tasks``) -- they are what a
+       rule names, so they are what unlocks a privilege. A configured task
+       reaches the child whose class it fits; a task that carries no class is
+       offered to every child (backwards compatibility).
+    2. the **generated** math tasks as the fallback for the children no
+       configured task fits -- so a child without configured tasks still gets
+       something to do.
+
+    A task the child already solved is not offered again, so a rule that names
+    two tasks still has its second one open. The allocation itself is the same
+    fair distribution as before, using the same randomness stream, so a fixed
+    seed reproduces the identical allocation.
     """
     active = eligible_children(state, now)
     if not active:
         return []
     source = _rng_source(rng, seed)
+    solved = {result.task_id for result in state.results if result.correct}
+    configured = [task for task in state.tasks if task.task_id not in solved]
+    reusable = frozenset(task.task_id for task in configured)
     pool: list[Task] = []
     for child in active:
         grade = _effective_grade(state, child)
+        fitting = [task for task in configured if _grade_ok(grade, task)]
+        if fitting:
+            pool.extend(fitting[:per_child])
+            continue
         pool.extend(generate_math_batch(grade, per_child, source))
-    return allocate(state, pool, source, now=now, per_child=per_child)
+    return allocate(state, pool, source, now=now, per_child=per_child, reusable=reusable)
