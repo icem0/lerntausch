@@ -91,6 +91,13 @@ from .options import (
     validate_options,
     validate_palette,
 )
+from .progress import (
+    apply_lockout,
+    counts_for_class,
+    fold_answer,
+    lockout_minutes_for,
+    reset_lockout,
+)
 from .rules import (
     EXPIRY_MINUTES_KEY,
     LOCKOUT_MINUTES_KEY,
@@ -144,18 +151,22 @@ from .tasks import (
 )
 from .validation import (
     MAX_GRADE,
+    MAX_LOCKOUT_MINUTES,
     MIN_BIRTH_YEAR,
     MIN_EXPIRY_MINUTES,
     MIN_GRADE,
     MIN_LOCKOUT_MINUTES,
     MIN_MAX_ATTEMPTS,
     MIN_STATE_VERSION,
+    clamp_streak,
     validate_attempt_count,
     validate_expiry_minutes,
     validate_grade,
+    validate_lockout_count,
     validate_lockout_minutes,
     validate_max_attempts,
     validate_result_attempts,
+    validate_streak,
     validate_text,
     validate_version,
 )
@@ -164,6 +175,7 @@ from .workflow import (
     ChallengePhase,
     Workflow,
 )
+from .workflow_phases import advance_expiry
 
 __all__ = [
     "APPROVERS_KEY",
@@ -173,6 +185,7 @@ __all__ = [
     "ADAPTIVE_STREAK",
     "MATH_TOLERANCE",
     "MAX_GRADE",
+    "MAX_LOCKOUT_MINUTES",
     "MAX_TABLE",
     "MIN_BIRTH_YEAR",
     "MIN_EXPIRY_MINUTES",
@@ -213,10 +226,16 @@ __all__ = [
     "math_difficulty",
     "prune_history",
     "seeded_random",
+    "advance_expiry",
     "allocate",
+    "apply_lockout",
+    "counts_for_class",
     "eligible_children",
+    "fold_answer",
     "generate_allocation",
+    "lockout_minutes_for",
     "next_grade",
+    "reset_lockout",
     "results_for_child",
     "task_grade",
     "normalise_options",
@@ -227,8 +246,11 @@ __all__ = [
     "validate_expiry_minutes",
     "validate_grade",
     "validate_history_days",
+    "clamp_streak",
+    "validate_lockout_count",
     "validate_lockout_minutes",
     "validate_max_attempts",
+    "validate_streak",
     "validate_options",
     "validate_palette",
     "validate_approvers",

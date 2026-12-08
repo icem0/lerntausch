@@ -231,6 +231,8 @@ def child_from_subentry(
         locked_until=runtime.locked_until if runtime is not None else None,
         birth_year=birth_year,
         school_type=school_type,
+        lockout_count=runtime.lockout_count if runtime is not None else 0,
+        streak=runtime.streak if runtime is not None else 0,
     )
     validate_child(child)
     return child

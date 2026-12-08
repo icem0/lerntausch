@@ -250,6 +250,10 @@ async def svc_reset_lockout(
 
     The action is **parent-only** (AP31): the penalty is the point of the
     rotation, so it is not the child's to clear.
+
+    Clearing the penalty also clears the **strikes** (AP38): the escalation is
+    the parent's to undo, so the child starts over with the configured lockout
+    and not with the escalated one.
     """
     coordinator = resolve_coordinator(hass, call_data)
     child_id = resolve_child_id(hass, str(call_data["child_id"]))
@@ -260,8 +264,7 @@ async def svc_reset_lockout(
         if child.child_id == child_id:
             found = True
             previous = child.locked_until
-            if previous is not None:
-                child = replace(child, locked_until=None)
+            child = replace(child, locked_until=None, lockout_count=0)
         children.append(child)
     if not found:
         msg = f"services: unknown child_id {child_id!r}"

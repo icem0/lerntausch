@@ -115,6 +115,18 @@ def validate_streak(streak: object, label: str = "streak") -> int:
     return _as_int(streak, label)
 
 
+def clamp_streak(streak: int) -> int:
+    """
+    Keep the streak within one step of the child's school-year class.
+
+    The class moves **one step at a time**: a streak of five is not a class of
+    five steps up, it is a class one step up. The clamp lives here so that the
+    selector (which reads the streak) and the progress (which writes it) cannot
+    disagree about what a streak means.
+    """
+    return max(-1, min(1, streak))
+
+
 def validate_attempt_count(count: object, label: str = "attempts_used") -> int:
     """Ensure an open challenge did not use a negative attempt count."""
     value = _as_int(count, label)

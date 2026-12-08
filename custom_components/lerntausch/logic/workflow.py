@@ -17,6 +17,12 @@ an answer that arrives after the window closed raises
 :class:`ChallengeExpiredError` -- which carries the **resolved state**, so the
 auto-miss of the expiry is not thrown away any more.
 
+**AP38** gave the child a progress account of its own: a graded answer is
+folded into the child's streak (two equal answers in a row move the class one
+step, a mixed pair leaves it standing) and the lockout **grows** with every
+strike the child collects.  The auto-miss of an expiry is *neutral*: it counts as
+"not solved" for the privilege, but it moves neither the class nor the strikes.
+
 Randomness is only used to pick which task to offer; it follows the AP04/AP05
 convention (standard library PRNG) and never protects anything.
 """
@@ -29,6 +35,7 @@ from typing import TYPE_CHECKING
 from .checkers import check
 from .history import prune_history
 from .models import Challenge, Child, State, TaskResult
+from .progress import apply_lockout, fold_answer, lockout_minutes_for
 from .selector import Assignment, generate_allocation
 from .workflow_phases import (
     ChallengePhase,
@@ -167,10 +174,11 @@ class Workflow:
                 given_answer=stable_answer(graded.normalized),
                 resolved_at=now,
             )
+            folded = fold_answer(advanced, challenge.child_id, challenge.task, True)
             with_result = replace(
-                advanced,
+                folded,
                 challenges=challenges,
-                results=advanced.results + (result,),
+                results=folded.results + (result,),
             )
             return prune_history(
                 _apply_unlocks(with_result, challenge.child_id),
@@ -190,14 +198,18 @@ class Workflow:
                 given_answer=None,
                 resolved_at=now,
             )
+            folded = fold_answer(advanced, challenge.child_id, challenge.task, False)
             with_result = replace(
-                advanced,
+                folded,
                 challenges=challenges,
-                results=advanced.results + (result,),
+                results=folded.results + (result,),
             )
-            penalty = lockout_until(now, lockout_minutes)
+            penalty = lockout_until(
+                now,
+                lockout_minutes_for(lockout_minutes, _strikes_of(advanced, challenge.child_id)),
+            )
             return prune_history(
-                _lock_child(with_result, challenge.child_id, penalty),
+                apply_lockout(with_result, challenge.child_id, penalty),
                 now,
                 history_days,
             )
@@ -311,13 +323,9 @@ def _apply_unlocks(state: State, child_id: str) -> State:
     return replace(state, children=tuple(children))
 
 
-def _lock_child(state: State, child_id: str, locked_until: str | None) -> State:
-    """Set ``locked_until`` on one child (a ``None`` value is a no-op)."""
-    if locked_until is None:
-        return state
-    children: list[Child] = []
+def _strikes_of(state: State, child_id: str) -> int:
+    """Return how many lockouts the child has collected so far."""
     for child in state.children:
         if child.child_id == child_id:
-            child = replace(child, locked_until=locked_until)
-        children.append(child)
-    return replace(state, children=tuple(children))
+            return child.lockout_count
+    return 0

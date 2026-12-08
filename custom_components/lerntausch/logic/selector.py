@@ -18,11 +18,13 @@ Allocation (``allocate``)
     workflow layer and never protect anything.
 
 Adaptive grading (``next_grade``)
-    Each child's effective grade tracks recent performance: after two consecutive
-    correct results it steps up (capped at ``MAX_GRADE``), after two consecutive
-    wrong results it steps down (floored at ``MIN_GRADE``); anything else leaves it
-    unchanged. ``generate_allocation`` feeds this back into allocation by generating
-    each child's task pool at that child's ``next_grade`` before distributing it.
+    Each child's effective grade is their school-year class plus the streak they
+    have collected: two correct answers in a row lift the class one step, two
+    wrong answers in a row lower it, anything else leaves it standing. The
+    streak is persisted **on the child** (AP38), so the class no longer wobbles
+    with the last two results and survives the pruning of the result history.
+    ``generate_allocation`` feeds this back into allocation by generating each
+    child's task pool at that child's ``next_grade`` before distributing it.
     A result of a task that carries **no** grade does not steer the grade at all
     (AP33): its difficulty is unknown, so it must not move a child up or down.
 
@@ -49,10 +51,10 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 
 from .generators import generate_math_batch, seeded_random
-from .validation import MAX_GRADE, MIN_GRADE, validate_grade
+from .validation import MAX_GRADE, MIN_GRADE, clamp_streak, validate_grade, validate_streak
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Sequence
 
     from .models import Child, State, Task, TaskResult
 
@@ -116,9 +118,23 @@ def task_grade(task: Task) -> int | None:
 
 
 def _grade_ok(grade: int, task: Task) -> bool:
-    """Accept a task when its grade matches the child's grade or is untagged."""
+    """
+    Accept a task when its grade matches the child's class -- or is one step off.
+
+    A task **without** a class is accepted for every child: its difficulty is
+    unknown, so it says nothing about the child's level (AP33).
+
+    The tolerance of one class exists because the class follows the child's
+    streak (AP38) and the streak is bounded to one step. A task of the child's
+    **school-year** class is therefore always within reach: without the
+    tolerance a child who answered twice in a row would lose the tasks the
+    entry configures -- and with them the privileges those rules unlock. The
+    rotation must not become unreachable because a child learned something.
+    """
     task_grade_value = task_grade(task)
-    return task_grade_value is None or task_grade_value == grade
+    if task_grade_value is None:
+        return True
+    return abs(task_grade_value - grade) <= 1
 
 
 def _is_locked(child: Child, now: str | None) -> bool:
@@ -145,70 +161,25 @@ def eligible_children(state: State, now: str | None = None) -> tuple[Child, ...]
     return tuple(child for child in state.children if not _is_locked(child, now))
 
 
-def next_grade(
-    child: Child,
-    recent_results: Sequence[TaskResult],
-    tasks: Sequence[Task] = (),
-) -> int:
+def next_grade(child: Child) -> int:
     """
-    Adapt a child's grade from its two most recent results.
+    Return the class a child is served at: their school-year class plus their streak.
 
-    Two consecutive correct results step the grade up (never past ``MAX_GRADE``),
-    two consecutive wrong results step it down (never below ``MIN_GRADE``); a
-    mixed pair, a single result or none leave the grade unchanged. Only one step
-    is taken per call regardless of a longer streak.
-
-    A result of a task that carries **no** grade (AP33) does not steer the grade
-    at all: its difficulty is unknown, so it must not move a child up or down.
-    ``tasks`` are the entry's tasks -- with them the class is read from the task
-    itself (its payload, or the id convention of a generated one); without them
-    only the id convention counts, and a task whose class cannot be established
-    never moves the grade.
+    The streak lives on the child (``Child.streak``, AP38) and counts the class
+    steps their streaks of answers have earned: two correct answers in a row
+    lift the class one step, two wrong answers in a row lower it, and a mixed
+    pair leaves the class where it stands.  Because the streak belongs to the
+    child, the class no longer wobbles with the last two results and survives
+    the pruning of the result history.
     """
     grade = validate_grade(child.grade, "child.grade")
-    by_id = {task.task_id: task for task in tasks}
-    outcomes = [
-        result.correct
-        for result in recent_results
-        if result.child_id == child.child_id and _result_has_grade(result, by_id)
-    ]
-    if len(outcomes) < ADAPTIVE_STREAK:
-        return grade
-    recent = outcomes[-ADAPTIVE_STREAK:]
-    if all(recent):
-        return min(grade + 1, MAX_GRADE)
-    if not any(recent):
-        return max(grade - 1, MIN_GRADE)
-    return grade
+    streak = clamp_streak(validate_streak(child.streak, "child.streak"))
+    return min(max(grade + streak, MIN_GRADE), MAX_GRADE)
 
 
-def _result_has_grade(result: TaskResult, tasks: Mapping[str, Task]) -> bool:
-    """
-    Report whether the task a result belongs to carries a class.
-
-    With the entry's tasks at hand the class is read from the task itself (its
-    payload, or the id convention of a generated one) -- a task **without** a
-    class does not steer the grade, because its difficulty is unknown.
-
-    Without the tasks the question cannot be answered, so the result counts as
-    graded (the behaviour before AP33): a caller that does not know its tasks
-    must not see a child's class freeze.
-    """
-    if not tasks:
-        return True
-    task = tasks.get(result.task_id)
-    if task is not None:
-        return task_grade(task) is not None
-    prefix = "math:g"
-    if not result.task_id.startswith(prefix):
-        return False
-    number, separator, _ = result.task_id[len(prefix):].partition(":")
-    return bool(separator and number.isdigit())
-
-
-def _effective_grade(state: State, child: Child) -> int:
-    """Return the grade this child should be served at, given its recorded history."""
-    return next_grade(child, results_for_child(state, child.child_id), state.tasks)
+def _effective_grade(child: Child) -> int:
+    """Return the grade this child should be served at."""
+    return next_grade(child)
 
 
 def _eligible_lists(
@@ -220,7 +191,7 @@ def _eligible_lists(
     """Return the grade-matching candidates per child, shuffled deterministically."""
     eligible: dict[str, list[Task]] = {}
     for child in active:
-        grade = _effective_grade(state, child)
+        grade = _effective_grade(child)
         matching = [task for task in pool if _grade_ok(grade, task)]
         source.shuffle(matching)
         eligible[child.child_id] = matching
@@ -347,7 +318,7 @@ def generate_allocation(
     reusable = frozenset(task.task_id for task in configured)
     pool: list[Task] = []
     for child in active:
-        grade = _effective_grade(state, child)
+        grade = _effective_grade(child)
         fitting = [task for task in configured if _grade_ok(grade, task)]
         if fitting:
             pool.extend(fitting[:per_child])

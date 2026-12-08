@@ -20,11 +20,13 @@ from .validation import (
     validate_birth_year,
     validate_expiry_minutes,
     validate_grade,
+    validate_lockout_count,
     validate_lockout_minutes,
     validate_max_attempts,
     validate_optional_text,
     validate_result_attempts,
     validate_school_type,
+    validate_streak,
     validate_text,
     validate_version,
 )
@@ -49,6 +51,8 @@ def validate_child(child: Child) -> Child:
         validate_birth_year(child.birth_year)
     if child.school_type is not None:
         validate_school_type(child.school_type)
+    validate_lockout_count(child.lockout_count, "child.lockout_count")
+    validate_streak(child.streak, "child.streak")
     _require_unique("child.privileges", child.privileges)
     return child
 

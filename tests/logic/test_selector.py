@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from custom_components.lerntausch.logic import (
@@ -130,48 +132,37 @@ def test_allocation_no_locked_child_and_rotation() -> None:
     expect(len(no_now) == 1, "without now a set lockout counts as active")
 
 
-def test_next_grade_adaptive_thresholds() -> None:
-    """Two-in-a-row steers the grade, everything else leaves it unchanged."""
+def test_next_grade_follows_the_streak_of_the_child() -> None:
+    """
+    The class follows the streak the child collected (AP38).
+
+    The streak lives **on the child** (``Child.streak``) and not in the result
+    history: the history is pruned (AP34), and a class that wobbles with the
+    last two results would forget everything the child learned.
+    """
     child = Child(child_id="c1", name="Ada", grade=5)
     expect(ADAPTIVE_STREAK == 2, "streak length is two")
-    up = next_grade(child, [result("c1", True), result("c1", True)])
-    expect(up == 6, "two correct grades up")
-    down = next_grade(child, [result("c1", False), result("c1", False)])
-    expect(down == 4, "two wrong grades down")
-    mixed = next_grade(child, [result("c1", True), result("c1", False)])
-    expect(mixed == 5, "a mixed pair leaves the grade unchanged")
-    expect(next_grade(child, [result("c1", True)]) == 5, "a single result changes nothing")
-    expect(next_grade(child, []) == 5, "no results leaves the grade unchanged")
-    three = [result("c1", True), result("c1", True), result("c1", True)]
-    expect(next_grade(child, three) == 6, "only one step per call, no ramping")
-    capped = Child(child_id="top", name="Top", grade=MAX_GRADE)
-    expect(next_grade(capped, [result("top", True), result("top", True)]) == MAX_GRADE, "cap 12")
-    floor = Child(child_id="low", name="Low", grade=MIN_GRADE)
-    expect(next_grade(floor, [result("low", False), result("low", False)]) == MIN_GRADE, "floor 1")
-    expect(
-        next_grade(child, [result("other", True), result("other", True), result("c1", False)]) == 5,
-        "results of other children are ignored",
-    )
+    expect(next_grade(child) == 5, "without a streak the class stands")
+    expect(next_grade(replace(child, streak=1)) == 6, "a streak lifts the class")
+    expect(next_grade(replace(child, streak=-1)) == 4, "a streak lowers the class")
+    capped = Child(child_id="top", name="Top", grade=MAX_GRADE, streak=1)
+    expect(next_grade(capped) == MAX_GRADE, "cap 12")
+    floor = Child(child_id="low", name="Low", grade=MIN_GRADE, streak=-1)
+    expect(next_grade(floor) == MIN_GRADE, "floor 1")
     with pytest.raises(ValueError, match="between 1 and 12"):
-        next_grade(Child(child_id="bad", name="Bad", grade=0), [])
+        next_grade(Child(child_id="bad", name="Bad", grade=0))
 
 
 def test_generate_allocation_adaptive_grade() -> None:
-    """Generation happens at each child's adaptive ``next_grade``."""
-    down_child = Child(child_id="weak", name="Weak", grade=4)
-    state_down = State(
-        children=(down_child,),
-        results=(result("weak", False), result("weak", False)),
-    )
+    """Generation happens at each child's adaptive class (their streak, AP38)."""
+    down_child = Child(child_id="weak", name="Weak", grade=4, streak=-1)
+    state_down = State(children=(down_child,))
     assignments = generate_allocation(state_down, seeded_random(6), per_child=2)
     expect(len(assignments) == 2, "the child got their share")
     for assignment in assignments:
         expect(task_grade(assignment.task) == 3, "tasks generated one grade lower")
-    up_child = Child(child_id="sharp", name="Sharp", grade=4)
-    state_up = State(
-        children=(up_child,),
-        results=(result("sharp", True), result("sharp", True)),
-    )
+    up_child = Child(child_id="sharp", name="Sharp", grade=4, streak=1)
+    state_up = State(children=(up_child,))
     for assignment in generate_allocation(state_up, seeded_random(6), per_child=2):
         expect(task_grade(assignment.task) == 5, "tasks generated one grade higher")
 

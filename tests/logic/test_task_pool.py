@@ -198,12 +198,13 @@ def test_a_task_without_a_class_does_not_move_the_childs_class() -> None:
         assignments[0].task.task_id != NEUTRAL_TASK.task_id,
         "the solved neutral task is not offered again",
     )
-    from custom_components.lerntausch.logic import next_grade
+    from custom_components.lerntausch.logic import fold_answer, next_grade
 
-    expect(
-        next_grade(anna(3), (solved, solved), (NEUTRAL_TASK,)) == 3,
-        "the streak of a classless task does not change the class",
-    )
+    # The class follows the streak **on the child** (AP38). A task without a
+    # class carries no difficulty, so it moves neither the streak nor the class.
+    folded = fold_answer(state, "anna", NEUTRAL_TASK, True)
+    expect(folded.children[0].streak == 0, "a classless task moves no streak")
+    expect(next_grade(folded.children[0]) == 3, "the class of a classless task stands")
 
 
 def test_the_generator_is_the_fallback_for_a_child_without_a_configured_task() -> None:

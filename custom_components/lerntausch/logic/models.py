@@ -54,7 +54,11 @@ from .models_validation import (
     validate_task_result,
 )
 from .task_kinds import TaskKind, task_kind_of
-from .validation import MIN_STATE_VERSION
+from .validation import (
+    MIN_STATE_VERSION,
+    validate_lockout_count,
+    validate_streak,
+)
 
 if TYPE_CHECKING:
     from typing import Any
@@ -188,6 +192,20 @@ def state_from_json_text(text: str) -> State:
     return state_from_json(parsed)
 
 
+def _as_count(mapping: Mapping[str, object], key: str) -> int:
+    """
+    Read a counter field, defaulting to 0 for a document written without it.
+
+    The counters of AP38 (``lockout_count``, ``streak``) are optional: a state
+    document written before AP38 does not carry them, and it still has to load.
+    """
+    value = mapping.get(key, 0)
+    if isinstance(value, bool) or not isinstance(value, int):
+        msg = f"{key}: expected an integer, got {type(value).__name__}"
+        raise ValueError(msg)
+    return value
+
+
 def child_from_json(data: object) -> Child:
     """Build a validated ``Child`` from a plain dict or raise ``ValueError``."""
     mapping = _as_mapping(data, "child")
@@ -195,7 +213,13 @@ def child_from_json(data: object) -> Child:
         mapping,
         Child,
         "child",
-        optional=("ha_user_id", "birth_year", "school_type"),
+        optional=(
+            "ha_user_id",
+            "birth_year",
+            "school_type",
+            "lockout_count",
+            "streak",
+        ),
     )
     child = Child(
         child_id=_as_str(mapping, "child_id"),
@@ -206,6 +230,8 @@ def child_from_json(data: object) -> Child:
         locked_until=_as_optional_str(mapping, "locked_until"),
         birth_year=_as_optional_int(mapping, "birth_year"),
         school_type=_as_optional_str(mapping, "school_type"),
+        lockout_count=validate_lockout_count(_as_count(mapping, "lockout_count")),
+        streak=validate_streak(_as_count(mapping, "streak")),
     )
     validate_child(child)
     return child
