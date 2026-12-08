@@ -166,7 +166,7 @@
       "fields": {
         "child_id": {
           "name": "Child",
-          "description": "The child id to offer a challenge to."
+          "description": "Select the child the challenge is offered to."
         },
         "config_entry_id": {
           "name": "Config entry",
@@ -216,7 +216,7 @@
       "fields": {
         "child_id": {
           "name": "Child",
-          "description": "The child to update."
+          "description": "Select the child whose grade is changed."
         },
         "grade": {
           "name": "Grade (Klassenstufe)",
@@ -234,7 +234,7 @@
       "fields": {
         "child_id": {
           "name": "Child",
-          "description": "The child whose lockout is cleared."
+          "description": "Select the child whose lockout is cleared."
         },
         "config_entry_id": {
           "name": "Config entry",
@@ -262,11 +262,11 @@
         },
         "child_id": {
           "name": "Child",
-          "description": "Select the child (child ID as shown in the child subentry)."
+          "description": "Select the child to link to a Home Assistant user."
         },
         "ha_user_id": {
           "name": "Home Assistant user of the child",
-          "description": "Select the child's user from the list (found under Settings → People → [Name] → User ID)."
+          "description": "The user id of the child's own account (Settings → People → [name] → User ID)."
         }
       }
     }

@@ -166,7 +166,7 @@
       "fields": {
         "child_id": {
           "name": "Kind",
-          "description": "Die ID des Kindes, dem eine Aufgabe angeboten wird."
+          "description": "Wähle das Kind, dem eine Aufgabe angeboten wird."
         },
         "config_entry_id": {
           "name": "Konfigurationseintrag",
@@ -216,7 +216,7 @@
       "fields": {
         "child_id": {
           "name": "Kind",
-          "description": "Das zu ändernde Kind."
+          "description": "Wähle das Kind, dessen Klassenstufe geändert wird."
         },
         "grade": {
           "name": "Klassenstufe",
@@ -234,7 +234,7 @@
       "fields": {
         "child_id": {
           "name": "Kind",
-          "description": "Das Kind, dessen Sperre aufgehoben wird."
+          "description": "Wähle das Kind, dessen Sperre aufgehoben wird."
         },
         "config_entry_id": {
           "name": "Konfigurationseintrag",
@@ -262,11 +262,11 @@
         },
         "child_id": {
           "name": "Kind",
-          "description": "Wähle das Kind aus (Kind-ID wie im Kind-Untereintrag angezeigt)."
+          "description": "Wähle das Kind, das mit einem HA-Benutzer verknüpft werden soll."
         },
         "ha_user_id": {
           "name": "Home Assistant-Benutzer des Kindes",
-          "description": "Wähle den Benutzer des Kindes aus der Liste (findest du unter Einstellungen → Personen → [Name] → Benutzer-ID)."
+          "description": "Die Benutzer-ID des eigenen Kontos des Kindes (Einstellungen → Personen → [Name] → Benutzer-ID)."
         }
       }
     }

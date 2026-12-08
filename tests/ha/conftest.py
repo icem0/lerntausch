@@ -235,6 +235,7 @@ class HomeAssistant:
         self.entity_registry: EntityRegistry | None = None
         self.states = StateMachine(self)
         self._components: dict[str, EntityComponent] = {}
+        self.auth = _FakeAuth(self)
 
     async def async_add_executor_job(
         self,
@@ -461,6 +462,33 @@ class Command:
         self.command_type = command_type
         self.required_keys = required_keys
         self.async_handle_message = handler
+
+
+class _FakeAuth:
+    """
+    Core's ``homeassistant.auth.auth.Auth``: the account list, nothing more.
+
+    Core's real ``Auth`` carries the credential providers and the store; the
+    integration only asks one question of it -- *which accounts exist?* -- so
+    that a typed Home Assistant user id can be checked against the real list
+    (:func:`custom_components.lerntausch.entities_lookup.user_id_is_known`).
+    ``async_get_users`` is core's public accessor (``auth/__init__.py``:238) and
+    is a coroutine there, so it is one here.
+    """
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        """Bind the auth stand-in to its hass and start without accounts."""
+        self.hass = hass
+        self.users: list[User] = []
+
+    def async_add_user(self, user: User) -> User:
+        """Register one account (the shim's way to fill the list)."""
+        self.users.append(user)
+        return user
+
+    async def async_get_users(self) -> list[User]:
+        """Return the registered accounts (core's accessor, same name and shape)."""
+        return list(self.users)
 
 
 class User:

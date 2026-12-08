@@ -38,8 +38,10 @@ lerntausch_offer_challenge:
     child_id:
       required: true
       selector:
-        text:
-          multiline: false
+        entity:
+          filter:
+            - integration: lerntausch
+              domain: sensor
     section_challenge_run:
       collapsed: true
       fields:
@@ -103,8 +105,10 @@ lerntausch_set_child_grade:
     child_id:
       required: true
       selector:
-        text:
-          multiline: false
+        entity:
+          filter:
+            - integration: lerntausch
+              domain: sensor
     grade:
       required: true
       selector:
@@ -129,8 +133,10 @@ lerntausch_reset_lockout:
     child_id:
       required: true
       selector:
-        text:
-          multiline: false
+        entity:
+          filter:
+            - integration: lerntausch
+              domain: sensor
 
 lerntausch_repair_state:
   fields:
@@ -152,9 +158,12 @@ lerntausch_link_child:
     child_id:
       required: true
       selector:
-        text:
-          multiline: false
+        entity:
+          filter:
+            - integration: lerntausch
+              domain: sensor
     ha_user_id:
       required: true
       selector:
-        user: {}
+        text:
+          multiline: false

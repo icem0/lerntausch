@@ -56,6 +56,7 @@ from .const import (
     SERVICE_SUBMIT_ANSWER,
 )
 from .coordinator import LernTauschCoordinator
+from .entities_lookup import child_id_of_entity, user_id_is_known
 from .logic import (
     CHILD_SUBENTRY_TYPE,
     HA_USER_ID_KEY,
@@ -248,11 +249,16 @@ def schema_repair_state(call_data: Mapping[str, object]) -> dict[str, object]:
 
 
 def schema_link_child(call_data: Mapping[str, object]) -> dict[str, object]:
-    """Validate a ``link_child`` call: ``child_id`` plus a ``ha_user_id`` to bind.
+    """
+    Validate a ``link_child`` call: ``child_id`` plus a ``ha_user_id`` to bind.
 
-    ``ha_user_id`` may arrive as a plain string (direct API calls) or as a
-    ``{"user_id": "..."}`` mapping when called through the HA actions UI with a
-    ``user`` selector.
+    ``child_id`` may arrive as the child's status **entity id** -- the action
+    menu offers the children as an entity dropdown, so the user picks "Anna"
+    instead of typing her id -- or as the plain ``child_id`` an automation
+    passes. :func:`custom_components.lerntausch.services._resolve_child_id` turns
+    the entity id into the child id; this validator only rejects an unusable
+    value. ``ha_user_id`` may arrive as a plain string or as a
+    ``{"user_id": "..."}`` mapping.
     """
     out: dict[str, object] = {
         "child_id": _text(_require(call_data, "child_id"), "child_id"),
@@ -266,6 +272,33 @@ def schema_link_child(call_data: Mapping[str, object]) -> dict[str, object]:
 
 
 # --- coordinator resolution --------------------------------------------------
+
+
+def _resolve_child_id(hass: HomeAssistant, value: str) -> str:
+    """
+    Return the ``child_id`` the action menu's child dropdown points at.
+
+    The menu offers the children as an **entity dropdown** (the status sensor
+    per child), so the value arriving here is usually an entity id like
+    ``sensor.anna_status``; an automation may still pass the plain
+    ``child_id``. The entity id is resolved through the entity registry, whose
+    unique id is ``{entry_id}-{child_id}-status``
+    (:mod:`custom_components.lerntausch.sensor`).
+
+    A value that is neither a known LernTausch entity nor a plain child id is
+    a user error and raises :exc:`ServiceValidationError`, naming the value --
+    an action that silently did nothing would be worse.
+    """
+    if "." not in value:
+        return value
+    child_id = child_id_of_entity(hass, value)
+    if child_id is None:
+        msg = (
+            f"services: {value!r} is not a LernTausch child entity; "
+            "pick one of the children in the dropdown"
+        )
+        raise ServiceValidationError(msg)
+    return child_id
 
 
 def _resolve_coordinator(
@@ -320,16 +353,17 @@ async def svc_offer_challenge(
     """
     coordinator = _resolve_coordinator(hass, call_data)
     now = str(call_data["now"])
+    child_id = _resolve_child_id(hass, str(call_data["child_id"]))
     before_ids = {challenge.challenge_id for challenge in coordinator.state.challenges}
     offered = Workflow().start_challenge(
         coordinator.state,
-        str(call_data["child_id"]),
+        child_id,
         now,
         seed=cast("int | None", call_data["seed"] if call_data["seed"] is not None else None),
     )
     fresh = [c for c in offered.challenges if c.challenge_id not in before_ids]
     if not fresh:
-        msg = f"offer_challenge: child {call_data['child_id']!r} produced no new challenge"
+        msg = f"offer_challenge: child {child_id!r} produced no new challenge"
         raise ValueError(msg)
     coordinator.state = offered
     await coordinator.async_save()
@@ -356,7 +390,7 @@ async def svc_set_child_grade(
     """Set one child's grade in place, persist it and return the new grade."""
     coordinator = _resolve_coordinator(hass, call_data)
     grade = _grade(call_data["grade"], "grade")
-    child_id = str(call_data["child_id"])
+    child_id = _resolve_child_id(hass, str(call_data["child_id"]))
     found = False
     children: list[Child] = []
     for child in coordinator.state.children:
@@ -378,7 +412,7 @@ async def svc_reset_lockout(
 ) -> str | None:
     """Clear one child's lockout, persist it and return the previous penalty."""
     coordinator = _resolve_coordinator(hass, call_data)
-    child_id = str(call_data["child_id"])
+    child_id = _resolve_child_id(hass, str(call_data["child_id"]))
     previous: str | None = None
     found = False
     children: list[Child] = []
@@ -450,8 +484,15 @@ async def svc_link_child(
         msg = f"services: entry {target_entry_id!r} not found"
         raise ServiceValidationError(msg)
 
-    child_id = str(call_data["child_id"])
+    child_id = _resolve_child_id(hass, str(call_data["child_id"]))
     ha_user_id = str(call_data["ha_user_id"])
+
+    if not await user_id_is_known(hass, ha_user_id):
+        msg = (
+            f"services: {ha_user_id!r} is not a Home Assistant account; "
+            "copy the user id from Settings > People > [name] > ID"
+        )
+        raise ServiceValidationError(msg)
 
     subentries = entry.get_subentries_of_type(CHILD_SUBENTRY_TYPE)
     target = next((s for s in subentries if s.unique_id == child_id), None)

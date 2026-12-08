@@ -70,6 +70,19 @@ SELECTOR_KEYS: dict[str, set[str]] = {
     "number": {"min", "max", "step", "unit_of_measurement", "mode", "read_only"},
     "config_entry": {"integration", "read_only"},
     "user": set(),
+    "entity": {
+        "exclude_entities",
+        "include_entities",
+        "multiple",
+        "reorder",
+        "filter",
+        "integration",
+        "domain",
+        "device_class",
+        "supported_features",
+        "unit_of_measurement",
+        "read_only",
+    },
 }
 NUMBER_MODES = frozenset({"box", "slider"})
 # ENTITY_FILTER_SELECTOR_CONFIG_SCHEMA and TargetSelector.CONFIG_SCHEMA.
@@ -223,7 +236,19 @@ def test_selectors_are_registered_with_legal_config() -> None:
             if kind == "number":
                 expect({"min", "max"} <= set(config), "a number selector is bounded")
                 expect(str(config.get("mode")) in NUMBER_MODES, "box or slider")
-    expect(used == {"text", "number", "config_entry", "user"}, "the menu uses selector types")
+            if kind == "entity":
+                # The child dropdown names our own status sensors, so the user
+                # picks "Anna" instead of typing her child id.
+                filters = config.get("filter")
+                expect(isinstance(filters, list) and bool(filters), "an entity filter list")
+                for one in filters:
+                    expect(set(one) <= ENTITY_FILTER_KEYS, "entity filter keys are core's")
+                    expect(one.get("integration") == DOMAIN, "only our own entities")
+                    expect(one.get("domain") == "sensor", "our status sensors")
+    expect(
+        used == {"text", "number", "config_entry", "entity"},
+        "the menu uses selector types",
+    )
 
 
 def test_required_and_advanced_flags_match_the_handlers() -> None:

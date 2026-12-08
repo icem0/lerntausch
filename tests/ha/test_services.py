@@ -14,7 +14,8 @@ from __future__ import annotations
 import asyncio
 
 import pytest
-from homeassistant import HomeAssistant
+from conftest import User
+from homeassistant import ConfigEntry, HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 
 from custom_components.lerntausch.const import DOMAIN
@@ -205,4 +206,72 @@ def test_multiple_entries_require_a_target() -> None:
             hass,
             "lerntausch_offer_challenge",
             {"child_id": "missing", "config_entry_id": "a", "now": T0},
+        )
+
+
+def _child_entity(hass: HomeAssistant, entry_id: str, child_id: str) -> str:
+    """Register the status sensor of a child, the way the platform does."""
+    from homeassistant.helpers import entity_registry
+
+    registry = entity_registry.async_get(hass)
+    entry = registry.async_get_or_create(
+        "sensor",
+        "lerntausch",
+        f"{entry_id}-{child_id}-status",
+        config_entry=ConfigEntry(entry_id),
+        suggested_object_id=f"{child_id}_status",
+    )
+    return entry.entity_id
+
+
+def test_child_dropdown_value_resolves_to_the_child() -> None:
+    """
+    The action menu offers the children as entities; the handler resolves them.
+
+    The menu cannot list the children of an entry in a static file, so it offers
+    the status sensor per child as an entity dropdown instead. The handler then
+    maps that entity id back to the child id it works with -- the unique id of
+    the sensor is ``{entry_id}-{child_id}-status``.
+    """
+    hass = HomeAssistant()
+    coordinator = _setup(hass)
+    entity_id = _child_entity(hass, "eid", "c1")
+    grade = _call(
+        hass,
+        "lerntausch_set_child_grade",
+        {"child_id": entity_id, "grade": 5},
+    )
+    expect(grade == 5, "the entity id reached the child")
+    expect(coordinator.state.children[0].grade == 5, "the child was updated")
+
+
+def test_unknown_entity_in_the_child_dropdown_is_refused() -> None:
+    """An entity that belongs to no child is a user error, not a silent no-op."""
+    hass = HomeAssistant()
+    _setup(hass)
+    with pytest.raises(ServiceValidationError, match="not a LernTausch child entity"):
+        _call(
+            hass,
+            "lerntausch_offer_challenge",
+            {"child_id": "sensor.somebody_else", "now": T0},
+        )
+
+
+def test_link_child_refuses_an_unknown_account() -> None:
+    """
+    A typed account id is checked against the real Home Assistant account list.
+
+    Home Assistant registers no ``user`` selector, so the action menu takes the
+    account as free text -- and a typo must not link the child to nothing.
+    """
+    hass = HomeAssistant()
+    _setup(hass)
+    entry = ConfigEntry("eid", {"title": "Familie"})
+    asyncio.run(hass.config_entries.async_add(entry))
+    hass.auth.async_add_user(User("user-ada", name="Ada"))
+    with pytest.raises(ServiceValidationError, match="not a Home Assistant account"):
+        _call(
+            hass,
+            "lerntausch_link_child",
+            {"child_id": "c1", "ha_user_id": "user-nobody"},
         )

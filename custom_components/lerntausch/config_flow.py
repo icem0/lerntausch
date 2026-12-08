@@ -164,7 +164,8 @@ class LernTauschConfigFlow(ConfigFlow, domain=DOMAIN):
         self,
         user_input: dict[str, object] | None = None,
     ) -> ConfigFlowResult | None:
-        """Ask for the display title, then create the entry.
+        """
+        Ask for the display title, then create the entry.
 
         Children are no longer entered here as a comma-separated list.
         Each child is added afterwards as a dedicated ``child`` config subentry
@@ -184,7 +185,8 @@ class LernTauschConfigFlow(ConfigFlow, domain=DOMAIN):
         self,
         user_input: dict[str, object] | None = None,
     ) -> ConfigFlowResult:
-        """Change only the display title of an existing entry.
+        """
+        Change only the display title of an existing entry.
 
         Children are managed as ``child`` config subentries, not as a
         comma-separated list in ``entry.data``.
@@ -209,7 +211,8 @@ class LernTauschConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class LernTauschChildSubentryFlow(ConfigSubentryFlow):
-    """One enrolled child as an editable subentry of the entry: add, change, remove.
+    """
+    One enrolled child as an editable subentry of the entry: add, change, remove.
 
     The ``ha_user_id`` field of the child form links the child to a Home
     Assistant account. Because :mod:`probatio` schemas cannot render HA-native
