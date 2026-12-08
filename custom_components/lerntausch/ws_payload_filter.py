@@ -18,6 +18,11 @@ viewer is derived from that record together with the optional child config
   challenge and submit answers to it.
 * missing / inactive / unknown connection user -- :exc:`PermissionsRequired`.
 
+The order of the three is the safe one (AP36): an admin is a parent even when
+the account is linked to a child, and a **child's** account stays a child even
+when the account id is (wrongly) named as an approver -- a child is never a
+parent.
+
 Core's own gates are the decorators ``require_admin`` (refuses a command when
 ``not user.is_admin``) and ``ws_require_user`` (refuses until the user is active
 /owner/system user); neither expresses "admin **or** an explicit approver list",
@@ -184,10 +189,15 @@ def resolve_viewer(
     Derive the rights viewer from a core ``User`` record.
 
     ``user`` is ``ActiveConnection.user`` -- it is never a field inside ``msg``.
-    An admin or an explicitly approved user id gets the parent role; otherwise the
-    user must equal a child's ``ha_user_id``, falling back to the child's ``child_id``
-    while no account link exists. A missing or inactive user, and an unknown one,
-    has no rights at all.
+    An admin is a parent, an account that is linked to a child is that child,
+    and an explicitly approved account id is a parent as well (**Q6**).
+
+    The order is the safe one: an **admin** stays a parent even when the
+    account is linked to a child (an admin has to be able to administer), and a
+    **child's** account stays a child even when the account id is (wrongly)
+    named as an approver -- a child is never a parent, and the Options dialog
+    refuses such an account anyway (AP36). An account that is neither has no
+    rights at all.
     """
     if user is None:
         msg = "websocket: the connection carries no authenticated user"
@@ -195,12 +205,14 @@ def resolve_viewer(
     if not user.is_active:
         msg = f"websocket: user {user.id!r} is not active"
         raise PermissionsRequired(msg)
-    if user.is_admin or user.id in approver_ids:
+    if user.is_admin:
         return Viewer(ROLE_PARENT, user.id)
     for child in state.children:
         linked = child.ha_user_id if child.ha_user_id is not None else child.child_id
         if linked == user.id:
             return Viewer(ROLE_CHILD, user.id, child.child_id)
+    if user.id in approver_ids:
+        return Viewer(ROLE_PARENT, user.id)
     msg = f"websocket: user {user.id!r} ({user.name!r}) is not an enrolled child"
     raise PermissionsRequired(msg)
 

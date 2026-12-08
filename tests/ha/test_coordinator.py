@@ -27,6 +27,7 @@ from custom_components.lerntausch.logic import (
     generate_math_task,
 )
 from custom_components.lerntausch.storage import async_load_state, async_save_state
+from custom_components.lerntausch.ws_registry import approver_ids
 
 T0 = "2026-12-03T16:00:00"
 T1 = "2026-12-03T16:01:00"
@@ -313,3 +314,41 @@ def test_new_entry_seeds_from_subentries_only() -> None:
     )
     reloaded = asyncio.run(async_load_state(hass))
     expect(reloaded == coordinator.state, "the seeded document was persisted")
+
+
+# --- AP36: the approver list reaches the rights registry ----------------------
+
+
+def test_the_options_name_the_approvers() -> None:
+    """
+    The coordinator hands the entry's approvers to the rights registry (AP36).
+
+    The approver list lives in ``entry.options``; the registry is what the
+    rights model reads, so without this hand-over a second parent account
+    without admin rights would never hold the parent role (**Q6**).
+    """
+    hass = HomeAssistant()
+    entry = ConfigEntry("eid", options={"approvers": ["u-cem"]})
+    coordinator = LernTauschCoordinator(hass)
+    asyncio.run(coordinator.async_new(entry))
+    expect(approver_ids(hass) == ("u-cem",), "the approver is registered on setup")
+
+
+def test_a_reload_replaces_the_approvers() -> None:
+    """A reload reads the approvers again -- an edited list takes effect."""
+    hass = HomeAssistant()
+    entry = ConfigEntry("eid", options={"approvers": ["u-cem"]})
+    coordinator = LernTauschCoordinator(hass)
+    asyncio.run(coordinator.async_new(entry))
+    edited = ConfigEntry("eid", options={"approvers": ["u-ada"]})
+    asyncio.run(coordinator.async_update(edited))
+    expect(approver_ids(hass) == ("u-ada",), "the edited list is registered")
+
+
+def test_an_entry_without_approvers_leaves_the_admins_in_charge() -> None:
+    """No approver in the options means "admins only" -- the safe direction."""
+    hass = HomeAssistant()
+    entry = ConfigEntry("eid")
+    coordinator = LernTauschCoordinator(hass)
+    asyncio.run(coordinator.async_new(entry))
+    expect(approver_ids(hass) == (), "no account holds the parent role by name")

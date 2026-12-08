@@ -19,7 +19,9 @@ AP14 adds the two editable halves of the entry:
   on ``OptionsFlowWithReload``: its result lands in ``entry.options`` and the
   entry is reloaded automatically -- which is why **no** update listener is
   registered anywhere, the two mechanisms being mutually exclusive (core raises
-  ``ValueError`` for that combination).
+  ``ValueError`` for that combination). The flow itself lives in
+  :mod:`custom_components.lerntausch.flow_options`, next to the approver list
+  it edits since AP36.
 
 AP15/AP16 add the **config subentries** (``docs/config_ui.md`` §2.2, core 2025.3+),
 which **Q3** of ``docs/WORKINGPLAN.md`` §6 makes the source of truth for everything
@@ -60,24 +62,20 @@ from typing import TYPE_CHECKING
 from homeassistant.config_entries import (
     ConfigFlow,
     ConfigSubentryFlow,
-    OptionsFlowWithReload,
 )
 
 from .const import DOMAIN, NOTIFY_SERVICE_KEY
 from .flow_errors import (
     CHILD_SCOPE,
-    OPTIONS_SCOPE,
     RULE_SCOPE,
     TASK_SCOPE,
     form_errors,
 )
+from .flow_options import LernTauschOptionsFlow
 from .flow_schemas import (
     ENTRY_SCHEMA,
-    OPTIONS_SCHEMA,
     child_data_from_form,
     child_form_values,
-    options_data_from_form,
-    options_form_values,
     rule_data_from_form,
     rule_form_values,
     split_notify_target,
@@ -106,14 +104,12 @@ from .logic import (
     child_from_subentry,
     child_id_for,
     normalise_child_data,
-    normalise_options,
     normalise_rule_data,
     normalise_task_data,
     rule_id_for,
     task_from_subentry,
     task_id_for,
     task_title,
-    validate_options,
 )
 from .notify_targets import notify_target_error
 
@@ -561,33 +557,3 @@ class LernTauschRuleSubentryFlow(ConfigSubentryFlow):
                 errors=form_errors(RULE_SCOPE, err),
             )
         return self.async_update_reload_and_abort(entry, subentry, data=data)
-
-
-class LernTauschOptionsFlow(OptionsFlowWithReload):
-    """Global knobs of an already-configured entry: reload, never a listener."""
-
-    def _form(self, errors: dict[str, str] | None = None) -> ConfigFlowResult:
-        """Build the options form, suggested by the entry's current options."""
-        entry = self.config_entry
-        return self.async_show_form(
-            step_id="init",
-            data_schema=self.add_suggested_values_to_schema(
-                OPTIONS_SCHEMA,
-                options_form_values(entry.options if entry is not None else None),
-            ),
-            errors=errors,
-        )
-
-    async def async_step_init(
-        self,
-        user_input: dict[str, object] | None = None,
-    ) -> ConfigFlowResult:
-        """Show the knobs with the entry's current values, then store them."""
-        if user_input is None:
-            return self._form()
-
-        try:
-            data = normalise_options(options_data_from_form(user_input))
-        except ValueError as err:
-            return self._form(errors=form_errors(OPTIONS_SCOPE, err))
-        return self.async_create_entry(data=validate_options(data))

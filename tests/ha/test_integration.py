@@ -33,6 +33,7 @@ from custom_components.lerntausch.coordinator import LernTauschCoordinator
 from custom_components.lerntausch.frontend_resources import FRONTEND_SNAPSHOT_KEY
 from custom_components.lerntausch.services import SERVICE_NAMES
 from custom_components.lerntausch.websocket_api import COMMANDS
+from custom_components.lerntausch.ws_registry import approver_ids
 
 
 def expect(condition: object, message: str) -> None:
@@ -158,3 +159,17 @@ def test_options_flow_reloads_without_listener() -> None:
     flow = LernTauschConfigFlow.async_get_options_flow(entry)
     expect(flow.automatic_reload is True, "the options flow reloads the entry")
     expect(hass.config_entries.reloads() == [], "setup itself scheduled no reload")
+
+
+def test_the_setup_registers_the_approvers() -> None:
+    """
+    The entry's approvers reach the rights registry when the entry is set up.
+
+    The list lives in ``entry.options`` (AP36); the coordinator hands it to the
+    registry, which is what makes a second parent account without admin rights
+    a parent (**Q6**).
+    """
+    hass = HomeAssistant()
+    entry = ConfigEntry("eid", {"title": "Fam"}, options={"approvers": ["u-cem"]})
+    asyncio.run(async_setup_entry(hass, entry))
+    expect(approver_ids(hass) == ("u-cem",), "the approver is registered")

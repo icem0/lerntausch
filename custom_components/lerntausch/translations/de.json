@@ -219,16 +219,26 @@
           "max_attempts": "Maximale Versuche",
           "lockout_minutes": "Sperre (Minuten)",
           "history_max_days": "Aufbewahrte Ergebnisse (Tage)",
-          "color_palette": "Farbschema"
+          "color_palette": "Farbschema",
+          "approvers": "Elternkonten (auswählen)"
         },
         "data_description": {
           "challenge_expiry_minutes": "Wie lange eine Aufgabe offen bleibt. Eine Regel mit eigenen Werten gewinnt.",
           "max_attempts": "Wie viele Versuche ein Kind bekommt, bevor die Sperre greift. Eine Regel mit eigenen Werten gewinnt.",
           "lockout_minutes": "Wie lange ein Kind nach zu vielen Fehlversuchen gesperrt wird. Eine Regel mit eigenen Werten gewinnt.",
           "history_max_days": "Wie lange die Ergebnisse der Kinder gespeichert bleiben.",
-          "color_palette": "Die Farben der Karte als kommagetrennte Hex-Werte, z. B. „#e63946, #f77f00“."
+          "color_palette": "Die Farben der Karte als kommagetrennte Hex-Werte, z. B. „#e63946, #f77f00“.",
+          "approvers": "Die Home Assistant-Konten, die Elternrechte bekommen – auch ohne Administratorrechte. Wähle hier kein Kindkonto: Kindkonten stehen bei den Kind-Untereinträgen. Die Benutzer-ID eines Kontos findest du unter Einstellungen → Personen → [Name] → Benutzer-ID."
         }
       }
+    },
+    "error": {
+      "invalid_options": "Die Einstellungen sind ungültig. Bitte prüfe deine Angaben.",
+      "invalid_budget": "Der Wert muss eine ganze Zahl in den angegebenen Grenzen sein.",
+      "invalid_history_days": "Die Aufbewahrungsdauer muss zwischen 1 und 3650 Tagen liegen.",
+      "invalid_palette": "Bitte gib die Farben als kommagetrennte Hex-Werte an (z. B. #e63946, #f77f00).",
+      "invalid_approvers": "Die Liste der Elternkonten ist ungültig.",
+      "child_is_approver": "Dieses Konto gehört zu einem Kind. Ein Kindkonto kann kein Elternkonto sein."
     }
   },
   "entity": {

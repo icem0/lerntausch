@@ -173,6 +173,46 @@ def test_approver_get_state_full() -> None:
     )
 
 
+def test_the_parent_view_names_the_approvers() -> None:
+    """
+    The parent view says **who** holds the parent role (AP36).
+
+    The approver ids and the account that is asking travel with the parent
+    view; the child's view does not carry them -- a child has no use for the
+    list of the parents.
+    """
+    hass = HomeAssistant()
+    _setup(hass)
+    set_approvers(hass, (APPROVER.id,))
+    payload = _ws(hass, APPROVER, CMD_GET_STATE)
+    expect(
+        payload["approvers"] == {"viewer": APPROVER.id, "ids": [APPROVER.id]},  # type: ignore[index]
+        "the parent view names the approvers and the account that is asking",
+    )
+    child = _ws(hass, ADA, CMD_GET_STATE)
+    expect("approvers" not in child, "the child view does not name the approvers")
+
+
+def test_a_child_in_the_approver_list_stays_a_child() -> None:
+    """
+    A child's account stays a child, even when it is named as an approver.
+
+    A child is never a parent (**Q6**): the Options dialog refuses such an
+    account, and the rights model does not hand out the parent role either.
+    """
+    hass = HomeAssistant()
+    _setup(hass)
+    set_approvers(hass, (ADA.id,))
+    payload = _ws(hass, ADA, CMD_GET_STATE)
+    expect(
+        set(payload.keys()) == {"viewer", "status", "open_challenges"},  # type: ignore[dict-item]
+        "the child document: the viewer, their own status and their challenges",
+    )
+    expect(payload["viewer"] == "c1", "the child is identified by their child_id")  # type: ignore[dict-item]
+    with pytest.raises(PermissionsRequired, match="requires the parent"):
+        _ws(hass, ADA, CMD_OFFER_CHALLENGE, child_id="c1")
+
+
 def test_child_get_state_leak_free() -> None:
     """A child (``connection.user.id == Child.ha_user_id``) sees no answer field."""
     hass = HomeAssistant()

@@ -15,9 +15,11 @@ Commands:
   open challenge (or any for a parent role).
 * ``lerntausch/get_state`` -- the rights-filtered state view (see
   :mod:`ws_payload_filter`). A parent gets the whole state (plus the repair
-  notes of the entry), a child their own status and their own open challenges
-  -- with the options of a multiple-choice task, but never the key that names
-  the right one (AP35/F14).
+  notes of the entry) and the ``approvers`` field -- the accounts the entry
+  names as approvers and the account that is asking (AP36); a child gets their
+  own status and their own open challenges -- with the options of a
+  multiple-choice task, but never the key that names the right one
+  (AP35/F14).
 * ``lerntausch/set_child_grade`` and ``lerntausch/reset_lockout`` -- parent-role
   adjustments.
 
@@ -75,6 +77,7 @@ from .ws_payload_filter import (
     PermissionsRequired,
     Viewer,
     filter_payload,
+    is_parent,
     require_challenge_owner,
     require_role,
     transition_events,
@@ -276,16 +279,29 @@ async def _handle_get_state(
     connection: Any,
     msg: dict[str, Any],
 ) -> dict[str, Any]:
-    """Return the rights-filtered state document for the viewer."""
+    """
+    Return the rights-filtered state document for the viewer.
+
+    A **parent** also learns **who** holds the parent role (AP36): the
+    accounts the entry names as approvers and the account that is asking. The
+    list is no secret -- it is the entry's own setting -- but a child has no
+    use for it, so the child document stays as it is.
+    """
     coordinator = _target(hass, msg)
     viewer = _viewer(hass, connection, coordinator)
     require_role(CMD_GET_STATE, viewer)
-    return filter_payload(
+    payload = filter_payload(
         viewer,
         coordinator.state,
         coordinator.clock(),
         coordinator.repair_issues,
     )
+    if is_parent(viewer):
+        payload["approvers"] = {
+            "viewer": viewer.user_id,
+            "ids": list(approver_ids(hass)),
+        }
+    return payload
 
 
 @websocket_api.websocket_command(

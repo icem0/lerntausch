@@ -399,3 +399,14 @@ AP47 (Cross-Child-Leak)  ->  AP48 (Kind-Auswahl)  ->  AP49 (Kind-Aufloesung)
 eigene Challenge nicht sieht, ist ein Datenleck und ein Totalausfall zugleich.
 **AP48 und AP49 zusammen** machen die Karte ueberhaupt bedienbar (die ID ist ein
 Slug, den der Nutzer nicht kennt).
+
+### 12.2 Erledigt
+
+| AP | Stand |
+|----|-------|
+| AP43 | ✅ `flow_errors.py` mit stabilen Schluesseln je Scope, der generische Fallback (`invalid_child` usw.) verhindert, dass je eine interne Meldung ins UI durchrutscht; 26 Fehler-Keys in DE und EN |
+| AP44 | ✅ `data_description` fuer die Felder, die eine Erklaerung brauchen (Geburtsjahr, Klasse, Operanden, Optionen, richtige Option, akzeptierte Antworten, Budgets, Palette, Konto, Schulart) in DE und EN |
+| AP45 | ✅ Das Konto-Dropdown markiert Elternkonten ("Ada (Elternkonto)"), und der Child-Flow **lehnt** ein Elternkonto ab (`is_parent_account`) |
+| AP46 | ✅ Das Aufgabenformular zeigt nur die Felder der gewaehlten Art (Core's `data_entry_flow.Required`/`Optional` mit `visible=`); der Shim kennt `homeassistant.data_entry_flow` mit derselben `visible`-Semantik |
+| AP47 | ✅ Die Kind-ID kommt aus der Autoritaet (`state.viewer` zuerst), das Angebot-Button-Flag haengt an Rolle **und** Existenz; 15 echte vitest-Tests in `frontend/src/card-state.test.ts` |
+| AP35 | ✅ Personendaten nur noch im rechtsgefilterten View, MC-Optionen in der Kind-Sicht (ohne `correct`), generischer Approver-Text, je Kind ein eigenes Notify-Ziel |

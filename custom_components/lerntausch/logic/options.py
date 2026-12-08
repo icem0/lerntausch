@@ -19,6 +19,14 @@ Two decisions from ``docs/WORKINGPLAN.md`` §6 pin the shape:
   in ``logic/validation.py``: changing the bounds would invalidate already
   stored ``State`` documents, so they are deliberately **not** knobs here.
 
+**AP36** adds the **approver list** to the same shape: the Home Assistant
+accounts that hold the parent role **without** being an admin (**Q6** of
+``docs/WORKINGPLAN.md`` §6). It is a knob of the *entry* -- the user picks the
+accounts in the Options dialog -- and it is a **list of account ids**, validated
+here like every other value: a non-empty text, no account twice. The list is
+empty by default, which is the safe direction: only admins hold the parent role
+until the user names somebody.
+
 The module is Home-Assistant-free: it reads the integration constants but
 neither ``homeassistant`` nor voluptuous/probatio, so it runs with or without
 the test shim.
@@ -43,12 +51,15 @@ from .validation import (
 )
 
 __all__ = [
+    "APPROVERS_KEY",
     "MIN_HISTORY_DAYS",
     "OPTION_KEYS",
+    "approver_ids_from_options",
     "options_defaults",
     "options_suggestions",
     "normalise_options",
     "validate_options",
+    "validate_approvers",
     "validate_history_days",
     "validate_palette",
 ]
@@ -58,8 +69,19 @@ ATTEMPTS_KEY = "max_attempts"
 LOCKOUT_KEY = "lockout_minutes"
 HISTORY_KEY = "history_max_days"
 PALETTE_KEY = "color_palette"
+#: The Home Assistant accounts that hold the parent role without being an admin
+#: (**Q6**). The list lives in the entry's **options** -- it is a setting of the
+#: entry, and the Options dialog is where the user picks the accounts.
+APPROVERS_KEY = "approvers"
 
-OPTION_KEYS: tuple[str, ...] = (EXPIRY_KEY, ATTEMPTS_KEY, LOCKOUT_KEY, HISTORY_KEY, PALETTE_KEY)
+OPTION_KEYS: tuple[str, ...] = (
+    EXPIRY_KEY,
+    ATTEMPTS_KEY,
+    LOCKOUT_KEY,
+    HISTORY_KEY,
+    PALETTE_KEY,
+    APPROVERS_KEY,
+)
 
 MIN_HISTORY_DAYS = 1
 HEX_DIGITS = frozenset("0123456789abcdefABCDEF")
@@ -99,6 +121,37 @@ def validate_palette(value: object, label: str = PALETTE_KEY) -> tuple[str, ...]
     return tuple(palette)
 
 
+def validate_approvers(value: object, label: str = APPROVERS_KEY) -> tuple[str, ...]:
+    """
+    Return the approver account ids of the entry, trimmed and without duplicates.
+
+    An approver is a **Home Assistant account**, so its id is a text: it has to
+    be a non-empty string, and the same account may not be listed twice -- the
+    list is what the rights model reads, and a duplicate would only make the
+    Options dialog show the same account twice.
+
+    A **single** string is refused on purpose: it is neither a list nor an
+    account id, and accepting it would hide a mistake in the caller.
+    """
+    if isinstance(value, str) or not isinstance(value, (list, tuple)):
+        msg = f"{label}: expected a list of account ids, got {type(value).__name__}"
+        raise ValueError(msg)
+    accounts: list[str] = []
+    for index, account in enumerate(value):
+        if not isinstance(account, str):
+            msg = f"{label}[{index}]: expected an account id, got {type(account).__name__}"
+            raise ValueError(msg)
+        trimmed = account.strip()
+        if not trimmed:
+            msg = f"{label}[{index}]: an account id must not be empty"
+            raise ValueError(msg)
+        if trimmed in accounts:
+            msg = f"{label}[{index}]: the account id {trimmed!r} is listed twice"
+            raise ValueError(msg)
+        accounts.append(trimmed)
+    return tuple(accounts)
+
+
 def _normalise_one(key: str, value: object) -> object:
     """Validate and normalise one knob value, dispatched by its key."""
     if key == EXPIRY_KEY:
@@ -109,6 +162,8 @@ def _normalise_one(key: str, value: object) -> object:
         return validate_lockout_minutes(value, LOCKOUT_KEY)
     if key == HISTORY_KEY:
         return validate_history_days(value, HISTORY_KEY)
+    if key == APPROVERS_KEY:
+        return validate_approvers(value, APPROVERS_KEY)
     return validate_palette(value, PALETTE_KEY)
 
 
@@ -120,6 +175,8 @@ def options_defaults() -> dict[str, object]:
         LOCKOUT_KEY: DEFAULT_LOCKOUT_MIN,
         HISTORY_KEY: HISTORY_MAX_DAYS,
         PALETTE_KEY: tuple(COLORS),
+        # No approver until the user names one: admins only (the safe direction).
+        APPROVERS_KEY: (),
     }
 
 
@@ -186,3 +243,18 @@ def validate_options(value: object) -> dict[str, object]:
         msg = f"options: expected a complete mapping, got {type(value).__name__}"
         raise ValueError(msg)
     return normalise_options(value)
+
+
+def approver_ids_from_options(value: object) -> tuple[str, ...]:
+    """
+    Return the approver account ids the entry's options name (AP36).
+
+    This is what the coordinator hands to the rights registry
+    (:func:`custom_components.lerntausch.ws_registry.set_approvers`) when the
+    entry is set up or reloaded: the accounts of the Options dialog that hold
+    the parent role without being an admin (**Q6**).
+
+    An options mapping that names no approver gives the empty tuple -- the safe
+    direction, in which only admins hold the parent role.
+    """
+    return validate_approvers(normalise_options(value)[APPROVERS_KEY])

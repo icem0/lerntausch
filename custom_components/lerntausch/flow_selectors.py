@@ -129,11 +129,11 @@ async def account_options(hass: Any) -> list[tuple[str, str]]:
     """
     users = await hass.auth.async_get_users()
     return [
-        (user.id, _account_label(user)) for user in users
+        (user.id, account_label(user)) for user in users
     ]
 
 
-def _account_label(user: Any) -> str:
+def account_label(user: Any) -> str:
     """Return the label of an account: its name, marked when it is a parent one."""
     name = user.name or user.id
     if getattr(user, "is_admin", False):

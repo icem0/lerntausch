@@ -22,7 +22,10 @@ from __future__ import annotations
 import asyncio
 
 import probatio
+from conftest import User
 from homeassistant import ConfigEntry, HomeAssistant
+from homeassistant.config_entries import ConfigSubentry
+from homeassistant.helpers import selector
 
 from custom_components.lerntausch.config_flow import (
     LernTauschChildSubentryFlow,
@@ -73,6 +76,9 @@ def suggested_defaults(values: dict[str, object]) -> dict[str, object]:
     return {
         **values,
         "color_palette": ", ".join(str(colour) for colour in values["color_palette"]),
+        # A multiple selection is suggested as a **list** (core refuses a
+        # string for it).
+        "approvers": list(values["approvers"]),  # type: ignore[arg-type]
     }
 
 
@@ -83,11 +89,37 @@ def reconfigure_flow(hass: HomeAssistant, entry: ConfigEntry) -> LernTauschConfi
     return flow
 
 
-def options_flow(entry: ConfigEntry) -> LernTauschOptionsFlow:
+def options_flow(hass: HomeAssistant, entry: ConfigEntry) -> LernTauschOptionsFlow:
     """Create an options flow the way core binds it to the entry."""
     flow = LernTauschOptionsFlow()
     flow.config_entry = entry  # assigned by core's options manager
+    flow.hass = hass  # assigned by core's flow manager before the first step
     return flow
+
+
+def child_subentry(account: str, name: str = "Ada") -> ConfigSubentry:
+    """Return a child subentry linked to ``account`` (the way core stores it)."""
+    return ConfigSubentry(
+        data={
+            "name": name,
+            "ha_user_id": account,
+            "birth_year": 2016,
+            "school_type": None,
+        },
+        subentry_type=CHILD_SUBENTRY_TYPE,
+        title=name,
+        unique_id=name.lower(),
+    )
+
+
+def select_of(schema: object, key: str) -> selector.SelectSelector:
+    """Return the select selector a schema holds for ``key``."""
+    for marker, value in schema.schema.items():  # type: ignore[attr-defined]
+        if getattr(marker, "schema", None) == key:
+            expect(isinstance(value, selector.SelectSelector), f"{key} is a select selector")
+            return value
+    msg = f"{key} is not in the schema"
+    raise AssertionError(msg)
 
 
 def test_user_step_shows_form() -> None:
@@ -174,8 +206,9 @@ def test_reconfigure_rejects_blank_title() -> None:
 
 def test_options_flow_suggests_current_values() -> None:
     """The init step shows every knob, suggested by the entry's current options."""
+    hass = HomeAssistant()
     entry = ConfigEntry("eid", {"title": "Family"}, options={"max_attempts": 5})
-    step = asyncio.run(options_flow(entry).async_step_init(None))
+    step = asyncio.run(options_flow(hass, entry).async_step_init(None))
     expect(step["type"] == "form", "the step shows a form")
     expect(step["step_id"] == "init", "the options flow starts at init")
     schema = step["data_schema"]
@@ -188,8 +221,9 @@ def test_options_flow_suggests_current_values() -> None:
 
 def test_options_flow_without_options_suggests_defaults() -> None:
     """An entry created without options suggests the ``const.py`` defaults."""
+    hass = HomeAssistant()
     entry = ConfigEntry("eid", {"title": "Family"})
-    step = asyncio.run(options_flow(entry).async_step_init(None))
+    step = asyncio.run(options_flow(hass, entry).async_step_init(None))
     expect(
         form_defaults(step["data_schema"]) == suggested_defaults(DEFAULTS),
         "the defaults are suggested",
@@ -198,9 +232,12 @@ def test_options_flow_without_options_suggests_defaults() -> None:
 
 def test_options_flow_creates_options() -> None:
     """Submitted knobs return as complete entry data -> ``entry.options``."""
+    hass = HomeAssistant()
     entry = ConfigEntry("eid", {"title": "Family"})
     step = asyncio.run(
-        options_flow(entry).async_step_init({"max_attempts": 4, "history_max_days": 30})
+        options_flow(hass, entry).async_step_init(
+            {"max_attempts": 4, "history_max_days": 30}
+        )
     )
     expect(step["type"] == "create_entry", "the options flow finishes with an entry dict")
     expect(set(step["data"]) == set(DEFAULTS), "every knob is stored")
@@ -214,15 +251,16 @@ def test_options_flow_creates_options() -> None:
 
 def test_options_flow_rejects_invalid_knobs() -> None:
     """An out-of-range or unknown knob is surfaced as a form error, not stored."""
+    hass = HomeAssistant()
     entry = ConfigEntry("eid", {"title": "Family"})
-    step = asyncio.run(options_flow(entry).async_step_init({"max_attempts": 0}))
+    step = asyncio.run(options_flow(hass, entry).async_step_init({"max_attempts": 0}))
     expect(step["type"] == "form", "the form is shown again")
     expect(bool(step["errors"]), "the rejection is reported")
     expect(
         step["errors"]["base"] == "invalid_budget",
         "the message names the offending knob",
     )
-    bad = asyncio.run(options_flow(entry).async_step_init({"grade_min": 2}))
+    bad = asyncio.run(options_flow(hass, entry).async_step_init({"grade_min": 2}))
     expect(bad["type"] == "form", "an unknown key does not create options")
     expect(
         bad["errors"]["base"] == "invalid_options",
@@ -235,6 +273,72 @@ def test_options_flow_without_update_listener() -> None:
     expect(LernTauschOptionsFlow.automatic_reload is True, "the options flow reloads")
     entry = ConfigEntry("eid", {"title": "Family"})
     expect(entry.update_listeners == [], "the entry carries no update listener")
+
+
+# --- AP36: the approver list of the Options dialog ----------------------------
+
+
+def test_the_options_dialog_offers_the_parent_accounts() -> None:
+    """
+    The approver dropdown lists the accounts that are **not** a child (AP36).
+
+    A child's own account is the account the child logs in with -- it belongs
+    to the child subentry, and a child is never a parent (**Q6**). The dialog
+    therefore offers the other accounts, and the selection is a **multiple**
+    one (core's ``DROPDOWN`` plus ``multiple=True``).
+    """
+    hass = HomeAssistant()
+    hass.auth.async_add_user(User("u-ada", name="Ada"))
+    hass.auth.async_add_user(User("u-cem", name="Cem"))
+    entry = ConfigEntry("eid", {"title": "Family"})
+    hass.config_entries.async_add_subentry(entry, child_subentry("u-ada"))
+    step = asyncio.run(options_flow(hass, entry).async_step_init(None))
+    dropdown = select_of(step["data_schema"], "approvers")
+    values = [option["value"] for option in dropdown.config["options"]]
+    expect(values == ["u-cem"], "the child's own account is not offered")
+    expect(dropdown.config["multiple"] is True, "several accounts can be picked")
+    expect(
+        dropdown.config["mode"] == selector.SelectSelectorMode.DROPDOWN,
+        "the mode is one core knows",
+    )
+
+
+def test_the_options_dialog_keeps_a_stored_approver_selectable() -> None:
+    """An approver that is not on the list any more stays selectable."""
+    hass = HomeAssistant()
+    entry = ConfigEntry("eid", {"title": "Family"}, options={"approvers": ["u-gone"]})
+    step = asyncio.run(options_flow(hass, entry).async_step_init(None))
+    dropdown = select_of(step["data_schema"], "approvers")
+    values = [option["value"] for option in dropdown.config["options"]]
+    expect("u-gone" in values, "the stored account is still selectable")
+
+
+def test_the_options_flow_stores_the_approvers() -> None:
+    """The picked accounts are stored in the entry's options (AP36)."""
+    hass = HomeAssistant()
+    entry = ConfigEntry("eid", {"title": "Family"})
+    step = asyncio.run(
+        options_flow(hass, entry).async_step_init({"approvers": ["u-cem"]})
+    )
+    expect(step["type"] == "create_entry", "the options are stored")
+    expect(step["data"]["approvers"] == ("u-cem",), "the account is stored")
+
+
+def test_the_options_flow_refuses_a_child_account_as_approver() -> None:
+    """
+    A child's account may not be named as an approver (AP36).
+
+    A child is never a parent (**Q6**), so the form refuses the account and
+    names the reason -- the options are not stored.
+    """
+    hass = HomeAssistant()
+    entry = ConfigEntry("eid", {"title": "Family"})
+    hass.config_entries.async_add_subentry(entry, child_subentry("u-ada"))
+    step = asyncio.run(
+        options_flow(hass, entry).async_step_init({"approvers": ["u-ada"]})
+    )
+    expect(step["type"] == "form", "the form is shown again")
+    expect(step["errors"]["base"] == "child_is_approver", "the reason is named")
 
 
 def test_entry_supports_three_subentry_types() -> None:

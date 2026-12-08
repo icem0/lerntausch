@@ -316,6 +316,8 @@ the core frontend itself uses `connection.user.is_admin` (`websocket_get_panels`
 Needed:
 
 - parent = `connection.user.is_admin or connection.user.id in approver_ids`
+  (the approver ids live in `entry.options` under `approvers` since AP36; the
+  coordinator hands them to the rights registry on setup/reload)
 - child = `connection.user.id == child.ha_user_id` (ChoreOps precedent stores `ha_user_id`
   on the user record; read via `hass.auth.async_get_users()`)
 - shared tablet: the child submits `challenge_id` only; the existing owner check already

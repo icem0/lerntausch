@@ -137,15 +137,21 @@ child config `Child.ha_user_id`. A `Viewer` is either the `ROLE_PARENT` role or
 the `ROLE_CHILD` role, which carries the enrolled `child_id`:
 
 * **parent** — `connection.user.is_admin` is true, or `connection.user.id` is in
-  the entry's explicit approver ids (`websocket_api.set_approvers(hass, ids)`;
-  the config surface that stores those ids lands in AP14/AP15, until then the
-  registry entry under `WS_REGISTRY_KEY` is the seam and the default is empty,
-  i.e. admins only);
+  the entry's explicit approver ids. Those ids live in the entry's **options**
+  (`approvers`), the Options dialog is where the user picks the accounts, and
+  the coordinator hands them to the registry (`ws_registry.set_approvers`) on
+  every setup and every reload (AP36). Without that list only the admins hold
+  the parent role;
 * **child** — `connection.user.id` equals a child's `Child.ha_user_id` when that
   account link is set, otherwise the child's `child_id` (the token the current
   single-entry setup produces before any account link exists);
 * missing / inactive / unknown connection user — `PermissionsRequired`
   (a subclass of core `Unauthorized`).
+
+The order of the three is the safe one (AP36): an **admin** stays a parent even
+when the account is linked to a child, and a **child's** account stays a child
+even when its id is (wrongly) named as an approver — a child is never a parent,
+and the Options dialog refuses such an account.
 
 Core's own decorators are only the simple cases: `require_admin` refuses a
 command when `not user.is_admin` and `ws_require_user` refuses until the user is
@@ -198,6 +204,16 @@ the full `state_to_json` document (children — incl. their `ha_user_id` link �
 payloads, rules, challenges, results) plus the `repair_issues` of the entry: the
 approver information lives on this rights-filtered surface and **not** in a
 `persistent_notification`, which every account may read (AP35/F7).
+
+Since AP36 the parent view also names **who** holds the parent role — the
+accounts the entry names as approvers and the account that is asking:
+
+```json
+{ "approvers": { "viewer": "u-cem", "ids": ["u-cem", "u-ada"] } }
+```
+
+The child view does **not** carry that block: a child has no use for the list of
+the parents.
 
 Child (`filter_payload(Viewer(ROLE_CHILD, ...), state, now)`); `viewer` is always the
 enrolled `child_id`, never the HA user id:

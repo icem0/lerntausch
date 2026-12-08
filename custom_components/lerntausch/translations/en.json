@@ -219,16 +219,26 @@
           "max_attempts": "Maximum attempts",
           "lockout_minutes": "Lockout (minutes)",
           "history_max_days": "Keep results for (days)",
-          "color_palette": "Colour palette"
+          "color_palette": "Colour palette",
+          "approvers": "Parent accounts (choose)"
         },
         "data_description": {
           "challenge_expiry_minutes": "How long a task stays open. A rule with its own value wins.",
           "max_attempts": "How many attempts a child gets before the lockout falls. A rule with its own value wins.",
           "lockout_minutes": "How long a child is locked out after too many wrong answers. A rule with its own value wins.",
           "history_max_days": "How long the children's results are kept.",
-          "color_palette": "The colours of the card as comma separated hex values, e.g. \"#e63946, #f77f00\"."
+          "color_palette": "The colours of the card as comma separated hex values, e.g. \"#e63946, #f77f00\".",
+          "approvers": "The Home Assistant accounts that hold the parent role, even without admin rights. Do not choose a child's own account here: the child accounts belong to the child subentries. You find an account's user id under Settings → People → [name] → User ID."
         }
       }
+    },
+    "error": {
+      "invalid_options": "The settings are invalid. Please check your entries.",
+      "invalid_budget": "The value has to be a whole number within the given bounds.",
+      "invalid_history_days": "The retention period has to be between 1 and 3650 days.",
+      "invalid_palette": "Please give the colours as comma separated hex values (e.g. #e63946, #f77f00).",
+      "invalid_approvers": "The list of parent accounts is invalid.",
+      "child_is_approver": "This account belongs to a child. A child's account can never be a parent account."
     }
   },
   "entity": {

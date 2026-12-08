@@ -1051,6 +1051,10 @@ class OptionsFlow(ConfigEntryBaseFlow):
     def __init__(self) -> None:
         """Start without an entry, core assigns ``config_entry`` before a step."""
         self.config_entry: ConfigEntry | None = None
+        # Core's flow manager assigns ``hass`` before the first step runs
+        # (``data_entry_flow.FlowHandler.hass``); the shim has no options-flow
+        # manager, so the caller assigns it -- the way core's manager does.
+        self.hass: HomeAssistant | None = None
 
 
 class OptionsFlowWithReload(OptionsFlow):

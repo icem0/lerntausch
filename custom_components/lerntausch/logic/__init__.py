@@ -76,12 +76,15 @@ from .models import (
     validate_task_result,
 )
 from .options import (
+    APPROVERS_KEY,
     MIN_HISTORY_DAYS,
     OPTION_KEYS,
+    approver_ids_from_options,
     entry_budgets,
     normalise_options,
     options_defaults,
     options_suggestions,
+    validate_approvers,
     validate_history_days,
     validate_options,
     validate_palette,
@@ -160,6 +163,7 @@ from .workflow import (
 )
 
 __all__ = [
+    "APPROVERS_KEY",
     "ChallengePhase",
     "Workflow",
     "ADAPTIVE_STREAK",
@@ -212,6 +216,7 @@ __all__ = [
     "normalise_options",
     "options_defaults",
     "options_suggestions",
+    "approver_ids_from_options",
     "validate_attempt_count",
     "validate_expiry_minutes",
     "validate_grade",
@@ -220,6 +225,7 @@ __all__ = [
     "validate_max_attempts",
     "validate_options",
     "validate_palette",
+    "validate_approvers",
     "validate_result_attempts",
     "validate_text",
     "validate_version",

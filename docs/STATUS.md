@@ -1214,7 +1214,51 @@ Pakete, die **kaputt** oder **blockierend** waren.
   `state.children[]` im Elternview) statt aus dem Entity-Attribut, und die
   MC-Optionen aus `open_challenges[].options` übernehmen (AP51).
 
-## Environment notes
+## AP36 notes (die Elternrechte, die Q6 versprochen hat)
+
+- **Die Approver-Liste ist jetzt eine Option des Eintrags.** `logic/options.py`
+  kennt den neuen Schlüssel `approvers` (`OPTION_KEYS`, `options_defaults()`,
+  `normalise_options()`); die Werte sind eine Liste von **User-IDs**, getrimmt,
+  nicht leer und ohne Doppelung (`validate_approvers`). Der Default ist die
+  leere Liste -- die sichere Richtung, in der nur Admins Elternrecht haben.
+- **Der Options-Dialog wählt die Elternkonten aus.** Der neue Schalter
+  `flow_approvers.py` baut das Dropdown: alle HA-Konten **außer** den
+  Konten der Kind-Subentries (ein Kind ist nie ein Elternteil, **Q6**).
+  Core kennt keinen `user`-Selector, und `homeassistant.data_entry_flow`
+  bietet keine Mehrfachauswahl -- die Mehrfachauswahl ist Core's
+  `SelectSelector(multiple=True)` auf dem Modus `DROPDOWN`
+  (`helpers/selector.py`:1961-1965 kennt nur `LIST` und `DROPDOWN`), wie
+  schon bei den `task_ids` einer Regel. Ein gespeichertes Konto, das nicht
+  mehr auf der Liste steht, bleibt auswählbar.
+- **Ein Kindkonto als Approver ist ein Formularfehler.** `flow_approvers
+  .approver_conflict` prüft das beim Speichern; der Flow meldet
+  `child_is_approver` (übersetzt in `translations/{en,de}.json` unter
+  `options.error`). Zusätzlich ist die Reihenfolge im Rights-Modell die
+  sichere: `ws_payload_filter.resolve_viewer` prüft **erst** die Kind-Verknüpfung
+  und **danach** die Approver-Liste -- ein Kindkonto bleibt ein Kind, auch wenn
+  es (fälschlich) in der Liste steht. Ein Admin bleibt Elternteil.
+- **Der Coordinator übernimmt die Liste beim Setup und beim Reload.**
+  `LernTauschCoordinator._apply_approvers` liest sie aus `entry.options` und
+  ruft `ws_registry.set_approvers(hass, ids)` -- damit greift
+  `resolve_viewer` und der zweite Elternteil darf. Die Liste ist damit im
+  **Service-Pfad** genauso wirksam wie im WebSocket-Pfad (beide lesen
+  `ws_registry.approver_ids`).
+- **Der Eltern-View nennt die Approver.** `lerntausch/get_state` liefert im
+  Elternview zusätzlich `approvers` (`{"viewer": <fragendes Konto>, "ids":
+  [<Approver-IDs>]}`. Der Kind-View trägt das Feld **nicht** -- seine
+  Schlüssel bleiben `viewer`, `status`, `open_challenges`.
+- **Zwei neue Module, weil die Zeilengrenze gilt:** `flow_approvers.py` (die
+  Approver-Oberfläche) und `flow_options.py` (der Options-Flow, der aus
+  `config_flow.py` herausgewandert ist -- die Datei ist dadurch **nicht**
+  gewachsen). `config_flow.py` re-exportiert `LernTauschOptionsFlow` weiter.
+- **Der Shim Deckung:** `homeassistant.data_entry_flow` kennt keine
+  Mehrfachauswahl; die kommt aus dem Selektor. `tests/ha/conftest.py` gibt
+  dem Options-Flow jetzt ein `hass` (Core setzt es vor dem ersten Schritt),
+  weil der Options-Flow die Kontenliste braucht.
+- **Frontend:** ein anderer Agent arbeitet parallel an `frontend/` -- die
+  Karte liest den neuen `approvers`-Block noch nicht.
+
+
 
 - Local workspace uses Alpine Linux; tooling installed via apk (python3.14, pytest 9, ruff 0.15, mypy 1.19). CI uses Debian + pip installs.
 - `hassfest` step in CI is best-effort and skipped if HA cannot be pip-installed; JSON key validation is authoritative.

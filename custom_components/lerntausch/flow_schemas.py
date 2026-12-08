@@ -42,6 +42,7 @@ from .const import (
     HISTORY_MAX_DAYS,
     NOTIFY_SERVICE_KEY,
 )
+from .flow_approvers import approvers_selector
 from .flow_selectors import (
     MAX_EXPIRY_MINUTES,
     MAX_HISTORY_DAYS,
@@ -56,6 +57,7 @@ from .flow_tasks import (
 )
 from .flow_values import optional_int, optional_text, text_list
 from .logic import (
+    APPROVERS_KEY,
     BIRTH_YEAR_KEY,
     EXPIRY_MINUTES_KEY,
     HA_USER_ID_KEY,
@@ -75,7 +77,7 @@ from .logic import (
 from .logic.options import PALETTE_KEY
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Mapping, Sequence
 
 __all__ = [
     "ENTRY_SCHEMA",
@@ -85,6 +87,7 @@ __all__ = [
     "child_form_values",
     "options_data_from_form",
     "options_form_values",
+    "options_schema",
     "rule_data_from_form",
     "rule_form_values",
     "split_notify_target",
@@ -129,8 +132,36 @@ OPTIONS_SCHEMA = probatio.Schema(
             default=HISTORY_MAX_DAYS,
         ): number_selector(MIN_HISTORY_DAYS, MAX_HISTORY_DAYS),
         probatio.Required(PALETTE_KEY, default=_default_palette()): text_selector(),
+        # The approver list (AP36): the accounts that hold the parent role
+        # without being an admin (**Q6**). The options here are empty on
+        # purpose -- the real ones are the accounts this Home Assistant knows,
+        # which only the flow can read; :func:`options_schema` fills them in.
+        probatio.Required(APPROVERS_KEY, default=list): approvers_selector(),
     }
 )
+
+
+def options_schema(
+    accounts: Sequence[tuple[str, str]] = (),
+    current: Sequence[str] = (),
+) -> probatio.Schema:
+    """
+    Return the options form with the approver dropdown filled in (AP36).
+
+    The approver list is **dynamic**: its options are the accounts this Home
+    Assistant knows, minus the children's own accounts (a child is never a
+    parent). The static :data:`OPTIONS_SCHEMA` carries the field with an empty
+    list, so the shape of the form is known without a Home Assistant; the flow
+    replaces the field with the dropdown of the real accounts.
+    """
+    return OPTIONS_SCHEMA.extend(
+        {
+            probatio.Required(APPROVERS_KEY, default=list): approvers_selector(
+                accounts, current
+            ),
+        }
+    )
+
 
 def child_birth_year(user_input: Mapping[str, Any]) -> int:
     """
@@ -250,7 +281,12 @@ def options_data_from_form(user_input: Mapping[str, Any]) -> dict[str, object]:
     for key in OPTION_KEYS:
         if key not in user_input:
             continue
-        if key == PALETTE_KEY:
+        if key in {PALETTE_KEY, APPROVERS_KEY}:
+            # Both are **lists**: the palette arrives as a comma-separated
+            # string, the approvers as the list of the selected accounts (a
+            # multiple selection travels as a list, ``helpers/selector.py``:
+            # 2020-2027). A comma-separated string is accepted as well, because
+            # that is what an import hands in.
             data[key] = text_list(user_input[key])
         else:
             value = optional_int(user_input[key], key)
@@ -267,10 +303,18 @@ def options_form_values(options: object) -> dict[str, object]:
         values = normalise_options(options)
     except ValueError:
         values = options_defaults()
-    return {
-        key: _palette_text(values[key]) if key == PALETTE_KEY else values[key]
-        for key in OPTION_KEYS
-    }
+    suggested: dict[str, object] = {}
+    for key in OPTION_KEYS:
+        value = values[key]
+        if key == PALETTE_KEY:
+            suggested[key] = _palette_text(value)
+        elif key == APPROVERS_KEY:
+            # A multiple selection is suggested as a **list** -- core refuses a
+            # string for it ("Value should be a list").
+            suggested[key] = list(value) if isinstance(value, (list, tuple)) else []
+        else:
+            suggested[key] = value
+    return suggested
 
 
 def _palette_text(palette: object) -> str:

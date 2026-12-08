@@ -116,6 +116,7 @@ _KEYS: Final[dict[str, dict[str, str]]] = {
     },
     OPTIONS_SCOPE: {
         "": "invalid_options",
+        "approvers": "child_is_approver",
         "challenge_expiry_minutes": "invalid_budget",
         "color_palette": "invalid_palette",
         "color_palette[0]": "invalid_palette",

@@ -24,9 +24,11 @@ from custom_components.lerntausch.logic import (
     MIN_HISTORY_DAYS,
     OPTION_KEYS,
     Rule,
+    approver_ids_from_options,
     normalise_options,
     options_defaults,
     options_suggestions,
+    validate_approvers,
     validate_history_days,
     validate_options,
     validate_palette,
@@ -159,3 +161,55 @@ def test_validate_options_requires_completeness() -> None:
         validate_options({"max_attempts": 4})
     with pytest.raises(ValueError, match="expected a complete mapping"):
         validate_options(None)
+
+
+# --- AP36: the approver list of the entry ------------------------------------
+
+
+def test_the_approvers_are_a_list_of_account_ids() -> None:
+    """The approver list holds account ids -- trimmed, and never twice."""
+    expect(options_defaults()["approvers"] == (), "no approver by default")
+    expect(
+        normalise_options({"approvers": [" u-ada ", "u-cem"]})["approvers"]
+        == ("u-ada", "u-cem"),
+        "the ids are trimmed",
+    )
+    expect(validate_approvers(["u-ada"]) == ("u-ada",), "the validator returns a tuple")
+    expect(validate_approvers([]) == (), "an empty list is no approver")
+
+
+def test_the_approver_list_is_validated() -> None:
+    """A malformed approver list is refused instead of being stored."""
+    with pytest.raises(ValueError, match="expected a list of account ids"):
+        normalise_options({"approvers": "u-ada"})
+    with pytest.raises(ValueError, match="expected a list of account ids"):
+        normalise_options({"approvers": 7})
+    with pytest.raises(ValueError, match="must not be empty"):
+        normalise_options({"approvers": ["  "]})
+    with pytest.raises(ValueError, match="is listed twice"):
+        normalise_options({"approvers": ["u-ada", "u-ada"]})
+    with pytest.raises(ValueError, match="expected an account id"):
+        normalise_options({"approvers": [7]})
+
+
+def test_the_approver_ids_are_read_from_the_options() -> None:
+    """The coordinator reads the approvers out of the entry's options (AP36)."""
+    expect(
+        approver_ids_from_options({"approvers": ["u-ada"]}) == ("u-ada",),
+        "the ids are read from the options",
+    )
+    expect(approver_ids_from_options(None) == (), "no options, no approver")
+    expect(approver_ids_from_options({}) == (), "an entry without the key has none")
+    expect(
+        approver_ids_from_options({"max_attempts": 3}) == (),
+        "an entry without approvers keeps the admins-only rule",
+    )
+
+
+def test_the_approvers_are_part_of_the_knob_set() -> None:
+    """The approver list is a knob of the entry, like every other setting."""
+    expect("approvers" in OPTION_KEYS, "the knob is part of the shape")
+    expect(
+        set(options_defaults()) == set(OPTION_KEYS),
+        "the defaults map every knob, the approvers included",
+    )

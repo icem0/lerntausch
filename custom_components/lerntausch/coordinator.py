@@ -46,6 +46,12 @@ Every transition in AP07-AP16 assigns to ``state`` (the AP12 services and the
 AP13 WebSocket handlers included), so the seam sees all of them and neither of
 those files had to change. A listener raising surfaces in the transition that
 triggered it, which is how a broken entity shows up.
+
+Since AP36 the coordinator also owns the **approver list** of the entry: the
+accounts that hold the parent role without being an admin (**Q6**). They live
+in ``entry.options`` under ``approvers``, the Options dialog is where the user
+picks them, and the coordinator hands them to the rights registry on every
+setup and every reload (:meth:`LernTauschCoordinator._apply_approvers`).
 """
 
 from __future__ import annotations
@@ -64,6 +70,7 @@ from .logic import (
     State,
     Task,
     Workflow,
+    approver_ids_from_options,
     children_from_subentries,
     entry_budgets,
     normalise_options,
@@ -75,6 +82,7 @@ from .logic import (
 )
 from .notify_targets import without_notify_service
 from .storage import async_load_state, async_save_state
+from .ws_registry import set_approvers
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -306,6 +314,7 @@ class LernTauschCoordinator:
     async def async_new(self, entry: ConfigEntry) -> None:
         """Adopt the stored state and the entry's options, seeding on first setup."""
         self.options = options_from_entry(entry)
+        self._apply_approvers()
         stored = await async_load_state(self.hass)
         state, issues = self._derive_subentries(stored, entry)
         if state != stored:
@@ -321,9 +330,28 @@ class LernTauschCoordinator:
         self.state = await async_load_state(self.hass)
         if entry is not None:
             self.options = options_from_entry(entry)
+            self._apply_approvers()
             derived, issues = self._derive_subentries(self.state, entry)
             self.repair_issues = issues
             self.state = derived
+
+    def _apply_approvers(self) -> None:
+        """
+        Hand the entry's approver accounts to the rights registry (AP36).
+
+        The **approver list** is a setting of the entry (``entry.options``
+        under ``approvers``): it is the second way to hold the parent role
+        (**Q6**) -- an admin is a parent anyway, an approver is one without
+        admin rights. The registry is what both rights paths read
+        (:func:`custom_components.lerntausch.ws_payload_filter.resolve_viewer`).
+
+        The list is written on every setup and on every reload, so an edited
+        Options dialog takes effect with the reload core performs for an
+        ``OptionsFlowWithReload``. The registry holds the list of the **entry
+        that is set up last** -- the integration is a single ``device`` entry
+        (``manifest.json``), so there is one list.
+        """
+        set_approvers(self.hass, approver_ids_from_options(self.options))
 
     async def async_save(self) -> None:
         """Persist the current state through the storage layer."""
