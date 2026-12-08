@@ -100,6 +100,21 @@ def _as_optional_str(
     return value
 
 
+def _as_optional_int(
+    data: Mapping[str, object],
+    key: str,
+    default: int | None = None,
+) -> int | None:
+    """Read an optional integer field that may be ``null`` or absent (``default``)."""
+    value = data.get(key, default)
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int):
+        msg = f"{key}: expected an integer or null, got {type(value).__name__}"
+        raise ValueError(msg)
+    return value
+
+
 def _as_str_tuple(data: Mapping[str, object], key: str) -> tuple[str, ...]:
     """Read a required JSON array of non-empty strings."""
     value = data[key]

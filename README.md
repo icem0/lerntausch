@@ -8,7 +8,7 @@
 Home Assistant custom integration and Lovelace card. Kids solve learning tasks to
 unlock privileges.
 
-> **Status:** v0.2.9. Setup, options, child/task/rule subentries, per-child entities
+> **Status:** v0.3.0. Setup, options, child/task/rule subentries, per-child entities
 > and the child dashboard card are usable. See [docs/STATUS.md](docs/STATUS.md) and
 > [docs/marketplace.md](docs/marketplace.md).
 
@@ -31,6 +31,26 @@ integration is set up.
 
 Requires Home Assistant 2026.11 or newer and Python 3.13.
 <!-- ha-marketplace:exclude-end -->
+
+## Setting up a child
+
+Every child is a **Home Assistant user of their own**. Under
+**Settings > Devices & services > LernTausch > Configure**, add a child with
+three fields:
+
+| Field | What it is |
+|---|---|
+| **Home Assistant account** | A dropdown of the accounts this Home Assistant knows -- pick the child's own account, so the child logs in and sees only their own data. |
+| **Birth year** | The class (Jahrgangsstufe) is derived from it: a child enters school in the year they turn six, and the school year starts on 1 August. |
+| **School type** | Mittelschule, Realschule or Gymnasium. |
+
+The name comes with the account, and the child's internal id is derived from
+that name -- so no name and no id are ever typed. The privileges a child has
+come from the **rules** (which tasks unlock which privilege), not from the child
+form.
+
+Parents are Home Assistant users with admin rights; they see every child and can
+offer challenges, change grades and clear lockouts.
 
 ## Documentation
 

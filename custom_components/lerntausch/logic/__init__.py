@@ -22,6 +22,7 @@ from .checkers import (
     check_vocab,
 )
 from .children import (
+    BIRTH_YEAR_KEY,
     CHILD_DATA_KEYS,
     CHILD_ID_KEY,
     CHILD_REQUIRED_KEYS,
@@ -31,6 +32,7 @@ from .children import (
     NAME_KEY,
     PIN_KEY,
     PRIVILEGES_KEY,
+    SCHOOL_TYPE_KEY,
     child_from_subentry,
     child_id_for,
     child_id_from_name,
@@ -100,6 +102,13 @@ from .rules import (
     rule_id_for,
     rule_to_subentry,
     rules_from_subentries,
+)
+from .school import (
+    SCHOOL_TYPES,
+    SchoolType,
+    class_for_birth_year,
+    school_type_label,
+    school_year_start,
 )
 from .selector import (
     ADAPTIVE_STREAK,
@@ -217,6 +226,7 @@ __all__ = [
     "validate_state",
     "validate_task",
     "validate_task_result",
+    "BIRTH_YEAR_KEY",
     "CHILD_DATA_KEYS",
     "CHILD_ID_KEY",
     "CHILD_REQUIRED_KEYS",
@@ -226,6 +236,12 @@ __all__ = [
     "NAME_KEY",
     "PIN_KEY",
     "PRIVILEGES_KEY",
+    "SCHOOL_TYPES",
+    "class_for_birth_year",
+    "SCHOOL_TYPE_KEY",
+    "SchoolType",
+    "school_type_label",
+    "school_year_start",
     "child_from_subentry",
     "child_id_for",
     "child_id_from_name",

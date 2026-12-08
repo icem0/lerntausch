@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import date
 
 import pytest
 from homeassistant import ConfigEntry, HomeAssistant
@@ -15,18 +16,22 @@ from custom_components.lerntausch.const import (
 )
 from custom_components.lerntausch.coordinator import LernTauschCoordinator
 from custom_components.lerntausch.logic import (
+    MIN_GRADE,
     Challenge,
     Child,
     Rule,
     State,
     Task,
     TaskKind,
+    class_for_birth_year,
     generate_math_task,
 )
 from custom_components.lerntausch.storage import async_load_state, async_save_state
 
 T0 = "2026-12-03T16:00:00"
 T1 = "2026-12-03T16:01:00"
+#: A birth year the class derivation accepts, and the class it gives today.
+BIRTH_YEAR = 2016
 TASK = generate_math_task(3, seed=17)
 RULE = Rule(
     rule_id="r1",
@@ -127,17 +132,16 @@ def enroll(
     child_id: str,
     name: str,
     *,
-    grade: int | None = None,
+    birth_year: int | None = None,
     ha_user_id: str | None = None,
 ) -> ConfigSubentry:
     """Add one child subentry to an entry the way core's manager does."""
     subentry = ConfigSubentry(
         data={
             "name": name,
-            "grade": grade,
-            "privileges": (),
             "ha_user_id": ha_user_id,
-            "pin": None,
+            "birth_year": birth_year,
+            "school_type": None,
         },
         subentry_type="child",
         title=name,
@@ -151,8 +155,8 @@ def test_subentries_are_the_source_of_truth() -> None:
     """With child subentries the entry, not ``entry.data``, names the children (Q3)."""
     hass = HomeAssistant()
     entry = ConfigEntry("eid", {"title": "Fam", "children": ["Ignored"]})
-    enroll(hass, entry, "ada", "Ada", grade=4)
-    enroll(hass, entry, "bo", "Bo", grade=2)
+    enroll(hass, entry, "ada", "Ada", birth_year=BIRTH_YEAR)
+    enroll(hass, entry, "bo", "Bo")
     coordinator = LernTauschCoordinator(hass)
     asyncio.run(coordinator.async_new(entry))
     expect(
@@ -166,8 +170,8 @@ def test_subentries_are_the_source_of_truth() -> None:
     expect(coordinator.repair_issues == (), "nothing had to be repaired")
 
 
-def test_subentry_grade_wins_over_the_document() -> None:
-    """A configured grade replaces the stored one, an unnamed one keeps it."""
+def test_the_class_follows_the_birth_year() -> None:
+    """A configured birth year gives the class; the stored grade no longer wins."""
     hass = HomeAssistant()
     asyncio.run(
         async_save_state(
@@ -176,10 +180,13 @@ def test_subentry_grade_wins_over_the_document() -> None:
         )
     )
     entry = ConfigEntry("eid")
-    named = enroll(hass, entry, "ada", "Ada", grade=3)
+    enroll(hass, entry, "ada", "Ada", birth_year=BIRTH_YEAR)
     coordinator = LernTauschCoordinator(hass)
     asyncio.run(coordinator.async_new(entry))
-    expect(coordinator.state.children[0].grade == 3, "the configured grade wins")
+    expect(
+        coordinator.state.children[0].grade == class_for_birth_year(BIRTH_YEAR, date.today()),
+        "the class is the one the birth year gives",
+    )
     second = HomeAssistant()
     unnamed = ConfigEntry("eid2")
     enroll(second, unnamed, "ada", "Ada")
@@ -191,8 +198,22 @@ def test_subentry_grade_wins_over_the_document() -> None:
     )
     other = LernTauschCoordinator(second)
     asyncio.run(other.async_new(unnamed))
-    expect(other.state.children[0].grade == 7, "an unnamed grade keeps the stored one")
-    expect(named is not unnamed, "each entry carries its own subentries")
+    expect(other.state.children[0].grade == 7, "without a birth year the stored grade stays")
+
+
+def test_a_child_without_a_birth_year_gets_the_default_class() -> None:
+    """A new child whose subentry names no birth year starts in the lowest class."""
+    hass = HomeAssistant()
+    entry = ConfigEntry("eid")
+    enroll(hass, entry, "bo", "Bo")
+    coordinator = LernTauschCoordinator(hass)
+    asyncio.run(coordinator.async_new(entry))
+    expect(
+        coordinator.state.children[0].grade == MIN_GRADE,
+        "without a birth year the class falls back to the default",
+    )
+    expect(coordinator.state.children[0].birth_year is None, "no birth year is stored")
+    expect(coordinator.state.children[0].school_type is None, "no school type is stored")
 
 
 def test_runtime_data_survives_a_reconfigure() -> None:

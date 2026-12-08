@@ -101,20 +101,19 @@ def expect(condition: object, message: str) -> None:
         raise AssertionError(msg)
 
 
-def with_children(**grades: int) -> ConfigEntry:
-    """Return an entry of this integration declaring one child subentry per keyword."""
+def with_children(*child_ids: str) -> ConfigEntry:
+    """Return an entry of this integration declaring one child subentry per id."""
     entry = ConfigEntry("eid", {"title": "Family"})
     # A real entry gets its domain from the config flow; the forward resolves a
     # platform through it, so a hand-built entry names the integration.
     entry.domain = DOMAIN
-    for child_id, grade in grades.items():
+    for child_id in child_ids:
         subentry = ConfigSubentry(
             data={
                 "name": child_id.title(),
-                "grade": grade,
-                "privileges": (),
                 "ha_user_id": None,
-                "pin": None,
+                "birth_year": None,
+                "school_type": None,
             },
             subentry_type="child",
             title=child_id.title(),
@@ -193,7 +192,7 @@ def answer_of(coordinator: LernTauschCoordinator, challenge_id: str) -> object:
 def test_one_entity_per_platform_per_child_subentry() -> None:
     """Three platforms times two child subentries come up as six entities."""
     hass = HomeAssistant()
-    entry = with_children(ada=3, bo=5)
+    entry = with_children("ada", "bo")
     setup(hass, entry)
     expected = frozenset(
         f"{domain}.{child_id}_{entity_part(part)}"
@@ -220,7 +219,7 @@ def test_no_entity_without_a_child_subentry() -> None:
 def test_an_entity_is_tied_to_its_subentry_and_device() -> None:
     """The registry records the child subentry and that child's device."""
     hass = HomeAssistant()
-    entry = with_children(ada=3, bo=5)
+    entry = with_children("ada", "bo")
     setup(hass, entry)
     registry = get_entity_registry(hass)
     for child_id, subentry_id in child_subentries(entry):
@@ -247,7 +246,7 @@ def test_an_entity_is_tied_to_its_subentry_and_device() -> None:
 def test_only_the_grade_knob_is_config() -> None:
     """The knob is config, the sensor and the press are not."""
     hass = HomeAssistant()
-    entry = with_children(ada=3)
+    entry = with_children("ada")
     setup(hass, entry, ONE_CHILD_STATE)
     registry = get_entity_registry(hass)
     knob = registry.async_get(f"number.ada_{entity_part('grade')}")
@@ -264,7 +263,7 @@ def test_only_the_grade_knob_is_config() -> None:
 def test_status_snapshot_stays_inside_the_whitelist() -> None:
     """The sensor writes the whitelist only, before and after a challenge opened."""
     hass = HomeAssistant()
-    entry = with_children(ada=3)
+    entry = with_children("ada")
     setup(hass, entry, ONE_CHILD_STATE)
     written = hass.states.get("sensor.ada_status")
     expect(written is not None, "the sensor wrote a state")
@@ -283,7 +282,7 @@ def test_status_snapshot_stays_inside_the_whitelist() -> None:
 def test_press_offers_through_the_service() -> None:
     """A press reaches the offer service with exactly the action's keys."""
     hass = HomeAssistant()
-    entry = with_children(ada=3)
+    entry = with_children("ada")
     coordinator = setup(hass, entry, ONE_CHILD_STATE)
     expect(coordinator.state.challenges == (), "no challenge open yet")
     button = platform_entities(hass, "button", entry.entry_id)[0]
@@ -306,7 +305,7 @@ def test_press_offers_through_the_service() -> None:
 def test_knob_writes_through_the_service() -> None:
     """Turning the knob goes to the grade service; bad values are refused."""
     hass = HomeAssistant()
-    entry = with_children(ada=3)
+    entry = with_children("ada")
     coordinator = setup(hass, entry, ONE_CHILD_STATE)
     knob = platform_entities(hass, "number", entry.entry_id)[0]
     expect(knob.native_value == 3, "the knob started at the state's grade")
@@ -328,7 +327,7 @@ def test_knob_writes_through_the_service() -> None:
 def test_entities_survive_a_reload() -> None:
     """A reload lands on the same entity ids, and no platform holds a double."""
     hass = HomeAssistant()
-    entry = with_children(ada=3)
+    entry = with_children("ada")
     setup(hass, entry, ONE_CHILD_STATE)
     first = entity_ids(hass, entry.entry_id)
     asyncio.run(async_unload_entry(hass, entry))
@@ -343,7 +342,7 @@ def test_entities_survive_a_reload() -> None:
 def test_unload_forgets_the_entities() -> None:
     """Unloading removes every entity, its written state and its platform slot."""
     hass = HomeAssistant()
-    entry = with_children(ada=3)
+    entry = with_children("ada")
     setup(hass, entry, ONE_CHILD_STATE)
     asyncio.run(async_unload_entry(hass, entry))
     expect(entity_ids(hass, entry.entry_id) == frozenset(), "the registry forgot the entities")

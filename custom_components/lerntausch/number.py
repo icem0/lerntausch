@@ -20,6 +20,12 @@ the same ones ``services.yaml`` declares for that action's ``grade`` field.
 (``components/number/entity.py``:99-103) and marks ``set_value``/``async_set_value``
 ``@final``, so this entity overrides ``async_set_native_value`` -- the hook a
 press of the knob ends up in.
+
+Since AP24 the class is **derived** from the child's birth year
+(``logic/school.py``), so the knob is a correction for the current school year
+(a change of school, a skipped year): it changes the class until the child's
+subentry is saved again, and saving the subentry derives the class from the
+birth year once more.
 """
 
 from __future__ import annotations

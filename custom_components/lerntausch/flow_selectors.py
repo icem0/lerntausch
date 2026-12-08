@@ -50,18 +50,16 @@ from .flow_tasks import (
     WORD_KEY,
 )
 from .logic import (
-    CHILD_ID_KEY,
+    BIRTH_YEAR_KEY,
     EXPIRY_MINUTES_KEY,
-    GRADE_KEY,
     HA_USER_ID_KEY,
     KIND_KEY,
     LOCKOUT_MINUTES_KEY,
     MAX_ATTEMPTS_KEY,
-    NAME_KEY,
-    PIN_KEY,
     PRIVILEGE_KEY,
-    PRIVILEGES_KEY,
     QUESTION_KEY,
+    SCHOOL_TYPE_KEY,
+    SCHOOL_TYPES,
     TASK_IDS_KEY,
 )
 
@@ -123,28 +121,40 @@ def child_schema(
     current_account: str | None = None,
 ) -> probatio.Schema:
     """
-    Return the form of one child, with the accounts as a dropdown.
+    Return the form of one child: the **person's** data only (**Q13**).
 
-    ``accounts`` are the ``(user id, account name)`` pairs of the Home
-    Assistant accounts; ``current_account`` is the account the child is linked
-    to today, which stays selectable even when it is not on the list any more.
+    Three inputs: the Home Assistant **account** (a dropdown of the accounts
+    this Home Assistant knows, labelled with their names), the **birth year**
+    (the class follows from it, so it is not asked for) and the **school type**
+    (a dropdown of Mittelschule, Realschule and Gymnasium). The name comes with
+    the account, the child id is derived from it -- so neither is typed.
+
+    ``current_account`` is the account the child is linked to today; it stays
+    selectable even when it is not on the list any more.
     """
     return probatio.Schema(
         {
-            probatio.Optional(CHILD_ID_KEY, default=""): str,
-            probatio.Required(NAME_KEY, default=""): str,
-            probatio.Optional(GRADE_KEY, default=""): probatio.Any(
-                "", probatio.Coerce(int)
-            ),
-            probatio.Optional(PRIVILEGES_KEY, default=""): str,
-            probatio.Optional(HA_USER_ID_KEY, default=""): selector.SelectSelector(
+            probatio.Required(HA_USER_ID_KEY, default=""): selector.SelectSelector(
                 selector.SelectSelectorConfig(
                     options=_options(accounts, current_account),
                     custom_value=True,
                     mode=selector.SelectSelectorMode.DROPDOWN,
                 )
             ),
-            probatio.Optional(PIN_KEY, default=""): str,
+            probatio.Required(BIRTH_YEAR_KEY, default=""): probatio.Any(
+                "", probatio.Coerce(int)
+            ),
+            probatio.Required(SCHOOL_TYPE_KEY, default="mittelschule"): (
+                selector.SelectSelector(
+                    selector.SelectSelectorConfig(
+                        options=[
+                            {"value": school_type.key, "label": school_type.label}
+                            for school_type in SCHOOL_TYPES
+                        ],
+                        mode=selector.SelectSelectorMode.DROPDOWN,
+                    )
+                )
+            ),
         }
     )
 

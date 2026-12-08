@@ -32,7 +32,7 @@ browserWindow.customCards = customCards;
 customCards.push({
   type: CARD_TYPE,
   name: "LernTausch",
-  description: "Status, grade and the open challenge of one LernTausch child",
+  description: "Status, class, school type and the open challenge of one LernTausch child",
   preview: false,
   // The version is in the URL, so a card that is loaded out of a stale module
   // still points a user at the docs of the build they actually got.

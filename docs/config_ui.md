@@ -269,7 +269,9 @@ Config entry  (device, title = "LernTausch", unique_id per group)
 │                 history_max_days, notification_service, notification_importance,
 │                 persistent_parent_notifications, grade bounds, color_palette
 ├── subentries
-│   ├── child     unique_id = child_id; data: name, grade, privileges[], ha_user_id?, pin?
+│   ├── child     unique_id = child_id; data: name, ha_user_id, birth_year,
+│                 school_type   (the class is derived from the birth year, the
+│                 privileges are runtime data, the PIN is gone -- Q13)
 │   ├── task      unique_id = task_id; data: kind, payload{}   (payload holds the answer)
 │   └── rule      unique_id = rule_id; data: privilege, task_ids[], max_attempts,
 │                 expiry_minutes, lockout_minutes

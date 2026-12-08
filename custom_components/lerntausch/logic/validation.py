@@ -15,6 +15,10 @@ MIN_EXPIRY_MINUTES = 1
 MIN_MAX_ATTEMPTS = 1
 MIN_LOCKOUT_MINUTES = 0
 MIN_STATE_VERSION = 1
+#: The oldest and the youngest year a child may be born in: a child in the
+#: highest class (12) is at most 19, one in the lowest class at least 6.
+MIN_BIRTH_YEAR = 1900
+MAX_BIRTH_YEAR = 2024
 
 
 def _as_int(value: object, label: str) -> int:
@@ -32,6 +36,32 @@ def validate_grade(grade: object, label: str = "grade") -> int:
         msg = f"{label}: grade must be between {MIN_GRADE} and {MAX_GRADE}, got {value}"
         raise ValueError(msg)
     return value
+
+
+def validate_birth_year(year: object, label: str = "birth_year") -> int:
+    """Ensure a birth year lies within the range a school child can have."""
+    value = _as_int(year, label)
+    if value < MIN_BIRTH_YEAR or value > MAX_BIRTH_YEAR:
+        msg = (
+            f"{label}: birth year must be between {MIN_BIRTH_YEAR} and "
+            f"{MAX_BIRTH_YEAR}, got {value}"
+        )
+        raise ValueError(msg)
+    return value
+
+
+def validate_school_type(school_type: object, label: str = "school_type") -> str:
+    """Ensure a school type is one of the known ones (Mittelschule et al)."""
+    from .school import SCHOOL_TYPES
+
+    if not isinstance(school_type, str):
+        msg = f"{label}: expected a string, got {type(school_type).__name__}"
+        raise ValueError(msg)
+    known = {school_type.key for school_type in SCHOOL_TYPES}
+    if school_type not in known:
+        msg = f"{label}: unknown school type {school_type!r}, expected one of {sorted(known)}"
+        raise ValueError(msg)
+    return school_type
 
 
 def validate_expiry_minutes(minutes: object, label: str = "expiry_minutes") -> int:

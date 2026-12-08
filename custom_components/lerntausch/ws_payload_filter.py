@@ -326,11 +326,16 @@ def visible_events(viewer: Viewer, events: list[dict[str, Any]]) -> list[dict[st
 # are deliberately absent: ``logic/workflow_phases.new_challenge_id`` builds
 # ``ch-<child_id>-<task_id>-<index>`` and an AP02 math ``task_id`` is a slug of
 # its operands (``math-7-3``), so either id would hand the answer to a child.
+#
+# ``grade`` and ``school_type`` are facts about the *person* (AP24): the class
+# (Jahrgangsstufe) the child is in and the school they attend. The card shows
+# them, so they belong here -- they carry no answer and no id.
 ENTITY_STATUS_FIELDS: tuple[str, ...] = (
     "phase",
     "child_id",
     "child_name",
     "grade",
+    "school_type",
     "locked",
     "locked_until",
     "challenge_issued_at",
@@ -350,8 +355,10 @@ def entity_status_view(state: State, child: Child, now: str) -> dict[str, Any]:
     ``now``: the whole-child phase (``logic/workflow_phases.child_phase``), the
     lockout and the due-window facts of the child's newest *open* challenge
     (``issued_at`` plus ``expiry_minutes``, from which ``challenge_due_at`` is
-    derived as the ISO shape the models use). Nothing else is read -- no
-    challenge/task id, no task payload, no result history.
+    derived as the ISO shape the models use). The **person's** school data comes
+    along: the class (``grade``) and the school type (``school_type``), both
+    facts about the child rather than about the rotation. Nothing else is read
+    -- no challenge/task id, no task payload, no result history.
     """
     resolved = {result.challenge_id for result in state.results}
     pending = [
@@ -364,6 +371,7 @@ def entity_status_view(state: State, child: Child, now: str) -> dict[str, Any]:
         "child_id": child.child_id,
         "child_name": child.name,
         "grade": child.grade,
+        "school_type": child.school_type,
         "locked": child_locked(child, now),
         "locked_until": child.locked_until,
         "challenge_issued_at": None,

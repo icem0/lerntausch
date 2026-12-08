@@ -33,6 +33,7 @@ from .json_helpers import (
     _as_json_value,
     _as_list,
     _as_mapping,
+    _as_optional_int,
     _as_optional_str,
     _as_payload,
     _as_str,
@@ -64,6 +65,12 @@ class Child:
     privileges: tuple[str, ...] = ()
     ha_user_id: str | None = None
     locked_until: str | None = None
+    # AP24: the person behind the child. The birth year is what the class
+    # (Jahrgangsstufe) is derived from (``logic/school.py``), the school type is
+    # the school the child attends -- both are facts about the person, not
+    # about the learning rotation.
+    birth_year: int | None = None
+    school_type: str | None = None
 
 
 @dataclass(frozen=True)
@@ -181,6 +188,8 @@ def child_from_json(data: object) -> Child:
         privileges=_as_str_tuple(mapping, "privileges"),
         ha_user_id=_as_optional_str(mapping, "ha_user_id"),
         locked_until=_as_optional_str(mapping, "locked_until"),
+        birth_year=_as_optional_int(mapping, "birth_year"),
+        school_type=_as_optional_str(mapping, "school_type"),
     )
     validate_child(child)
     return child

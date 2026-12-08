@@ -36,17 +36,16 @@ def expect(condition: object, message: str) -> None:
         raise AssertionError(msg)
 
 
-def with_children(**grades: int | None) -> ConfigEntry:
-    """Return an entry carrying one child subentry per keyword."""
+def with_children(*child_ids: str) -> ConfigEntry:
+    """Return an entry carrying one child subentry per id."""
     entry = ConfigEntry("eid", {"title": "Family"})
-    for index, (child_id, grade) in enumerate(grades.items()):
+    for index, child_id in enumerate(child_ids):
         entry.subentries[f"sub{index:04d}"] = ConfigSubentry(
             data={
                 "name": child_id.title(),
-                "grade": grade,
-                "privileges": (),
                 "ha_user_id": None,
-                "pin": None,
+                "birth_year": None,
+                "school_type": None,
             },
             subentry_type="child",
             title=child_id.title(),
@@ -58,7 +57,7 @@ def with_children(**grades: int | None) -> ConfigEntry:
 def test_one_parent_and_one_device_per_child() -> None:
     """Every child subentry becomes a device below the entry's own device."""
     hass = HomeAssistant()
-    entry = with_children(ada=3, bo=None)
+    entry = with_children("ada", "bo")
     parent_id, child_ids = register_child_devices(hass, entry)
     expect(parent_id not in child_ids, "the parent device is not one of the children")
     expect(len(child_ids) == 2, "one child device per child subentry")
@@ -84,7 +83,7 @@ def test_one_parent_and_one_device_per_child() -> None:
 def test_registering_twice_keeps_one_device_per_child() -> None:
     """A reload re-uses the devices, since the seam is ``get_or_create``."""
     hass = HomeAssistant()
-    entry = with_children(ada=3)
+    entry = with_children("ada")
     first = register_child_devices(hass, entry)
     second = register_child_devices(hass, entry)
     expect(first == second, "the same device ids come back")

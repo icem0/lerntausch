@@ -31,25 +31,20 @@
       "step": {
         "user": {
           "title": "Add child",
-          "description": "Add a child. Pick the account in “Child's Home Assistant user” that the child may log in with – the child then sees only their own data, parents see everything.",
+          "description": "Choose the child's Home Assistant account, give their birth year and their school type. The class is derived from that automatically.",
           "data": {
-            "name": "Child's name",
-            "child_id": "Child ID (optional, auto-generated from name)",
-            "grade": "School grade (optional, 1–12)",
-            "privileges": "Privileges (optional, comma separated, e.g. tablet, tv)",
-            "ha_user_id": "Child's Home Assistant user (choose)",
-            "pin": "Card PIN (optional, only for dashboard card, not a permission)"
+            "ha_user_id": "Child's Home Assistant account (choose)",
+            "birth_year": "Birth year",
+            "school_type": "School type (choose)"
           }
         },
         "reconfigure": {
           "title": "Edit child",
-          "description": "Add a child. Pick the account in “Child's Home Assistant user” that the child may log in with – the child then sees only their own data, parents see everything.",
+          "description": "Change the child's account, birth year or school type. The class is derived from that automatically.",
           "data": {
-            "name": "Child's name",
-            "grade": "School grade",
-            "privileges": "Privileges (comma separated)",
-            "ha_user_id": "Child's Home Assistant user (choose)",
-            "pin": "Card PIN"
+            "ha_user_id": "Child's Home Assistant account (choose)",
+            "birth_year": "Birth year",
+            "school_type": "School type (choose)"
           }
         }
       }

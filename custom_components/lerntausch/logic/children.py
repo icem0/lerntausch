@@ -38,13 +38,20 @@ and duplicate account links are rejected here rather than in the flow.
 from __future__ import annotations
 
 from dataclasses import replace
+from datetime import date
 from typing import TYPE_CHECKING
 
 from ..const import MIN_GRADE
 from .json_helpers import _as_mapping, _require_unique
 from .models import Child, State
 from .models_validation import validate_child, validate_state
-from .validation import validate_grade, validate_optional_text, validate_text
+from .school import class_for_birth_year
+from .validation import (
+    validate_birth_year,
+    validate_optional_text,
+    validate_school_type,
+    validate_text,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -56,11 +63,25 @@ GRADE_KEY = "grade"
 PRIVILEGES_KEY = "privileges"
 HA_USER_ID_KEY = "ha_user_id"
 PIN_KEY = "pin"
+BIRTH_YEAR_KEY = "birth_year"
+SCHOOL_TYPE_KEY = "school_type"
 
-CHILD_DATA_KEYS: tuple[str, ...] = (NAME_KEY, GRADE_KEY, PRIVILEGES_KEY, HA_USER_ID_KEY, PIN_KEY)
+# **Q13** of ``docs/WORKINGPLAN.md`` §6: the child subentry carries the
+# **person's** data -- the account, the birth year and the school type. The
+# class (``grade``) is *derived* from the birth year (``logic/school.py``), so it
+# is not configured here any more, and the privileges are runtime data the
+# workflow unlocks (the rules name them), not a form field. The PIN is gone:
+# the card gate is not a right and belongs to the frontend, not to the model.
+CHILD_DATA_KEYS: tuple[str, ...] = (
+    NAME_KEY,
+    HA_USER_ID_KEY,
+    BIRTH_YEAR_KEY,
+    SCHOOL_TYPE_KEY,
+)
 CHILD_REQUIRED_KEYS: tuple[str, ...] = (NAME_KEY,)
 
 __all__ = [
+    "BIRTH_YEAR_KEY",
     "CHILD_DATA_KEYS",
     "CHILD_ID_KEY",
     "CHILD_REQUIRED_KEYS",
@@ -70,6 +91,7 @@ __all__ = [
     "NAME_KEY",
     "PIN_KEY",
     "PRIVILEGES_KEY",
+    "SCHOOL_TYPE_KEY",
     "child_from_subentry",
     "child_id_for",
     "child_id_from_name",
@@ -126,8 +148,16 @@ def _optional_name(value: object, label: str) -> str | None:
     return validate_optional_text(_trimmed(value, label), label)
 
 
-def _child_config(value: object) -> tuple[str, int | None, tuple[str, ...], str | None, str | None]:
-    """Return the validated ``(name, grade, privileges, ha_user_id, pin)`` of a subentry."""
+def _child_config(
+    value: object,
+) -> tuple[str, str | None, int | None, str | None]:
+    """
+    Return the validated ``(name, ha_user_id, birth_year, school_type)`` of a subentry.
+
+    Those are the **person's** data (**Q13**): the account the child logs in
+    with, the birth year the class is derived from, and the school the child
+    attends. The class itself and the privileges are not configured here.
+    """
     mapping = _as_mapping(value, "child subentry")
     missing = [key for key in CHILD_REQUIRED_KEYS if key not in mapping]
     if missing:
@@ -137,13 +167,13 @@ def _child_config(value: object) -> tuple[str, int | None, tuple[str, ...], str 
     if unknown:
         msg = f"child subentry: unknown keys {unknown}"
         raise ValueError(msg)
-    grade = mapping.get(GRADE_KEY)
+    birth_year = mapping.get(BIRTH_YEAR_KEY)
+    school_type = mapping.get(SCHOOL_TYPE_KEY)
     return (
         _trimmed(mapping[NAME_KEY], NAME_KEY),
-        validate_grade(grade, GRADE_KEY) if grade is not None else None,
-        _privileges(mapping.get(PRIVILEGES_KEY)),
         _optional_name(mapping.get(HA_USER_ID_KEY), HA_USER_ID_KEY),
-        _optional_name(mapping.get(PIN_KEY), PIN_KEY),
+        validate_birth_year(birth_year, BIRTH_YEAR_KEY) if birth_year is not None else None,
+        validate_school_type(school_type, SCHOOL_TYPE_KEY) if school_type is not None else None,
     )
 
 
@@ -151,18 +181,16 @@ def normalise_child_data(value: object) -> dict[str, object]:
     """
     Return the complete, validated config data of one child subentry.
 
-    ``grade``/``ha_user_id``/``pin`` stay ``None`` when the form leaves them out --
-    ``None`` grade means "not named by config", not "reset to the default grade".
-    An unknown key is rejected, so a typo in the child form cannot invent config data
-    the reconciliation does not know about.
+    ``ha_user_id``/``birth_year``/``school_type`` stay ``None`` when the form
+    leaves them out. An unknown key is rejected, so a typo in the child form
+    cannot invent config data the reconciliation does not know about.
     """
-    name, grade, privileges, ha_user_id, pin = _child_config(value)
+    name, ha_user_id, birth_year, school_type = _child_config(value)
     return {
         NAME_KEY: name,
-        GRADE_KEY: grade,
-        PRIVILEGES_KEY: privileges,
         HA_USER_ID_KEY: ha_user_id,
-        PIN_KEY: pin,
+        BIRTH_YEAR_KEY: birth_year,
+        SCHOOL_TYPE_KEY: school_type,
     }
 
 
@@ -175,29 +203,34 @@ def child_from_subentry(
     Build a validated ``Child`` from one subentry, keeping the stored runtime data.
 
     ``runtime`` is the ``Child`` the same ``child_id`` had in the loaded document, or
-    ``None`` for a newly added child. Identity fields come from the subentry (Q3):
-    ``grade``/``privileges``/``ha_user_id`` fall back to the stored child only when the
-    subentry does not name them, and ``locked_until`` is runtime-only, so it always
-    comes from the stored child. The configured ``pin`` placeholder is never read here.
+    ``None`` for a newly added child. The **person's** data comes from the subentry
+    (**Q13**): the account, the birth year and the school type. The **class** is
+    derived from the birth year (``logic/school.py``) -- it is no longer a field of
+    the form -- and the privileges and the lockout are runtime data, so they always
+    come from the stored child.
     """
     identifier = validate_text(child_id, "child subentry unique_id")
-    name, grade, privileges, ha_user_id, _pin = _child_config(data)
-    if grade is None:
-        grade = runtime.grade if runtime is not None else MIN_GRADE
-    earned = (
-        tuple(privilege for privilege in runtime.privileges if privilege not in privileges)
-        if runtime is not None
-        else ()
-    )
+    name, ha_user_id, birth_year, school_type = _child_config(data)
     if ha_user_id is None and runtime is not None:
         ha_user_id = runtime.ha_user_id
+    if birth_year is None and runtime is not None:
+        birth_year = runtime.birth_year
+    if school_type is None and runtime is not None:
+        school_type = runtime.school_type
+    grade = (
+        class_for_birth_year(birth_year, date.today())
+        if birth_year is not None
+        else (runtime.grade if runtime is not None else MIN_GRADE)
+    )
     child = Child(
         child_id=identifier,
         name=name,
         grade=grade,
-        privileges=privileges + earned,
+        privileges=runtime.privileges if runtime is not None else (),
         ha_user_id=ha_user_id,
         locked_until=runtime.locked_until if runtime is not None else None,
+        birth_year=birth_year,
+        school_type=school_type,
     )
     validate_child(child)
     return child
@@ -231,15 +264,15 @@ def child_to_subentry(child: Child) -> dict[str, object]:
     Return the config data the child subentry of ``child`` should carry.
 
     The reverse of :func:`child_from_subentry`: every field it names is stored in the
-    subentry, so re-reading it yields the same child again (apart from
-    ``locked_until``, which is runtime data, and ``pin``, which is config-only and has
-    no counterpart on the model).
+    subentry, so re-reading it yields the same child again (apart from the class,
+    which is derived from the birth year, and the privileges and the lockout, which
+    are runtime data).
     """
     return {
         NAME_KEY: child.name,
-        GRADE_KEY: child.grade,
-        PRIVILEGES_KEY: tuple(child.privileges),
         HA_USER_ID_KEY: child.ha_user_id,
+        BIRTH_YEAR_KEY: child.birth_year,
+        SCHOOL_TYPE_KEY: child.school_type,
     }
 
 

@@ -15,12 +15,14 @@ from .json_helpers import _require_iso, _require_unique
 from .task_kinds import TaskKind
 from .validation import (
     validate_attempt_count,
+    validate_birth_year,
     validate_expiry_minutes,
     validate_grade,
     validate_lockout_minutes,
     validate_max_attempts,
     validate_optional_text,
     validate_result_attempts,
+    validate_school_type,
     validate_text,
     validate_version,
 )
@@ -39,6 +41,10 @@ def validate_child(child: Child) -> Child:
         _require_iso(child.locked_until, "child.locked_until")
     if child.ha_user_id is not None:
         validate_text(child.ha_user_id, "child.ha_user_id")
+    if child.birth_year is not None:
+        validate_birth_year(child.birth_year)
+    if child.school_type is not None:
+        validate_school_type(child.school_type)
     _require_unique("child.privileges", child.privileges)
     return child
 

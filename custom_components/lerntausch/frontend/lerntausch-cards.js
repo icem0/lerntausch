@@ -1,6 +1,6 @@
 /*! LernTausch dashboard module -- built from frontend/src by tsup.
- * Version 0.2.9: the integration registers it as
- * /lerntausch/frontend/lerntausch-cards.js?v=0.2.9, and that query is the
+ * Version 0.3.0: the integration registers it as
+ * /lerntausch/frontend/lerntausch-cards.js?v=0.3.0, and that query is the
  * cache handle, since the file is served with long-lived cache headers. */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -35,6 +35,7 @@ var DE = {
   attempts: "Versuch",
   due: "F\xE4llig",
   grade: "Klasse",
+  schoolType: "Schulart",
   pin: "PIN",
   unlock: "Entsperren",
   wrongPin: "Falsche PIN.",
@@ -60,7 +61,8 @@ var EN = {
   locked: "Locked until",
   attempts: "Attempt",
   due: "Due",
-  grade: "Grade",
+  grade: "Class",
+  schoolType: "School type",
   pin: "PIN",
   unlock: "Unlock",
   wrongPin: "Wrong PIN.",
@@ -75,6 +77,15 @@ var EN = {
     locked_out: "Locked"
   }
 };
+var SCHOOL_TYPE_LABELS = {
+  mittelschule: "Mittelschule",
+  realschule: "Realschule",
+  gymnasium: "Gymnasium"
+};
+function schoolTypeLabel(key) {
+  const label = SCHOOL_TYPE_LABELS[key];
+  return label === void 0 ? key : label;
+}
 var FORM_LABELS = {
   child_id: { de: "Kind-ID", en: "Child id" },
   pin: { de: "PIN (optional)", en: "PIN (optional)" },
@@ -87,6 +98,7 @@ var STYLE = `
   .who { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
   .name { font-size: 1.2rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .grade { color: var(--secondary-text-color); font-size: 0.9rem; }
+  .school { color: var(--secondary-text-color); font-size: 0.9rem; }
   .badge { font-size: 0.8rem; padding: 2px 8px; border-radius: 12px; background: var(--secondary-background-color); color: var(--primary-text-color); white-space: nowrap; }
   .badge.bad { background: var(--error-color); color: var(--text-primary-color); }
   .meta { display: flex; flex-wrap: wrap; gap: 12px; color: var(--secondary-text-color); font-size: 0.9rem; }
@@ -181,8 +193,7 @@ function renderCard(view) {
   const name = (status == null ? void 0 : status.name) || view.title || view.childId;
   const phase = (status == null ? void 0 : status.phase) ? strings.phases[status.phase] || status.phase : "";
   const meta = [];
-  if ((status == null ? void 0 : status.grade) !== void 0) meta.push(`${strings.grade} ${status.grade}`);
-  if ((status == null ? void 0 : status.attempts) !== void 0 && (status == null ? void 0 : status.maxAttempts) !== void 0) {
+  if (typeof (status == null ? void 0 : status.attempts) === "number" && typeof (status == null ? void 0 : status.maxAttempts) === "number") {
     meta.push(`${strings.attempts} ${status.attempts}/${status.maxAttempts}`);
   }
   if (status == null ? void 0 : status.dueAt) meta.push(`${strings.due} ${formatTime(status.dueAt, view.language)}`);
@@ -194,6 +205,9 @@ function renderCard(view) {
   )}</div>` : "";
   const error = view.error ? `<div class="error">${escapeHtml(strings.error)}: ${escapeHtml(view.error)}</div>` : "";
   const grade = (status == null ? void 0 : status.grade) !== void 0 ? `<span class="grade">${escapeHtml(strings.grade)} ${status.grade}</span>` : "";
+  const school = (status == null ? void 0 : status.schoolType) !== void 0 ? `<span class="school">${escapeHtml(strings.schoolType)} ${escapeHtml(
+    schoolTypeLabel(status.schoolType)
+  )}</span>` : "";
   return `<style>${STYLE}</style>
     <ha-card>
       <div class="lt">
@@ -201,6 +215,7 @@ function renderCard(view) {
           <div class="who">
             <span class="name">${escapeHtml(name || strings.noChild)}</span>
             ${grade}
+            ${school}
           </div>
           <span class="badge ${(status == null ? void 0 : status.locked) ? "bad" : ""}">${escapeHtml(phase)}</span>
         </div>
@@ -215,7 +230,7 @@ function renderCard(view) {
 
 // src/lerntausch-cards.ts
 var CARD_TYPE = "lerntausch-cards";
-var MODULE_VERSION = "0.2.9";
+var MODULE_VERSION = "0.3.0";
 var LernTauschCardsCard = class extends HTMLElement {
   constructor() {
     super();
@@ -341,6 +356,7 @@ var LernTauschCardsCard = class extends HTMLElement {
       phase: entity.state,
       name: typeof attributes.child_name === "string" ? attributes.child_name : void 0,
       grade: typeof attributes.grade === "number" ? attributes.grade : void 0,
+      schoolType: typeof attributes.school_type === "string" ? attributes.school_type : void 0,
       locked: attributes.locked === true,
       lockedUntil: typeof attributes.locked_until === "string" ? attributes.locked_until : null,
       attempts: typeof attributes.attempts_used === "number" ? attributes.attempts_used : null,
@@ -576,7 +592,7 @@ browserWindow.customCards = customCards;
 customCards.push({
   type: CARD_TYPE,
   name: "LernTausch",
-  description: "Status, grade and the open challenge of one LernTausch child",
+  description: "Status, class, school type and the open challenge of one LernTausch child",
   preview: false,
   // The version is in the URL, so a card that is loaded out of a stale module
   // still points a user at the docs of the build they actually got.

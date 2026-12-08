@@ -39,7 +39,7 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 
 ## Decisions
 
-- Repo is a Marketplace/custom integration repository (integration + bundled card), version `0.2.9`; see `docs/marketplace.md`.
+- Repo is a Marketplace/custom integration repository (integration + bundled card), version `0.3.0`; see `docs/marketplace.md`.
 - Domain `lerntausch`; issue tracker key `lerntausch`.
 - Storage key `lerntausch.data`, version `1`, migration hook reserved.
 - Storage `Store` call fixed in AP09 to the HA core argument order `Store(hass, version, key)` (was swapped in AP07); the key/version semantics are unchanged, only the binding.
@@ -619,6 +619,41 @@ The hassfest build of the AP18 commit was red with one `[DEPENDENCIES]` error:
   collector over `custom_components/lerntausch/**/*.py` with the new manifest reports
   no unresolved component. `pytest -q`, `ruff check custom_components tests` and
   `mypy --strict custom_components/lerntausch/logic` are green.
+
+## v0.3.0 person-only child form release (2026-12-07)
+
+- **The child form carries the person's data only** (**Q13** of
+  `docs/WORKINGPLAN.md` §6). It has three inputs:
+  - the **Home Assistant account** (dropdown of the accounts this HA knows,
+    labelled with their names),
+  - the **birth year**,
+  - the **school type** (dropdown: Mittelschule / Realschule / Gymnasium).
+- **The class (Jahrgangsstufe) is derived**, not asked for: a child enters
+  school in the year they turn six and the school year starts on 1 August, so
+  `class = school_year - birth_year - 5` (`logic/school.py`). A birth year that
+  would place the child outside the classes 1..12 is refused with a message.
+- **The name comes with the account** and the **child id is derived from that
+  name** -- so neither a name nor an id is ever typed. The "Child ID" text field
+  is gone from the form.
+- **Everything else left the form**: the privileges are runtime data the
+  workflow unlocks (the rules name them), the card PIN is gone (it is a
+  frontend gate, not a right and not a model field), and the class is derived.
+- `Child` gained `birth_year` and `school_type` (`logic/models.py`); the child
+  subentry data keys are now `(name, ha_user_id, birth_year, school_type)`
+  (`logic/children.py`). `validate_birth_year` and `validate_school_type` are
+  the new scalar validators (`logic/validation.py`).
+- **The card shows the class and the school type.** `ENTITY_STATUS_FIELDS`
+  (`ws_payload_filter.py`) carries `school_type` next to `grade`, and
+  `entity_status_view` fills it from the child -- both are facts about the
+  person, not about the rotation, and neither carries an id or an answer
+  (rule 2 stays intact). The frontend reads `attributes.school_type` and maps
+  the key (`mittelschule` / `realschule` / `gymnasium`) to the name the user
+  reads; an unknown key is shown as it is, like
+  `logic/school.py::school_type_label` does.
+- **The grade knob is a correction now.** `number.grade` still changes the class
+  for the running school year (a change of school, a skipped year); saving the
+  child's subentry derives the class from the birth year again
+  (`number.py`'s module docstring says so).
 
 ## v0.2.9 dropdown release (2026-12-07)
 

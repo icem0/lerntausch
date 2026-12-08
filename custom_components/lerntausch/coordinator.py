@@ -21,8 +21,9 @@ truth for what an entry configures). On load the stored document is re-derived
 through ``logic/children.py``, ``logic/tasks.py`` and ``logic/rules.py``:
 
 * ``State.children`` comes from the entry's ``child`` subentries; the stored child
-  only contributes runtime data (``locked_until``, an unnamed grade, privileges the
-  workflow already unlocked);
+  only contributes runtime data (``locked_until``, the privileges the workflow
+  already unlocked) -- the class is **derived** from the birth year the subentry
+  names (``logic/school.py``), not configured;
 * ``State.tasks`` comes from the ``task`` subentries, and a stored task nobody
   configures is kept **only** while an open challenge or a recorded result still
   references it -- that is how the tasks AP04/AP05 generate at runtime survive;
@@ -112,7 +113,7 @@ def configured_children(
     working. Otherwise every subentry is read through core's public ``ConfigSubentry``
     attributes (``unique_id`` plus ``data``) and handed to the logic layer together
     with ``state``, which only contributes the runtime data of a still-configured
-    child (its lockout, an unnamed grade, privileges the workflow unlocked).
+    child (its lockout, the privileges the workflow unlocked).
     """
     subentries = entry.get_subentries_of_type(CHILD_SUBENTRY_TYPE)
     if not subentries:

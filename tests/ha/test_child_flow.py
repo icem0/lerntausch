@@ -1,0 +1,232 @@
+"""
+Tests for the child config-subentry flow (AP15, person-only form AP24).
+
+**Q13** of ``docs/WORKINGPLAN.md`` §6: the child form carries the **person's**
+data only -- the Home Assistant **account** (a dropdown), the **birth year** and
+the **school type**. The **class** is derived from the birth year, the **name**
+comes with the account and the **child id** is the slug of that name, so neither
+a name nor an id is ever typed.
+
+The contract the flow keeps is core's: add through
+``async_create_entry(title=..., data=..., unique_id=...)``, edit through
+``async_update_reload_and_abort(entry, subentry, data=...)``, removal driven by
+core's ``async_remove_subentry``, and a malformed form surfaced as
+``async_show_form(errors=...)`` -- never as an exception escaping the flow
+manager, so the dialog stays alive and the user can correct the input.
+"""
+
+from __future__ import annotations
+
+import asyncio
+
+import pytest
+from conftest import User
+from homeassistant import ConfigEntry, HomeAssistant
+from homeassistant.config_entries import (
+    ConfigSubentry,
+    ConfigSubentryFlow,
+    UnknownSubEntry,
+)
+
+from custom_components.lerntausch.config_flow import LernTauschChildSubentryFlow
+from custom_components.lerntausch.logic import CHILD_SUBENTRY_TYPE
+
+#: The account the child form picks, and the name it carries with it.
+ADA = User("user-ada", name="Ada")
+
+
+def expect(condition: object, message: str) -> None:
+    """Fail unless ``condition`` holds (repo style: no bare asserts)."""
+    if not condition:
+        msg = message
+        raise AssertionError(msg)
+
+
+def child_form(**overrides: object) -> dict[str, object]:
+    """Return a submitted child form: the account, the birth year, the school type."""
+    return {
+        "ha_user_id": "user-ada",
+        "birth_year": 2016,
+        "school_type": "gymnasium",
+        **overrides,
+    }
+
+
+def subentry_flow(hass: HomeAssistant, entry: ConfigEntry) -> ConfigSubentryFlow:
+    """Create a child subentry flow the way core's subentry manager binds it."""
+    flow = LernTauschChildSubentryFlow(hass)
+    flow.handler = (entry.entry_id, CHILD_SUBENTRY_TYPE)  # core's manager fills this slot
+    return flow
+
+
+def enrolled_entry(
+    account: User = ADA,
+    **form: object,
+) -> tuple[HomeAssistant, ConfigEntry, ConfigSubentry]:
+    """Return an entry that already carries one child subentry, added the core way."""
+    hass = HomeAssistant()
+    hass.auth.async_add_user(account)
+    entry = ConfigEntry("eid", {"title": "Family"})
+    asyncio.run(hass.config_entries.async_add(entry))
+    flow = subentry_flow(hass, entry)
+    step = asyncio.run(flow.async_step_user(child_form(**form)))
+    subentry = ConfigSubentry(
+        data=step["data"],
+        subentry_type=flow.handler[1],
+        title=step["title"],
+        unique_id=step["unique_id"],
+    )
+    hass.config_entries.async_add_subentry(entry, subentry)
+    return hass, entry, subentry
+
+
+def test_subentry_step_shows_form() -> None:
+    """With no input yet the child step asks for its own form."""
+    hass = HomeAssistant()
+    entry = ConfigEntry("eid", {"title": "Family"})
+    asyncio.run(hass.config_entries.async_add(entry))
+    step = asyncio.run(subentry_flow(hass, entry).async_step_user(None))
+    expect(step["type"] == "form", "the step shows a form")
+    expect(step["step_id"] == "user", "the child flow starts at user")
+
+
+def test_subentry_user_step_adds_one_child() -> None:
+    """The picked account gives the child's name, its id and its data."""
+    hass = HomeAssistant()
+    hass.auth.async_add_user(ADA)
+    entry = ConfigEntry("eid", {"title": "Family"})
+    asyncio.run(hass.config_entries.async_add(entry))
+    flow = subentry_flow(hass, entry)
+    step = asyncio.run(flow.async_step_user(child_form()))
+    expect(step["type"] == "create_entry", "the subentry flow finishes")
+    expect(step["unique_id"] == "ada", "the child id is the slug of the account's name")
+    expect(step["title"] == "Ada", "the subentry is titled by the account's name")
+    expect(step["data"]["name"] == "Ada", "the name comes with the account")
+    expect(step["data"]["ha_user_id"] == "user-ada", "the account link is stored")
+    expect(step["data"]["birth_year"] == 2016, "the birth year is stored")
+    expect(step["data"]["school_type"] == "gymnasium", "the school type is stored")
+    subentry = ConfigSubentry(
+        data=step["data"],
+        subentry_type=flow.handler[1],
+        title=step["title"],
+        unique_id=step["unique_id"],
+    )
+    hass.config_entries.async_add_subentry(entry, subentry)
+    expect(entry.subentries == {subentry.subentry_id: subentry}, "core holds the subentry")
+    expect(
+        entry.get_subentries_of_type(CHILD_SUBENTRY_TYPE) == [subentry],
+        "it is a child subentry",
+    )
+
+
+def test_the_child_id_follows_the_account_name() -> None:
+    """The child id is the slug of the account's name -- no id is ever typed."""
+    hass = HomeAssistant()
+    hass.auth.async_add_user(User("user-ada", name="Ada Bo"))
+    entry = ConfigEntry("eid", {"title": "Family"})
+    asyncio.run(hass.config_entries.async_add(entry))
+    step = asyncio.run(subentry_flow(hass, entry).async_step_user(child_form()))
+    expect(step["type"] == "create_entry", "the child is enrolled")
+    expect(step["unique_id"] == "ada-bo", "the id is the slug of the account's name")
+    expect(step["title"] == "Ada Bo", "the name comes with the account")
+
+
+def test_an_account_without_a_name_is_named_after_its_id() -> None:
+    """An account that carries no name still gives the child a name and an id."""
+    hass = HomeAssistant()
+    hass.auth.async_add_user(User("user-ada", name=""))
+    entry = ConfigEntry("eid", {"title": "Family"})
+    asyncio.run(hass.config_entries.async_add(entry))
+    step = asyncio.run(subentry_flow(hass, entry).async_step_user(child_form()))
+    expect(step["type"] == "create_entry", "the child is enrolled")
+    expect(step["title"] == "user-ada", "the account's id stands in for its name")
+    expect(step["unique_id"] == "user-ada", "and the child id follows it")
+
+
+def test_subentry_is_read_only() -> None:
+    """A stored subentry cannot be mutated in place, core's record is frozen."""
+    _, _, subentry = enrolled_entry()
+    expect(subentry.data["name"] == "Ada", "the data is readable")
+    with pytest.raises(AttributeError, match="immutable"):
+        subentry.data = {"name": "Bo"}
+
+
+def test_subentry_rejects_a_duplicate_child_id() -> None:
+    """Enrolling an account that is already configured is surfaced as a form error."""
+    hass, entry, _ = enrolled_entry()
+    step = asyncio.run(subentry_flow(hass, entry).async_step_user(child_form()))
+    expect(step["type"] == "form", "no second subentry is created")
+    expect("already enrolled" in step["errors"]["base"], "the enrolled child is reported")
+
+
+def test_subentry_rejects_a_malformed_form() -> None:
+    """A blank or invalid child form is a form error, never a lost entry."""
+    hass = HomeAssistant()
+    hass.auth.async_add_user(ADA)
+    entry = ConfigEntry("eid", {"title": "Family"})
+    asyncio.run(hass.config_entries.async_add(entry))
+    flow = subentry_flow(hass, entry)
+    malformed = (
+        {"ha_user_id": ""},
+        {"ha_user_id": "user-ada", "birth_year": 1800},
+        {"ha_user_id": "user-ada", "school_type": "havard"},
+        {"ha_user_id": "user-ada", "color": "red"},
+    )
+    for submitted in malformed:
+        step = asyncio.run(flow.async_step_user(submitted))
+        expect(step["type"] == "form", "the form is shown again")
+        expect(bool(step["errors"]), "the rejection is reported")
+    expect(entry.subentries == {}, "nothing was enrolled")
+
+
+def test_subentry_rejects_a_birth_year_outside_the_school_years() -> None:
+    """A birth year that would place the child outside the classes is refused."""
+    hass = HomeAssistant()
+    hass.auth.async_add_user(ADA)
+    entry = ConfigEntry("eid", {"title": "Family"})
+    asyncio.run(hass.config_entries.async_add(entry))
+    step = asyncio.run(subentry_flow(hass, entry).async_step_user(child_form(birth_year=2024)))
+    expect(step["type"] == "form", "the child is not enrolled")
+    expect("class" in step["errors"]["base"], "the reason names the class")
+    expect(entry.subentries == {}, "nothing was enrolled")
+
+
+def test_subentry_reconfigure_edits_one_child() -> None:
+    """Editing a child keeps its ``unique_id`` and its untouched fields, then reloads."""
+    hass, entry, subentry = enrolled_entry()
+    flow = subentry_flow(hass, entry)
+    flow.context = {"subentry_id": subentry.subentry_id}  # core's reconfigure manager fills it
+    step = asyncio.run(flow.async_step_reconfigure({"birth_year": 2015, "school_type": ""}))
+    edited = entry.subentries[subentry.subentry_id]
+    expect(step["type"] == "abort", "the flow aborts instead of adding a subentry")
+    expect(edited is subentry, "the same subentry was edited, not replaced")
+    expect(edited.data["birth_year"] == 2015, "the submitted birth year is stored")
+    expect(edited.data["school_type"] is None, "an emptied school type is stored as unset")
+    expect(edited.data["name"] == "Ada", "the name comes with the account, not the form")
+    expect(edited.unique_id == "ada", "the child id of the subentry is kept")
+    expect(hass.config_entries.reloads() == ["eid"], "core is told to reload the entry")
+
+
+def test_subentry_reconfigure_rejects_invalid_input() -> None:
+    """An unusable child form leaves the subentry untouched."""
+    hass, entry, subentry = enrolled_entry()
+    flow = subentry_flow(hass, entry)
+    flow.context = {"subentry_id": subentry.subentry_id}
+    step = asyncio.run(flow.async_step_reconfigure({"birth_year": 1800}))
+    expect(step["type"] == "form", "the form is shown again")
+    expect(bool(step["errors"]), "the rejection is reported")
+    expect(
+        entry.subentries[subentry.subentry_id].data["birth_year"] == 2016,
+        "the subentry is untouched",
+    )
+    expect(hass.config_entries.reloads() == [], "no reload was scheduled")
+
+
+def test_subentry_removal_is_cores_own() -> None:
+    """Removing a child goes through the manager; there is no remove step."""
+    hass, entry, subentry = enrolled_entry()
+    expect(not hasattr(LernTauschChildSubentryFlow, "async_step_remove"), "core drives removal")
+    hass.config_entries.async_remove_subentry(entry, subentry.subentry_id)
+    expect(entry.subentries == {}, "the child is no longer configured")
+    with pytest.raises(UnknownSubEntry):
+        hass.config_entries.async_remove_subentry(entry, subentry.subentry_id)

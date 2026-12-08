@@ -39,9 +39,8 @@ from .flow_tasks import (
 )
 from .flow_values import optional_int, optional_text, text_list
 from .logic import (
-    CHILD_ID_KEY,
+    BIRTH_YEAR_KEY,
     EXPIRY_MINUTES_KEY,
-    GRADE_KEY,
     HA_USER_ID_KEY,
     LOCKOUT_MINUTES_KEY,
     MAX_ATTEMPTS_KEY,
@@ -49,11 +48,9 @@ from .logic import (
     MIN_HISTORY_DAYS,
     MIN_LOCKOUT_MINUTES,
     MIN_MAX_ATTEMPTS,
-    NAME_KEY,
     OPTION_KEYS,
-    PIN_KEY,
     PRIVILEGE_KEY,
-    PRIVILEGES_KEY,
+    SCHOOL_TYPE_KEY,
     TASK_IDS_KEY,
     normalise_options,
     options_defaults,
@@ -126,30 +123,30 @@ def entry_children(value: object) -> list[str] | None:
 
 
 def child_data_from_form(user_input: Mapping[str, Any]) -> dict[str, object]:
-    """Convert one submitted child form (or subentry mapping) to logic data."""
+    """
+    Convert one submitted child form (or subentry mapping) to logic data.
+
+    The form carries the **person's** data (**Q13**): the account, the birth
+    year and the school type. The class, the privileges and the PIN are not
+    fields of the form any more.
+    """
     data: dict[str, object] = dict(user_input)
-    if GRADE_KEY in data:
-        data[GRADE_KEY] = optional_int(data[GRADE_KEY], GRADE_KEY)
-    if PRIVILEGES_KEY in data:
-        data[PRIVILEGES_KEY] = text_list(data[PRIVILEGES_KEY])
+    if BIRTH_YEAR_KEY in data:
+        data[BIRTH_YEAR_KEY] = optional_int(data[BIRTH_YEAR_KEY], BIRTH_YEAR_KEY)
     if HA_USER_ID_KEY in data:
         data[HA_USER_ID_KEY] = optional_text(data[HA_USER_ID_KEY])
-    if PIN_KEY in data:
-        data[PIN_KEY] = optional_text(data[PIN_KEY])
+    if SCHOOL_TYPE_KEY in data:
+        data[SCHOOL_TYPE_KEY] = optional_text(data[SCHOOL_TYPE_KEY])
     return data
 
 
 def child_form_values(data: Mapping[str, Any]) -> dict[str, object]:
     """Return the form values that suggest one stored child subentry."""
-    privileges = data.get(PRIVILEGES_KEY) or ()
-    grade = data.get(GRADE_KEY)
+    birth_year = data.get(BIRTH_YEAR_KEY)
     return {
-        CHILD_ID_KEY: "",
-        NAME_KEY: str(data.get(NAME_KEY) or ""),
-        GRADE_KEY: "" if grade is None else str(grade),
-        PRIVILEGES_KEY: ", ".join(str(item) for item in privileges),
         HA_USER_ID_KEY: str(data.get(HA_USER_ID_KEY) or ""),
-        PIN_KEY: str(data.get(PIN_KEY) or ""),
+        BIRTH_YEAR_KEY: "" if birth_year is None else str(birth_year),
+        SCHOOL_TYPE_KEY: str(data.get(SCHOOL_TYPE_KEY) or ""),
     }
 
 

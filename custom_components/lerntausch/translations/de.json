@@ -31,25 +31,20 @@
       "step": {
         "user": {
           "title": "Kind hinzufügen",
-          "description": "Füge ein Kind hinzu. Wähle im Feld „Home Assistant-Benutzer des Kindes“ das Konto aus, mit dem sich das Kind selbst anmelden darf – das Kind sieht dann nur seine eigenen Daten, Eltern sehen alles.",
+          "description": "Wähle das Home Assistant-Konto des Kindes, gib sein Geburtsjahr und seine Schulart an. Die Klassenstufe wird daraus automatisch berechnet.",
           "data": {
-            "name": "Name des Kindes",
-            "child_id": "Kind-ID (optional, wird automatisch aus dem Namen erzeugt)",
-            "grade": "Klassenstufe (optional, 1–12)",
-            "privileges": "Privilegien (optional, kommagetrennt, z. B. tablet, tv)",
-            "ha_user_id": "Home Assistant-Benutzer des Kindes (auswählen)",
-            "pin": "Karten-PIN (optional, nur für Dashboard-Karte, kein Recht)"
+            "ha_user_id": "Home Assistant-Konto des Kindes (auswählen)",
+            "birth_year": "Geburtsjahr",
+            "school_type": "Schulart (auswählen)"
           }
         },
         "reconfigure": {
           "title": "Kind bearbeiten",
-          "description": "Füge ein Kind hinzu. Wähle im Feld „Home Assistant-Benutzer des Kindes“ das Konto aus, mit dem sich das Kind selbst anmelden darf – das Kind sieht dann nur seine eigenen Daten, Eltern sehen alles.",
+          "description": "Ändere das Konto, das Geburtsjahr oder die Schulart des Kindes. Die Klassenstufe wird daraus automatisch berechnet.",
           "data": {
-            "name": "Name des Kindes",
-            "grade": "Klassenstufe",
-            "privileges": "Privilegien (kommagetrennt)",
-            "ha_user_id": "Home Assistant-Benutzer des Kindes (auswählen)",
-            "pin": "Karten-PIN"
+            "ha_user_id": "Home Assistant-Konto des Kindes (auswählen)",
+            "birth_year": "Geburtsjahr",
+            "school_type": "Schulart (auswählen)"
           }
         }
       }

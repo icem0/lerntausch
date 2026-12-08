@@ -55,7 +55,10 @@ export interface Hass {
 export interface StatusView {
   phase: string;
   name?: string;
+  /** The class (Jahrgangsstufe) the child is in -- the entity attribute `grade`. */
   grade?: number;
+  /** The school type key the entity carries (`mittelschule`, `realschule`, ...). */
+  schoolType?: string;
   locked: boolean;
   lockedUntil?: string | null;
   attempts?: number | null;
@@ -112,7 +115,10 @@ export interface Strings {
   locked: string;
   attempts: string;
   due: string;
+  /** The label of the class (Jahrgangsstufe): "Klasse" / "Class". */
   grade: string;
+  /** The label of the school type: "Schulart" / "School type". */
+  schoolType: string;
   pin: string;
   unlock: string;
   wrongPin: string;
@@ -133,6 +139,7 @@ const DE: Strings = {
   attempts: "Versuch",
   due: "Fällig",
   grade: "Klasse",
+  schoolType: "Schulart",
   pin: "PIN",
   unlock: "Entsperren",
   wrongPin: "Falsche PIN.",
@@ -159,7 +166,8 @@ const EN: Strings = {
   locked: "Locked until",
   attempts: "Attempt",
   due: "Due",
-  grade: "Grade",
+  grade: "Class",
+  schoolType: "School type",
   pin: "PIN",
   unlock: "Unlock",
   wrongPin: "Wrong PIN.",
@@ -175,6 +183,32 @@ const EN: Strings = {
   },
 };
 
+/**
+ * The school types a child can attend: the key the model stores and the name
+ * the user reads.
+ *
+ * The same three the Python side knows (``logic/school.py``); the logic layer
+ * has its own label helper, and the browser needs its own map because the
+ * frontend never imports the Python one.
+ */
+const SCHOOL_TYPE_LABELS: Record<string, string | undefined> = {
+  mittelschule: "Mittelschule",
+  realschule: "Realschule",
+  gymnasium: "Gymnasium",
+};
+
+/**
+ * Return the name of a school type key.
+ *
+ * An unknown key is returned unchanged, so a document with a school type this
+ * version does not know still shows what it says (the Python helper
+ * ``logic/school.py::school_type_label`` behaves the same way).
+ */
+export function schoolTypeLabel(key: string): string {
+  const label = SCHOOL_TYPE_LABELS[key];
+  return label === undefined ? key : label;
+}
+
 const FORM_LABELS: Record<string, { de: string; en: string }> = {
   child_id: { de: "Kind-ID", en: "Child id" },
   pin: { de: "PIN (optional)", en: "PIN (optional)" },
@@ -188,6 +222,7 @@ export const STYLE = `
   .who { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
   .name { font-size: 1.2rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .grade { color: var(--secondary-text-color); font-size: 0.9rem; }
+  .school { color: var(--secondary-text-color); font-size: 0.9rem; }
   .badge { font-size: 0.8rem; padding: 2px 8px; border-radius: 12px; background: var(--secondary-background-color); color: var(--primary-text-color); white-space: nowrap; }
   .badge.bad { background: var(--error-color); color: var(--text-primary-color); }
   .meta { display: flex; flex-wrap: wrap; gap: 12px; color: var(--secondary-text-color); font-size: 0.9rem; }

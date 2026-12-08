@@ -83,7 +83,6 @@ from .flow_selectors import (
     task_schema,
 )
 from .logic import (
-    CHILD_ID_KEY,
     CHILD_SUBENTRY_TYPE,
     HA_USER_ID_KEY,
     KIND_KEY,
@@ -95,6 +94,7 @@ from .logic import (
     RULE_SUBENTRY_TYPE,
     TASK_ID_KEY,
     TASK_SUBENTRY_TYPE,
+    child_from_subentry,
     child_id_for,
     normalise_child_data,
     normalise_options,
@@ -219,13 +219,33 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
     """
     One enrolled child as an editable subentry of the entry: add, change, remove.
 
-    The ``ha_user_id`` field of the child form links the child to a Home
-    Assistant account, and it is a **dropdown**: the form is built with the
-    accounts this Home Assistant knows (:func:`account_options`), labelled with
-    their names, so the user picks "Ben" instead of copying an id out of the
-    user list. An account that is not on the list may still be typed in
-    (``custom_value``), so a newly created account can be linked right away.
+    The form carries the **person's** data only (**Q13**): the Home Assistant
+    **account** (a dropdown of the accounts this Home Assistant knows, labelled
+    with their names), the **birth year** and the **school type**. The **class**
+    is derived from the birth year, the **name** comes with the account and the
+    **child id** is derived from that name -- so no id and no name are ever
+    typed.
+
+    An account that is not on the list may still be typed in (``custom_value``),
+    so a newly created account can be linked right away; such an account has no
+    name to take, so the child is named after the id.
     """
+
+    async def _account_name(self, user_id: str) -> str:
+        """
+        Return the name of the account ``user_id``, or the id when it has none.
+
+        The account is what names a child (**Q13**), so an empty one is refused:
+        without an account there is no name and therefore no child id.
+        """
+        if not user_id:
+            msg = "child: an account is required -- the name comes with it"
+            raise ValueError(msg)
+        users = await self.hass.auth.async_get_users()
+        for user in users:
+            if user.id == user_id:
+                return user.name or user_id
+        return user_id
 
     async def async_step_user(
         self,
@@ -237,10 +257,15 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
             return self.async_show_form(step_id="user", data_schema=schema)
 
         try:
-            data = normalise_child_data(
-                child_data_from_form(_without_key(user_input, CHILD_ID_KEY))
-            )
-            child_id = child_id_for(user_input.get(CHILD_ID_KEY) or None, data[NAME_KEY])
+            submitted = child_data_from_form(user_input)
+            name = await self._account_name(str(submitted.get(HA_USER_ID_KEY) or ""))
+            data = normalise_child_data({**submitted, NAME_KEY: name})
+            child_id = child_id_for(None, name)
+            # The class follows from the birth year, so a birth year that would
+            # place the child outside the classes is refused here -- with a
+            # message the user can act on -- and never reaches a subentry the
+            # coordinator could not derive a class from.
+            child_from_subentry(child_id, data)
         except ValueError as err:
             return self.async_show_form(
                 step_id="user",
@@ -256,11 +281,11 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
             return self.async_show_form(
                 step_id="user",
                 data_schema=schema,
-                errors={"child_id": f"Child id {child_id} is already enrolled"},
+                errors={"base": f"{name} is already enrolled"},
             )
         return self.async_create_entry(
-            title=str(data[NAME_KEY]),
-            data=data,
+            title=name,
+            data={**data, NAME_KEY: name},
             unique_id=child_id,
         )
 
@@ -285,9 +310,11 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
             )
 
         merged = dict(subentry.data)
-        merged.update(child_data_from_form(_without_key(user_input, CHILD_ID_KEY)))
+        merged.update(child_data_from_form(user_input))
         try:
-            data = normalise_child_data(merged)
+            name = await self._account_name(str(merged.get(HA_USER_ID_KEY) or ""))
+            data = normalise_child_data({**merged, NAME_KEY: name})
+            child_from_subentry(subentry.unique_id, data)
         except ValueError as err:
             return self.async_show_form(
                 step_id="reconfigure",

@@ -109,20 +109,19 @@ def expect(condition: object, message: str) -> None:
         raise AssertionError(msg)
 
 
-def with_children(**grades: int) -> ConfigEntry:
-    """Return an entry of this integration declaring one child subentry per keyword."""
+def with_children(*child_ids: str) -> ConfigEntry:
+    """Return an entry of this integration declaring one child subentry per id."""
     entry = ConfigEntry("eid", {"title": "Family"})
     # A real entry gets its domain from the config flow; the forward resolves a
     # platform through it, so a hand-built entry names the integration.
     entry.domain = DOMAIN
-    for child_id, grade in grades.items():
+    for child_id in child_ids:
         subentry = ConfigSubentry(
             data={
                 "name": child_id.title(),
-                "grade": grade,
-                "privileges": (),
                 "ha_user_id": None,
-                "pin": None,
+                "birth_year": None,
+                "school_type": None,
             },
             subentry_type="child",
             title=child_id.title(),
@@ -193,7 +192,7 @@ def test_the_two_halves_of_the_kinds_are_disjoint() -> None:
 def test_approver_notifications_are_pushed_on_the_seam() -> None:
     """A lockout shows up on the sidebar and the reset dismisses it."""
     hass = HomeAssistant()
-    entry = with_children(ada=3, bo=5)
+    entry = with_children("ada", "bo")
     setup(hass, entry, LOCKED_STATE)
     tag = notification_tag(entry.entry_id, "lockout", "bo")
     expect(tag in _sidebar(hass, entry.entry_id), "the lockout is on the approver's sidebar")
@@ -211,7 +210,7 @@ def test_approver_notifications_are_pushed_on_the_seam() -> None:
 def test_a_sidebar_never_grows() -> None:
     """Two graded challenges of one child leave one result note, the latest."""
     hass = HomeAssistant()
-    entry = with_children(ada=3)
+    entry = with_children("ada")
     coordinator = setup(hass, entry, ONE_CHILD_STATE)
     for _ in range(2):
         challenge_id = asyncio.run(
@@ -244,7 +243,7 @@ def test_a_sidebar_never_grows() -> None:
 def test_notification_payloads_carry_no_answer() -> None:
     """Neither half of the notes names a task, a challenge or an answer."""
     hass = HomeAssistant()
-    entry = with_children(ada=3, bo=5)
+    entry = with_children("ada", "bo")
     coordinator = setup(hass, entry, LOCKED_STATE)
     challenge_id = asyncio.run(
         hass.services.async_call(
@@ -301,7 +300,7 @@ def test_child_facing_notes_reach_every_notify_target() -> None:
 
     for name in ("notify_home", "notify_browser"):
         hass.services.async_register(NOTIFY_DOMAIN, name, deliver)
-    entry = with_children(ada=3, bo=5)
+    entry = with_children("ada", "bo")
     coordinator = setup(hass, entry, LOCKED_STATE)
     now = coordinator.clock()
     notes = child_facing_notes(coordinator.state, entry.entry_id, now)
@@ -346,7 +345,7 @@ def test_a_notify_service_that_rejects_the_note_is_not_called() -> None:
 
     hass.services.async_register(NOTIFY_DOMAIN, "persistent_notification", deliver)
     hass.services.async_register(NOTIFY_DOMAIN, "send_message", deliver, needs_target)
-    entry = with_children(ada=3, bo=5)
+    entry = with_children("ada", "bo")
     coordinator = setup(hass, entry, LOCKED_STATE)
     now = coordinator.clock()
     tags = asyncio.run(push_child_notifications(hass, entry.entry_id, coordinator.state, now))
@@ -370,7 +369,7 @@ def test_a_note_no_notify_service_can_show_is_not_reported() -> None:
         raise probatio.Invalid(msg)
 
     hass.services.async_register(NOTIFY_DOMAIN, "send_message", reject, reject)
-    entry = with_children(ada=3)
+    entry = with_children("ada")
     coordinator = setup(hass, entry, LOCKED_STATE)
     now = coordinator.clock()
     tags = asyncio.run(push_child_notifications(hass, entry.entry_id, coordinator.state, now))
@@ -381,7 +380,7 @@ def test_a_note_no_notify_service_can_show_is_not_reported() -> None:
 def test_unload_leaves_no_notifications_behind() -> None:
     """Unloading dismisses this entry's notes and drops its listener."""
     hass = HomeAssistant()
-    entry = with_children(ada=3, bo=5)
+    entry = with_children("ada", "bo")
     coordinator = setup(hass, entry, LOCKED_STATE)
     tag = notification_tag(entry.entry_id, "lockout", "bo")
     expect(tag in _sidebar(hass, entry.entry_id), "the lockout is on the sidebar")

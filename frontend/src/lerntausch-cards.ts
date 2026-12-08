@@ -5,8 +5,9 @@
  * the card is created or edited, and sets a fresh `hass` object on every change
  * in the home (`docs/dashboard_integration.md` §5). The card therefore:
  *
- *  - reads the child's name, grade, phase, attempts and due window from AP17's
- *    per-child `sensor.status` entity in `hass.states` -- no round trip;
+ *  - reads the child's name, class, school type, phase, attempts and due window
+ *    from AP17's per-child `sensor.status` entity in `hass.states` -- no round
+ *    trip;
  *  - opens **one** `lerntausch/subscribe_state` subscription for lifecycle
  *    events and refreshes the open challenge on those events, never per render
  *    (`docs/WORKINGPLAN.md` §5 rule 6);
@@ -40,7 +41,7 @@ export const CARD_TYPE = "lerntausch-cards";
  * Version of this built module. It is the `?v=` cache handle the integration
  * registers (`custom_components/lerntausch/frontend_resources.py`).
  */
-export const MODULE_VERSION = "0.2.9";
+export const MODULE_VERSION = "0.3.0";
 
 /**
  * The card element: `type: custom:lerntausch-cards` on a dashboard.
@@ -190,6 +191,8 @@ export class LernTauschCardsCard extends HTMLElement {
       phase: entity.state,
       name: typeof attributes.child_name === "string" ? attributes.child_name : undefined,
       grade: typeof attributes.grade === "number" ? attributes.grade : undefined,
+      schoolType:
+        typeof attributes.school_type === "string" ? attributes.school_type : undefined,
       locked: attributes.locked === true,
       lockedUntil: typeof attributes.locked_until === "string" ? attributes.locked_until : null,
       attempts: typeof attributes.attempts_used === "number" ? attributes.attempts_used : null,

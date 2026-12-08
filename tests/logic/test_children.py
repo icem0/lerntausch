@@ -14,19 +14,22 @@ so these tests need no Home Assistant shim.
 
 from __future__ import annotations
 
+from datetime import date
+
 import pytest
 
 from custom_components.lerntausch.logic import (
+    BIRTH_YEAR_KEY,
     CHILD_DATA_KEYS,
     CHILD_ID_KEY,
     CHILD_SUBENTRY_TYPE,
     GRADE_KEY,
     HA_USER_ID_KEY,
-    MAX_GRADE,
     MIN_GRADE,
     NAME_KEY,
     PIN_KEY,
     PRIVILEGES_KEY,
+    SCHOOL_TYPE_KEY,
     Challenge,
     Child,
     State,
@@ -38,6 +41,7 @@ from custom_components.lerntausch.logic import (
     child_id_from_name,
     child_to_subentry,
     children_from_subentries,
+    class_for_birth_year,
     normalise_child_data,
     reconcile_children,
     validate_child,
@@ -112,13 +116,22 @@ STATE_WITH_RUNTIME = State(
 
 
 def test_subentry_type_and_keys() -> None:
-    """The subentry type and the config keys of one child are pinned."""
+    """
+    The subentry type and the config keys of one child are pinned.
+
+    **Q13**: the config carries the **person's** data -- the account, the birth
+    year and the school type. The class is derived from the birth year, the
+    privileges are runtime data and the PIN is gone.
+    """
     expect(CHILD_SUBENTRY_TYPE == "child", "the subentry type is child")
     expect(
-        CHILD_DATA_KEYS == (NAME_KEY, GRADE_KEY, PRIVILEGES_KEY, HA_USER_ID_KEY, PIN_KEY),
-        "the config keys are name, grade, privileges, account link and PIN",
+        CHILD_DATA_KEYS == (NAME_KEY, HA_USER_ID_KEY, BIRTH_YEAR_KEY, SCHOOL_TYPE_KEY),
+        "the config keys are name, account link, birth year and school type",
     )
     expect(CHILD_ID_KEY not in CHILD_DATA_KEYS, "the child id is the subentry's unique_id")
+    expect(GRADE_KEY not in CHILD_DATA_KEYS, "the class is derived, not configured")
+    expect(PRIVILEGES_KEY not in CHILD_DATA_KEYS, "the privileges are runtime data")
+    expect(PIN_KEY not in CHILD_DATA_KEYS, "the PIN is gone")
 
 
 def test_child_id_is_a_slug_of_the_name() -> None:
@@ -136,14 +149,13 @@ def test_name_without_letters_has_no_child_id() -> None:
 
 
 def test_normalise_gives_complete_data() -> None:
-    """A name-only submission fills every key, with ``None`` for an unnamed grade."""
+    """A name-only submission fills every key, with ``None`` for the rest."""
     data = normalise_child_data({"name": " Ada "})
     expect(set(data) == set(CHILD_DATA_KEYS), "the complete config shape is stored")
     expect(data[NAME_KEY] == "Ada", "the name is trimmed")
-    expect(data[GRADE_KEY] is None, "an unnamed grade stays unnamed, not reset")
-    expect(data[PRIVILEGES_KEY] == (), "no privileges configured")
     expect(data[HA_USER_ID_KEY] is None, "no account link configured")
-    expect(data[PIN_KEY] is None, "no PIN configured")
+    expect(data[BIRTH_YEAR_KEY] is None, "no birth year configured")
+    expect(data[SCHOOL_TYPE_KEY] is None, "no school type configured")
 
 
 def test_normalise_keeps_every_configured_field() -> None:
@@ -151,64 +163,73 @@ def test_normalise_keeps_every_configured_field() -> None:
     data = normalise_child_data(
         {
             "name": "Ada",
-            "grade": 4,
-            "privileges": ["garden", "library"],
             "ha_user_id": " user-1 ",
-            "pin": " 1234 ",
+            "birth_year": 2016,
+            "school_type": "gymnasium",
         }
     )
-    expect(data[GRADE_KEY] == 4, "the grade is kept as an int")
-    expect(data[PRIVILEGES_KEY] == ("garden", "library"), "privileges keep the order")
     expect(data[HA_USER_ID_KEY] == "user-1", "the account link is trimmed")
-    expect(data[PIN_KEY] == "1234", "the PIN placeholder is kept in the subentry")
+    expect(data[BIRTH_YEAR_KEY] == 2016, "the birth year is kept as an int")
+    expect(data[SCHOOL_TYPE_KEY] == "gymnasium", "the school type is kept")
 
 
 def test_normalise_rejects_malformed_input() -> None:
     """A missing, blank, unknown or invalid value never reaches core."""
     with pytest.raises(ValueError, match="missing keys"):
-        normalise_child_data({"grade": 3})
+        normalise_child_data({"birth_year": 2016})
     with pytest.raises(ValueError, match="unknown keys"):
         normalise_child_data({"name": "Ada", "grade_min": 2})
     with pytest.raises(ValueError, match="must not be empty"):
         normalise_child_data({"name": "   "})
-    with pytest.raises(ValueError, match="grade must be between"):
-        normalise_child_data({"name": "Ada", "grade": MAX_GRADE + 1})
-    with pytest.raises(ValueError, match="duplicate entries"):
-        normalise_child_data({"name": "Ada", "privileges": ["same", "same"]})
+    with pytest.raises(ValueError, match="birth year must be between"):
+        normalise_child_data({"name": "Ada", "birth_year": 1800})
+    with pytest.raises(ValueError, match="unknown school type"):
+        normalise_child_data({"name": "Ada", "school_type": "havard"})
 
 
 def test_subentry_wins_over_the_stored_child() -> None:
-    """The subentry names identity: grade, privileges and link come from it."""
+    """The subentry names the person: account, birth year and school type come from it."""
     merged = child_from_subentry(
-        "ada", {NAME_KEY: "Ada", GRADE_KEY: 7, PRIVILEGES_KEY: ["school"]}, STORED
+        "ada",
+        {NAME_KEY: "Ada", HA_USER_ID_KEY: "user-2", BIRTH_YEAR_KEY: 2016},
+        STORED,
     )
-    expect(merged.grade == 7, "a configured grade wins over the stored one")
-    expect(
-        merged.privileges == ("school", "garden"),
-        "configured privileges come first, extras stay",
-    )
+    expect(merged.ha_user_id == "user-2", "a configured account wins over the stored one")
+    expect(merged.birth_year == 2016, "the birth year comes from the subentry")
     expect(merged.name == "Ada", "the name comes from the subentry")
-    fresh = child_from_subentry("ada", {NAME_KEY: "Ada", GRADE_KEY: 7, PRIVILEGES_KEY: ["school"]})
+    fresh = child_from_subentry(
+        "ada", {NAME_KEY: "Ada", HA_USER_ID_KEY: "user-2", BIRTH_YEAR_KEY: 2016}
+    )
     expect(child_from_subentry("ada", child_to_subentry(fresh)) == fresh, "a roundtrip is stable")
 
 
+def test_the_class_follows_the_birth_year() -> None:
+    """The class is derived from the birth year, not configured (``Q13``)."""
+    child = child_from_subentry("ada", {NAME_KEY: "Ada", BIRTH_YEAR_KEY: 2016}, None)
+    expect(
+        child.grade == class_for_birth_year(2016, date.today()),
+        "the class is the one the birth year gives",
+    )
+    expect(child.birth_year == 2016, "the birth year is kept with the child")
+
+
 def test_stored_runtime_data_survives() -> None:
-    """An unnamed grade, an unlinked account and a lockout stay from the document."""
+    """An unlinked account, a stored class and a lockout stay from the document."""
     child = child_from_subentry("ada", {"name": "Ada"}, STORED)
-    expect(child.grade == 4, "an unnamed grade keeps the stored one, not the default")
     expect(child.privileges == ("garden",), "the privilege the workflow unlocked stays")
     expect(child.ha_user_id == "user-1", "a stored account link survives")
     expect(child.locked_until == LATER, "a lockout is runtime data, always kept")
+    expect(child.grade == 4, "without a birth year the stored class stays")
     fresh = child_from_subentry("ada", {"name": "Ada"})
-    expect(fresh.grade == MIN_GRADE, "a new child without a grade gets the default")
+    expect(fresh.grade == MIN_GRADE, "a new child without a birth year gets the default")
     expect(fresh.locked_until is None, "a new child is not locked out")
 
 
-def test_pin_is_never_rights() -> None:
-    """The configured PIN placeholder never reaches the child's rights."""
-    child = child_from_subentry("ada", {"name": "Ada", PIN_KEY: "9999"}, None)
-    expect(child.privileges == (), "the PIN unlocks nothing")
-    expect(PIN_KEY not in child_to_subentry(child), "the model has no PIN to roundtrip")
+def test_the_pin_is_gone() -> None:
+    """The PIN placeholder has left the child's config (``Q13``)."""
+    with pytest.raises(ValueError, match="unknown keys"):
+        normalise_child_data({"name": "Ada", PIN_KEY: "9999"})
+    expect(PIN_KEY not in CHILD_DATA_KEYS, "the PIN is not a config key any more")
 
 
 def test_children_follow_subentry_order() -> None:
@@ -216,12 +237,13 @@ def test_children_follow_subentry_order() -> None:
     children = children_from_subentries(
         (
             ("bo", {NAME_KEY: "Bo"}),
-            ("ada", {NAME_KEY: "Ada", GRADE_KEY: 5}),
+            ("ada", {NAME_KEY: "Ada", BIRTH_YEAR_KEY: 2016}),
         )
     )
     expect(tuple(child.child_id for child in children) == ("bo", "ada"), "subentry order is kept")
     expect(
-        tuple(child.grade for child in children) == (MIN_GRADE, 5),
+        tuple(child.grade for child in children)
+        == (MIN_GRADE, class_for_birth_year(2016, date.today())),
         "each child reads its own data",
     )
     expect(children_from_subentries(()) == (), "an entry without subentries configures nobody")

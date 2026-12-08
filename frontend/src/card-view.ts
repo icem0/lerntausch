@@ -14,6 +14,7 @@ import {
   STYLE,
   escapeHtml,
   formatTime,
+  schoolTypeLabel,
 } from "./card-model";
 
 /** Everything the card's markup needs; resolved by the element before render. */
@@ -75,8 +76,9 @@ export function renderCard(view: CardViewState): string {
   const name = status?.name || view.title || view.childId;
   const phase = status?.phase ? strings.phases[status.phase] || status.phase : "";
   const meta: string[] = [];
-  if (status?.grade !== undefined) meta.push(`${strings.grade} ${status.grade}`);
-  if (status?.attempts !== undefined && status?.maxAttempts !== undefined) {
+  // The entity sends ``null`` for the attempt facts when no challenge is open,
+  // so the counts are shown only when both of them are real numbers.
+  if (typeof status?.attempts === "number" && typeof status?.maxAttempts === "number") {
     meta.push(`${strings.attempts} ${status.attempts}/${status.maxAttempts}`);
   }
   if (status?.dueAt) meta.push(`${strings.due} ${formatTime(status.dueAt, view.language)}`);
@@ -100,6 +102,12 @@ export function renderCard(view: CardViewState): string {
     status?.grade !== undefined
       ? `<span class="grade">${escapeHtml(strings.grade)} ${status.grade}</span>`
       : "";
+  const school =
+    status?.schoolType !== undefined
+      ? `<span class="school">${escapeHtml(strings.schoolType)} ${escapeHtml(
+          schoolTypeLabel(status.schoolType),
+        )}</span>`
+      : "";
 
   return `<style>${STYLE}</style>
     <ha-card>
@@ -108,6 +116,7 @@ export function renderCard(view: CardViewState): string {
           <div class="who">
             <span class="name">${escapeHtml(name || strings.noChild)}</span>
             ${grade}
+            ${school}
           </div>
           <span class="badge ${status?.locked ? "bad" : ""}">${escapeHtml(phase)}</span>
         </div>
