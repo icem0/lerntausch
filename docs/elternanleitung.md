@@ -1,0 +1,162 @@
+# LernTausch — Anleitung für Eltern
+
+Diese Anleitung beschreibt, wie du LernTausch einrichtest und im Alltag benutzt.
+Jedes Kind ist ein **eigener Home Assistant-Benutzer**: es meldet sich mit seinem
+Konto an und sieht nur seine eigenen Daten. Du als Elternteil siehst alle Kinder
+und steuerst den Ablauf.
+
+---
+
+## 1. Reihenfolge
+
+Die Einrichtung hat eine Reihenfolge, weil jedes Schritt auf dem vorherigen
+aufbaut:
+
+```
+1. Kind anlegen        (mit eigenem HA-Konto)
+2. Aufgabe anlegen      (die Frage, die das Kind beantwortet)
+3. Regel anlegen        (welche Aufgabe schaltet welches Privileg frei)
+4. Karte ins Dashboard  (das Kind sieht seine Karte)
+```
+
+**Ohne Regel wird kein Privileg freigeschaltet.** Die Aufgabe nennt die Frage,
+die Regel nennt das Privileg.
+
+---
+
+## 2. Kind anlegen
+
+*Einstellungen → Geräte & Dienste → LernTausch → Konfigurieren → Kind hinzufügen*
+
+| Feld | Was du einträgst |
+|------|------------------|
+| **Home Assistant-Konto des Kindes** | Wähle aus der Liste das **eigene Konto deines Kindes**. Leg es vorher unter *Einstellungen → Personen* an (der Name ist wichtig: er wird zum Namen des Kindes und zu seiner internen ID). |
+| **Geburtsjahr** | Das Jahr, in dem dein Kind geboren wurde. |
+| **Schulart** | Mittelschule, Realschule oder Gymnasium. |
+
+**Die Klassenstufe wird nicht abgefragt** — sie folgt aus dem Geburtsjahr:
+Ein Kind, das mit sechs Jahren eingeschult wird, ist im Schuljahr 2025/26 im
+zweiten Schuljahr. Das Schuljahr beginnt am 1. August, deshalb wechselt die
+Klassenstufe jedes Jahr im August. Die Klassenstufe steht in der Karte und in
+den Einstellungen.
+
+> **Ein Kind braucht ein eigenes Home Assistant-Konto.** Ohne Konto kann es sich
+> nicht anmelden und sieht nichts. Das Konto wird nicht für den Internet
+> freigeschaltet — ein Konto in deinem lokalen Home Assistant genügt.
+
+---
+
+## 3. Aufgabe anlegen
+
+*Einstellungen → Geräte & Dienste → LernTausch → Konfigurieren → Aufgabe hinzufügen*
+
+| Feld | Was du einträgst |
+|------|------------------|
+| **Art der Aufgabe** | Mathematik, Multiple Choice oder Vokabeln. |
+| **Frage** | Die Aufgabe, die das Kind beantwortet, z. B. „7 + 5 = ?". |
+| **Antwort** | Bei Mathematik die richtige Zahl. |
+| **Weitere Felder** | Je nach Art: Antwortmöglichkeiten (kommagetrennt), die richtige Option, das Wort, die akzeptierten Antworten. |
+
+Bei **Mathematik** kannst du die Aufgabe auch **automatisch erzeugen** lassen —
+das ist der Normalfall. Dann vergibt LernTausch passende Aufgaben in der
+Klassenstufe deines Kindes.
+
+---
+
+## 4. Regel anlegen
+
+*Einstellungen → Geräte & Dienste → LernTausch → Konfigurieren → Regel hinzufügen*
+
+| Feld | Was du einträgst |
+|------|------------------|
+| **Freischaltetes Privileg** | Der Name dessen, was das Kind gewinnt, z. B. „Tablet" oder „Fernseher". |
+| **Aufgaben** | Die Aufgaben, deren Lösung das Privileg freischaltet (mehrere möglich). |
+| **Maximale Versuche** | Wie viele Fehlversuche erlaubt sind, bevor eine Sperre greift. |
+| **Ablauf der Herausforderung** | Wie lange die Aufgabe offen bleibt (Minuten). |
+| **Sperre** | Wie lange das Kind nach zu vielen Fehlversuchen gesperrt wird (Minuten). |
+
+**Ohne Aufgaben in der Regel gibt es kein Privileg.** Lege zuerst Aufgaben an.
+
+---
+
+## 5. Im Alltag
+
+### Die Karte
+
+Füge die Karte **LernTausch** zu einem Dashboard hinzu und wähle im Editor das
+Kind. Die Karte zeigt:
+
+- die **Klassenstufe** und die **Schulart** des Kindes,
+- die **Phase**: keine Aufgabe offen, Aufgabe wartet, Challenge offen,
+  beantwortet, gesperrt oder Privileg freigeschaltet,
+- die **Antwort-Eingabe** für die offene Aufgabe,
+- den **Fortschritt**.
+
+Das Kind meldet sich mit seinem **eigenen** Home Assistant-Konto an und sieht
+nur seine Karte — nicht die der Geschwister.
+
+### Das Privileg freischalten
+
+Hat das Kind die Aufgabe richtig gelöst, meldet die Karte **„Privileg
+freigeschaltet"**. Du schaltest das Privileg in der Realität frei (z. B. das
+Tablet). LernTausch merkt sich das Privileg am Kind, bis du es zurücksetzt.
+
+### Sperre
+
+Nach zu vielen Fehlversuchen wird das Kind gesperrt. Die Sperre steht in der
+Karte, und du setzt sie zurück:
+
+*Aktionen → LernTausch → Sperre zurücksetzen* → Kind wählen.
+
+### Benachrichtigungen
+
+LernTausch schickt Benachrichtigungen an die `notify.*`-Dienste deines
+Home Assistant (zum Beispiel an die App deines Handys). Je nach Kind und Phase
+gibt es „du hast eine offene Aufgabe" oder — für Eltern — „gesperrt" und
+„zuletzt beantwortet".
+
+---
+
+## 6. Werkzeuge für Eltern
+
+| Aktion | Wo | Wofür |
+|--------|-----|--------|
+| **Herausforderung anbieten** | Aktionen → LernTausch | Eine Aufgabe stellen, auch wenn das Kind sie sich selbst holen kann. |
+| **Klassenstufe setzen** | Aktionen → LernTausch | Die Klasse korrigieren, wenn dein Kind den Jahrgang gewechselt hat. |
+| **Sperre zurücksetzen** | Aktionen → LernTausch | Eine Sperre aufheben. |
+| **Kind mit HA-Benutzer verknüpfen** | Aktionen → LernTausch | Ein Kind einem eigenen Home Assistant-Konto zuordnen, ohne das Kind neu anzulegen. |
+| **Zustand reparieren** | Aktionen → LernTausch | Die gespeicherten Daten prüfen und reparieren, falls etwas kaputt ist. |
+| **Globale Einstellungen** | Konfigurieren → Einstellungen | Gültigkeit der Aufgaben, Versuche, Sperre und Aufbewahrung der Ergebnisse — **Vorgaben**; eine Regel mit eigenen Werten gewinnt. |
+
+---
+
+## 7. Was die Rechte bedeuten
+
+| Rolle | Wer ist das | Was er darf |
+|-------|-------------|-------------|
+| **Kind** | Ein Home Assistant-Benutzer, der einem eingeschriebenen Kind zugeordnet ist | Nur die eigene Karte, die eigene Aufgabe beantworten |
+| **Elternteil** | Ein Home Assistant-Benutzer mit Administratorrechten (oder in der Approver-Liste) | Alle Kinder sehen, Aufgaben stellen, Klassen und Sperren ändern |
+
+Ein Kind kann **nicht** seine eigene Sperre aufheben, seine Klasse setzen oder
+die Aufgabe eines Geschwisters beantworten — auch nicht über die Aktionen.
+
+---
+
+## 8. Wenn etwas nicht geht
+
+| Symptom | Ursache und Abhilfe |
+|----------|---------------------|
+| Die Karte zeigt „nicht angemeldet" oder „unauthorized" | Das Kind hat **kein** HA-Konto oder es ist keinem Kind zugeordnet. Prüfe: *Konfigurieren → Kind ändern* → Feld „Home Assistant-Benutzer des Kindes". |
+| Das Kind sieht die Karte eines Geschwisters | Die Karte ist noch auf das falsche Kind eingestellt — im Karten-Editor das Kind wählen. |
+| Eine Aufgabe lässt sich nicht speichern | Der Name ist schon vergeben. Nimm einen anderen Namen oder ändere das Kind. |
+| Eine Regel lässt sich nicht speichern | Mindestens eine Aufgabe muss ausgewählt sein (lege zuerst Aufgaben an), und das Privileg darf nicht schon durch eine andere Regel vergeben sein. |
+| Das Privileg wird nie freigeschaltet | Die Regel nennt Aufgaben, die das Kind nie bekommt. Lege die Aufgaben **als Aufgaben-Subentry** an (nicht nur in der Regel) oder prüfe, ob die Aufgabe in der Klassenstufe des Kindes liegt. |
+| Nach einem Update passt etwas nicht | Nach einem Update lädt Home Assistant den Python-Code neu — **starte Home Assistant neu** (ein „Konfiguration neu laden" reicht nicht, weil der Code der Integration sonst im Speicher bleibt). |
+
+---
+
+## 9. Mehr
+
+- [Projektstatus und Roadmap](STATUS.md)
+- [Home Assistant Marketplace / Installation](marketplace.md)
+- [WebSocket-API (für Automationen)](ws_api.md)

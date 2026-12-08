@@ -54,6 +54,8 @@ offer challenges, change grades and clear lockouts.
 
 ## Documentation
 
+- **[Anleitung für Eltern](docs/elternanleitung.md)** — wie du ein Kind anlegst, Aufgaben
+  und Regeln einrichtest und die Karte im Alltag benutzt
 - [Project status and roadmap](docs/STATUS.md)
 - [Home Assistant Marketplace distribution](docs/marketplace.md)
 - [WebSocket API](docs/ws_api.md)
