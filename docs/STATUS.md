@@ -661,6 +661,18 @@ Die zweite Ausbaustufe nach der Bestandsaufnahme: die Arbeitspakete, die
   gefragt. 64 vitest-Tests.
 - **AP42 -- aufgeräumt.** Alle Produktionsmodule liegen unter der
   400-Zeilen-Grenze (waren bis 559 Zeilen).
+- **AP41 -- die PIN schuetzt die Daten.** Sie war nur ein Render-Gate: die Karte
+  las den Zustand immer, ein Kind sah alles in den Entwicklerwerkzeugen. Jetzt
+  wird erst nach dem Unlock gelesen, und das Label sagt ehrlich "PIN (nur
+  Anzeigeschutz)".
+- **AP52 -- die Karte spricht die Home-Assistant-Sprache.** Die Karten-Texte liegen
+  in den Backend-Uebersetzungen (`selector.card.options.*`, 24 Keys in DE und EN) und
+  werden ueber `hass.loadBackendTranslation('selector', 'lerntausch')` geladen --
+  asynchron, mit dem eingebauten Baum als Rueckfall. Das echte Core-Schema
+  (`script/hassfest/translations.py`, 2026.11.3) wurde nachgebaut und gegen die
+  Uebersetzungsdatei validiert: "hassfest would pass".
+- **AP53 -- echte Frontend-Tests.** 81 vitest-Tests in 6 Dateien (Ausfuehrung
+  statt Substring-Greps), `npm test` in der CI neben `npm run check`.
 - **AP33/AP35/AP47** (in v0.3.1) und **AP24/AP43-AP46** (in v0.3.1/v0.3.2).
 
 ## v0.3.2 hassfest release (2026-12-07)
