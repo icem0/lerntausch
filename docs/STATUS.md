@@ -39,7 +39,7 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 
 ## Decisions
 
-- Repo is a Marketplace/custom integration repository (integration + bundled card), version `0.4.0`; see `docs/marketplace.md`.
+- Repo is a Marketplace/custom integration repository (integration + bundled card), version `0.5.0`; see `docs/marketplace.md`.
 - Domain `lerntausch`; issue tracker key `lerntausch`.
 - Storage key `lerntausch.data`, version `1`, migration hook reserved.
 - Storage `Store` call fixed in AP09 to the HA core argument order `Store(hass, version, key)` (was swapped in AP07); the key/version semantics are unchanged, only the binding.
@@ -650,6 +650,59 @@ Der Plan fuer die verbleibenden Produktluecken steht in
 `docs/WORKINGPLAN.md` §13 (AP55-AP63: Eltern, Benachrichtigungs-Matrix,
 Aufgabenkatalog, Whitelist/Blacklist, Freigabe, Reward-Entitaeten,
 KidsChores-Trigger).
+
+## v0.5.0 feature release (2026-12-09)
+
+Die dritte Ausbaustufe: die **Produktluecken** aus §13 des Arbeitsplans, die
+der Nutzer nach v0.4.0 benannt hat -- Eltern, Benachrichtigungen, Katalog,
+Whitelist/Blacklist, Eltern-Freigabe und Entitaets-Praemien.
+
+**Warum 0.5.0 und nicht 0.4.1:** die Arbeitspakete aendern die Bedienung
+(Es kommen Subentry-Typen und Formularfelder dazu) und das Zustandsdokument
+(der Freigabe-Marker `approval` kommt dazu, optional, damit alte Dokumente
+weiter laden). Das ist eine Minor-Version.
+
+- **AP54 -- das Notify-Ziel ist ein Dropdown.** Das Freitextfeld im
+  Kind-Formular ist ersetzt: die Optionen sind die real registrierten
+  Notify-Dienste, `persistent_notification` und der Entity-Dienst
+  `send_message` werden nicht angeboten. Ein gespeichertes Ziel bleibt
+  waehlbar, auch wenn sein Dienst verschwunden ist.
+- **AP55 -- der Eltern-Subentry.** Ein `parent`-Subentry (Konto + eigenes
+  Notify-Ziel + die Schalter `notify_enabled`/`own_view`) macht einen Elternteil
+  sichtbar und erreichbar. Der **Approver-Listen** bleibt die einzige
+  Rechtsquelle -- der Subentry gewaehrt nichts.
+- **AP56 -- Benachrichtigungs-Matrix und Ruhezeiten.** Zwoelf Boolean-Schalter
+  (`notify_offer_child` bis `notify_lockout_parent`) plus zwei Ruhefenster in
+  `entry.options`; sie unterdruecken nur die Notiz, nie den Ablauf. Alle
+  Schalter sind **an**, beide Fenster leer (= keine Unterdrueckung), damit ein
+  frischer Eintrag sich wie vorher verhaelt.
+- **AP57 -- der Aufgabenkatalog.** 23 Katalogaufgaben (Mathematik, Vokabeln,
+  Erd- und Naturkunde, Grammatik, Geschichte) nach Fach, Thema, Klassenstufe
+  und Schulart. Der Import ist eine **Action** (`lerntausch_import_catalog_tasks`,
+  eltern-only) und legt gewoehnliche `task`-Subentries an -- die Subentry bleibt
+  die Quelle der Wahrheit. Keine IDs werden getippt: die Filter sind
+  Dropdowns.
+- **AP58 -- Whitelist/Blacklist je Kind.** Vier optionale Felder
+  (`allowed_task_ids`/`allowed_topics`/`blocked_task_ids`/`blocked_topics`) als
+  Mehrfach-Dropdowns. **Whitelist zuerst**, Blacklist entfernt danach. Der
+  Filter greift im Selektor, bevor die Aufgabe gewaehlt wird.
+- **AP59 -- die Eltern-Freigabe.** `answered -> awaiting_approval -> granted|denied`:
+  eine richtige Antwort einer Regel mit `require_approval` wartet auf die
+  Freigabe und schaltet nichts frei. Der Marker ist ein Vier-Wert-Feld
+  (`auto`/`pending`/`granted`/`denied`), damit "nicht gefragt" von "gefragt,
+  noch nicht beantwortet" unterscheidbar bleibt. Zwei eltern-only Actions
+  (`lerntausch_approve_answer`/`lerntausch_deny_answer`) und die
+  WebSocket-Kommandos `lerntausch/approve_answer`/`lerntausch/deny_answer`
+  entscheiden.
+- **AP60 -- Entitaets-Praemien.** Eine Praemie ist eine **Entitaets-Aktion**
+  (`Reward`-Subentry: Privileg, Entitaet, Aktion aus einer Allowlist von
+  sechs, optionaler Wert und Gegenaktion). Die Aktion laeuft **erst nach der
+  Freigabe**; `deny` und `expired` fuehren nur die Gegenaktion aus. Eine
+  fehlende Entitaet ist ein Reparatur-Hinweis, kein stiller Fehler.
+
+**Noch nicht drin (AP61-AP63):** der externe Ausloeser
+(`lerntausch.request_reward`) mit den KidsChores-Events, die Eltern-Bedienung
+der Karte (Freigabe-Buttons) und die restliche Doku.
 
 ## v0.4.0 feature release (2026-12-08)
 
