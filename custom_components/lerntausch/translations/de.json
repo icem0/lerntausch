@@ -456,11 +456,11 @@
     },
     "lerntausch_import_catalog_tasks": {
       "name": "Katalog-Aufgaben importieren",
-      "description": "Aufgaben aus dem eingbauten Katalog get importiert. A Filter chooses Fach, Thema, Klassensstufe oder Schulart. The chosen Aufgaben are added as normale task subentries of dem Entry and can later be edited genaue wie Aufgaben one has configured by hand. Aufgaben already configured are skipped and stay unchanged.",
+      "description": "Aufgaben aus dem eingbauten Katalog get importiert. A Filter chooses Fach, Thema, Klassenstufe oder Schulart. The chosen Aufgaben are added as ordinary task subentries of the Entry and can later be edited genau like the Aufgaben one has configured by hand. Already configured Aufgaben are skipped and stay unchanged.",
       "fields": {
         "config_entry_id": {
-          "name": "Konfigurationseintrag",
-          "description": "Ziel-LernTausch-Eintrag (bei mehreren Einrichtungen)."
+          "name": "LernTausch-Eintrag",
+          "description": "Welcher LernTausch-Eintrag (falls mehrere existieren)."
         },
         "subject": {
           "name": "Fach",
@@ -475,12 +475,12 @@
           "description": "Only Aufgaben of this Schulart get importiert."
         },
         "grade": {
-          "name": "Klassensstufe",
-          "description": "Only Aufgaben of this Klassensstufe get importiert."
+          "name": "Klassenstufe",
+          "description": "Only Aufgaben of this Klassenstufe get importiert."
         },
         "limit": {
-          "name": "Maximal Anz of Aufgaben",
-          "description": "Howemanny Aufgaben get importiert at once."
+          "name": "Anzahl of Aufgaben",
+          "description": "How many Aufgaben get importiert at once."
         }
       }
     }
@@ -521,14 +521,14 @@
         "geography": "Erdkunde",
         "science": "Naturkunde",
         "grammar": "Grammatik",
-        "history": "History"
+        "history": "Historie"
       }
     },
     "catalog_topic": {
       "options": {
         "einmaleins": "Einmaleins",
         "plus": "Addition",
-        "minus": "Subtraction",
+        "minus": "Subtraktion",
         "division": "Division",
         "negative": "Negative Numbers",
         "obst": "Obst",
@@ -540,7 +540,7 @@
         "planet": "Planet",
         "verb": "Verb",
         "plural": "Plural",
-        "century": "Jahrhunder",
+        "century": "Jahrhundert",
         "club": "Sportclub"
       }
     },

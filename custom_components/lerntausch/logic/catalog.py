@@ -86,7 +86,7 @@ CATALOG_SUBJECTS: tuple[CatalogSubject, ...] = (
     CatalogSubject(key="geography", label="Erdkunde"),
     CatalogSubject(key="science", label="Naturkunde"),
     CatalogSubject(key="grammar", label="Grammatik"),
-    CatalogSubject(key="history", label="History"),
+    CatalogSubject(key="history", label="Historie"),
 )
 
 #: The Fach keys of :data:`CATALOG_SUBJECTS`, in the same fixed order.
