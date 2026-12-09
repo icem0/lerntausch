@@ -35,34 +35,50 @@
       "step": {
         "user": {
           "title": "Add child",
-          "description": "Choose the child's Home Assistant account, give their birth year and their school type. The class is derived from that automatically. A notify target names the device the child's own notes go to.",
+          "description": "Choose the child's Home Assistant account, give their birth year and their school type. The class is derived from that automatically. A notify target names the device the child's own notes go to. The child may additionally restrict the tasks they are offered with a whitelist and a blacklist.",
           "data": {
             "ha_user_id": "Child's Home Assistant account (choose)",
             "birth_year": "Birth year",
             "school_type": "School type (choose)",
-            "notify_service": "Notify target (optional, choose)"
+            "notify_service": "Notify target (optional, choose)",
+            "allowed_task_ids": "Allowed Tasks (choose)",
+            "allowed_topics": "Allowed Topics (choose)",
+            "blocked_task_ids": "Blocked Tasks (choose)",
+            "blocked_topics": "Blocked Topics (choose)"
           },
           "data_description": {
             "ha_user_id": "The account the child logs in with. Do not pick a parent account here.",
             "birth_year": "School starts at 6, the school year begins on 1 August. The class is derived from this.",
             "school_type": "The school the child attends.",
-            "notify_service": "The service this child's notes go to. Pick a device that belongs to the child only -- shared services would show the siblings' notes. Without a target the child gets no note."
+            "notify_service": "The service this child's notes go to. Pick a device that belongs to the child only -- shared services would show the siblings' notes. Without a target the child gets no note.",
+            "allowed_task_ids": "Here you can restrict what this child is offered: as soon as you pick one task here, only the picked tasks are still offered. A task can also be allowed by its topic.",
+            "allowed_topics": "The topics whose tasks this child is offered. Only ready-made tasks from the catalog have a topic; a task you configured yourself has none and can only be allowed by task id.",
+            "blocked_task_ids": "The tasks taken back for this child. The blacklist applies after the whitelist, so it also wins over a whitelist.",
+            "blocked_topics": "The topics taken back for this child. A generated task has no topic, so it is only taken back by task id."
           }
         },
         "reconfigure": {
           "title": "Edit child",
-          "description": "Change the child's account, birth year or school type. The class is derived from that automatically. A notify target names the device the child's own notes go to.",
+          "description": "Change the child's account, birth year or school type. The class is derived from that automatically. A notify target names the device the child's own notes go to. The child may additionally restrict the tasks they are offered with a whitelist and a blacklist.",
           "data": {
             "ha_user_id": "Child's Home Assistant account (choose)",
             "birth_year": "Birth year",
             "school_type": "School type (choose)",
-            "notify_service": "Notify target (optional, choose)"
+            "notify_service": "Notify target (optional, choose)",
+            "allowed_task_ids": "Allowed Tasks (choose)",
+            "allowed_topics": "Allowed Topics (choose)",
+            "blocked_task_ids": "Blocked Tasks (choose)",
+            "blocked_topics": "Blocked Topics (choose)"
           },
           "data_description": {
             "ha_user_id": "The account the child logs in with. Do not pick a parent account here.",
             "birth_year": "School starts at 6, the school year begins on 1 August. The class is derived from this.",
             "school_type": "The school the child attends.",
-            "notify_service": "The service this child's notes go to. Pick a device that belongs to the child only -- shared services would show the siblings' notes. Without a target the child gets no note."
+            "notify_service": "The service this child's notes go to. Pick a device that belongs to the child only -- shared services would show the siblings' notes. Without a target the child gets no note.",
+            "allowed_task_ids": "Here you can restrict what this child is offered: as soon as you pick one task here, only the picked tasks are still offered. A task can also be allowed by its topic.",
+            "allowed_topics": "The topics whose tasks this child is offered. Only ready-made tasks from the catalog have a topic; a task you configured yourself has none and can only be allowed by task id.",
+            "blocked_task_ids": "The tasks taken back for this child. The blacklist applies after the whitelist, so it also wins over a whitelist.",
+            "blocked_topics": "The topics taken back for this child. A generated task has no topic, so it is only taken back by task id."
           }
         }
       },
@@ -75,7 +91,9 @@
         "invalid_name": "Please enter a name.",
         "invalid_notify_target": "This notification target is not allowed. Choose a notify service, but not persistent_notification.",
         "already_enrolled": "This child is already enrolled.",
-        "parent_account": "The chosen account is a parent account. Please pick the child's own account."
+        "parent_account": "The chosen account is a parent account. Please pick the child's own account.",
+        "invalid_task_filter": "A task you picked here is no longer offered. Please choose one of the tasks of this entry.",
+        "invalid_topic_filter": "This topic is not part of the task catalog. Please choose one of the offered topics."
       },
       "abort": {
         "reconfigure_successful": "The child was saved."

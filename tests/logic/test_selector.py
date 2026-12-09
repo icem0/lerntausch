@@ -17,11 +17,13 @@ from custom_components.lerntausch.logic import (
     TaskKind,
     TaskResult,
     allocate,
+    catalog_for,
     eligible_children,
     generate_allocation,
     generate_math_batch,
     next_grade,
     seeded_random,
+    task_from_catalog,
     task_grade,
 )
 
@@ -195,3 +197,106 @@ def test_ungraded_task_matches_every_child() -> None:
     expect(len(assignments) == 1, "the ungraded task was handed out")
     expect(assignments[0].child_id == "c1", "the only child received it")
     expect(task_grade(mc) is None, "mc tasks carry no grade")
+
+
+def test_the_whitelist_of_a_child_restricts_its_candidates() -> None:
+    """**AP58**: a child who whitelists task ids is only offered those tasks."""
+    pool = (
+        Task(task_id="t1", kind=TaskKind.MATH, payload={"question": "2 + 2 = ?", "grade": 3}),
+        Task(task_id="t2", kind=TaskKind.MATH, payload={"question": "3 + 3 = ?", "grade": 3}),
+    )
+    ada = Child(child_id="ada", name="Ada", grade=3, allowed_task_ids=("t1",))
+    ben = Child(child_id="ben", name="Ben", grade=3)
+    state = State(children=(ada, ben))
+    grouped = grade_of(allocate(state, pool, seeded_random(4)))
+    expect(
+        [task.task_id for task in grouped.get("ada", [])] == ["t1"],
+        "the whitelisted child is served the whitelisted task only",
+    )
+    expect(
+        "t2" in [task.task_id for task in grouped.get("ben", [])],
+        "the unfiltered child still gets the other task",
+    )
+
+
+def test_a_blacklist_removes_after_a_whitelist() -> None:
+    """**AP58** (**Q17**): the blacklist strikes a task a whitelist just allowed."""
+    pool = (
+        Task(task_id="t1", kind=TaskKind.MATH, payload={"question": "2 + 2 = ?", "grade": 3}),
+        Task(task_id="t2", kind=TaskKind.MATH, payload={"question": "3 + 3 = ?", "grade": 3}),
+    )
+    both = Child(
+        child_id="ada",
+        name="Ada",
+        grade=3,
+        allowed_task_ids=("t1", "t2"),
+        blocked_task_ids=("t2",),
+    )
+    grouped = grade_of(allocate(State(children=(both,)), pool, seeded_random(4)))
+    expect(
+        [task.task_id for task in grouped.get("ada", [])] == ["t1"],
+        "the blacklisted task is out, even though the whitelist named it",
+    )
+
+
+def test_a_topic_filter_only_reaches_catalog_tasks() -> None:
+    """**AP58**: a **tag** is a fact of the catalog, so it filters catalog tasks."""
+    plus = task_from_catalog(catalog_for(grade=5, topic="plus", limit=1)[0])
+    minus = task_from_catalog(catalog_for(grade=5, topic="minus", limit=1)[0])
+    pool = (plus, minus)
+    whitelisted = Child(child_id="ada", name="Ada", grade=5, allowed_topics=("plus",))
+    grouped = grade_of(allocate(State(children=(whitelisted,)), pool, seeded_random(4)))
+    expect(
+        [task.task_id for task in grouped.get("ada", [])] == [plus.task_id],
+        "only the task carrying the whitelisted tag is offered",
+    )
+    blocked = Child(child_id="ben", name="Ben", grade=5, blocked_topics=("minus",))
+    grouped = grade_of(allocate(State(children=(blocked,)), pool, seeded_random(4)))
+    expect(
+        [task.task_id for task in grouped.get("ben", [])] == [plus.task_id],
+        "the blacklisted tag strikes its task",
+    )
+
+
+def test_filters_that_strike_everything_are_reported() -> None:
+    """**AP58**: filters that leave nothing are a refusal, never an empty card."""
+    pool = (Task(task_id="t1", kind=TaskKind.MATH, payload={"question": "2 + 2 = ?", "grade": 3}),)
+    struck = Child(child_id="ada", name="Ada", grade=3, blocked_task_ids=("t1",))
+    with pytest.raises(ValueError, match="leave no candidate"):
+        allocate(State(children=(struck,)), pool, seeded_random(4))
+    forbidden = Child(child_id="cid", name="Cid", grade=3, allowed_task_ids=("never-offered",))
+    with pytest.raises(ValueError, match="no task left to offer"):
+        generate_allocation(State(children=(forbidden,)), seeded_random(4), per_child=1)
+    unfiltered = Child(child_id="ben", name="Ben", grade=3)
+    expect(
+        allocate(State(children=(unfiltered,)), (), seeded_random(4)) == [],
+        "without filters an empty pool still means nothing to hand out",
+    )
+
+
+def test_an_unfiltered_child_is_allocated_exactly_as_before() -> None:
+    """**AP58** changes no allocation: a child without filters is served as before."""
+    children = (
+        Child(child_id="c1", name="Ada", grade=3),
+        Child(child_id="c2", name="Ben", grade=3),
+    )
+    batch = generate_math_batch(3, 6, seed=7)
+    first = allocate(State(children=children), batch, seeded_random(11), per_child=2)
+    explicit = State(
+        children=tuple(
+            replace(
+                child,
+                allowed_task_ids=(),
+                allowed_topics=(),
+                blocked_task_ids=(),
+                blocked_topics=(),
+            )
+            for child in children
+        )
+    )
+    second = allocate(explicit, batch, seeded_random(11), per_child=2)
+    expect(
+        [(item.child_id, item.task.task_id) for item in first]
+        == [(item.child_id, item.task.task_id) for item in second],
+        "the same tasks to the same children",
+    )

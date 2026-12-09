@@ -99,6 +99,12 @@ _KEYS: Final[dict[str, dict[str, str]]] = {
         "notify_service": "invalid_notify_target",
         "school": "class_out_of_range",
         "school_type": "invalid_school_type",
+        # **AP58** (**Q17**): the four filter lists share two messages -- a task
+        # id that is no longer offered, and a tag the catalog does not use.
+        "allowed_task_ids": "invalid_task_filter",
+        "blocked_task_ids": "invalid_task_filter",
+        "allowed_topics": "invalid_topic_filter",
+        "blocked_topics": "invalid_topic_filter",
     },
     PARENT_SCOPE: {
         "": "invalid_parent",

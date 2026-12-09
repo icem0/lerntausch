@@ -29,6 +29,12 @@ What one child subentry configures (``docs/config_ui.md`` §3):
 * ``pin`` -- reserved placeholder only. It is accepted and kept in the subentry data,
   never read here and never part of the rights model: the PIN is a card-level gate,
   not a websocket identity (``docs/config_ui.md`` §5), and rights stay AP13's.
+* ``allowed_task_ids``/``allowed_topics`` and ``blocked_task_ids``/``blocked_topics``
+  -- **AP58** (**Q17** of ``docs/WORKINGPLAN.md`` §13): the per-child task filters.
+  A non-empty whitelist restricts, the blacklist removes afterwards, and the order
+  is applied in :mod:`custom_components.lerntausch.logic.selector`, the only place
+  that picks a task. They are **not** person data, so the form draws them as their
+  own block of multiple dropdowns -- never as typed ids (**Q12**).
 
 The subentry's ``unique_id`` **is** the ``Child.child_id``: the add step derives it
 from the name (``child_id_for``) and core stores it on the subentry, so duplicate ids
@@ -42,10 +48,12 @@ from datetime import date
 from typing import TYPE_CHECKING
 
 from ..const import MIN_GRADE
+from .catalog import catalog_topics
 from .json_helpers import _as_mapping, _require_unique
 from .models import Child, State
 from .models_validation import validate_child, validate_state
 from .school import class_for_birth_year
+from .task_filters import filter_lists, parse_filter_list
 from .validation import (
     validate_birth_year,
     validate_optional_text,
@@ -65,6 +73,17 @@ HA_USER_ID_KEY = "ha_user_id"
 PIN_KEY = "pin"
 BIRTH_YEAR_KEY = "birth_year"
 SCHOOL_TYPE_KEY = "school_type"
+ALLOWED_TASK_IDS_KEY = "allowed_task_ids"
+ALLOWED_TOPICS_KEY = "allowed_topics"
+BLOCKED_TASK_IDS_KEY = "blocked_task_ids"
+BLOCKED_TOPICS_KEY = "blocked_topics"
+#: **AP58** (**Q17**): the filter keys of a child subentry, whitelist first.
+FILTER_KEYS: tuple[str, ...] = (
+    ALLOWED_TASK_IDS_KEY,
+    ALLOWED_TOPICS_KEY,
+    BLOCKED_TASK_IDS_KEY,
+    BLOCKED_TOPICS_KEY,
+)
 
 # **Q13** of ``docs/WORKINGPLAN.md`` §6: the child subentry carries the
 # **person's** data -- the account, the birth year and the school type. The
@@ -72,19 +91,33 @@ SCHOOL_TYPE_KEY = "school_type"
 # is not configured here any more, and the privileges are runtime data the
 # workflow unlocks (the rules name them), not a form field. The PIN is gone:
 # the card gate is not a right and belongs to the frontend, not to the model.
+#
+# **AP58** (**Q17** of §13) adds the four **task filters** of a child. They are
+# not person data -- they say which tasks the child may work on -- so the form
+# draws them as a clearly separated second block of multiple dropdowns, never
+# as typed ids (**Q12**).
 CHILD_DATA_KEYS: tuple[str, ...] = (
     NAME_KEY,
     HA_USER_ID_KEY,
     BIRTH_YEAR_KEY,
     SCHOOL_TYPE_KEY,
+    ALLOWED_TASK_IDS_KEY,
+    ALLOWED_TOPICS_KEY,
+    BLOCKED_TASK_IDS_KEY,
+    BLOCKED_TOPICS_KEY,
 )
 CHILD_REQUIRED_KEYS: tuple[str, ...] = (NAME_KEY,)
 
 __all__ = [
+    "ALLOWED_TASK_IDS_KEY",
+    "ALLOWED_TOPICS_KEY",
     "BIRTH_YEAR_KEY",
+    "BLOCKED_TASK_IDS_KEY",
+    "BLOCKED_TOPICS_KEY",
     "CHILD_DATA_KEYS",
     "CHILD_ID_KEY",
     "CHILD_REQUIRED_KEYS",
+    "FILTER_KEYS",
     "CHILD_SUBENTRY_TYPE",
     "GRADE_KEY",
     "HA_USER_ID_KEY",
@@ -150,13 +183,14 @@ def _optional_name(value: object, label: str) -> str | None:
 
 def _child_config(
     value: object,
-) -> tuple[str, str | None, int | None, str | None]:
+) -> tuple[str, str | None, int | None, str | None, dict[str, tuple[str, ...] | None]]:
     """
-    Return the validated ``(name, ha_user_id, birth_year, school_type)`` of a subentry.
+    Return the validated ``(name, ha_user_id, birth_year, school_type, filters)``.
 
-    Those are the **person's** data (**Q13**): the account the child logs in
-    with, the birth year the class is derived from, and the school the child
-    attends. The class itself and the privileges are not configured here.
+    The first four are the **person's** data (**Q13**). The fifth holds the
+    **filters** of **AP58** (**Q17**): each of the four lists is a tuple or
+    ``None`` when the subentry stays silent about it -- an empty tuple means
+    "restricts nothing", which is a different answer and must survive a reload.
     """
     mapping = _as_mapping(value, "child subentry")
     missing = [key for key in CHILD_REQUIRED_KEYS if key not in mapping]
@@ -174,6 +208,7 @@ def _child_config(
         _optional_name(mapping.get(HA_USER_ID_KEY), HA_USER_ID_KEY),
         validate_birth_year(birth_year, BIRTH_YEAR_KEY) if birth_year is not None else None,
         validate_school_type(school_type, SCHOOL_TYPE_KEY) if school_type is not None else None,
+        {key: parse_filter_list(mapping.get(key), key) for key in FILTER_KEYS},
     )
 
 
@@ -185,13 +220,20 @@ def normalise_child_data(value: object) -> dict[str, object]:
     leaves them out. An unknown key is rejected, so a typo in the child form
     cannot invent config data the reconciliation does not know about.
     """
-    name, ha_user_id, birth_year, school_type = _child_config(value)
-    return {
+    name, ha_user_id, birth_year, school_type, filters = _child_config(value)
+    data: dict[str, object] = {
         NAME_KEY: name,
         HA_USER_ID_KEY: ha_user_id,
         BIRTH_YEAR_KEY: birth_year,
         SCHOOL_TYPE_KEY: school_type,
     }
+    # **AP58** (**Q17**): a filter the subentry **named** is kept as it stands --
+    # an empty tuple means "restricts nothing" and has to survive a reload. A
+    # filter it says nothing about is left **out**, which is the one shape a
+    # document from before AP58 has and keeps the data of an unfiltered child
+    # exactly as it was.
+    data.update({key: names for key, names in filters.items() if names is not None})
+    return data
 
 
 def child_from_subentry(
@@ -210,13 +252,38 @@ def child_from_subentry(
     come from the stored child.
     """
     identifier = validate_text(child_id, "child subentry unique_id")
-    name, ha_user_id, birth_year, school_type = _child_config(data)
+    name, ha_user_id, birth_year, school_type, filters = _child_config(data)
     if ha_user_id is None and runtime is not None:
         ha_user_id = runtime.ha_user_id
     if birth_year is None and runtime is not None:
         birth_year = runtime.birth_year
     if school_type is None and runtime is not None:
         school_type = runtime.school_type
+    # **AP58** (**Q17**): a filter the subentry names **wins** over the stored
+    # one -- the subentry is the source of truth (**Q3**). A subentry that says
+    # nothing keeps the stored list, which is what lets a document from before
+    # AP58 keep its filters after a reload.
+    resolved = {
+        key: (
+            value
+            if value is not None
+            else (getattr(runtime, key) if runtime is not None else ())
+        )
+        for key, value in filters.items()
+    }
+    # **AP58** (**Q17**): a **topic** is a fact of the catalog, so a topic name the
+    # catalog does not use is a typo the parent cannot read off the form any more,
+    # and a filter naming one would silently restrict nothing. A **task id** gets
+    # no such check: hand-made tasks are legitimate and have no topic at all.
+    known = catalog_topics()
+    for key in (ALLOWED_TOPICS_KEY, BLOCKED_TOPICS_KEY):
+        for topic in resolved[key]:
+            if topic not in known:
+                msg = (
+                    f"{key}: unknown topic {topic!r} of child {identifier!r}, "
+                    f"expected one of {known}"
+                )
+                raise ValueError(msg)
     grade = (
         class_for_birth_year(birth_year, date.today())
         if birth_year is not None
@@ -233,6 +300,10 @@ def child_from_subentry(
         school_type=school_type,
         lockout_count=runtime.lockout_count if runtime is not None else 0,
         streak=runtime.streak if runtime is not None else 0,
+        allowed_task_ids=resolved[ALLOWED_TASK_IDS_KEY],
+        allowed_topics=resolved[ALLOWED_TOPICS_KEY],
+        blocked_task_ids=resolved[BLOCKED_TASK_IDS_KEY],
+        blocked_topics=resolved[BLOCKED_TOPICS_KEY],
     )
     validate_child(child)
     return child
@@ -275,6 +346,14 @@ def child_to_subentry(child: Child) -> dict[str, object]:
         HA_USER_ID_KEY: child.ha_user_id,
         BIRTH_YEAR_KEY: child.birth_year,
         SCHOOL_TYPE_KEY: child.school_type,
+        # **AP58** (**Q17**): a filter list is written back only when it does
+        # something -- an empty one restricts nothing, so leaving it out keeps
+        # the subentry of an unfiltered child byte-identical to the old shape.
+        **{
+            key: names
+            for key, names in zip(FILTER_KEYS, filter_lists(child), strict=True)
+            if names
+        },
     }
 
 

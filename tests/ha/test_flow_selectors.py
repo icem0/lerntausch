@@ -442,3 +442,41 @@ def test_a_parent_account_is_marked_in_the_dropdown() -> None:
         "Elternkonto" in labels["user-parent"],
         "a parent account is marked as one",
     )
+
+
+def test_child_form_offers_the_task_filters_as_multiple_dropdowns() -> None:
+    """**AP58**: the four filter fields are multiple dropdowns of tasks and tags."""
+    schema = child_schema(
+        [("user-ada", "Ada")],
+        tasks=[("math-7-4", "2 + 2 = ?")],
+    )
+    for key in ("allowed_task_ids", "blocked_task_ids"):
+        dropdown = _selector_of(schema, key)
+        expect(dropdown.config["multiple"] is True, "a filter is selectable several times")
+        expect(
+            dropdown.config["options"][0] == {"value": "math-7-4", "label": "2 + 2 = ?"},
+            "the task is offered by its id and labelled with its question",
+        )
+    for key in ("allowed_topics", "blocked_topics"):
+        dropdown = _selector_of(schema, key)
+        expect(dropdown.config["multiple"] is True, "a filter is selectable several times")
+        labels = {option["label"] for option in dropdown.config["options"]}
+        expect({"Addition", "Subtraktion"} <= labels, "the tags carry their German labels")
+        values = {option["value"] for option in dropdown.config["options"]}
+        expect({"plus", "minus"} <= values, "the tags are the catalog's technical keys")
+
+
+def test_a_reconfigure_keeps_the_stored_filters_selectable() -> None:
+    """**AP58**: a filter naming a task or a tag that is gone stays selectable."""
+    schema = child_schema(
+        [("user-ada", "Ada")],
+        tasks=[("math-7-4", "2 + 2 = ?")],
+        current_allowed_ids=("math-gone",),
+        current_blocked_topics=("gone-tag",),
+    )
+    allowed = _selector_of(schema, "allowed_task_ids")
+    values = [option["value"] for option in allowed.config["options"]]
+    expect("math-gone" in values, "a whitelisted task that was deleted stays selectable")
+    blocked = _selector_of(schema, "blocked_topics")
+    tags = [option["value"] for option in blocked.config["options"]]
+    expect("gone-tag" in tags, "a blacklisted tag the catalog dropped stays selectable")

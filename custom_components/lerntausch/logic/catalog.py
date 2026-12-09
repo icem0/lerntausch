@@ -48,11 +48,11 @@ __all__ = [
     "CATALOG_TOPICS",
     "CatalogSubject",
     "CatalogTask",
-    "catalog_for",
     "catalog_id",
     "catalog_subjects",
     "catalog_tasks",
     "catalog_topics",
+    "catalog_topics_of",
     "task_from_catalog",
 ]
 
@@ -334,6 +334,12 @@ CATALOG_TASKS: tuple[CatalogTask, ...] = _CATALOG
 
 _validate_catalog(CATALOG_TASKS)
 
+#: The topics of every catalog task keyed by task id -- the lookup **AP58**
+#: (**Q17**) filters a child's candidates by (see :func:`catalog_topics_of`).
+_TOPICS_BY_ID: dict[str, tuple[str, ...]] = {
+    entry.task_id: entry.topics for entry in CATALOG_TASKS
+}
+
 
 def catalog_tasks() -> tuple[CatalogTask, ...]:
     """Return every catalog entry, in one fixed order."""
@@ -350,50 +356,11 @@ def catalog_topics() -> tuple[str, ...]:
     return CATALOG_TOPICS
 
 
-def catalog_for(
-    grade: int | None = None,
-    school_type: str | None = None,
-    subject: str | None = None,
-    topic: str | None = None,
-    limit: int | None = None,
-) -> tuple[CatalogTask, ...]:
-    """
-    Return the catalog entries the filters allow, in the catalog's own order.
-
-    Every filter is optional and they are **AND-combined**: ``grade`` keeps the
-    entries built for that class, ``school_type`` the ones a child of that school
-    type can be taught (an entry naming no school type fits all of them),
-    ``subject`` the entries of one Fach and ``topic`` the ones carrying one tag.
-    A grade outside 1..12, an unknown Schulart, Fach or tag is a **ValueError**:
-    the service shows that as an unsupported filter and a silent empty result
-    would tell the parent nothing. ``limit`` caps the result at the first entries
-    of the catalog's own order: the catalog is a tuple, never a set, so nothing
-    sorts or shuffles it and the result stays deterministic.
-    """
-    if grade is not None:
-        validate_grade(grade, "catalog_for grade")
-    if school_type is not None:
-        validate_school_type(school_type, "catalog_for school_type")
-    if subject is not None and subject not in _SUBJECT_KEYS:
-        msg = f"catalog_for: unknown subject {subject!r}, expected one of {_SUBJECT_KEYS}"
-        raise ValueError(msg)
-    if topic is not None and topic not in CATALOG_TOPICS:
-        msg = f"catalog_for: unknown topic {topic!r}, expected one of {CATALOG_TOPICS}"
-        raise ValueError(msg)
-    if limit is not None and limit < 1:
-        msg = f"catalog_for: the limit must be at least 1, got {limit}"
-        raise ValueError(msg)
-    picked = tuple(
-        entry
-        for entry in CATALOG_TASKS
-        if (grade is None or grade in entry.grades)
-        and (school_type is None or not entry.school_types or school_type in entry.school_types)
-        and (subject is None or entry.subject == subject)
-        and (topic is None or topic in entry.topics)
-    )
-    return picked if limit is None else picked[:limit]
-
-
 def catalog_id(entry: CatalogTask) -> str:
     """Return the id of a catalog entry, the ``unique_id`` of its task subentry."""
     return entry.task_id
+
+
+def catalog_topics_of(task_id: str) -> tuple[str, ...]:
+    """Return the catalog topics one task id carries -- see ``catalog_query.py``."""
+    return _TOPICS_BY_ID.get(task_id, ())

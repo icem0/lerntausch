@@ -35,34 +35,50 @@
       "step": {
         "user": {
           "title": "Kind hinzufügen",
-          "description": "Wähle das Home Assistant-Konto des Kindes, gib sein Geburtsjahr und seine Schulart an. Die Klassenstufe wird daraus automatisch berechnet. Ein Notify-Ziel benennt das Gerät, auf das die Notizen dieses Kindes gehen.",
+          "description": "Wähle das Home Assistant-Konto des Kindes, gib sein Geburtsjahr und seine Schulart an. Die Klassenstufe wird daraus automatisch berechnet. Ein Notify-Ziel benennt das Gerät, auf das die Notizen dieses Kindes gehen. The child can additionally restrict the tasks they are offered via whitelist and blacklist.",
           "data": {
             "ha_user_id": "Home Assistant-Konto des Kindes (auswählen)",
             "birth_year": "Geburtsjahr",
             "school_type": "Schulart (auswählen)",
-            "notify_service": "Notify-Ziel (optional, auswählen)"
+            "notify_service": "Notify-Ziel (optional, auswählen)",
+            "allowed_task_ids": "Allowed Tasks (select)",
+            "allowed_topics": "Allowed Topics (select)",
+            "blocked_task_ids": "Blocked Tasks (select)",
+            "blocked_topics": "Blocked Topics (select)"
           },
           "data_description": {
             "ha_user_id": "Das Konto, mit dem sich das Kind anmeldet. Wähle hier kein Elternkonto.",
             "birth_year": "Einschulung mit 6, Schuljahr ab 1. August. Daraus wird die Klassenstufe berechnet.",
             "school_type": "Die Schule, die das Kind besucht.",
-            "notify_service": "Der Dienst, an den die Notizen dieses Kindes gehen. Wähle nur ein Gerät des Kindes -- geteilte Dienste würden die Notizen der Geschwister zeigen. Ohne Ziel bekommt das Kind keine Notiz."
+            "notify_service": "Der Dienst, an den die Notizen dieses Kindes gehen. Wähle nur ein Gerät des Kindes -- geteilte Dienste würden die Notizen der Geschwister zeigen. Ohne Ziel bekommt das Kind keine Notiz.",
+            "allowed_task_ids": "You can restrict what this child is offered: as soon as you select one task here, only the selected tasks are still offered. A task can also be allowed by its topic.",
+            "allowed_topics": "The topics whose tasks this child is offered. Only ready-made tasks from the catalog have a topic; a task you configured yourself has none and can only be allowed by task id.",
+            "blocked_task_ids": "The tasks taken back for this child. The blacklist is applied after the whitelist, so it also wins over a whitelist.",
+            "blocked_topics": "The topics taken back for this child. Generated tasks have no topic, so they are only taken back by task id."
           }
         },
         "reconfigure": {
           "title": "Kind bearbeiten",
-          "description": "Ändere das Konto, das Geburtsjahr oder die Schulart des Kindes. Die Klassenstufe wird daraus automatisch berechnet. Ein Notify-Ziel benennt das Gerät, auf das die Notizen dieses Kindes gehen.",
+          "description": "Ändere das Konto, das Geburtsjahr oder die Schulart des Kindes. Die Klassenstufe wird daraus automatisch berechnet. Ein Notify-Ziel benennt das Gerät, auf das die Notizen dieses Kindes gehen. The child can additionally restrict the tasks they are offered via whitelist and blacklist.",
           "data": {
             "ha_user_id": "Home Assistant-Konto des Kindes (auswählen)",
             "birth_year": "Geburtsjahr",
             "school_type": "Schulart (auswählen)",
-            "notify_service": "Notify-Ziel (optional, auswählen)"
+            "notify_service": "Notify-Ziel (optional, auswählen)",
+            "allowed_task_ids": "Allowed Tasks (select)",
+            "allowed_topics": "Allowed Topics (select)",
+            "blocked_task_ids": "Blocked Tasks (select)",
+            "blocked_topics": "Blocked Topics (select)"
           },
           "data_description": {
             "ha_user_id": "Das Konto, mit dem sich das Kind anmeldet. Wähle hier kein Elternkonto.",
             "birth_year": "Einschulung mit 6, Schuljahr ab 1. August. Daraus wird die Klassenstufe berechnet.",
             "school_type": "Die Schule, die das Kind besucht.",
-            "notify_service": "Der Dienst, an den die Notizen dieses Kindes gehen. Wähle nur ein Gerät des Kindes -- geteilte Dienste würden die Notizen der Geschwister zeigen. Ohne Ziel bekommt das Kind keine Notiz."
+            "notify_service": "Der Dienst, an den die Notizen dieses Kindes gehen. Wähle nur ein Gerät des Kindes -- geteilte Dienste würden die Notizen der Geschwister zeigen. Ohne Ziel bekommt das Kind keine Notiz.",
+            "allowed_task_ids": "You can restrict what this child is offered: as soon as you select one task here, only the selected tasks are still offered. A task can also be allowed by its topic.",
+            "allowed_topics": "The topics whose tasks this child is offered. Only ready-made tasks from the catalog have a topic; a task you configured yourself has none and can only be allowed by task id.",
+            "blocked_task_ids": "The tasks taken back for this child. The blacklist is applied after the whitelist, so it also wins over a whitelist.",
+            "blocked_topics": "The topics taken back for this child. Generated tasks have no topic, so they are only taken back by task id."
           }
         }
       },
@@ -75,7 +91,9 @@
         "invalid_name": "Bitte gib einen Namen ein.",
         "invalid_notify_target": "Dieses Benachrichtigungsziel ist nicht erlaubt. Wähle einen notify-Dienst, aber nicht persistent_notification.",
         "already_enrolled": "Dieses Kind ist schon eingeschrieben.",
-        "parent_account": "Das gewählte Konto ist ein Elternkonto. Wähle das eigene Konto des Kindes."
+        "parent_account": "Das gewählte Konto ist ein Elternkonto. Wähle das eigene Konto des Kindes.",
+        "invalid_task_filter": "A task selected here is not offered any more. Please choose one of the tasks of this entry.",
+        "invalid_topic_filter": "This topic is not used by the task catalog. Please choose one of the offered topics."
       },
       "abort": {
         "reconfigure_successful": "Das Kind wurde gespeichert."

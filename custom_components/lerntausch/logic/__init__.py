@@ -9,8 +9,9 @@ options helpers (``options.py``), the result history and its window
 (``history.py``), the opaque challenge ids (``challenge_ids.py``), the child
 config-subentry helpers (``children.py``), the parent config-subentry helpers
 (``parents.py``) and the task/rule config-subentry
-helpers (``tasks.py`` + ``rules.py``), the built-in task catalog (``catalog.py``)
-and the notification layer (``notifications.py``:
+helpers (``tasks.py`` + ``rules.py``), the built-in task catalog (``catalog.py``
+with its queries in ``catalog_query.py``), the per-child task filters
+(``task_filters.py``) and the notification layer (``notifications.py``:
 the matrix and the Ruhefenster of **Q15**) so that callers only import from
 ``custom_components.lerntausch.logic``.
 """
@@ -23,13 +24,15 @@ from .catalog import (
     CATALOG_TOPICS,
     CatalogSubject,
     CatalogTask,
-    catalog_for,
     catalog_id,
     catalog_subjects,
     catalog_tasks,
     catalog_topics,
+    catalog_topics_of,
     task_from_catalog,
 )
+from .catalog_query import catalog_for
+from .catalog_topic_labels import catalog_topic_label, catalog_topic_options
 from .checkers import (
     MATH_TOLERANCE,
     CheckResult,
@@ -39,11 +42,16 @@ from .checkers import (
     check_vocab,
 )
 from .children import (
+    ALLOWED_TASK_IDS_KEY,
+    ALLOWED_TOPICS_KEY,
     BIRTH_YEAR_KEY,
+    BLOCKED_TASK_IDS_KEY,
+    BLOCKED_TOPICS_KEY,
     CHILD_DATA_KEYS,
     CHILD_ID_KEY,
     CHILD_REQUIRED_KEYS,
     CHILD_SUBENTRY_TYPE,
+    FILTER_KEYS,
     GRADE_KEY,
     HA_USER_ID_KEY,
     NAME_KEY,
@@ -185,6 +193,7 @@ from .selector import (
     results_for_child,
     task_grade,
 )
+from .task_filters import filter_lists, filters_configured, parse_filter_list, task_allowed
 from .tasks import (
     KIND_KEY,
     PAYLOAD_KEY,
@@ -232,7 +241,7 @@ from .workflow_phases import advance_expiry
 __all__ = [
     "CATALOG_SUBJECTS", "CATALOG_TASKS", "CATALOG_TOPICS", "CatalogSubject", "CatalogTask",
     "catalog_for", "catalog_id", "catalog_subjects", "catalog_tasks", "catalog_topics",
-    "task_from_catalog",
+    "catalog_topics_of", "task_from_catalog", "catalog_topic_label", "catalog_topic_options",
     "APPROVERS_KEY",
     "ChallengeExpiredError",
     "ChallengePhase",
@@ -293,6 +302,7 @@ __all__ = [
     "reset_lockout",
     "results_for_child",
     "task_grade",
+    "filter_lists", "filters_configured", "parse_filter_list", "task_allowed",
     "normalise_options",
     "options_defaults",
     "options_suggestions",
@@ -320,16 +330,10 @@ __all__ = [
     "validate_result_attempts", "validate_text", "validate_version",
     "validate_challenge", "validate_child", "validate_rule",
     "validate_state", "validate_task", "validate_task_result",
-    "BIRTH_YEAR_KEY",
-    "CHILD_DATA_KEYS",
-    "CHILD_ID_KEY",
-    "CHILD_REQUIRED_KEYS",
-    "CHILD_SUBENTRY_TYPE",
-    "GRADE_KEY",
-    "HA_USER_ID_KEY",
-    "NAME_KEY",
-    "PIN_KEY",
-    "PRIVILEGES_KEY",
+    "BIRTH_YEAR_KEY", "CHILD_DATA_KEYS", "CHILD_ID_KEY", "CHILD_REQUIRED_KEYS",
+    "CHILD_SUBENTRY_TYPE", "FILTER_KEYS", "GRADE_KEY", "HA_USER_ID_KEY",
+    "ALLOWED_TASK_IDS_KEY", "ALLOWED_TOPICS_KEY", "BLOCKED_TASK_IDS_KEY", "BLOCKED_TOPICS_KEY",
+    "NAME_KEY", "PIN_KEY", "PRIVILEGES_KEY",
     "SCHOOL_TYPES",
     "class_for_birth_year",
     "SCHOOL_TYPE_KEY",

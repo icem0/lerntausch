@@ -61,6 +61,7 @@ from .logic import (
     APPROVERS_KEY,
     BIRTH_YEAR_KEY,
     EXPIRY_MINUTES_KEY,
+    FILTER_KEYS,
     HA_USER_ID_KEY,
     LOCKOUT_MINUTES_KEY,
     MAX_ATTEMPTS_KEY,
@@ -236,6 +237,11 @@ def child_data_from_form(user_input: Mapping[str, Any]) -> dict[str, object]:
     subentry: the logic layer knows the person's data only and refuses every
     other key, so the flow takes it out of the way before it validates the
     data (:func:`split_notify_target`) and stores it beside it.
+
+    **AP58** (**Q17**) adds the four **task filters** -- whitelist and blacklist,
+    each of task ids and catalog topics. They are no person data, but the form
+    fills them from multiple dropdowns (**Q12**), so they are converted to
+    **lists**, never to one typed comma-separated string.
     """
     data: dict[str, object] = dict(user_input)
     data[BIRTH_YEAR_KEY] = child_birth_year(user_input)
@@ -245,6 +251,13 @@ def child_data_from_form(user_input: Mapping[str, Any]) -> dict[str, object]:
         data[SCHOOL_TYPE_KEY] = optional_text(data[SCHOOL_TYPE_KEY])
     if NOTIFY_SERVICE_KEY in data:
         data[NOTIFY_SERVICE_KEY] = optional_text(data[NOTIFY_SERVICE_KEY])
+    # **AP58** (**Q17**): a multiple selection arrives as a **list** (core's own
+    # requirement, ``helpers/selector.py``:2020-2027) and is stored as one, so
+    # an empty selection is an empty list -- "this filter restricts nothing",
+    # which is not the same answer as leaving the field out.
+    for key in FILTER_KEYS:
+        if key in data:
+            data[key] = text_list(data[key])
     return data
 
 
@@ -274,6 +287,10 @@ def child_form_values(data: Mapping[str, Any]) -> dict[str, object]:
     # and a child without one suggests nothing at all.
     if birth_year is not None:
         values[BIRTH_YEAR_KEY] = int(birth_year)
+    # **AP58** (**Q17**): a multiple selection is suggested as a **list** -- core
+    # refuses a string for one -- and a child without filters suggests empty
+    # lists, which is what re-saving them means: nothing restricted.
+    values.update({key: list(data.get(key) or ()) for key in FILTER_KEYS})
     return values
 
 

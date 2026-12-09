@@ -1477,7 +1477,70 @@ Pakete, die **kaputt** oder **blockierend** waren.
   child refusal, the menu/catalog agreement). `tests/ha/test_services_yaml.py` and
   `tests/ha/test_config_flow.py` stayed green.
 
+## AP58 -- Whitelist/Blacklist per Kind (done)
+
+- Four **optional** `Child` fields -- `allowed_task_ids`, `allowed_topics`,
+  `blocked_task_ids`, `blocked_topics`, all default `()` -- are the filter of one
+  child. **Whitelist first** (a task matches when its **topic** is whitelisted
+  **or** its **task id** is), **blacklist removes afterwards**, so a blacklisted
+  task is out even when a whitelist just named it. The filter is applied in the
+  **selector**, before a task is picked, never in a rule or a checker: the
+  allocation of an unfiltered child is unchanged, which a fixed-seed test pins.
+- A child whose filters leave **nothing** never gets an empty card: `allocate`
+  reports the children whose filters "leave no candidate" and
+  `generate_allocation` names the child that has "no task left to offer"
+  together with its lists -- the parent can read which list did it.
+- A **topic** is a fact of the catalog, so a topic name the catalog does not use
+  is refused with the topics it does use (a filter that can never match would
+  silently restrict nothing). A **task id** gets no such check: hand-made and
+  generated tasks are legitimate and carry **no topic at all**, so they are only
+  filterable by task id -- `catalog_topics_of` returns `()` for them and a
+  topic whitelist never lets a generated task in.
+- **Absent vs empty** is the subtle half: an **empty** list is a real answer
+  ("this filter restricts nothing") and is stored, an **absent** key says nothing
+  and keeps the stored list, so a document from before AP58 still loads and a
+  reconfigured child can switch one filter off. `child_to_subentry` writes back
+  only non-empty lists, which keeps the subentry shape of the older releases for
+  an unfiltered child.
+- The four lists are parsed and validated in one place
+  (`logic/task_filters.py`: `parse_filter_list` trims entries, rejects a blank
+  one and a duplicate; `task_allowed`, `filters_configured`, `filter_lists`), and
+  the same helpers decide in `logic/selector.py`. The 400-line budget forced the
+  split: catalog queries in `logic/catalog_query.py`, the German topic labels in
+  `logic/catalog_topic_labels.py`, the four **multiple dropdowns** of the child
+  form in `flow_filters.py`.
+- The form follows **Q12**: whitelist and blacklist of tasks are dropdowns of the
+  entry's task subentries **labelled with their question**, whitelist and blacklist
+  of topics are dropdowns of the catalog's topics **labelled in German**
+  (`catalog_topic_options()`), all four `SelectSelector(multiple=True, DROPDOWN)`.
+  The stored lists stay selectable, so re-saving a form keeps a filter that names
+  a deleted task. A rejection is a form error with a stable key
+  (`invalid_task_filter`, `invalid_topic_filter` in `flow_errors.py` +
+  `translations/{de,en}.json`), never a raw Python message.
+- **Still open:** the child form shows the entry's tasks, so a parent filtering a
+  child that has no task subentry yet has nothing to pick -- AP57's import action
+  is the way to get tasks. Whitelist and blacklist are per child, not per grade.
+- **Tests:** 20 new tests -- `tests/logic/test_task_filters.py` pins the data and
+  the predicate (parse/roundtrip, absent vs empty, duplicates, blank entries,
+  unknown topic, whitelist-before-blacklist, a tag reaching only catalog tasks),
+  `tests/logic/test_selector.py` five allocation tests (whitelist, blacklist
+  after whitelist, topic filter, the precise "nothing left" errors, an unfiltered
+  child unchanged), `tests/ha/test_child_flow.py` five (stored, older shape,
+  unknown topic as form error, reconfigure keeps and clears a filter) and
+  `tests/ha/test_flow_selectors.py` two (four multiple dropdowns with German
+  labels, stored filters stay selectable). `tests/logic/test_children.py` grew to
+  the new key order (`CHILD_DATA_KEYS == (NAME, HA, BIRTH, SCHOOL, *FILTER_KEYS)`).
+- **Cannot be verified locally:** Hassfest and the real frontend's rendering of a
+  multiple dropdown (core requires the submitted value to be a **list**, which the
+  form schema and `flow_schemas.py` now agree on) are checked only in HA.
+
 ## Next AP
 
-AP58: **Whitelist/Blacklist** (`docs/WORKINGPLAN.md` §13). The child subentry grows `allowed_*`/`blocked_*` lists (Fach, tag, task) as multi-select dropdowns and the task selector applies the whitelist before the blacklist, so a child sees only what the parent has chosen -- the catalog of AP57 is the pool that list filters from. Reads `logic/children.py`, `logic/selector.py`, `flow_selectors.py`, `flow_schemas.py` and `translations/*`. Then AP59 (Freigabe + Reward), AP60 (Entitaets-Aktionen),
-AP61 (externer Trigger/KidsChores), AP62 (Eltern-UI), AP63 (Doku + Release v0.5.0).
+AP59: **Freigabe-Lebenszyklus und Reward-Modell** (`docs/WORKINGPLAN.md` §13.2,
+Q18/Q19). `answered -> awaiting_approval -> granted|denied` with a per-rule
+`require_approval`, the `Reward` model, the parent approving over a service and
+the card/panel, and `lerntausch.request_reward` as the trigger of an entity
+action (Q20). Reads `logic/workflow.py`, `logic/models.py`, `logic/rules.py`,
+`services.py`, `services_schemas.py`, `services_rights.py`, `ws_*`, `services.yaml`
+and `translations/*`. Then AP60 (entity actions), AP61 (KidsChores bridge),
+AP62 (parent UI), AP63 (docs + normal Release v0.5.0).
