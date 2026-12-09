@@ -137,6 +137,8 @@ _KEYS: Final[dict[str, dict[str, str]]] = {
         "lockout_minutes": "invalid_budget",
         "max_attempts": "invalid_budget",
         "privilege": "privilege_required",
+        # **AP59**: a switch that is not a boolean is a bad rule, not a budget.
+        "require_approval": "invalid_rule",
         "rule subentry": "invalid_rule",
         "rule subentry unique_id": "invalid_rule",
         "task_ids": "task_ids_required",

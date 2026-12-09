@@ -41,6 +41,9 @@ from custom_components.lerntausch.flow_notify import (
     UNUSABLE_NOTIFY_SERVICES,
     notify_service_options,
 )
+from custom_components.lerntausch.flow_rule_schema import (
+    rule_schema,
+)
 from custom_components.lerntausch.flow_schemas import (
     ENTRY_SCHEMA,
     OPTIONS_SCHEMA,
@@ -54,7 +57,6 @@ from custom_components.lerntausch.flow_selectors import (
     MAX_MAX_ATTEMPTS,
     birth_year_bounds,
     child_schema,
-    rule_schema,
     task_schema,
 )
 from custom_components.lerntausch.logic import (
@@ -62,6 +64,7 @@ from custom_components.lerntausch.logic import (
     MIN_EXPIRY_MINUTES,
     MIN_LOCKOUT_MINUTES,
     MIN_MAX_ATTEMPTS,
+    REQUIRE_APPROVAL_KEY,
     school_year_start,
 )
 
@@ -156,6 +159,19 @@ def test_rule_form_offers_the_privileges_and_the_tasks() -> None:
         "the task is offered with its question as the label",
     )
     expect(tasks.config["multiple"] is True, "several tasks can be picked")
+
+
+def test_the_rule_form_offers_the_approval_switch() -> None:
+    """AP59: the rule form has the switch, suggested on (Q18)."""
+    schema = rule_schema(tasks=[("t1", "Was ist 2 + 2?")])
+    marker = next(
+        item
+        for item in schema.schema
+        if getattr(item, "schema", None) == REQUIRE_APPROVAL_KEY
+    )
+    value = schema.schema[marker]
+    expect(isinstance(value, selector.BooleanSelector), "a boolean switch")
+    expect(marker.default() is True, "a new rule asks for approval by default")
 
 
 def test_the_task_selection_uses_a_mode_core_knows() -> None:

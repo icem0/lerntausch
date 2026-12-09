@@ -71,6 +71,7 @@ from .logic import (
     MIN_MAX_ATTEMPTS,
     OPTION_KEYS,
     PRIVILEGE_KEY,
+    REQUIRE_APPROVAL_KEY,
     SCHOOL_TYPE_KEY,
     TASK_IDS_KEY,
     normalise_options,
@@ -316,6 +317,9 @@ def rule_form_values(data: Mapping[str, Any]) -> dict[str, object]:
         # A multiple selection is suggested as a **list** -- core refuses a
         # string for it ("Value should be a list").
         TASK_IDS_KEY: [str(item) for item in task_ids],
+        # **AP59**: an existing rule keeps the switch it was saved with -- an
+        # old rule without the key suggests off, never Q18's new-rule default.
+        REQUIRE_APPROVAL_KEY: bool(data.get(REQUIRE_APPROVAL_KEY, False)),
     }
     for key in (MAX_ATTEMPTS_KEY, EXPIRY_MINUTES_KEY, LOCKOUT_MINUTES_KEY):
         value = data.get(key)

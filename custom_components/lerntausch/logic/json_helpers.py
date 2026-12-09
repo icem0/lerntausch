@@ -85,6 +85,21 @@ def _as_bool(data: Mapping[str, object], key: str) -> bool:
     return value
 
 
+def _as_optional_bool(
+    data: Mapping[str, object],
+    key: str,
+    default: bool = False,
+) -> bool:
+    """Read an optional boolean field, ``default`` when it is absent or ``null``."""
+    value = data.get(key, default)
+    if value is None:
+        return default
+    if not isinstance(value, bool):
+        msg = f"{key}: expected a boolean or null, got {type(value).__name__}"
+        raise ValueError(msg)
+    return value
+
+
 def _as_optional_str(
     data: Mapping[str, object],
     key: str,

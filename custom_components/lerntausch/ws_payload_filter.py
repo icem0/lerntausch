@@ -331,10 +331,12 @@ def require_challenge_owner(
 
 def transition_events(before: State, after: State) -> list[dict[str, Any]]:
     """
-    Diff two state documents into lifecycle events (offered/graded/lockout).
+    Diff two state documents into lifecycle events.
 
-    Only identity/verdict fields are emitted -- never task payloads -- so the
-    events are themselves leak-free (see :func:`child_open_challenge`).
+    ``offered``/``graded``/``lockout`` and -- since **AP59** (**Q18**) --
+    ``approval``: a decision changes an existing result instead of adding one,
+    so comparing ids alone would leave the child's card waiting forever. Only
+    identity/verdict fields are emitted, never task payloads.
     """
     before_challenges = {challenge.challenge_id for challenge in before.challenges}
     before_results = {result.challenge_id for result in before.results}
@@ -351,6 +353,7 @@ def transition_events(before: State, after: State) -> list[dict[str, Any]]:
                     "kind": challenge.task.kind.value,
                 }
             )
+    before_approval = {result.challenge_id: result.approval for result in before.results}
     for result in after.results:
         if result.challenge_id not in before_results:
             events.append(
@@ -360,6 +363,20 @@ def transition_events(before: State, after: State) -> list[dict[str, Any]]:
                     "challenge_id": result.challenge_id,
                     "child_id": result.child_id,
                     "correct": result.correct,
+                    "approval": result.approval.value,
+                }
+            )
+            continue
+        # **AP59**: the decision changed the result, not its id.
+        if before_approval.get(result.challenge_id) is not result.approval:
+            events.append(
+                {
+                    "type": "lerntausch/state",
+                    "event": "approval",
+                    "challenge_id": result.challenge_id,
+                    "child_id": result.child_id,
+                    "correct": result.correct,
+                    "approval": result.approval.value,
                 }
             )
     for child in after.children:

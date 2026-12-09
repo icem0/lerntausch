@@ -1,0 +1,85 @@
+"""
+The two **approval** actions of the parent (**AP59**, **Q18** of §13).
+
+A correct answer to a rule with ``require_approval`` waits in
+``awaiting_approval``: nobody has granted the privilege, and the reward of
+**Q19** (the entity action of AP60) must not have run. These two handlers are
+the parent's decision, and they are the only way out of that phase:
+
+* ``lerntausch_approve_answer`` -- grant it; the privilege of the rule is
+  unlocked exactly as a plain correct answer unlocked it before AP59;
+* ``lerntausch_deny_answer`` -- refuse it; the answer stays in the history with
+  ``approval = denied``, no privilege is unlocked and nothing is reverted.
+
+They live beside the other handlers, not in :mod:`custom_components.lerntausch.services`,
+because that module is at the repository's 400-line budget (AP59 split); the
+registration there imports this module and adds both names to
+:data:`custom_components.lerntausch.services.SERVICE_NAMES`, so the actions menu
+(``services.yaml``), the icons and the translations stay one surface.
+
+The service path's rights gate refuses both to a child
+(:data:`custom_components.lerntausch.services_rights.PARENT_ONLY_SERVICES`): an
+approval is the parent's word and cannot be given by the child who solved the
+task. A **system** context (an automation) is let through, like every action.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from .logic import Workflow
+from .services_target import resolve_coordinator
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from homeassistant import HomeAssistant
+
+__all__ = ["svc_approve_answer", "svc_deny_answer"]
+
+
+async def svc_approve_answer(
+    hass: HomeAssistant,
+    call_data: Mapping[str, object],
+) -> str:
+    """
+    Grant the waiting answer of ``challenge_id`` (parent-only) and persist it.
+
+    Returns the approval marker now stored (``granted``), the value the
+    WebSocket handler reports back to the parent's card. A challenge that is
+    unknown, answered wrongly or already decided is a ``ValueError`` from
+    :mod:`custom_components.lerntausch.logic.approvals`, which the actions UI
+    shows as the rejection of the call.
+    """
+    coordinator = resolve_coordinator(hass, call_data)
+    challenge_id = str(call_data["challenge_id"])
+    coordinator.state = Workflow().approve(
+        coordinator.state,
+        challenge_id,
+        coordinator.clock(),
+        history_days=coordinator.history_days(),
+    )
+    await coordinator.async_save()
+    return "granted"
+
+
+async def svc_deny_answer(
+    hass: HomeAssistant,
+    call_data: Mapping[str, object],
+) -> str:
+    """
+    Refuse the waiting answer of ``challenge_id`` (parent-only) and persist it.
+
+    The result keeps its answer and gets ``denial``; the privilege stays
+    locked -- a refusal is a decision, not a lost answer (**Q18**).
+    """
+    coordinator = resolve_coordinator(hass, call_data)
+    challenge_id = str(call_data["challenge_id"])
+    coordinator.state = Workflow().deny(
+        coordinator.state,
+        challenge_id,
+        coordinator.clock(),
+        history_days=coordinator.history_days(),
+    )
+    await coordinator.async_save()
+    return "denied"

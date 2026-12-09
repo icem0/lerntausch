@@ -42,6 +42,7 @@ from custom_components.lerntausch.logic import (
     Child,
     Rule,
     State,
+    Workflow,
     generate_math_task,
 )
 from custom_components.lerntausch.services import register_services
@@ -79,6 +80,9 @@ PARENT_ACTIONS = (
     ("lerntausch_reset_lockout", {"child_id": "c1"}),
     ("lerntausch_repair_state", {}),
     ("lerntausch_link_child", {"child_id": "c1", "ha_user_id": "u-c1"}),
+    # **AP59**: an approval is the parent's word, never the child's.
+    ("lerntausch_approve_answer", {"challenge_id": "ch-x"}),
+    ("lerntausch_deny_answer", {"challenge_id": "ch-x"}),
 )
 
 
@@ -169,6 +173,52 @@ def test_a_parent_may_use_every_action() -> None:
         ADMIN.id,
     )
     expect(coordinator.state.children[0].grade == 5, "the class was written")
+
+
+def test_a_parent_approves_a_waiting_answer() -> None:
+    """AP59: the service path decides an answer and unlocks the privilege."""
+    hass = HomeAssistant()
+    coordinator = _setup(hass)
+    rule = Rule(
+        rule_id="r1",
+        privilege="garden",
+        task_ids=(TASK.task_id,),
+        max_attempts=2,
+        expiry_minutes=30,
+        lockout_minutes=15,
+        require_approval=True,
+    )
+    state = State(
+        children=(Child(child_id="c1", name="Ada", grade=3, ha_user_id="u-c1"),),
+        tasks=(TASK,),
+        rules=(rule,),
+    )
+    offered = Workflow().start_challenge(state, "c1", T0, seed=17)
+    challenge_id = offered.challenges[0].challenge_id
+    coordinator.state = Workflow().submit_answer(
+        offered,
+        challenge_id,
+        TASK.payload["target"],
+        T0,
+    )
+    approval = _call(
+        hass,
+        "lerntausch_approve_answer",
+        {"challenge_id": challenge_id},
+        ADMIN.id,
+    )
+    expect(approval == "granted", "the approval is reported")
+    expect(
+        coordinator.state.children[0].privileges == ("garden",),
+        "the parent's word unlocked the privilege",
+    )
+    with pytest.raises(ServiceValidationError, match="parent"):
+        _call(
+            hass,
+            "lerntausch_deny_answer",
+            {"challenge_id": challenge_id},
+            ADA.id,
+        )
 
 
 def test_a_child_may_answer_only_their_own_challenge() -> None:
@@ -289,7 +339,13 @@ def test_an_automation_may_use_every_action() -> None:
     _setup(hass)
     _entry_with_children(hass)
     for name, payload in PARENT_ACTIONS:
-        if name == "lerntausch_link_child":
+        # The link and the two approvals need a matching account or a waiting
+        # answer of their own; their permission is what this test is about.
+        if name in {
+            "lerntausch_link_child",
+            "lerntausch_approve_answer",
+            "lerntausch_deny_answer",
+        }:
             continue
         _call(hass, name, payload)
 

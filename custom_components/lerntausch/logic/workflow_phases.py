@@ -31,6 +31,7 @@ anything.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import timedelta
 from enum import StrEnum
 
@@ -39,6 +40,7 @@ from ..const import (
     DEFAULT_LOCKOUT_MIN,
     DEFAULT_MAX_ATTEMPTS,
 )
+from .approval import Approval, is_approved, is_pending
 from .challenge_ids import new_challenge_id
 from .history import history_days_from_options, prune_history
 from .models import Challenge, Child, State, Task, TaskResult
@@ -48,6 +50,7 @@ from .validation import validate_lockout_minutes
 __all__ = [
     "ChallengePhase",
     "advance_expiry",
+    "apply_unlocks",
     "build_challenge",
     "challenge_phase",
     "child_locked",
@@ -79,6 +82,11 @@ class ChallengePhase(StrEnum):
     #: AP34.3: the window closed and nobody answered -- the task is dead,
     #: so the card must not offer it any more.
     EXPIRED = "expired"
+    #: **AP59** (**Q18**): the answer is correct, but the parent has not
+    #: confirmed it yet -- the privilege is not unlocked and the card waits.
+    AWAITING_APPROVAL = "awaiting_approval"
+    #: **AP59**: the parent refused the answer; the result stays, no privilege.
+    DENIED = "denied"
 
 
 def rule_config_for(state: State, task: Task) -> tuple[int, int, int]:
@@ -216,16 +224,41 @@ def lockout_until(now: str, minutes: int) -> str | None:
 
 def completed_privileges(state: State, child_id: str) -> tuple[str, ...]:
     """Return the privileges of rules whose whole task set is solved by a child."""
+    # **AP59** (**Q18**): only an **approved** correct answer counts -- a
+    # result that waits for a parent (``pending``) or was refused (``denied``)
+    # must not unlock the rule's privilege yet (or ever).
     correct = {
         result.task_id
         for result in state.results
-        if result.correct and result.child_id == child_id
+        if result.correct and is_approved(result.approval) and result.child_id == child_id
     }
     return tuple(
         rule.privilege
         for rule in state.rules
         if all(task_id in correct for task_id in rule.task_ids)
     )
+
+
+def apply_unlocks(state: State, child_id: str) -> State:
+    """
+    Add the privileges of newly completed rules to the child (no duplicates).
+
+    **AP59**: a privilege is only added for an **approved** result --
+    :func:`completed_privileges` filters the pending and denied ones out -- so
+    granting an approval calls this exactly the way a plain correct answer did
+    before AP59.
+    """
+    privileges = completed_privileges(state, child_id)
+    if not privileges:
+        return state
+    children: list[Child] = []
+    for child in state.children:
+        if child.child_id == child_id:
+            extras = tuple(p for p in privileges if p not in child.privileges)
+            if extras:
+                child = replace(child, privileges=child.privileges + extras)
+        children.append(child)
+    return replace(state, children=tuple(children))
 
 
 def child_privileges(state: State, child_id: str) -> tuple[str, ...]:
@@ -296,20 +329,35 @@ def challenge_phase(state: State, challenge: Challenge, now: str) -> ChallengePh
         return ChallengePhase.ANSWERED
     result = next(item for item in state.results if item.challenge_id == challenge.challenge_id)
     if result.correct:
-        privileges = child_privileges(state, result.child_id)
-        unlocked_here = any(
-            challenge.task.task_id in rule.task_ids and rule.privilege in privileges
-            for rule in state.rules
-        )
-        if unlocked_here:
-            return ChallengePhase.UNLOCKED
-        return ChallengePhase.GRADED
+        return _approved_phase(state, result)
     for child in state.children:
         if child.child_id == result.child_id and child_locked(child, now):
             return ChallengePhase.LOCKED_OUT
     if is_expiry_miss(challenge, result):
         return ChallengePhase.EXPIRED
     return ChallengePhase.GRADED
+
+
+def _approved_phase(state: State, result: TaskResult) -> ChallengePhase:
+    """
+    Return the phase of a **correct** result: waiting, refused or done (**AP59**).
+
+    **Q18**: ``answered -> awaiting_approval -> granted|denied``. A pending
+    answer has no privilege yet and a denied one never gets it, so neither can
+    be the ``unlocked`` phase; an approved one (``auto`` or ``granted``) falls
+    back to AP34's own rule -- unlocked when the child holds the privilege,
+    graded otherwise.
+    """
+    if is_pending(result.approval):
+        return ChallengePhase.AWAITING_APPROVAL
+    if result.approval is Approval.DENIED:
+        return ChallengePhase.DENIED
+    privileges = child_privileges(state, result.child_id)
+    unlocked_here = any(
+        result.task_id in rule.task_ids and rule.privilege in privileges
+        for rule in state.rules
+    )
+    return ChallengePhase.UNLOCKED if unlocked_here else ChallengePhase.GRADED
 
 
 def child_phase(state: State, child_id: str, now: str) -> ChallengePhase:
@@ -322,6 +370,11 @@ def child_phase(state: State, child_id: str, now: str) -> ChallengePhase:
     ]
     if pending:
         return challenge_phase(state, pending[-1], now)
+    # **AP59**: a correct answer that waits for a parent is not ``idle`` -- the
+    # child's next step is the parent's confirmation, not a new task.
+    for result in state.results:
+        if result.child_id == child_id and result.correct and is_pending(result.approval):
+            return ChallengePhase.AWAITING_APPROVAL
     for child in state.children:
         if child.child_id == child_id:
             if child_locked(child, now):

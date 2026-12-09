@@ -37,6 +37,8 @@ from typing import TYPE_CHECKING
 from homeassistant.exceptions import ServiceValidationError
 
 from .const import (
+    SERVICE_APPROVE_ANSWER,
+    SERVICE_DENY_ANSWER,
     SERVICE_IMPORT_CATALOG_TASKS,
     SERVICE_LINK_CHILD,
     SERVICE_OFFER_CHALLENGE,
@@ -64,6 +66,8 @@ __all__ = [
     "schema_reset_lockout",
     "schema_set_child_grade",
     "schema_submit_answer",
+    "schema_approve_answer",
+    "schema_deny_answer",
     "schema_import_catalog_tasks",
     "limit_value",
     "text_value",
@@ -98,6 +102,11 @@ ACTION_FIELDS: dict[str, tuple[str, ...]] = {
         "subject",
         "topic",
     ),
+    # **AP59** (**Q18**): the parent decides about one recorded answer, addressed
+    # by the challenge id their card shows -- no clock is involved, so neither
+    # action offers ``now``.
+    SERVICE_APPROVE_ANSWER: ("challenge_id", "config_entry_id"),
+    SERVICE_DENY_ANSWER: ("challenge_id", "config_entry_id"),
 }
 
 # The keys core merges into the call data of a service that declares ``target:`` in
@@ -295,3 +304,28 @@ def schema_import_catalog_tasks(call_data: Mapping[str, object]) -> dict[str, ob
         out["topic"] = text_value(topic, "topic")
     copy_target(out, call_data)
     return out
+
+
+def _decision_call(call_data: Mapping[str, object]) -> dict[str, object]:
+    """Validate one ``approve``/``deny`` call: the challenge it decides about."""
+    out: dict[str, object] = {
+        "challenge_id": text_value(require_field(call_data, "challenge_id"), "challenge_id"),
+    }
+    copy_target(out, call_data)
+    return out
+
+
+def schema_approve_answer(call_data: Mapping[str, object]) -> dict[str, object]:
+    """
+    Validate an ``approve_answer`` call (**AP59**): the challenge to grant.
+
+    The id comes from the parent's card (or an automation) -- it is no
+    configuration value, so **Q12**'s "nothing typed" is untouched; what a
+    parent *configures* is still a dropdown.
+    """
+    return _decision_call(call_data)
+
+
+def schema_deny_answer(call_data: Mapping[str, object]) -> dict[str, object]:
+    """Validate a ``deny_answer`` call (**AP59**): the challenge to refuse."""
+    return _decision_call(call_data)

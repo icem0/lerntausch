@@ -72,15 +72,21 @@ from .services import (
     svc_set_child_grade,
     svc_submit_answer,
 )
-from .services_target import resolve_entry
+from .websocket_answers import (
+    CMD_APPROVE_ANSWER,
+    CMD_DENY_ANSWER,
+    handle_approve_answer,
+    handle_deny_answer,
+)
+from .ws_commands import broadcast, target
+from .ws_commands import call_data as message_data
+from .ws_commands import viewer as target_viewer
 from .ws_payload_filter import (
-    Viewer,
     filter_payload,
     is_parent,
     require_challenge_owner,
     require_role,
     transition_events,
-    viewer_for_connection,
     visible_events,
 )
 from .ws_registry import (
@@ -90,16 +96,16 @@ from .ws_registry import (
     approver_ids,
     set_approvers,
 )
-from .ws_subscriptions import prune, register_subscription, subscriptions
+from .ws_subscriptions import register_subscription
 
 if TYPE_CHECKING:
     from typing import Any
 
     from homeassistant import HomeAssistant
 
-    from .coordinator import LernTauschCoordinator
-
 __all__ = [
+    "CMD_APPROVE_ANSWER",
+    "CMD_DENY_ANSWER",
     "CMD_GET_STATE",
     "CMD_OFFER_CHALLENGE",
     "CMD_RESET_LOCKOUT",
@@ -128,56 +134,10 @@ COMMANDS: tuple[str, ...] = (
     CMD_GET_STATE,
     CMD_SET_CHILD_GRADE,
     CMD_RESET_LOCKOUT,
+    # **AP59** (**Q18**): the parent's decision about a waiting answer.
+    CMD_APPROVE_ANSWER,
+    CMD_DENY_ANSWER,
 )
-
-
-def _call_data(msg: dict[str, Any], **fields: Any) -> dict[str, Any]:
-    """
-    Build the service call data of a message: its own fields plus the target.
-
-    The message carries **no** clock and **no** seed -- the wire protocol does
-    not have such fields (core refuses a message with an unknown key), and the
-    clock is not the caller's to choose. Only the entry target is taken from
-    the message; every other field is named by the handler, so nothing can slip
-    in behind the protocol.
-    """
-    data = dict(fields)
-    entry_id = msg.get("config_entry_id")
-    if isinstance(entry_id, str) and entry_id.strip():
-        data["config_entry_id"] = entry_id.strip()
-    return data
-
-
-def _target(hass: HomeAssistant, msg: dict[str, Any]) -> LernTauschCoordinator:
-    """
-    Return the coordinator of the entry a message targets.
-
-    The message's ``config_entry_id`` names the entry; with a single entry set
-    up that one is the implicit target. Several entries and no target is an
-    error that **names the entries** the caller may choose from.
-    """
-    _entry_id, coordinator = resolve_entry(hass, _call_data(msg), source="websocket")
-    return coordinator
-
-
-def _viewer(
-    hass: HomeAssistant,
-    connection: Any,
-    coordinator: LernTauschCoordinator,
-) -> Viewer:
-    """Resolve the rights viewer behind ``connection`` against the target entry."""
-    return viewer_for_connection(connection, coordinator.state, approver_ids(hass))
-
-
-async def _broadcast(hass: HomeAssistant, before: State, after: State) -> None:
-    """Push the lifecycle events of a transition to every subscribed connection."""
-    events = transition_events(before, after)
-    if not events:
-        return
-    prune(hass)
-    for connection, viewer in subscriptions(hass):
-        for event in visible_events(viewer, events):
-            connection.send_message(event)
 
 
 @websocket_api.websocket_command(
@@ -193,8 +153,8 @@ async def _handle_subscribe_state(
     msg: dict[str, Any],
 ) -> dict[str, Any]:
     """Subscribe ``connection`` and emit the current lifecycle events."""
-    coordinator = _target(hass, msg)
-    viewer = _viewer(hass, connection, coordinator)
+    coordinator = target(hass, msg)
+    viewer = target_viewer(hass, connection, coordinator)
     require_role(CMD_SUBSCRIBE_STATE, viewer)
     events = visible_events(
         viewer,
@@ -222,13 +182,13 @@ async def _handle_offer_challenge(
     msg: dict[str, Any],
 ) -> dict[str, Any]:
     """Offer a fresh challenge to a child (parent role only); persist it."""
-    coordinator = _target(hass, msg)
-    viewer = _viewer(hass, connection, coordinator)
+    coordinator = target(hass, msg)
+    viewer = target_viewer(hass, connection, coordinator)
     require_role(CMD_OFFER_CHALLENGE, viewer)
-    call_data = schema_offer_challenge(_call_data(msg, child_id=msg["child_id"]))
+    call_data = schema_offer_challenge(message_data(msg, child_id=msg["child_id"]))
     before = coordinator.state
     challenge_id = await svc_offer_challenge(hass, call_data)
-    await _broadcast(hass, before, coordinator.state)
+    await broadcast(hass, before, coordinator.state)
     return {"challenge_id": challenge_id}
 
 
@@ -247,16 +207,16 @@ async def _handle_submit_answer(
     msg: dict[str, Any],
 ) -> dict[str, Any]:
     """Grade an answer on the viewer's own open challenge and persist it."""
-    coordinator = _target(hass, msg)
-    viewer = _viewer(hass, connection, coordinator)
+    coordinator = target(hass, msg)
+    viewer = target_viewer(hass, connection, coordinator)
     require_role(CMD_SUBMIT_ANSWER, viewer)
     call_data = schema_submit_answer(
-        _call_data(msg, challenge_id=msg["challenge_id"], answer=msg["answer"]),
+        message_data(msg, challenge_id=msg["challenge_id"], answer=msg["answer"]),
     )
     require_challenge_owner(coordinator.state, str(call_data["challenge_id"]), viewer)
     before = coordinator.state
     await svc_submit_answer(hass, call_data)
-    await _broadcast(hass, before, coordinator.state)
+    await broadcast(hass, before, coordinator.state)
     return {"ack": "submitted", "challenge_id": str(call_data["challenge_id"])}
 
 
@@ -280,8 +240,8 @@ async def _handle_get_state(
     list is no secret -- it is the entry's own setting -- but a child has no
     use for it, so the child document stays as it is.
     """
-    coordinator = _target(hass, msg)
-    viewer = _viewer(hass, connection, coordinator)
+    coordinator = target(hass, msg)
+    viewer = target_viewer(hass, connection, coordinator)
     require_role(CMD_GET_STATE, viewer)
     payload = filter_payload(
         viewer,
@@ -312,15 +272,15 @@ async def _handle_set_child_grade(
     msg: dict[str, Any],
 ) -> dict[str, Any]:
     """Set one child's grade (parent role only) and persist it."""
-    coordinator = _target(hass, msg)
-    viewer = _viewer(hass, connection, coordinator)
+    coordinator = target(hass, msg)
+    viewer = target_viewer(hass, connection, coordinator)
     require_role(CMD_SET_CHILD_GRADE, viewer)
     call_data = schema_set_child_grade(
-        _call_data(msg, child_id=msg["child_id"], grade=msg["grade"]),
+        message_data(msg, child_id=msg["child_id"], grade=msg["grade"]),
     )
     before = coordinator.state
     grade = await svc_set_child_grade(hass, call_data)
-    await _broadcast(hass, before, coordinator.state)
+    await broadcast(hass, before, coordinator.state)
     return {"child_id": str(call_data["child_id"]), "grade": grade}
 
 
@@ -338,13 +298,13 @@ async def _handle_reset_lockout(
     msg: dict[str, Any],
 ) -> dict[str, Any]:
     """Clear one child's lockout penalty (parent role only) and persist it."""
-    coordinator = _target(hass, msg)
-    viewer = _viewer(hass, connection, coordinator)
+    coordinator = target(hass, msg)
+    viewer = target_viewer(hass, connection, coordinator)
     require_role(CMD_RESET_LOCKOUT, viewer)
-    call_data = schema_reset_lockout(_call_data(msg, child_id=msg["child_id"]))
+    call_data = schema_reset_lockout(message_data(msg, child_id=msg["child_id"]))
     before = coordinator.state
     previous = await svc_reset_lockout(hass, call_data)
-    await _broadcast(hass, before, coordinator.state)
+    await broadcast(hass, before, coordinator.state)
     return {"child_id": str(call_data["child_id"]), "locked_until": previous}
 
 
@@ -357,5 +317,7 @@ def register_commands(hass: HomeAssistant) -> None:
         _handle_get_state,
         _handle_set_child_grade,
         _handle_reset_lockout,
+        handle_approve_answer,
+        handle_deny_answer,
     ):
         websocket_api.async_register_command(hass, command)

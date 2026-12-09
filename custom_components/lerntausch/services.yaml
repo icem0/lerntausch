@@ -245,3 +245,35 @@ lerntausch_import_catalog_tasks:
           max: 12
           step: 1
           mode: box
+
+# AP59 (Q18 of docs/WORKINGPLAN.md §13): the parent's decision about an answer
+# that waits in ``awaiting_approval``. The challenge id is the runtime handle the
+# parent's card shows -- no configuration value is typed here (Q12). Both
+# actions are parent-only (services_rights.PARENT_ONLY_SERVICES).
+lerntausch_approve_answer:
+  fields:
+    config_entry_id:
+      required: false
+      advanced: true
+      selector:
+        config_entry:
+          integration: lerntausch
+    challenge_id:
+      required: true
+      selector:
+        text:
+          multiline: false
+
+lerntausch_deny_answer:
+  fields:
+    config_entry_id:
+      required: false
+      advanced: true
+      selector:
+        config_entry:
+          integration: lerntausch
+    challenge_id:
+      required: true
+      selector:
+        text:
+          multiline: false

@@ -113,6 +113,10 @@ REQUIRED_FIELDS: dict[str, set[str]] = {
     # **AP57**: every filter is optional -- an import without one is the whole
     # catalog -- and only the entry picker is hidden as an expert knob.
     "lerntausch_import_catalog_tasks": set(),
+    # **AP59**: the parent names the waiting challenge; the entry picker is the
+    # only expert knob.
+    "lerntausch_approve_answer": {"challenge_id"},
+    "lerntausch_deny_answer": {"challenge_id"},
 }
 ADVANCED_FIELDS: dict[str, set[str]] = {
     "lerntausch_offer_challenge": {"config_entry_id", "now", "seed"},
@@ -122,6 +126,8 @@ ADVANCED_FIELDS: dict[str, set[str]] = {
     "lerntausch_repair_state": {"config_entry_id"},
     "lerntausch_link_child": {"config_entry_id"},
     "lerntausch_import_catalog_tasks": {"config_entry_id"},
+    "lerntausch_approve_answer": {"config_entry_id"},
+    "lerntausch_deny_answer": {"config_entry_id"},
 }
 
 
@@ -219,7 +225,13 @@ def test_target_uses_entity_filters_only() -> None:
     expect(
         targeted
         == set(SERVICE_NAMES)
-        - {"lerntausch_repair_state", "lerntausch_link_child", "lerntausch_import_catalog_tasks"},
+        - {
+            "lerntausch_repair_state",
+            "lerntausch_link_child",
+            "lerntausch_import_catalog_tasks",
+            "lerntausch_approve_answer",
+            "lerntausch_deny_answer",
+        },
         "the child-addressing services are targeted, the others are not",
     )
     for name, service in menu().items():

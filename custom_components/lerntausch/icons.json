@@ -6,6 +6,8 @@
     "lerntausch_reset_lockout": "mdi:lock-open",
     "lerntausch_repair_state": "mdi:wrench",
     "lerntausch_link_child": "mdi:account-plus",
-    "lerntausch_import_catalog_tasks": "mdi:book-open"
+    "lerntausch_import_catalog_tasks": "mdi:book-open",
+    "lerntausch_approve_answer": "mdi:check-decagram",
+    "lerntausch_deny_answer": "mdi:close-octagon"
   }
 }

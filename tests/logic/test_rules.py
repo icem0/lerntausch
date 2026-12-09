@@ -32,6 +32,7 @@ from custom_components.lerntausch.logic import (
     LOCKOUT_MINUTES_KEY,
     MAX_ATTEMPTS_KEY,
     PRIVILEGE_KEY,
+    REQUIRE_APPROVAL_KEY,
     RULE_DATA_KEYS,
     RULE_ID_KEY,
     RULE_REQUIRED_KEYS,
@@ -131,8 +132,9 @@ def test_subentry_type_and_keys() -> None:
             MAX_ATTEMPTS_KEY,
             EXPIRY_MINUTES_KEY,
             LOCKOUT_MINUTES_KEY,
+            REQUIRE_APPROVAL_KEY,
         ),
-        "a rule names its privilege, its tasks and its budgets",
+        "a rule names its privilege, its tasks, its budgets and its approval switch",
     )
     expect(RULE_REQUIRED_KEYS == (PRIVILEGE_KEY, TASK_IDS_KEY), "only the budgets are optional")
     expect(RULE_ID_KEY not in RULE_DATA_KEYS, "the rule id is the subentry's unique_id")
@@ -240,6 +242,52 @@ def test_rule_to_subentry_roundtrips() -> None:
     rebuilt = rule_from_subentry(STORED_RULE.rule_id, data, None, budgets_from_options(None))
     expect(rebuilt == STORED_RULE, "the roundtrip is stable")
     expect(data[TASK_IDS_KEY] == ("math-7-3",), "the task ids are stored as a list")
+
+
+def test_approval_switch_roundtrips() -> None:
+    """The AP59 switch is stored and read back."""
+    rule = Rule(
+        rule_id="garden-rule",
+        privilege="garden",
+        task_ids=("math-7-3",),
+        max_attempts=4,
+        expiry_minutes=45,
+        lockout_minutes=20,
+        require_approval=True,
+    )
+    data = rule_to_subentry(rule)
+    expect(data[REQUIRE_APPROVAL_KEY] is True, "the switch is stored")
+    rebuilt = rule_from_subentry(rule.rule_id, data, None, budgets_from_options(None))
+    expect(rebuilt == rule, "the roundtrip keeps the switch")
+
+
+def test_approval_switch_falls_back_to_the_stored_rule() -> None:
+    """A rule that names no switch keeps the one it had; a new rule defaults off."""
+    stored = Rule(
+        rule_id="garden-rule",
+        privilege="garden",
+        task_ids=("math-7-3",),
+        max_attempts=4,
+        expiry_minutes=45,
+        lockout_minutes=20,
+        require_approval=True,
+    )
+    form = {PRIVILEGE_KEY: "garden", TASK_IDS_KEY: ["math-7-3"]}
+    kept = rule_from_subentry("garden-rule", form, stored, budgets_from_options(None))
+    expect(kept.require_approval is True, "an unnamed switch keeps the stored answer")
+    fresh = rule_from_subentry("garden-rule", form, None, budgets_from_options(None))
+    expect(fresh.require_approval is False, "a new rule without a switch never asks")
+
+
+def test_approval_switch_rejects_a_non_boolean() -> None:
+    """A switch that is not a boolean is a precise error."""
+    with pytest.raises(ValueError, match="require_approval: expected a boolean"):
+        rule_from_subentry(
+            "garden-rule",
+            {PRIVILEGE_KEY: "garden", TASK_IDS_KEY: ["math-7-3"], REQUIRE_APPROVAL_KEY: "yes"},
+            None,
+            budgets_from_options(None),
+        )
 
 
 def test_reconcile_drops_an_unreferenced_task() -> None:

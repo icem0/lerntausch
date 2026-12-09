@@ -71,6 +71,8 @@ from homeassistant.exceptions import ServiceValidationError
 from .choreops_adapter import repair_state
 from .const import (
     DOMAIN,
+    SERVICE_APPROVE_ANSWER,
+    SERVICE_DENY_ANSWER,
     SERVICE_IMPORT_CATALOG_TASKS,
     SERVICE_LINK_CHILD,
     SERVICE_OFFER_CHALLENGE,
@@ -81,12 +83,15 @@ from .const import (
 )
 from .flow_catalog import import_catalog_tasks
 from .logic import Child, Workflow, reset_lockout
+from .services_answers import svc_approve_answer, svc_deny_answer
 from .services_link import link_child_account
 from .services_rights import guard_service_call
 from .services_schemas import (
     ACTION_FIELDS,
     TARGET_KEYS,
     grade_value,
+    schema_approve_answer,
+    schema_deny_answer,
     schema_import_catalog_tasks,
     schema_link_child,
     schema_offer_challenge,
@@ -107,6 +112,8 @@ if TYPE_CHECKING:
 
 __all__ = [
     "ACTION_FIELDS",
+    "SERVICE_APPROVE_ANSWER",
+    "SERVICE_DENY_ANSWER",
     "SERVICE_IMPORT_CATALOG_TASKS",
     "SERVICE_LINK_CHILD",
     "SERVICE_NAMES",
@@ -129,9 +136,8 @@ __all__ = [
     "svc_submit_answer",
 ]
 
-# The service names are the constants of :mod:`custom_components.lerntausch.const`;
-# this tuple is the order AP12 registered them in, which the tests of the
-# ``services.yaml`` menu read back (:data:`custom_components.lerntausch.services.SERVICE_NAMES`).
+# The constants of :mod:`custom_components.lerntausch.const`, in the order AP12
+# registered them; the ``services.yaml`` menu tests read this tuple back.
 SERVICE_NAMES = (
     SERVICE_OFFER_CHALLENGE,
     SERVICE_SUBMIT_ANSWER,
@@ -140,6 +146,8 @@ SERVICE_NAMES = (
     SERVICE_REPAIR_STATE,
     SERVICE_LINK_CHILD,
     SERVICE_IMPORT_CATALOG_TASKS,
+    SERVICE_APPROVE_ANSWER,
+    SERVICE_DENY_ANSWER,
 )
 
 
@@ -374,6 +382,9 @@ def register_services(hass: HomeAssistant) -> None:
         (SERVICE_REPAIR_STATE, svc_repair_state, schema_repair_state),
         (SERVICE_LINK_CHILD, svc_link_child, schema_link_child),
         (SERVICE_IMPORT_CATALOG_TASKS, svc_import_catalog_tasks, schema_import_catalog_tasks),
+        # **AP59** (**Q18**): the parent's decision about a waiting answer.
+        (SERVICE_APPROVE_ANSWER, svc_approve_answer, schema_approve_answer),
+        (SERVICE_DENY_ANSWER, svc_deny_answer, schema_deny_answer),
     )
     for name, handler, schema in registrations:
         hass.services.async_register(

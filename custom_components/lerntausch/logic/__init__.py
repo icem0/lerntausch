@@ -1,23 +1,20 @@
 """
 Public API of the LernTausch logic layer (AP02 through AP06).
 
-Re-exports the domain models, the JSON roundtrip helpers, the validation
-functions, the answer checkers, the math task generators, the task selector
-(allocation + adaptive grading), the challenge lifecycle state machine
-(``Workflow`` + ``ChallengePhase`` + ``ChallengeExpiredError``), the config-entry
-options helpers (``options.py``), the result history and its window
-(``history.py``), the opaque challenge ids (``challenge_ids.py``), the child
-config-subentry helpers (``children.py``), the parent config-subentry helpers
-(``parents.py``) and the task/rule config-subentry
-helpers (``tasks.py`` + ``rules.py``), the built-in task catalog (``catalog.py``
-with its queries in ``catalog_query.py``), the per-child task filters
-(``task_filters.py``) and the notification layer (``notifications.py``:
-the matrix and the Ruhefenster of **Q15**) so that callers only import from
-``custom_components.lerntausch.logic``.
+Re-exports the domain models and their JSON roundtrip, the validation, the
+answer checkers, the math generators, the selector, the challenge lifecycle
+(``Workflow``, its phases, and the AP59 approval transitions), the config-entry
+options, the result history and its window, the opaque challenge ids, the
+child/parent/task/rule config-subentry helpers, the task catalog with its
+queries, the per-child task filters and the notification matrix of **Q15**
+with its quiet windows -- so callers import from
+``custom_components.lerntausch.logic`` alone.
 """
 
 from __future__ import annotations
 
+from .approval import Approval, approval_of, is_approved, is_pending
+from .approvals import approve_result, deny_result, pending_approvals
 from .catalog import (
     CATALOG_SUBJECTS,
     CATALOG_TASKS,
@@ -163,6 +160,7 @@ from .rules import (
     LOCKOUT_MINUTES_KEY,
     MAX_ATTEMPTS_KEY,
     PRIVILEGE_KEY,
+    REQUIRE_APPROVAL_KEY,
     RULE_DATA_KEYS,
     RULE_ID_KEY,
     RULE_REQUIRED_KEYS,
@@ -239,6 +237,9 @@ from .workflow import (
 from .workflow_phases import advance_expiry
 
 __all__ = [
+    "Approval", "approval_of", "is_approved", "is_pending",
+    "approve_result", "deny_result", "pending_approvals",
+    "REQUIRE_APPROVAL_KEY",
     "CATALOG_SUBJECTS", "CATALOG_TASKS", "CATALOG_TOPICS", "CatalogSubject", "CatalogTask",
     "catalog_for", "catalog_id", "catalog_subjects", "catalog_tasks", "catalog_topics",
     "catalog_topics_of", "task_from_catalog", "catalog_topic_label", "catalog_topic_options",

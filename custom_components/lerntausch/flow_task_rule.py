@@ -15,13 +15,14 @@ from typing import TYPE_CHECKING
 from homeassistant.config_entries import ConfigSubentryFlow
 
 from .flow_errors import RULE_SCOPE, TASK_SCOPE, form_errors
+from .flow_rule_schema import rule_schema
 from .flow_schemas import (
     rule_data_from_form,
     rule_form_values,
     task_data_from_form,
     task_form_values,
 )
-from .flow_selectors import rule_schema, task_schema
+from .flow_selectors import task_schema
 from .logic import (
     KIND_KEY,
     PAYLOAD_KEY,

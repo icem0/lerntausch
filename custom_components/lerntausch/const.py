@@ -92,6 +92,11 @@ SERVICE_LINK_CHILD = "lerntausch_link_child"
 # parent seeds tasks instead of typing them in; the filters are the categories of
 # ``logic/catalog.py``, never a task id.
 SERVICE_IMPORT_CATALOG_TASKS = "lerntausch_import_catalog_tasks"
+# **AP59** (Q18 of §13): the parent's decision about an answer that waits in
+# ``awaiting_approval``. Both are parent-only; the challenge id comes from the
+# parent's card, never from configuration.
+SERVICE_APPROVE_ANSWER = "lerntausch_approve_answer"
+SERVICE_DENY_ANSWER = "lerntausch_deny_answer"
 
 # The frontend layer (AP18): one bundled JS module built out of the Lit/TS
 # sources in the repo's ``frontend/`` and shipped **inside** the integration

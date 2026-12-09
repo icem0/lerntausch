@@ -1534,13 +1534,57 @@ Pakete, die **kaputt** oder **blockierend** waren.
   multiple dropdown (core requires the submitted value to be a **list**, which the
   form schema and `flow_schemas.py` now agree on) are checked only in HA.
 
+## AP59 -- Freigabe-Lebenszyklus (done)
+
+- A correct answer to a rule with `require_approval` no longer unlocks its
+  privilege at once: `Workflow.submit_answer` records the result with
+  `approval = pending`, `completed_privileges` counts only approved results and
+  `child_phase`/`challenge_phase` report the new phases `awaiting_approval` and
+  `denied`. `start_challenge` refuses a child whose answer still waits, so the
+  same rule cannot be farmed for a second pending privilege.
+- `Approval` is one marker with four values -- `auto` (every result written
+  before AP59 and every rule without the switch), `pending`, `granted`,
+  `denied` -- instead of a boolean, because a boolean cannot tell "not asked"
+  from "asked, not answered yet" (`logic/approval.py`). `TaskResult.approved`
+  derives `True`/`False` for a decision and `None` while it waits.
+- `approve_result`/`deny_result` (`logic/approvals.py`) are the only way out of
+  `pending`: grant adds the rule's privileges exactly as a plain answer did
+  before AP59, refuse keeps the answer in the history without a privilege and
+  nothing is reverted. A decided or wrong answer is a precise `ValueError`;
+  `Workflow.approve`/`deny` prune the history window like every transition.
+- The rule subentry carries `require_approval` (`RULE_DATA_KEYS` and the
+  `require_approval` field of `rule_to_subentry`); an absent key keeps the
+  stored rule's switch, a new rule without it never asks. The form
+  (`flow_rule_schema.py`, split out of `flow_selectors.py` at the 400-line
+  budget) suggests the switch **on** for a new rule and an existing rule's
+  value when editing (`flow_schemas.rule_form_values`).
+- Two parent-only actions `lerntausch_approve_answer` / `lerntausch_deny_answer`
+  (`services_answers.py`, listed in `PARENT_ONLY_SERVICES`) and the WebSocket
+  commands `lerntausch/approve_answer` / `lerntausch/deny_answer`
+  (`websocket_answers.py`) decide about one `challenge_id` from the parent's
+  card. A child's connection and a child's account are refused; the child sees
+  the outcome as the new `approval` lifecycle event.
+- **Still open:** the `Reward` model and the entity action of Q19 move to AP60
+  (they run **after** the approval this AP introduced); `lerntausch.request_reward`
+  and the KidsChores events stay AP61.
+- **Tests:** 22 new tests -- `tests/logic/test_approvals.py` (markers,
+  pending/granted/denied, a pending answer blocking the next challenge, the
+  history window, old documents without the new keys, JSON roundtrip),
+  `tests/logic/test_rules.py` three (switch roundtrip, fallback to the stored
+  rule, non-boolean rejection), `tests/ha/test_flow_selectors.py` one (the
+  boolean switch suggested on), `tests/ha/test_service_rights.py` two (a parent
+  approves over the service, a child is refused), `tests/ha/test_websocket_api.py`
+  two (parent-only decision with the unlocked privilege, the child's `approval`
+  event). `tests/ha/test_services_yaml.py` pins the menu shape of both actions
+  and `tests/logic/test_workflow.py` the nine phases.
+- **Cannot be verified locally:** Hassfest and the real card's rendering of the
+  new switch and the decision buttons are checked only in HA.
+
 ## Next AP
 
-AP59: **Freigabe-Lebenszyklus und Reward-Modell** (`docs/WORKINGPLAN.md` §13.2,
-Q18/Q19). `answered -> awaiting_approval -> granted|denied` with a per-rule
-`require_approval`, the `Reward` model, the parent approving over a service and
-the card/panel, and `lerntausch.request_reward` as the trigger of an entity
-action (Q20). Reads `logic/workflow.py`, `logic/models.py`, `logic/rules.py`,
-`services.py`, `services_schemas.py`, `services_rights.py`, `ws_*`, `services.yaml`
-and `translations/*`. Then AP60 (entity actions), AP61 (KidsChores bridge),
-AP62 (parent UI), AP63 (docs + normal Release v0.5.0).
+AP60: **Entitaets-Aktionen ausfuehren** (`docs/WORKINGPLAN.md` §13.2, Q19): the
+`Reward` model (`privilege`, `entity_id`, `action`, optional `value` and
+`revert_action`), the entity allowlist and `EntitySelector` form, running the
+action only after an approval, and a missing target as a repair issue. Reads
+`logic/rewards.py`, `flow_rewards.py`, `services.yaml`, `translations/*`. Then
+AP61 (KidsChores bridge), AP62 (parent UI), AP63 (docs + normal Release v0.5.0).

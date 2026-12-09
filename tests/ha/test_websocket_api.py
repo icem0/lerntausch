@@ -31,12 +31,16 @@ from custom_components.lerntausch.const import DOMAIN
 from custom_components.lerntausch.coordinator import LernTauschCoordinator
 from custom_components.lerntausch.logic import (
     Child,
+    Rule,
     State,
+    Workflow,
     generate_math_task,
 )
 from custom_components.lerntausch.services import register_services
 from custom_components.lerntausch.storage import async_load_state, async_save_state
 from custom_components.lerntausch.websocket_api import (
+    CMD_APPROVE_ANSWER,
+    CMD_DENY_ANSWER,
     CMD_GET_STATE,
     CMD_OFFER_CHALLENGE,
     CMD_SET_CHILD_GRADE,
@@ -50,6 +54,7 @@ from custom_components.lerntausch.websocket_api import (
 )
 from custom_components.lerntausch.ws_payload_filter import PermissionsRequired
 
+T0 = "2026-12-03T16:00:00"
 TASK = generate_math_task(3, seed=17)
 STATE = State(
     children=(
@@ -132,12 +137,19 @@ def test_handlers_use_the_core_argument_order() -> None:
     """
     import inspect
 
-    from custom_components.lerntausch import websocket_api
+    from custom_components.lerntausch import websocket_answers, websocket_api
 
     handlers = [
         getattr(websocket_api, name)
         for name in dir(websocket_api)
         if name.startswith("_handle_") and inspect.isfunction(getattr(websocket_api, name))
+    ]
+    # **AP59**: the approval handlers live in ``websocket_answers`` and are
+    # imported into ``websocket_api``; they obey the same argument order.
+    handlers += [
+        getattr(websocket_answers, name)
+        for name in websocket_answers.__all__
+        if name.startswith("handle_")
     ]
     expect(len(handlers) == len(COMMANDS), "every command has a handler")
     for handler in handlers:
@@ -378,9 +390,73 @@ def test_subscribe_state_streams_events() -> None:
     _ws(hass, ADA, CMD_SUBMIT_ANSWER, challenge_id=challenge_id, answer=target)
     graded = [e for e in child_conn.events if e.get("event") == "graded"]  # type: ignore[list-item]
     expect(len(graded) == 1, "the child gets graded feedback for their own challenge")
-    allowed = {"type", "event", "challenge_id", "child_id", "kind", "correct"}
+    allowed = {"type", "event", "challenge_id", "child_id", "kind", "correct", "approval"}
     leak_free = all(set(e.keys()) <= allowed for e in child_conn.events)  # type: ignore[list-item]
     expect(leak_free, "events carry no answer fields")
+
+
+def _pending_coordinator(coordinator: LernTauschCoordinator) -> str:
+    """Replace the coordinator state by one whose only answer waits for a parent."""
+    rule = Rule(
+        rule_id="r1",
+        privilege="garden",
+        task_ids=(TASK.task_id,),
+        max_attempts=2,
+        expiry_minutes=30,
+        lockout_minutes=15,
+        require_approval=True,
+    )
+    state = State(
+        children=(Child(child_id="c1", name="Ada", grade=3, ha_user_id="u-c1"),),
+        tasks=(TASK,),
+        rules=(rule,),
+    )
+    offered = Workflow().start_challenge(state, "c1", T0, seed=17)
+    challenge_id = offered.challenges[0].challenge_id
+    coordinator.state = Workflow().submit_answer(
+        offered,
+        challenge_id,
+        TASK.payload["target"],
+        T0,
+    )
+    return challenge_id
+
+
+def test_a_child_cannot_approve_and_a_parent_can() -> None:
+    """AP59: the decision is parent-only, and granting unlocks the privilege."""
+    hass = HomeAssistant()
+    coordinator = _setup(hass)
+    challenge_id = _pending_coordinator(coordinator)
+    with pytest.raises(PermissionsRequired, match="parent"):
+        _ws(hass, ADA, CMD_APPROVE_ANSWER, challenge_id=challenge_id)
+    with pytest.raises(PermissionsRequired, match="parent"):
+        _ws(hass, ADA, CMD_DENY_ANSWER, challenge_id=challenge_id)
+    ack = _ws(hass, ADMIN, CMD_APPROVE_ANSWER, challenge_id=challenge_id)
+    expect(ack["approval"] == "granted", "the grant is reported")  # type: ignore[index]
+    expect(
+        coordinator.state.children[0].privileges == ("garden",),
+        "the privilege is unlocked",
+    )
+    _persisted(hass, coordinator)
+
+
+def test_the_child_sees_the_decision() -> None:
+    """A subscribed child receives the ``approval`` event of the decision."""
+    hass = HomeAssistant()
+    coordinator = _setup(hass)
+    child_conn = Connection(ADA)
+    asyncio.run(
+        hass.websocket.async_handle_message(
+            hass,
+            {"id": 61, "type": CMD_SUBSCRIBE_STATE},
+            child_conn,
+        )
+    )
+    challenge_id = _pending_coordinator(coordinator)
+    _ws(hass, ADMIN, CMD_DENY_ANSWER, challenge_id=challenge_id)
+    decisions = [e for e in child_conn.events if e.get("event") == "approval"]  # type: ignore[list-item]
+    expect(len(decisions) == 1, "the child sees the decision")
+    expect(decisions[0]["approval"] == "denied", "the refusal is reported")  # type: ignore[index]
 
 
 def test_registry_is_separate_from_domain() -> None:
