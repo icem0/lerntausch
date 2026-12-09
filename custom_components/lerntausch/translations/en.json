@@ -40,12 +40,13 @@
             "ha_user_id": "Child's Home Assistant account (choose)",
             "birth_year": "Birth year",
             "school_type": "School type (choose)",
-            "notify_service": "Notify target (optional, e.g. notify.mobile_app_ada)"
+            "notify_service": "Notify target (optional, choose)"
           },
           "data_description": {
             "ha_user_id": "The account the child logs in with. Do not pick a parent account here.",
             "birth_year": "School starts at 6, the school year begins on 1 August. The class is derived from this.",
-            "school_type": "The school the child attends."
+            "school_type": "The school the child attends.",
+            "notify_service": "The service this child's notes go to. Pick a device that belongs to the child only -- shared services would show the siblings' notes. Without a target the child gets no note."
           }
         },
         "reconfigure": {
@@ -55,12 +56,13 @@
             "ha_user_id": "Child's Home Assistant account (choose)",
             "birth_year": "Birth year",
             "school_type": "School type (choose)",
-            "notify_service": "Notify target (optional, e.g. notify.mobile_app_ada)"
+            "notify_service": "Notify target (optional, choose)"
           },
           "data_description": {
             "ha_user_id": "The account the child logs in with. Do not pick a parent account here.",
             "birth_year": "School starts at 6, the school year begins on 1 August. The class is derived from this.",
-            "school_type": "The school the child attends."
+            "school_type": "The school the child attends.",
+            "notify_service": "The service this child's notes go to. Pick a device that belongs to the child only -- shared services would show the siblings' notes. Without a target the child gets no note."
           }
         }
       },

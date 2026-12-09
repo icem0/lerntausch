@@ -34,7 +34,11 @@ What each dropdown offers:
 * **the privilege** (``privilege``) -- the privileges the entry's rules already
   unlock, plus free text for a new one;
 * **the tasks** (``task_ids``) -- the tasks the entry's task subentries declare,
-  selectable several at once.
+  selectable several at once;
+* **the notify target** (``notify_service``) -- the notify services this Home
+  Assistant has registered, labelled with their call name. Shared services
+  (``persistent_notification``) and the entity service ``send_message`` are not
+  offered: a child note cannot be delivered there (``flow_notify.py``).
 
 The functions take plain data (the option lists), not a ``HomeAssistant``, so
 the logic layer stays Home-Assistant-free and the flow decides what to pass.
@@ -50,6 +54,7 @@ from homeassistant import data_entry_flow as flow
 from homeassistant.helpers import selector
 
 from .const import NOTIFY_SERVICE_KEY
+from .flow_notify import notify_service_selector
 from .flow_tasks import (
     ANSWERS_KEY,
     CORRECT_KEY,
@@ -195,6 +200,8 @@ def _options(
 def child_schema(
     accounts: Sequence[tuple[str, str]] = (),
     current_account: str | None = None,
+    notify_services: Sequence[tuple[str, str]] = (),
+    current_notify: str | None = None,
 ) -> probatio.Schema:
     """
     Return the form of one child: the **person's** data only (**Q13**).
@@ -209,10 +216,15 @@ def child_schema(
     ``current_account`` is the account the child is linked to today; it stays
     selectable even when it is not on the list any more.
 
-    The fourth input is the **notify target** of the child (AP35/F8): the name
-    of a service of the notify domain the child's notes go to -- the tablet of
-    the children, say. It is optional: a child without a target gets no note,
-    because the shared notify services would show the sibling's note as well.
+    The fourth input is the **notify target** of the child (AP35/F8): the
+    service of the notify domain the child's notes go to -- the tablet of the
+    children, say. It is a **dropdown** of the services this Home Assistant has
+    registered (AP54, ``flow_notify.py``), not a typed service name. It stays
+    optional: a child without a target gets no note, because the shared notify
+    services would show the sibling's note as well.
+
+    ``current_notify`` is the target stored today; it stays selectable even
+    when its service is gone, so re-saving the form does not drop it.
     """
     oldest, youngest = birth_year_bounds()
     return probatio.Schema(
@@ -241,7 +253,9 @@ def child_schema(
                     )
                 )
             ),
-            probatio.Optional(NOTIFY_SERVICE_KEY, default=""): text_selector(),
+            probatio.Optional(NOTIFY_SERVICE_KEY, default=""): (
+                notify_service_selector(notify_services, current_notify)
+            ),
         }
     )
 

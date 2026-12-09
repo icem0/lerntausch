@@ -26,6 +26,7 @@ from .flow_errors import (
     CHILD_SCOPE,
     form_errors,
 )
+from .flow_notify import notify_service_options
 from .flow_schemas import (
     child_data_from_form,
     child_form_values,
@@ -92,7 +93,10 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
         user_input: dict[str, object] | None = None,
     ) -> SubentryFlowResult:
         """Ask for one child and add it as a ``child`` subentry of the entry."""
-        schema = child_schema(await account_options(self.hass))
+        schema = child_schema(
+            await account_options(self.hass),
+            notify_services=await notify_service_options(self.hass),
+        )
         if user_input is None:
             return self.async_show_form(step_id="user", data_schema=schema)
 
@@ -154,6 +158,8 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
         schema = child_schema(
             await account_options(self.hass),
             current_account=subentry.data.get(HA_USER_ID_KEY),
+            notify_services=await notify_service_options(self.hass),
+            current_notify=subentry.data.get(NOTIFY_SERVICE_KEY),
         )
         if user_input is None:
             return self.async_show_form(

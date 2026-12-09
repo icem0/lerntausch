@@ -421,3 +421,63 @@ Slug, den der Nutzer nicht kennt).
 | AP41 | ✅ Die PIN war ein reines Render-Gate: die Karte las den Zustand immer, das Gate verblieb nur die Anzeige (ein Kind sah alles in den Entwicklerwerkzeugen). Jetzt liest die Karte **erst nach dem Unlock**; das Label sagt ehrlich "PIN (nur Anzeigeschutz)" |
 | AP52 | ✅ Die Karten-Texte liegen in den Backend-Uebersetzungen (`selector.card.options.*`, 24 Keys in DE und EN) und werden ueber `hass.loadBackendTranslation('selector', 'lerntausch')` geladen -- asynchron, mit dem eingebauten Baum als Rueckfall. Der Agent hat das **echte Core-Schema** nachgebaut und validiert: "hassfest would pass" |
 | AP53 | ✅ `vitest` laeuft in der CI neben `npm run check`; 81 Tests in 6 Dateien (echte Ausfuehrung statt Substring-Greps) |
+
+## 13. Arbeitsplan AP54-AP63 -- die Produktluecken (2026-12-09)
+
+Der Nutzer hat nach v0.4.0 die Stellen benannt, die der Plan zwar beruehrt, aber
+nie zu Ende entschieden hat: Eltern, Benachrichtigungen, Aufgabenkatalog,
+Whitelist/Blacklist, Eltern-Bestaetigung und die Entitaets-/Praemien-Anbindung.
+Dieser Abschnitt entscheidet sie und schneidet die Arbeitspakete.
+
+### 13.1 Entscheidungen
+
+| Q | Frage | Entscheidung | Folge |
+|---|-------|--------------|-------|
+| Q14 | Was ist ein Elternteil? | **Ein Home-Assistant-Konto mit `is_admin` oder ein Konto aus `entry.options["approvers"]`** -- kein neuer Kontotyp. Fuer Benachrichtigungen und eigene Ansicht bekommt jedes Elternteil optional einen **`parent`-Subentry** (Konto + Notify-Ziel + Schalter). | Die Rechte-Reihenfolge bleibt Admin -> Eltern, Kind-Link -> Kind, dann Approver. Ein `parent`-Subentry ist Komfort, keine zweite Rechtequelle. |
+| Q15 | Wer wird wann benachrichtigt? | **Ereignis x Empfaenger, pro Eintrag konfigurierbar.** Ereignisse: `offer` (Aufgabe gestellt), `pending` (Erinnerung), `answered` (richtig/falsch), `approval` (Elternteil muss bestaetigen), `expired`, `lockout`. Empfaenger: Kind (eigenes Ziel), Eltern (eigenes Ziel, sonst generische persistent_notification). **Ruhezeiten** pro Kind/Elternteil. | Ein Kind ohne Ziel bekommt keine Notiz; geteilte Dienste bleiben verboten (AP35/F8). Die Matrix ist eine Options-Seite, keine Freitext-Regel. |
+| Q16 | Woher kommen Aufgaben? | **Eingebauter Katalog** in `logic/catalog.py`, gruppiert nach **Fach/Thema, Klassenstufe und Schulart**, plus die vorhandenen Generatoren. Der Katalog **seeds** nur: importierte Aufgaben werden normale Task-Subentries. | Ein Import-Dialog filtert nach Fach, Klasse und Schulart und legt die gewaehlten Aufgaben als Subentries an. IDs bleiben stabile Slugs, keine Antwort in der ID (AP40). |
+| Q17 | Blacklist oder Whitelist? | **Beides, mit klarer Reihenfolge:** eine nicht-leere **Whitelist** (`allowed_topics`/`allowed_task_ids`) beschraenkt zuerst, danach entfernt die **Blacklist** (`blocked_topics`/`blocked_task_ids`). Beide Listen sind Dropdowns. | Der Selektor wendet die Filter **vor** der Aufgabenwahl an; eine Aufgabe, die beide Listen passiert, ist erlaubt. Kein Freitext, keine geratenen IDs. |
+| Q18 | Muss ein Elternteil die erfolgreiche Aufgabe bestaetigen? | **Ja, standardmaessig.** Eine richtige Antwort geht in `awaiting_approval`, erst `approve` macht daraus `granted`. Pro Regel ist `require_approval: false` (Auto-Freigabe, z. B. Uebungsaufgaben) ausdruecklich waehlbar. | Der Lebenszyklus bekommt `answered -> awaiting_approval -> granted|denied`. `deny` schliesst die Challenge ohne Freigabe, die Antwort bleibt als Ergebnis mit `approved=False` erhalten. |
+| Q19 | Was passiert bei Erfolg, welche Entitaet wird angesteuert? | **Eine Praemie ist eine Entitaets-Aktion.** Neues Modell `Reward`: `privilege`, `entity_id`, `action` (turn_on/turn_off/set_value/select_option/scene.turn_on/script.turn_on), optional `value` und `revert_action`. Die Aktion laeuft **erst nach der Eltern-Freigabe**. | Die Aktion wird ueber `hass.services.async_call` mit der Entitaet als Ziel ausgefuehrt; bei `deny`/`expired` passiert nichts, optional laeuft `revert_action`. Die Entitaet wird per `EntitySelector` gewaehlt, die Aktion per Dropdown (Q12). |
+| Q20 | Was loest eine Aufgabe aus, und wie haengt KidsChores daran? | **Ein Service/Event, keine harte Kopplung.** `lerntausch.request_reward` (Kind-Entitaet, Privileg, Grund) stellt die Aufgabe und benachrichtigt das Kind. Bei Freigabe/ Ablehnung feuert die Integration `lerntausch_reward_granted`/`lerntausch_reward_denied`. KidsChores (oder eine Automation) ruft den Service auf und hoert auf die Events. | Der bestehende statische `choreops_adapter` bleibt Importpfad; die Live-Anbindung ist ein dokumentierter Service-/Event-Vertrag. "30 min Bildschirmzeit" ist damit eine Automation: Reward anfordern -> Aufgabe -> Freigabe -> `switch/input_number` schalten. |
+
+### 13.2 Die Arbeitspakete
+
+| AP | Inhalt | Dateien | Aufwand |
+|----|--------|---------|---------|
+| **AP54** | ✅ **Das Notify-Ziel ist ein Dropdown.** Das Freitextfeld im Kind-Formular ist ersetzt: die Optionen sind die real registrierten notify-Dienste, `persistent_notification` und der Entity-Dienst `send_message` werden nicht angeboten. Ein gespeichertes Ziel bleibt waehlbar, auch wenn sein Dienst verschwunden ist. | `flow_notify.py`, `flow_selectors.py`, `flow_subentries.py`, `translations/*` | ✅ |
+| **AP55** | **Eltern-Subentry und Eltern-Ziele.** Ein `parent`-Subentry (Konto + optionales Notify-Ziel + Schalter) macht Eltern sichtbar und erreichbar; die Approver-Liste bleibt die Rechtequelle. Der Options-Dialog bietet die Konten als Dropdown, ein Kind-Konto wird abgelehnt. | `flow_subentries.py`, `logic/parents.py`, `coordinator.py`, `translations/*` | M |
+| **AP56** | **Benachrichtigungs-Matrix und Ruhezeiten.** Pro Eintrag wird gewaehlt, welches Ereignis an Kind und/oder Eltern geht; pro Kind/Elternteil gibt es Ruhezeiten. Die Matrix ist eine Options-Seite mit Schaltern, die Ziele bleiben Dropdowns. Approver-Notizen bleiben generisch (AP35/F7). | `logic/notifications.py`, `notify_helper.py`, `flow_options.py`, `translations/*` | M |
+| **AP57** | **Aufgabenkatalog.** `logic/catalog.py` liefert Aufgaben nach Fach, Klassenstufe und Schulart; ein Import-Flow filtert und legt die Auswahl als Task-Subentries an. Die Generatoren bleiben fuer Mathe. | `logic/catalog.py`, `flow_catalog.py`, `flow_subentries.py`, Tests | L |
+| **AP58** | **Whitelist/Blacklist.** Der Kind-Subentry bekommt `allowed_*`/`blocked_*`-Listen (Fach/Thema/Aufgabe) als Mehrfach-Dropdowns; der Selektor wendet Whitelist vor Blacklist an. | `logic/children.py`, `logic/selector.py`, `flow_selectors.py`, Tests | M |
+| **AP59** | **Freigabe-Lebenszyklus und Reward-Modell.** `answered -> awaiting_approval -> granted|denied`, `require_approval` pro Regel, `Reward`-Modell mit Entitaets-Aktion. Eltern bestaetigen ueber Service und Karte/Panel. | `logic/workflow.py`, `logic/models.py`, `services.py`, `ws_*`, Tests | L |
+| **AP60** | **Entitaets-Aktionen ausfuehren.** Erlaubte Aktionen als Allowlist, `EntitySelector` im Formular, Ausfuehrung nach Freigabe, optionales `revert_action` bei `deny`/`expired`. Ein fehlendes Ziel wird ein Reparatur-Hinweis, kein stiller Fehler. | `rewards.py`, `flow_rewards.py`, `services.yaml`, `translations/*` | M |
+| **AP61** | **Externer Ausloeser und KidsChores-Bruecke.** `lerntausch.request_reward` (Kind-Entitaet, Privileg, Grund), Events `lerntausch_reward_granted`/`_denied`, Doku des Vertrags. Der statische ChoreOps-Import bleibt. | `services.py`, `services.yaml`, `__init__.py`, `docs/choreops_api.md` | M |
+| **AP62** | **Eltern-Bedienung.** Die Karte/Panel zeigt offene Freigaben, `approve`/`deny` sind 44-px-Buttons mit `aria-live`, und die Elternansicht listet je Kind die wartenden Aufgaben. | `frontend/src/*`, `ws_payload_filter.py`, Tests | M |
+| **AP63** | **Doku und Release v0.5.0.** Elternanleitung, STATUS, README und Release-Text beschreiben Katalog, Filter, Freigabe und Entitaets-Praemien; Release mit `lerntausch.zip`. | `docs/*`, `README.md` | M |
+
+### 13.3 Reihenfolge
+
+```
+AP54 (Notify-Dropdown)  ->  AP55 (Eltern)  ->  AP56 (Benachrichtigungen)
+       ->  AP57 (Katalog)  ->  AP58 (Whitelist/Blacklist)
+       ->  AP59 (Freigabe + Reward)  ->  AP60 (Entitaets-Aktionen)
+       ->  AP61 (externer Trigger/KidsChores)  ->  AP62 (Eltern-UI)
+       ->  AP63 (Doku + Release v0.5.0)
+```
+
+AP59 ist der Kern: ohne den Freigabe-Zustand ist weder "muss bestaetigt werden"
+noch "welche Praemie wird ausgeloest" beantwortbar. AP60 und AP61 bauen darauf
+auf; AP57/AP58 liefern die Aufgaben, die freigegeben werden.
+
+### 13.4 Leitplanken fuer die Umsetzung
+
+- **Keine neue Rechtequelle.** Eltern bleiben `is_admin` oder Approver; der
+  `parent`-Subentry ist nur Ziel und Darstellung.
+- **Keine Entitaet ohne Allowlist.** Eine Praemie darf nur die Aktionen der
+  Allowlist aufrufen, und die Entitaet muss existieren; sonst Reparatur-Hinweis.
+- **Kein Freitext fuer Referenzen.** Konto, Kind, Aufgabe, Thema, Notify-Ziel und
+  Entitaet sind Selektoren (Q12); die neue API nimmt die Kind-**Entitaet**, nicht
+  die geratene `child_id`.
+- **Sicherer Default.** Ohne Ziel keine Notiz, ohne Freigabe keine Praemie, ohne
+  Regel keine Aufgabe.

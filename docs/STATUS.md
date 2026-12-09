@@ -627,6 +627,30 @@ The hassfest build of the AP18 commit was red with one `[DEPENDENCIES]` error:
   no unresolved component. `pytest -q`, `ruff check custom_components tests` and
   `mypy --strict custom_components/lerntausch/logic` are green.
 
+## AP54 -- das Notify-Ziel ist ein Dropdown (2026-12-09)
+
+Der Nutzer hat das Freitextfeld im Kind-Formular zu Recht abgelehnt ("was soll
+notify ziel, beim einrichten eines benutzes?"). Es war der letzte Rest des
+Q12-Verstosses: ein Dienstname musste geraten werden.
+
+- **Das Feld ist ein Dropdown** der real registrierten notify-Dienste
+  (`hass.services.async_services_for_domain("notify")`), Wert ist der blanke
+  Dienstname, Label `notify.<name>`. `custom_value` ist **aus**: kein Tippen.
+- **Nicht angeboten** werden `persistent_notification` (jedes Konto liest den
+  Store, AP35/F7) und `send_message` (Entity-Dienst ohne Entity, den diese
+  Integration nicht hat). Beide koennen eine Kind-Notiz nicht zustellen.
+- **Ein gespeichertes Ziel bleibt waehlbar**, auch wenn sein Dienst
+  verschwunden ist, und wird auf den blanken Namen normalisiert.
+- **Hilfetext** sagt jetzt, wofuer das Feld da ist und warum geteilte Dienste
+  die Notizen der Geschwister zeigen wuerden.
+- 4 neue Tests in `tests/ha/test_flow_selectors.py` (Optionen, Normalisierung,
+  Filter, Flow-Formular).
+
+Der Plan fuer die verbleibenden Produktluecken steht in
+`docs/WORKINGPLAN.md` §13 (AP55-AP63: Eltern, Benachrichtigungs-Matrix,
+Aufgabenkatalog, Whitelist/Blacklist, Freigabe, Reward-Entitaeten,
+KidsChores-Trigger).
+
 ## v0.4.0 feature release (2026-12-08)
 
 Die zweite Ausbaustufe nach der Bestandsaufnahme: die Arbeitspakete, die
@@ -1337,9 +1361,35 @@ Pakete, die **kaputt** oder **blockierend** waren.
 - Local workspace uses Alpine Linux; tooling installed via apk (python3.14, pytest 9, ruff 0.15, mypy 1.19). CI uses Debian + pip installs.
 - `hassfest` step in CI is best-effort and skipped if HA cannot be pip-installed; JSON key validation is authoritative.
 
-## Next AP
+## AP54 notes (die Notify-Ziel wird ein Dropdown)
 
-AP20: **parent dashboard card** (approvals + statistics). AP19 shipped the child card;
+- **Letzte getippt Reference (Q12).** Die Notify-Ziel des Kind-Subentries war
+  die einer Field, der still asked for a service name as free text
+  ("notify.mobile_app_ada") — the guessing game none of the other fields play
+  any more. `flow_notify.py` builds a `SelectSelector` (`mode=DROPDOWN`,
+  **no** `custom_value`) over the services this Home Assistant has registered.
+- **Core's own discovery.** `hass.services.async_services_for_domain("notify")`
+  is read on every form open, so a notify integration set up later shows up
+  without a restart. The label is the service title plus the call name
+  ("Ada (notify.mobile_app_ada)"), the value the **bare** service name
+  (`mobile_app_ada`), which is what `notify_targets.notify_service_name`
+  expects downstream.
+- **Two services are not offered (`UNUSABLE_NOTIFY_SERVICES`):** `persistent_notification`
+  (every account reads its store — that was the sibling leak of AP35/F7) and
+  `send_message` (core registers it as an **entity** service; it demands an
+  `entity_id` this integration does not have, so `notify_helper` drops the note).
+  Picking either would have silently dropped or leaked every child note.
+- **A stored target stays selectable** even when its service vanished
+  (`notify_service_selector` appends it, normalised without the `notify.`
+  prefix), so re-saving the form never drops it.
+- **Shim honesty:** `tests/ha/selector_shim.py` registers notify services
+  through `hass.services.async_register`, and `tests/ha/test_flow_selectors.py`
+  drives the real `LernTauschChildSubentryFlow` — the four new tests assert the
+  dropdown shape, the excluded services and the stored-target fallback.
+- **Translations:** the `notify_service` label and its `data_description` exist
+  in `translations/{en,de}.json` under `config_subentries.child.{add,reconfigure}`.
+
+## Next AP AP19 shipped the child card;
 AP20 adds the parent overview (open challenges, pending approvals, per-child stats) on
 top of the same bundled module and `subscribeMessage` subscription. Reads `frontend/*`,
 `docs/dashboard_integration.md` §5 and §9, `docs/ws_api.md` (the payload whitelist stays

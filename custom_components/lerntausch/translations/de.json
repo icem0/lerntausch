@@ -40,12 +40,13 @@
             "ha_user_id": "Home Assistant-Konto des Kindes (auswählen)",
             "birth_year": "Geburtsjahr",
             "school_type": "Schulart (auswählen)",
-            "notify_service": "Notify-Ziel (optional, z. B. notify.mobile_app_ada)"
+            "notify_service": "Notify-Ziel (optional, auswählen)"
           },
           "data_description": {
             "ha_user_id": "Das Konto, mit dem sich das Kind anmeldet. Wähle hier kein Elternkonto.",
             "birth_year": "Einschulung mit 6, Schuljahr ab 1. August. Daraus wird die Klassenstufe berechnet.",
-            "school_type": "Die Schule, die das Kind besucht."
+            "school_type": "Die Schule, die das Kind besucht.",
+            "notify_service": "Der Dienst, an den die Notizen dieses Kindes gehen. Wähle nur ein Gerät des Kindes -- geteilte Dienste würden die Notizen der Geschwister zeigen. Ohne Ziel bekommt das Kind keine Notiz."
           }
         },
         "reconfigure": {
@@ -55,12 +56,13 @@
             "ha_user_id": "Home Assistant-Konto des Kindes (auswählen)",
             "birth_year": "Geburtsjahr",
             "school_type": "Schulart (auswählen)",
-            "notify_service": "Notify-Ziel (optional, z. B. notify.mobile_app_ada)"
+            "notify_service": "Notify-Ziel (optional, auswählen)"
           },
           "data_description": {
             "ha_user_id": "Das Konto, mit dem sich das Kind anmeldet. Wähle hier kein Elternkonto.",
             "birth_year": "Einschulung mit 6, Schuljahr ab 1. August. Daraus wird die Klassenstufe berechnet.",
-            "school_type": "Die Schule, die das Kind besucht."
+            "school_type": "Die Schule, die das Kind besucht.",
+            "notify_service": "Der Dienst, an den die Notizen dieses Kindes gehen. Wähle nur ein Gerät des Kindes -- geteilte Dienste würden die Notizen der Geschwister zeigen. Ohne Ziel bekommt das Kind keine Notiz."
           }
         }
       },
