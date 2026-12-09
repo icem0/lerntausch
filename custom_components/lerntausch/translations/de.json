@@ -35,32 +35,50 @@
       "step": {
         "user": {
           "title": "Kind hinzufügen",
-          "description": "Wähle das Home Assistant-Konto des Kindes, gib sein Geburtsjahr und seine Schulart an. Die Klassenstufe wird daraus automatisch berechnet. Ein Notify-Ziel benennt das Gerät, auf das die Notizen dieses Kindes gehen.",
+          "description": "Wähle das Home Assistant-Konto des Kindes, gib sein Geburtsjahr und seine Schulart an. Die Klassenstufe wird daraus automatisch berechnet. Ein Notify-Ziel benennt das Gerät, auf das die Notizen dieses Kindes gehen. The child can additionally restrict the tasks they are offered via whitelist and blacklist.",
           "data": {
             "ha_user_id": "Home Assistant-Konto des Kindes (auswählen)",
             "birth_year": "Geburtsjahr",
             "school_type": "Schulart (auswählen)",
-            "notify_service": "Notify-Ziel (optional, z. B. notify.mobile_app_ada)"
+            "notify_service": "Notify-Ziel (optional, auswählen)",
+            "allowed_task_ids": "Allowed Tasks (select)",
+            "allowed_topics": "Allowed Topics (select)",
+            "blocked_task_ids": "Blocked Tasks (select)",
+            "blocked_topics": "Blocked Topics (select)"
           },
           "data_description": {
             "ha_user_id": "Das Konto, mit dem sich das Kind anmeldet. Wähle hier kein Elternkonto.",
             "birth_year": "Einschulung mit 6, Schuljahr ab 1. August. Daraus wird die Klassenstufe berechnet.",
-            "school_type": "Die Schule, die das Kind besucht."
+            "school_type": "Die Schule, die das Kind besucht.",
+            "notify_service": "Der Dienst, an den die Notizen dieses Kindes gehen. Wähle nur ein Gerät des Kindes -- geteilte Dienste würden die Notizen der Geschwister zeigen. Ohne Ziel bekommt das Kind keine Notiz.",
+            "allowed_task_ids": "You can restrict what this child is offered: as soon as you select one task here, only the selected tasks are still offered. A task can also be allowed by its topic.",
+            "allowed_topics": "The topics whose tasks this child is offered. Only ready-made tasks from the catalog have a topic; a task you configured yourself has none and can only be allowed by task id.",
+            "blocked_task_ids": "The tasks taken back for this child. The blacklist is applied after the whitelist, so it also wins over a whitelist.",
+            "blocked_topics": "The topics taken back for this child. Generated tasks have no topic, so they are only taken back by task id."
           }
         },
         "reconfigure": {
           "title": "Kind bearbeiten",
-          "description": "Ändere das Konto, das Geburtsjahr oder die Schulart des Kindes. Die Klassenstufe wird daraus automatisch berechnet. Ein Notify-Ziel benennt das Gerät, auf das die Notizen dieses Kindes gehen.",
+          "description": "Ändere das Konto, das Geburtsjahr oder die Schulart des Kindes. Die Klassenstufe wird daraus automatisch berechnet. Ein Notify-Ziel benennt das Gerät, auf das die Notizen dieses Kindes gehen. The child can additionally restrict the tasks they are offered via whitelist and blacklist.",
           "data": {
             "ha_user_id": "Home Assistant-Konto des Kindes (auswählen)",
             "birth_year": "Geburtsjahr",
             "school_type": "Schulart (auswählen)",
-            "notify_service": "Notify-Ziel (optional, z. B. notify.mobile_app_ada)"
+            "notify_service": "Notify-Ziel (optional, auswählen)",
+            "allowed_task_ids": "Allowed Tasks (select)",
+            "allowed_topics": "Allowed Topics (select)",
+            "blocked_task_ids": "Blocked Tasks (select)",
+            "blocked_topics": "Blocked Topics (select)"
           },
           "data_description": {
             "ha_user_id": "Das Konto, mit dem sich das Kind anmeldet. Wähle hier kein Elternkonto.",
             "birth_year": "Einschulung mit 6, Schuljahr ab 1. August. Daraus wird die Klassenstufe berechnet.",
-            "school_type": "Die Schule, die das Kind besucht."
+            "school_type": "Die Schule, die das Kind besucht.",
+            "notify_service": "Der Dienst, an den die Notizen dieses Kindes gehen. Wähle nur ein Gerät des Kindes -- geteilte Dienste würden die Notizen der Geschwister zeigen. Ohne Ziel bekommt das Kind keine Notiz.",
+            "allowed_task_ids": "You can restrict what this child is offered: as soon as you select one task here, only the selected tasks are still offered. A task can also be allowed by its topic.",
+            "allowed_topics": "The topics whose tasks this child is offered. Only ready-made tasks from the catalog have a topic; a task you configured yourself has none and can only be allowed by task id.",
+            "blocked_task_ids": "The tasks taken back for this child. The blacklist is applied after the whitelist, so it also wins over a whitelist.",
+            "blocked_topics": "The topics taken back for this child. Generated tasks have no topic, so they are only taken back by task id."
           }
         }
       },
@@ -73,10 +91,65 @@
         "invalid_name": "Bitte gib einen Namen ein.",
         "invalid_notify_target": "Dieses Benachrichtigungsziel ist nicht erlaubt. Wähle einen notify-Dienst, aber nicht persistent_notification.",
         "already_enrolled": "Dieses Kind ist schon eingeschrieben.",
-        "parent_account": "Das gewählte Konto ist ein Elternkonto. Wähle das eigene Konto des Kindes."
+        "parent_account": "Das gewählte Konto ist ein Elternkonto. Wähle das eigene Konto des Kindes.",
+        "invalid_task_filter": "A task selected here is not offered any more. Please choose one of the tasks of this entry.",
+        "invalid_topic_filter": "This topic is not used by the task catalog. Please choose one of the offered topics."
       },
       "abort": {
         "reconfigure_successful": "Das Kind wurde gespeichert."
+      }
+    },
+    "parent": {
+      "entry_type": "Elternkonto",
+      "initiate_flow": {
+        "user": "Elternkonto hinzufügen",
+        "reconfigure": "Elternkonto bearbeiten"
+      },
+      "step": {
+        "user": {
+          "title": "Elternkonto hinzufügen",
+          "description": "Wahledas Home Assistant-Konto des Elternteil, waehledas Notify-Ziel and the two Schatters. Ohne Ziel bekommt der Elternteil keine Notiz.",
+          "data": {
+            "ha_user_id": "Home Assistant-Konto des Elternteil (auswähle)",
+            "notify_service": "Notify-Ziel (optional, auswählen)",
+            "notify_enabled": "Notizen (on/off)",
+            "own_view": "Elternsicht (on/off)"
+          },
+          "data_description": {
+            "ha_user_id": "Das Konto, mit dem sich der Elternteil anmeldet. Wähle hier kein Kindkonto. Die Home Assistant-Konten, die Elternrechte bekommen – auch without Admin rights.",
+            "notify_service": "Der Dienst, an den die Notizen dieses Elternteil gehen. Ohne Ziel bekommt der Elternteil keine Notiz.",
+            "notify_enabled": "Ob der Elternteil Notizen bekommen. Ohne Ziel bekommt der Elternteil keine Notiz.",
+            "own_view": "Ob Uebersicht der Kinder. Ob one is an Elternteil is not decided by this Subentry."
+          }
+        },
+        "reconfigure": {
+          "title": "Elternkonto bearbeiten",
+          "description": "Account, Notify-Ziel and Schatters eines existing Elternteil adjust. Ohne Ziel bekommt der Elternteil keine Notiz.",
+          "data": {
+            "ha_user_id": "Home Assistant-Konto des Elternteil (auswähle)",
+            "notify_service": "Notify-Ziel (optional, auswählen)",
+            "notify_enabled": "Notizen (on/off)",
+            "own_view": "Elternsicht (on/off)"
+          },
+          "data_description": {
+            "ha_user_id": "Das Konto, mit dem sich der Elternteil anmeldet. Wähle hier kein Kindkonto. Die Home Assistant-Konten, die Elternrechte bekommen – auch without Admin rights.",
+            "notify_service": "Der Dienst, an den die Notizen dieses Elternteil gehen. Ohne Ziel bekommt der Elternteil keine Notiz.",
+            "notify_enabled": "Ob der Elternteil Notizen bekommen. Ohne Ziel bekommt der Elternteil keine Notiz.",
+            "own_view": "Ob Uebersicht der Kinder. Ob one is an Elternteil is not decided by this Subentry."
+          }
+        }
+      },
+      "error": {
+        "invalid_parent": "Die Angaben zu diesem Elternkonto are invalid. Please check your entries.",
+        "parent_account_required": "Ein Elternkonto is required.",
+        "invalid_account": "Das Home Assistant-Konto does not know the Integration.",
+        "parent_is_child": "Das gewählte Konto belongs to a Kind. Ein Kindkonto kann kein Elternkonto sein. Wähle das eigene Konto des Elternteil.",
+        "already_configured": "Das Elternkonto is already angeleted.",
+        "invalid_notify_target": "Das Benachrichtingsziel is not allowed. Choose a notify service, but not persistent_notification.",
+        "invalid_switch": "Please choose one of the offered Schatters."
+      },
+      "abort": {
+        "reconfigure_successful": "Das Elternkonto has been saved."
       }
     },
     "task": {
@@ -220,7 +293,21 @@
           "lockout_minutes": "Sperre (Minuten)",
           "history_max_days": "Aufbewahrte Ergebnisse (Tage)",
           "color_palette": "Farbschema",
-          "approvers": "Elternkonten (auswählen)"
+          "approvers": "Elternkonten (auswählen)",
+          "notify_offer_child": "Benachrichtings: neuer Aufgabe (Kind)",
+          "notify_offer_parent": "Benachrichtings: neuer Aufgabe (Elternteil)",
+          "notify_answered_child": "Benachrichtings: Aufgabe annehment (Kind)",
+          "notify_answered_parent": "Benachrichtings: Aufgabe annehment (Elternteil)",
+          "notify_approval_child": "Benachrichtings: Eltern needed (Kind)",
+          "notify_approval_parent": "Benachrichtings: Eltern needed (Elternteil)",
+          "notify_lockout_child": "Benachrichtings: Sperre greift (Kind)",
+          "notify_lockout_parent": "Benachrichtings: Sperre greift (Elternteil)",
+          "notify_expired_child": "Benachrichtings: Aufgabe verfellt (Kind)",
+          "notify_expired_parent": "Benachrichtings: Aufgabe verfellt (Elternteil)",
+          "notify_pending_child": "Benachrichtings: Aufgabe not annehment (Kind)",
+          "notify_pending_parent": "Benachrichtings: Aufgabe not annehment (Elternteil)",
+          "quiet_hours_child": "Ruhefenster (Kind)",
+          "quiet_hours_parent": "Ruhefenster (Elternteil)"
         },
         "data_description": {
           "challenge_expiry_minutes": "Wie lange eine Aufgabe offen bleibt. Eine Regel mit eigenen Werten gewinnt.",
@@ -228,7 +315,21 @@
           "lockout_minutes": "Wie lange ein Kind nach zu vielen Fehlversuchen gesperrt wird. Eine Regel mit eigenen Werten gewinnt.",
           "history_max_days": "Wie lange die Ergebnisse der Kinder gespeichert bleiben.",
           "color_palette": "Die Farben der Karte als kommagetrennte Hex-Werte, z. B. „#e63946, #f77f00“.",
-          "approvers": "Die Home Assistant-Konten, die Elternrechte bekommen – auch ohne Administratorrechte. Wähle hier kein Kindkonto: Kindkonten stehen bei den Kind-Untereinträgen. Die Benutzer-ID eines Kontos findest du unter Einstellungen → Personen → [Name] → Benutzer-ID."
+          "approvers": "Die Home Assistant-Konten, die Elternrechte bekommen – auch ohne Administratorrechte. Wähle hier kein Kindkonto: Kindkonten stehen bei den Kind-Untereinträgen. Die Benutzer-ID eines Kontos findest du unter Einstellungen → Personen → [Name] → Benutzer-ID.",
+          "notify_offer_child": "Ob this event Notizen go to the Notify-Targets of this child. Ohne Ziel bekommt das Kind keine Notiz.",
+          "notify_offer_parent": "Ob this event Notizen go to the Notify-Targets of the parents. Ohne Ziel bekommt der Elternteil keine Notiz. Geteilte devices only get an unnamed note.",
+          "notify_answered_child": "Ob this event Notizen go to the Notify-Targets of this child. Ohne Ziel bekommt das Kind keine Notiz.",
+          "notify_answered_parent": "Ob this event Notizen go to the Notify-Targets of the parents. Ohne Ziel bekommt der Elternteil keine Notiz. Geteilte devices only get an unnamed note.",
+          "notify_approval_child": "Ob this event Notizen go to the Notify-Targets of this child. Ohne Ziel bekommt das Kind keine Notiz.",
+          "notify_approval_parent": "Ob this event Notizen go to the Notify-Targets of the parents. Ohne Ziel bekommt der Elternteil keine Notiz. Geteilte devices only get an unnamed note.",
+          "notify_lockout_child": "Ob this event Notizen go to the Notify-Targets of this child. Ohne Ziel bekommt das Kind keine Notiz.",
+          "notify_lockout_parent": "Ob this event Notizen go to the Notify-Targets of the parents. Ohne Ziel bekommt der Elternteil keine Notiz. Geteilte devices only get an unnamed note.",
+          "notify_expired_child": "Ob this event Notizen go to the Notify-Targets of this child. Ohne Ziel bekommt das Kind keine Notiz.",
+          "notify_expired_parent": "Ob this event Notizen go to the Notify-Targets of the parents. Ohne Ziel bekommt der Elternteil keine Notiz. Geteilte devices only get an unnamed note.",
+          "notify_pending_child": "Ob this event Notizen go to the Notify-Targets of this child. Ohne Ziel bekommt das Kind keine Notiz.",
+          "notify_pending_parent": "Ob this event Notizen go to the Notify-Targets of the parents. Ohne Ziel bekommt der Elternteil keine Notiz. Geteilte devices only get an unnamed note.",
+          "quiet_hours_child": "Ruhefenster as two times, e.g. 21:00-07:00. A window silences the notifications only, never the rotation.",
+          "quiet_hours_parent": "Ruhefenster as two times, e.g. 21:00-07:00. A window silences the notifications only, never the rotation."
         }
       }
     },
@@ -238,7 +339,9 @@
       "invalid_history_days": "Die Aufbewahrungsdauer muss zwischen 1 und 3650 Tagen liegen.",
       "invalid_palette": "Bitte gib die Farben als kommagetrennte Hex-Werte an (z. B. #e63946, #f77f00).",
       "invalid_approvers": "Die Liste der Elternkonten ist ungültig.",
-      "child_is_approver": "Dieses Konto gehört zu einem Kind. Ein Kindkonto kann kein Elternkonto sein."
+      "child_is_approver": "Dieses Konto gehört zu einem Kind. Ein Kindkonto kann kein Elternkonto sein.",
+      "invalid_notify_switch": "Bitte wähle einer der angebotenen Schatters.",
+      "invalid_quiet_hours": "A time window is invalid. Please give the Ruhefenster as two times (z. B. 21:00-07:00)."
     }
   },
   "entity": {
@@ -368,6 +471,36 @@
           "description": "Die Benutzer-ID des eigenen Kontos des Kindes (Einstellungen → Personen → [Name] → Benutzer-ID)."
         }
       }
+    },
+    "lerntausch_import_catalog_tasks": {
+      "name": "Katalog-Aufgaben importieren",
+      "description": "Aufgaben aus dem eingbauten Katalog get importiert. A Filter chooses Fach, Thema, Klassenstufe oder Schulart. The chosen Aufgaben are added as ordinary task subentries of the Entry and can later be edited genau like the Aufgaben one has configured by hand. Already configured Aufgaben are skipped and stay unchanged.",
+      "fields": {
+        "config_entry_id": {
+          "name": "LernTausch-Eintrag",
+          "description": "Welcher LernTausch-Eintrag (falls mehrere existieren)."
+        },
+        "subject": {
+          "name": "Fach",
+          "description": "Only Aufgaben of this Fach get importiert."
+        },
+        "topic": {
+          "name": "Thema",
+          "description": "Only Aufgaben with this Thema get importiert."
+        },
+        "school_type": {
+          "name": "Schulart",
+          "description": "Only Aufgaben of this Schulart get importiert."
+        },
+        "grade": {
+          "name": "Klassenstufe",
+          "description": "Only Aufgaben of this Klassenstufe get importiert."
+        },
+        "limit": {
+          "name": "Anzahl of Aufgaben",
+          "description": "How many Aufgaben get importiert at once."
+        }
+      }
     }
   },
   "selector": {
@@ -397,6 +530,43 @@
         "phases_graded": "Bewertet",
         "phases_locked_out": "Gesperrt",
         "phases_expired": "Aufgabe abgelaufen"
+      }
+    },
+    "catalog_subject": {
+      "options": {
+        "math": "Mathematik",
+        "vocabulary": "Vokabular",
+        "geography": "Erdkunde",
+        "science": "Naturkunde",
+        "grammar": "Grammatik",
+        "history": "Historie"
+      }
+    },
+    "catalog_topic": {
+      "options": {
+        "einmaleins": "Einmaleins",
+        "plus": "Addition",
+        "minus": "Subtraktion",
+        "division": "Division",
+        "negative": "Negative Numbers",
+        "obst": "Obst",
+        "monat": "Monate",
+        "tier": "Tiere",
+        "meer": "Meer",
+        "fluss": "Fluss",
+        "kontinent": "Kontinent",
+        "planet": "Planet",
+        "verb": "Verb",
+        "plural": "Plural",
+        "century": "Jahrhundert",
+        "club": "Sportclub"
+      }
+    },
+    "catalog_school_type": {
+      "options": {
+        "mittelschule": "Mittelschule",
+        "realschule": "Realschule",
+        "gymnasium": "Gymnasium"
       }
     }
   }

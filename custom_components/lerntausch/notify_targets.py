@@ -15,6 +15,16 @@ per-child configuration surface of the entry (**Q3** of
 ``notify`` domain -- ``notify.mobile_app_ada_tablet`` or just
 ``mobile_app_ada_tablet``; the prefix is optional.
 
+Since **AP56** the same module answers the second half of **Q15**'s recipients:
+which **parent** a note goes to. A parent's target is configured the same way --
+in the parent's own ``parent`` subentry (AP55) -- and the entry's coordinator
+already keeps the validated mapping, so :func:`parent_targets_of_entry` hands it
+over. Note the asymmetry with :data:`SHARED_NOTIFY_SERVICES`: a *child* may never
+point at ``persistent_notification``, because its store is read by every account
+and the child's note names the child; for a **parent** that same store is
+**Q15**'s documented fallback -- " Eltern (eigenes Ziel, sonst generische
+persistent_notification)" -- and the note in it stays generic (AP35/F7).
+
 The key is a **runtime** key of the subentry: the Home-Assistant-free logic
 layer knows the person's data only (name, account, birth year, school type)
 and refuses every other key (``logic/children.py``, ``CHILD_DATA_KEYS``). The
@@ -27,13 +37,13 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from .const import NOTIFY_SERVICE_KEY
+from .const import DOMAIN, NOTIFY_SERVICE_KEY
 from .logic import CHILD_SUBENTRY_TYPE
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from homeassistant import ConfigEntry
+    from homeassistant import ConfigEntry, HomeAssistant
 
 __all__ = [
     "NOTIFY_SERVICE_KEY",
@@ -41,6 +51,7 @@ __all__ = [
     "notify_service_name",
     "notify_target_error",
     "notify_targets",
+    "parent_targets_of_entry",
     "without_notify_service",
 ]
 
@@ -120,6 +131,23 @@ def notify_targets(entry: ConfigEntry | None) -> dict[str, str]:
         if subentry.unique_id is not None:
             targets[subentry.unique_id] = name
     return targets
+
+
+def parent_targets_of_entry(hass: HomeAssistant, entry_id: str) -> dict[str, str]:
+    """
+    Return the notify service of every parent of one entry, keyed by the parent.
+
+    **Q15**'s second recipient half. The mapping is the coordinator's --
+    AP55 built it from the ``parent`` config subentries and already left out a
+    parent without a target and a parent whose ``notify_enabled`` switch is off,
+    which is **§13.4**'s "without a target no note". An entry whose coordinator
+    is not on the ``hass.data`` bucket (unloaded, or a hand-built test entry)
+    simply has no parent target here, and no note is claimed for it.
+    """
+    coordinator = (hass.data.get(DOMAIN) or {}).get(entry_id)
+    if coordinator is None:
+        return {}
+    return dict(coordinator.parent_targets)
 
 
 def without_notify_service(data: Mapping[str, Any]) -> dict[str, Any]:

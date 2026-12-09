@@ -16,6 +16,7 @@ scope                         translation namespace
 ============================  ==========================================
 ``config``                    ``config.error.<key>``
 ``child``                     ``config_subentries.child.error.<key>``
+``parent``                    ``config_subentries.parent.error.<key>``
 ``task``                      ``config_subentries.task.error.<key>``
 ``rule``                      ``config_subentries.rule.error.<key>``
 ``options``                   ``options.error.<key>``
@@ -47,7 +48,17 @@ from __future__ import annotations
 import logging
 from typing import Final
 
-from .logic import CHILD_SUBENTRY_TYPE, RULE_SUBENTRY_TYPE, TASK_SUBENTRY_TYPE
+from .logic import (
+    CHILD_SUBENTRY_TYPE,
+    PARENT_SUBENTRY_TYPE,
+    RULE_SUBENTRY_TYPE,
+    TASK_SUBENTRY_TYPE,
+)
+from .logic.notifications import (
+    QUIET_CHILD_KEY,
+    QUIET_PARENT_KEY,
+    matrix_keys,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -55,6 +66,7 @@ __all__ = [
     "CHILD_SCOPE",
     "CONFIG_SCOPE",
     "OPTIONS_SCOPE",
+    "PARENT_SCOPE",
     "RULE_SCOPE",
     "TASK_SCOPE",
     "FormError",
@@ -66,6 +78,7 @@ __all__ = [
 #: translation namespace (see the module docstring).
 CONFIG_SCOPE: Final = "config"
 CHILD_SCOPE: Final = CHILD_SUBENTRY_TYPE
+PARENT_SCOPE: Final = PARENT_SUBENTRY_TYPE
 TASK_SCOPE: Final = TASK_SUBENTRY_TYPE
 RULE_SCOPE: Final = RULE_SUBENTRY_TYPE
 OPTIONS_SCOPE: Final = "options"
@@ -86,6 +99,21 @@ _KEYS: Final[dict[str, dict[str, str]]] = {
         "notify_service": "invalid_notify_target",
         "school": "class_out_of_range",
         "school_type": "invalid_school_type",
+        # **AP58** (**Q17**): the four filter lists share two messages -- a task
+        # id that is no longer offered, and a tag the catalog does not use.
+        "allowed_task_ids": "invalid_task_filter",
+        "blocked_task_ids": "invalid_task_filter",
+        "allowed_topics": "invalid_topic_filter",
+        "blocked_topics": "invalid_topic_filter",
+    },
+    PARENT_SCOPE: {
+        "": "invalid_parent",
+        "ha_user_id": "invalid_account",
+        "notify_enabled": "invalid_switch",
+        "notify_service": "invalid_notify_target",
+        "own_view": "invalid_switch",
+        "parent subentry": "invalid_parent",
+        "parent subentry unique_id": "invalid_parent",
     },
     TASK_SCOPE: {
         "": "invalid_task",
@@ -117,6 +145,12 @@ _KEYS: Final[dict[str, dict[str, str]]] = {
     OPTIONS_SCOPE: {
         "": "invalid_options",
         "approvers": "child_is_approver",
+        # **Q15**'s matrix is a page of switches, so the label of a rejection is
+        # the key of one switch (``notify_offer_child``) and all twelve share one
+        # translation key; the two Ruhefenster share another.
+        **dict.fromkeys(matrix_keys(), "invalid_notify_switch"),
+        QUIET_CHILD_KEY: "invalid_quiet_hours",
+        QUIET_PARENT_KEY: "invalid_quiet_hours",
         "challenge_expiry_minutes": "invalid_budget",
         "color_palette": "invalid_palette",
         "color_palette[0]": "invalid_palette",
@@ -131,6 +165,7 @@ _KEYS: Final[dict[str, dict[str, str]]] = {
 _FALLBACK: Final[dict[str, str]] = {
     CONFIG_SCOPE: "invalid_config",
     CHILD_SCOPE: "invalid_child",
+    PARENT_SCOPE: "invalid_parent",
     TASK_SCOPE: "invalid_task",
     RULE_SCOPE: "invalid_rule",
     OPTIONS_SCOPE: "invalid_options",

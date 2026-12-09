@@ -54,6 +54,20 @@ def validate_child(child: Child) -> Child:
     validate_lockout_count(child.lockout_count, "child.lockout_count")
     validate_streak(child.streak, "child.streak")
     _require_unique("child.privileges", child.privileges)
+    # **AP58** (**Q17**): the four filter lists. An empty list means "no filter"
+    # and is therefore valid; inside a list every entry has to be a real,
+    # distinct name -- a whitelist that names the same task twice restricts
+    # nothing more than naming it once, and a blacklist that does so is a
+    # setting the user cannot read off the form any more.
+    for label, names in (
+        ("child.allowed_task_ids", child.allowed_task_ids),
+        ("child.allowed_topics", child.allowed_topics),
+        ("child.blocked_task_ids", child.blocked_task_ids),
+        ("child.blocked_topics", child.blocked_topics),
+    ):
+        _require_unique(label, names)
+        for index, name in enumerate(names):
+            validate_text(name, f"{label}[{index}]")
     return child
 
 

@@ -18,6 +18,13 @@ strikes the child collected -- the lockout grows with them) and ``streak`` (the
 child's account of their streaks of answers, which the class follows). Both are
 optional in the same way, so a document written before AP38 still loads.
 
+**AP58** added the four per-child **task filters** (**Q17** of
+``docs/WORKINGPLAN.md`` §13): ``allowed_task_ids``/``allowed_topics`` (a
+non-empty whitelist restricts) and ``blocked_task_ids``/``blocked_topics``
+(remove afterwards). They are optional in the same way again, so a document
+written before AP58 still loads -- and an empty list filters nothing, which is
+the behaviour such a document had.
+
 Task kinds (math, multiple choice, vocabulary) are modelled generically with a
 kind discriminator plus a free-form payload, so the checkers (AP03) and
 generators (AP04) can plug in their own payload schema. The module stays free
@@ -40,6 +47,7 @@ from .json_helpers import (
     _as_mapping,
     _as_optional_int,
     _as_optional_str,
+    _as_optional_str_tuple,
     _as_payload,
     _as_str,
     _as_str_tuple,
@@ -86,6 +94,17 @@ class Child:
     # answers in a row lower it, a mixed pair leaves it standing).
     lockout_count: int = 0
     streak: int = 0
+    # **AP58** (**Q17** of ``docs/WORKINGPLAN.md`` §13): the per-child task
+    # filters. A non-empty **whitelist** restricts the candidates first, the
+    # blacklist removes afterwards -- the order is decided in §13.1 and lives
+    # in :mod:`logic/selector`, which is the only place that picks a task.
+    # Both halves are optional the same way AP13's ``ha_user_id`` is, so a
+    # document written before AP58 still loads -- and keeps behaving: an
+    # empty list filters nothing.
+    allowed_task_ids: tuple[str, ...] = ()
+    allowed_topics: tuple[str, ...] = ()
+    blocked_task_ids: tuple[str, ...] = ()
+    blocked_topics: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -219,6 +238,10 @@ def child_from_json(data: object) -> Child:
             "school_type",
             "lockout_count",
             "streak",
+            "allowed_task_ids",
+            "allowed_topics",
+            "blocked_task_ids",
+            "blocked_topics",
         ),
     )
     child = Child(
@@ -232,6 +255,10 @@ def child_from_json(data: object) -> Child:
         school_type=_as_optional_str(mapping, "school_type"),
         lockout_count=validate_lockout_count(_as_count(mapping, "lockout_count")),
         streak=validate_streak(_as_count(mapping, "streak")),
+        allowed_task_ids=_as_optional_str_tuple(mapping, "allowed_task_ids"),
+        allowed_topics=_as_optional_str_tuple(mapping, "allowed_topics"),
+        blocked_task_ids=_as_optional_str_tuple(mapping, "blocked_task_ids"),
+        blocked_topics=_as_optional_str_tuple(mapping, "blocked_topics"),
     )
     validate_child(child)
     return child

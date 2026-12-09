@@ -124,6 +124,29 @@ def _as_str_tuple(data: Mapping[str, object], key: str) -> tuple[str, ...]:
     return tuple(validate_text(item, f"{key}[{index}]") for index, item in enumerate(value))
 
 
+def _as_optional_str_tuple(
+    data: Mapping[str, object],
+    key: str,
+    default: tuple[str, ...] = (),
+) -> tuple[str, ...]:
+    """
+    Read an optional JSON array of non-empty strings, ``default`` when absent.
+
+    AP58's filter lists (``allowed_task_ids``/``allowed_topics``/
+    ``blocked_task_ids``/``blocked_topics``) are optional the same way AP13's
+    ``ha_user_id`` is: a document written before AP58 does not carry them and
+    still has to load, so an absent key keeps the model's default instead of
+    being demanded by ``_expect_keys``.
+    """
+    value = data.get(key)
+    if value is None:
+        return default
+    if not isinstance(value, list):
+        msg = f"{key}: expected a JSON array, got {type(value).__name__}"
+        raise ValueError(msg)
+    return tuple(validate_text(item, f"{key}[{index}]") for index, item in enumerate(value))
+
+
 def _as_list(data: Mapping[str, object], key: str) -> list[object]:
     """Read a required JSON array of arbitrary items."""
     value = data[key]

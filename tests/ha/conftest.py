@@ -112,6 +112,8 @@ from typing import TYPE_CHECKING, Any, Protocol, TypedDict
 
 import probatio
 from selector_shim import (
+    BooleanSelector,
+    BooleanSelectorConfig,
     ConfigEntrySelector,
     ConfigEntrySelectorConfig,
     EntitySelector,
@@ -2539,6 +2541,8 @@ def _install_homeassistant_shim() -> None:
     selector.NumberSelectorConfig = NumberSelectorConfig
     selector.EntitySelectorConfig = EntitySelectorConfig
     selector.ConfigEntrySelectorConfig = ConfigEntrySelectorConfig
+    selector.BooleanSelector = BooleanSelector
+    selector.BooleanSelectorConfig = BooleanSelectorConfig
 
     config_validation = modules["homeassistant.helpers.config_validation"]
     config_validation.config_entry_only_config_schema = config_entry_only_config_schema

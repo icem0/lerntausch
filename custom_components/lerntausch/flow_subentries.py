@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from homeassistant.config_entries import ConfigSubentryFlow
+from homeassistant.config_entries import ConfigEntry, ConfigSubentryFlow
 
 from .const import NOTIFY_SERVICE_KEY
 from .flow_accounts import account_options, is_parent_account
@@ -26,6 +26,7 @@ from .flow_errors import (
     CHILD_SCOPE,
     form_errors,
 )
+from .flow_notify import notify_service_options
 from .flow_schemas import (
     child_data_from_form,
     child_form_values,
@@ -35,9 +36,15 @@ from .flow_selectors import (
     child_schema,
 )
 from .logic import (
+    ALLOWED_TASK_IDS_KEY,
+    ALLOWED_TOPICS_KEY,
+    BLOCKED_TASK_IDS_KEY,
+    BLOCKED_TOPICS_KEY,
     CHILD_SUBENTRY_TYPE,
     HA_USER_ID_KEY,
     NAME_KEY,
+    QUESTION_KEY,
+    TASK_SUBENTRY_TYPE,
     child_from_subentry,
     child_id_for,
     normalise_child_data,
@@ -50,6 +57,29 @@ if TYPE_CHECKING:
 def _without_key(submitted: dict[str, object], key: str) -> dict[str, object]:
     """Drop one form key: its value becomes the subentry's ``unique_id`` instead."""
     return {key_name: value for key_name, value in submitted.items() if key_name != key}
+
+
+def _task_options(entry: ConfigEntry) -> list[tuple[str, str]]:
+    """
+    Return the ``(task id, question)`` pairs of the entry's task subentries.
+
+    **AP58**: these are what the whitelist and the blacklist of a child offer --
+    a parent points at a task they can **read**, the question on its card, and
+    never types an id (**Q12**).
+    """
+    pairs: list[tuple[str, str]] = []
+    for subentry in entry.get_subentries_of_type(TASK_SUBENTRY_TYPE):
+        task_id = str(subentry.unique_id)
+        pairs.append((task_id, str(subentry.data.get(QUESTION_KEY) or task_id)))
+    return pairs
+
+
+def _stored_list(data: dict[str, object], key: str) -> tuple[str, ...]:
+    """Return one stored filter list of a subentry, ``()`` when it has none."""
+    value = data.get(key)
+    if isinstance(value, (list, tuple)):
+        return tuple(str(item) for item in value)
+    return ()
 
 
 __all__ = ["LernTauschChildSubentryFlow"]
@@ -92,7 +122,11 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
         user_input: dict[str, object] | None = None,
     ) -> SubentryFlowResult:
         """Ask for one child and add it as a ``child`` subentry of the entry."""
-        schema = child_schema(await account_options(self.hass))
+        schema = child_schema(
+            await account_options(self.hass),
+            notify_services=await notify_service_options(self.hass),
+            tasks=_task_options(self._get_entry()),
+        )
         if user_input is None:
             return self.async_show_form(step_id="user", data_schema=schema)
 
@@ -154,6 +188,13 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
         schema = child_schema(
             await account_options(self.hass),
             current_account=subentry.data.get(HA_USER_ID_KEY),
+            notify_services=await notify_service_options(self.hass),
+            current_notify=subentry.data.get(NOTIFY_SERVICE_KEY),
+            tasks=_task_options(entry),
+            current_allowed_ids=_stored_list(subentry.data, ALLOWED_TASK_IDS_KEY),
+            current_allowed_topics=_stored_list(subentry.data, ALLOWED_TOPICS_KEY),
+            current_blocked_ids=_stored_list(subentry.data, BLOCKED_TASK_IDS_KEY),
+            current_blocked_topics=_stored_list(subentry.data, BLOCKED_TOPICS_KEY),
         )
         if user_input is None:
             return self.async_show_form(

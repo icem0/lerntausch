@@ -37,6 +37,10 @@ from homeassistant.helpers import selector
 from custom_components.lerntausch.flow_accounts import (
     account_options,
 )
+from custom_components.lerntausch.flow_notify import (
+    UNUSABLE_NOTIFY_SERVICES,
+    notify_service_options,
+)
 from custom_components.lerntausch.flow_schemas import (
     ENTRY_SCHEMA,
     OPTIONS_SCHEMA,
@@ -329,6 +333,92 @@ def test_the_task_form_hides_the_fields_of_the_other_kinds() -> None:
     expect(visible.get("kind") is None, "the kind is always shown")
 
 
+def test_child_form_offers_the_notify_services_as_a_dropdown() -> None:
+    """
+    The notify target is a dropdown of real services, not a typed name (AP54).
+
+    It was the last field that asked the user to guess a service name -- the
+    very field the user rejected ("was soll notify ziel ... entweder du machst
+    es richtig, oder du lässt es weg"). The options are the services this Home
+    Assistant knows, the value is the bare service name.
+    """
+    schema = child_schema(
+        notify_services=[("mobile_app_ada", "notify.mobile_app_ada")],
+    )
+    dropdown = _selector_of(schema, "notify_service")
+    expect(
+        dropdown.config["options"]
+        == [{"value": "mobile_app_ada", "label": "notify.mobile_app_ada"}],
+        "the notify service is offered by its call name",
+    )
+    expect(
+        dropdown.config.get("custom_value") is not True,
+        "no service name is typed by hand",
+    )
+    expect(
+        dropdown.config["mode"] == selector.SelectSelectorMode.DROPDOWN,
+        "the target is a dropdown",
+    )
+
+
+def test_child_form_keeps_a_stored_notify_target_selectable() -> None:
+    """A stored target whose service vanished stays selectable, without a prefix."""
+    schema = child_schema(
+        notify_services=[("mobile_app_ada", "notify.mobile_app_ada")],
+        current_notify="notify.mobile_app_gone",
+    )
+    dropdown = _selector_of(schema, "notify_service")
+    values = [option["value"] for option in dropdown.config["options"]]
+    expect("mobile_app_gone" in values, "the stored target is still selectable")
+    expect(
+        "notify.mobile_app_gone" not in values,
+        "the stored target is normalised to the bare service name",
+    )
+
+
+def test_notify_service_options_read_and_filter_the_real_services() -> None:
+    """
+    The list comes from Home Assistant, minus the services a note cannot use.
+
+    ``persistent_notification`` is read by every account (AP35/F7) and
+    ``send_message`` is an entity service that needs an entity this integration
+    does not have, so neither is offered.
+    """
+    hass = HomeAssistant()
+    for name in ("mobile_app_ada", "persistent_notification", "send_message"):
+        hass.services.async_register("notify", name, lambda call: None, None)
+    options = asyncio.run(notify_service_options(hass))
+    expect(
+        options == [("mobile_app_ada", "notify.mobile_app_ada")],
+        "only the deliverable service is offered",
+    )
+    expect(
+        UNUSABLE_NOTIFY_SERVICES == {"persistent_notification", "send_message"},
+        "the excluded services are named once",
+    )
+
+
+def test_child_flow_form_carries_the_notify_dropdown() -> None:
+    """The child form the flow shows lists the notify services of this Home Assistant."""
+    from custom_components.lerntausch.config_flow import LernTauschChildSubentryFlow
+    from custom_components.lerntausch.logic import CHILD_SUBENTRY_TYPE
+
+    hass = HomeAssistant()
+    hass.auth.async_add_user(User("user-ada", name="Ada"))
+    hass.services.async_register("notify", "mobile_app_ada", lambda call: None, None)
+    entry = ConfigEntry("eid", {"title": "Familie"})
+    asyncio.run(hass.config_entries.async_add(entry))
+    flow = LernTauschChildSubentryFlow(hass)
+    flow.handler = (entry.entry_id, CHILD_SUBENTRY_TYPE)
+    step = asyncio.run(flow.async_step_user(None))
+    dropdown = _selector_of(step["data_schema"], "notify_service")
+    expect(
+        dropdown.config["options"]
+        == [{"value": "mobile_app_ada", "label": "notify.mobile_app_ada"}],
+        "the form lists the notify service by its call name",
+    )
+
+
 def test_a_parent_account_is_marked_in_the_dropdown() -> None:
     """
     A parent account is labelled as such in the child's account dropdown.
@@ -352,3 +442,41 @@ def test_a_parent_account_is_marked_in_the_dropdown() -> None:
         "Elternkonto" in labels["user-parent"],
         "a parent account is marked as one",
     )
+
+
+def test_child_form_offers_the_task_filters_as_multiple_dropdowns() -> None:
+    """**AP58**: the four filter fields are multiple dropdowns of tasks and tags."""
+    schema = child_schema(
+        [("user-ada", "Ada")],
+        tasks=[("math-7-4", "2 + 2 = ?")],
+    )
+    for key in ("allowed_task_ids", "blocked_task_ids"):
+        dropdown = _selector_of(schema, key)
+        expect(dropdown.config["multiple"] is True, "a filter is selectable several times")
+        expect(
+            dropdown.config["options"][0] == {"value": "math-7-4", "label": "2 + 2 = ?"},
+            "the task is offered by its id and labelled with its question",
+        )
+    for key in ("allowed_topics", "blocked_topics"):
+        dropdown = _selector_of(schema, key)
+        expect(dropdown.config["multiple"] is True, "a filter is selectable several times")
+        labels = {option["label"] for option in dropdown.config["options"]}
+        expect({"Addition", "Subtraktion"} <= labels, "the tags carry their German labels")
+        values = {option["value"] for option in dropdown.config["options"]}
+        expect({"plus", "minus"} <= values, "the tags are the catalog's technical keys")
+
+
+def test_a_reconfigure_keeps_the_stored_filters_selectable() -> None:
+    """**AP58**: a filter naming a task or a tag that is gone stays selectable."""
+    schema = child_schema(
+        [("user-ada", "Ada")],
+        tasks=[("math-7-4", "2 + 2 = ?")],
+        current_allowed_ids=("math-gone",),
+        current_blocked_topics=("gone-tag",),
+    )
+    allowed = _selector_of(schema, "allowed_task_ids")
+    values = [option["value"] for option in allowed.config["options"]]
+    expect("math-gone" in values, "a whitelisted task that was deleted stays selectable")
+    blocked = _selector_of(schema, "blocked_topics")
+    tags = [option["value"] for option in blocked.config["options"]]
+    expect("gone-tag" in tags, "a blacklisted tag the catalog dropped stays selectable")

@@ -35,32 +35,50 @@
       "step": {
         "user": {
           "title": "Add child",
-          "description": "Choose the child's Home Assistant account, give their birth year and their school type. The class is derived from that automatically. A notify target names the device the child's own notes go to.",
+          "description": "Choose the child's Home Assistant account, give their birth year and their school type. The class is derived from that automatically. A notify target names the device the child's own notes go to. The child may additionally restrict the tasks they are offered with a whitelist and a blacklist.",
           "data": {
             "ha_user_id": "Child's Home Assistant account (choose)",
             "birth_year": "Birth year",
             "school_type": "School type (choose)",
-            "notify_service": "Notify target (optional, e.g. notify.mobile_app_ada)"
+            "notify_service": "Notify target (optional, choose)",
+            "allowed_task_ids": "Allowed Tasks (choose)",
+            "allowed_topics": "Allowed Topics (choose)",
+            "blocked_task_ids": "Blocked Tasks (choose)",
+            "blocked_topics": "Blocked Topics (choose)"
           },
           "data_description": {
             "ha_user_id": "The account the child logs in with. Do not pick a parent account here.",
             "birth_year": "School starts at 6, the school year begins on 1 August. The class is derived from this.",
-            "school_type": "The school the child attends."
+            "school_type": "The school the child attends.",
+            "notify_service": "The service this child's notes go to. Pick a device that belongs to the child only -- shared services would show the siblings' notes. Without a target the child gets no note.",
+            "allowed_task_ids": "Here you can restrict what this child is offered: as soon as you pick one task here, only the picked tasks are still offered. A task can also be allowed by its topic.",
+            "allowed_topics": "The topics whose tasks this child is offered. Only ready-made tasks from the catalog have a topic; a task you configured yourself has none and can only be allowed by task id.",
+            "blocked_task_ids": "The tasks taken back for this child. The blacklist applies after the whitelist, so it also wins over a whitelist.",
+            "blocked_topics": "The topics taken back for this child. A generated task has no topic, so it is only taken back by task id."
           }
         },
         "reconfigure": {
           "title": "Edit child",
-          "description": "Change the child's account, birth year or school type. The class is derived from that automatically. A notify target names the device the child's own notes go to.",
+          "description": "Change the child's account, birth year or school type. The class is derived from that automatically. A notify target names the device the child's own notes go to. The child may additionally restrict the tasks they are offered with a whitelist and a blacklist.",
           "data": {
             "ha_user_id": "Child's Home Assistant account (choose)",
             "birth_year": "Birth year",
             "school_type": "School type (choose)",
-            "notify_service": "Notify target (optional, e.g. notify.mobile_app_ada)"
+            "notify_service": "Notify target (optional, choose)",
+            "allowed_task_ids": "Allowed Tasks (choose)",
+            "allowed_topics": "Allowed Topics (choose)",
+            "blocked_task_ids": "Blocked Tasks (choose)",
+            "blocked_topics": "Blocked Topics (choose)"
           },
           "data_description": {
             "ha_user_id": "The account the child logs in with. Do not pick a parent account here.",
             "birth_year": "School starts at 6, the school year begins on 1 August. The class is derived from this.",
-            "school_type": "The school the child attends."
+            "school_type": "The school the child attends.",
+            "notify_service": "The service this child's notes go to. Pick a device that belongs to the child only -- shared services would show the siblings' notes. Without a target the child gets no note.",
+            "allowed_task_ids": "Here you can restrict what this child is offered: as soon as you pick one task here, only the picked tasks are still offered. A task can also be allowed by its topic.",
+            "allowed_topics": "The topics whose tasks this child is offered. Only ready-made tasks from the catalog have a topic; a task you configured yourself has none and can only be allowed by task id.",
+            "blocked_task_ids": "The tasks taken back for this child. The blacklist applies after the whitelist, so it also wins over a whitelist.",
+            "blocked_topics": "The topics taken back for this child. A generated task has no topic, so it is only taken back by task id."
           }
         }
       },
@@ -73,10 +91,65 @@
         "invalid_name": "Please enter a name.",
         "invalid_notify_target": "This notification target is not allowed. Choose a notify service, but not persistent_notification.",
         "already_enrolled": "This child is already enrolled.",
-        "parent_account": "The chosen account is a parent account. Please pick the child's own account."
+        "parent_account": "The chosen account is a parent account. Please pick the child's own account.",
+        "invalid_task_filter": "A task you picked here is no longer offered. Please choose one of the tasks of this entry.",
+        "invalid_topic_filter": "This topic is not part of the task catalog. Please choose one of the offered topics."
       },
       "abort": {
         "reconfigure_successful": "The child was saved."
+      }
+    },
+    "parent": {
+      "entry_type": "Parent",
+      "initiate_flow": {
+        "user": "Add a parent",
+        "reconfigure": "Change a parent"
+      },
+      "step": {
+        "user": {
+          "title": "Add a parent",
+          "description": "Choose the Home Assistant account of the parent, pick the notify target the parent's own notes go to and set the two switches. The parent role belongs to the account: an admin account, or one the options name as approver. This subentry grants no rights.",
+          "data": {
+            "ha_user_id": "Parent's Home Assistant account (choose)",
+            "notify_service": "Notify target (optional, choose)",
+            "notify_enabled": "Notes for this parent (switch)",
+            "own_view": "Own view (switch)"
+          },
+          "data_description": {
+            "ha_user_id": "The account the parent logs in with. The account already holds the parent role: an admin account, or one the options name as approver. A child's account is not offered here.",
+            "notify_service": "The service this parent's notes go to. Without a target the parent gets no note at all.",
+            "notify_enabled": "Whether this parent gets notes at all. Off means no note, even with a target.",
+            "own_view": "Whether the parent gets their own view of the children. It does not decide whether they are a parent."
+          }
+        },
+        "reconfigure": {
+          "title": "Change a parent",
+          "description": "Change the account, the notify target or the switches of one parent. The parent role still belongs to the account: an admin account, or one the options name as approver.",
+          "data": {
+            "ha_user_id": "Parent's Home Assistant account (choose)",
+            "notify_service": "Notify target (optional, choose)",
+            "notify_enabled": "Notes for this parent (switch)",
+            "own_view": "Own view (switch)"
+          },
+          "data_description": {
+            "ha_user_id": "The account the parent logs in with. The account already holds the parent role: an admin account, or one the options name as approver. A child's account is not offered here.",
+            "notify_service": "The service this parent's notes go to. Without a target the parent gets no note at all.",
+            "notify_enabled": "Whether this parent gets notes at all. Off means no note, even with a target.",
+            "own_view": "Whether the parent gets their own view of the children. It does not decide whether they are a parent."
+          }
+        }
+      },
+      "error": {
+        "invalid_parent": "The details of this parent are invalid. Please check your entries.",
+        "parent_account_required": "Please choose the Home Assistant account of the parent.",
+        "invalid_account": "This Home Assistant account is not known to the integration.",
+        "parent_is_child": "The chosen account belongs to a child of this entry. A child is never a parent - choose the parent's own account, or unlink the child first.",
+        "already_configured": "This account already has a parent subentry.",
+        "invalid_notify_target": "This notification target is not allowed. Choose a notify service, but not persistent_notification.",
+        "invalid_switch": "Please choose the switch on or off."
+      },
+      "abort": {
+        "reconfigure_successful": "The parent was saved."
       }
     },
     "task": {
@@ -220,7 +293,21 @@
           "lockout_minutes": "Lockout (minutes)",
           "history_max_days": "Keep results for (days)",
           "color_palette": "Colour palette",
-          "approvers": "Parent accounts (choose)"
+          "approvers": "Parent accounts (choose)",
+          "notify_offer_child": "Notify: New task (child)",
+          "notify_offer_parent": "Notify: New task (parent)",
+          "notify_answered_child": "Notify: Outcome recorded (child)",
+          "notify_answered_parent": "Notify: Outcome recorded (parent)",
+          "notify_approval_child": "Notify: Approval pending (child)",
+          "notify_approval_parent": "Notify: Approval pending (parent)",
+          "notify_lockout_child": "Notify: Lockout (child)",
+          "notify_lockout_parent": "Notify: Lockout (parent)",
+          "notify_expired_child": "Notify: Task expired (child)",
+          "notify_expired_parent": "Notify: Task expired (parent)",
+          "notify_pending_child": "Notify: Answer missing (child)",
+          "notify_pending_parent": "Notify: Answer missing (parent)",
+          "quiet_hours_child": "Quiet hours (child)",
+          "quiet_hours_parent": "Quiet hours (parent)"
         },
         "data_description": {
           "challenge_expiry_minutes": "How long a task stays open. A rule with its own value wins.",
@@ -228,7 +315,21 @@
           "lockout_minutes": "How long a child is locked out after too many wrong answers. A rule with its own value wins.",
           "history_max_days": "How long the children's results are kept.",
           "color_palette": "The colours of the card as comma separated hex values, e.g. \"#e63946, #f77f00\".",
-          "approvers": "The Home Assistant accounts that hold the parent role, even without admin rights. Do not choose a child's own account here: the child accounts belong to the child subentries. You find an account's user id under Settings → People → [name] → User ID."
+          "approvers": "The Home Assistant accounts that hold the parent role, even without admin rights. Do not choose a child's own account here: the child accounts belong to the child subentries. You find an account's user id under Settings → People → [name] → User ID.",
+          "notify_offer_child": "Whether the note about new task is sent to the notify targets of this child. The note stays generic: it names no child and no answer, because a notify service can be a shared device.",
+          "notify_offer_parent": "Whether the note about new task is sent to the notify targets of the parents of this entry. The note names no child and no answer -- a notify service can be a shared device.",
+          "notify_answered_child": "Whether the note about outcome recorded is sent to the notify targets of this child. The note stays generic: it names no child and no answer, because a notify service can be a shared device.",
+          "notify_answered_parent": "Whether the note about outcome recorded is sent to the notify targets of the parents of this entry. The note names no child and no answer -- a notify service can be a shared device.",
+          "notify_approval_child": "Whether the note about approval pending is sent to the notify targets of this child. The note stays generic: it names no child and no answer, because a notify service can be a shared device.",
+          "notify_approval_parent": "Whether the note about approval pending is sent to the notify targets of the parents of this entry. The note names no child and no answer -- a notify service can be a shared device.",
+          "notify_lockout_child": "Whether the note about lockout is sent to the notify targets of this child. The note stays generic: it names no child and no answer, because a notify service can be a shared device.",
+          "notify_lockout_parent": "Whether the note about lockout is sent to the notify targets of the parents of this entry. The note names no child and no answer -- a notify service can be a shared device.",
+          "notify_expired_child": "Whether the note about task expired is sent to the notify targets of this child. The note stays generic: it names no child and no answer, because a notify service can be a shared device.",
+          "notify_expired_parent": "Whether the note about task expired is sent to the notify targets of the parents of this entry. The note names no child and no answer -- a notify service can be a shared device.",
+          "notify_pending_child": "Whether the note about answer missing is sent to the notify targets of this child. The note stays generic: it names no child and no answer, because a notify service can be a shared device.",
+          "notify_pending_parent": "Whether the note about answer missing is sent to the notify targets of the parents of this entry. The note names no child and no answer -- a notify service can be a shared device.",
+          "quiet_hours_child": "Quiet hours as two times, for example 21:00-07:00. The window wraps over midnight, and empty means no window. A window silences the notes only, never the rotation.",
+          "quiet_hours_parent": "Quiet hours as two times, for example 21:00-07:00. The window wraps over midnight, and empty means no window. A window silences the notes only, never the rotation."
         }
       }
     },
@@ -238,7 +339,9 @@
       "invalid_history_days": "The retention period has to be between 1 and 3650 days.",
       "invalid_palette": "Please give the colours as comma separated hex values (e.g. #e63946, #f77f00).",
       "invalid_approvers": "The list of parent accounts is invalid.",
-      "child_is_approver": "This account belongs to a child. A child's account can never be a parent account."
+      "child_is_approver": "This account belongs to a child. A child's account can never be a parent account.",
+      "invalid_notify_switch": "Each notification switch has to be on or off.",
+      "invalid_quiet_hours": "Please give the quiet hours as two times, for example 21:00-07:00."
     }
   },
   "entity": {
@@ -368,6 +471,36 @@
           "description": "The user id of the child's own account (Settings → People → [name] → User ID)."
         }
       }
+    },
+    "lerntausch_import_catalog_tasks": {
+      "name": "Import tasks from the catalog",
+      "description": "Imports tasks from the built-in catalog: the entries a filter selects are added to the entry as ordinary task subentries, so a later edit reaches them the same way as a hand-configured task. The filters name a subject, a topic, a grade or a school type; an already configured task is skipped and stays untouched.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Config entry",
+          "description": "Target LernTausch entry (when several are set up)."
+        },
+        "subject": {
+          "name": "Subject",
+          "description": "Only tasks of this subject are imported."
+        },
+        "topic": {
+          "name": "Topic",
+          "description": "Only tasks carrying this topic tag are imported."
+        },
+        "school_type": {
+          "name": "School type",
+          "description": "Only tasks this school type teaches are imported."
+        },
+        "grade": {
+          "name": "Grade",
+          "description": "Only tasks built for this grade between 1 and 12 are imported."
+        },
+        "limit": {
+          "name": "Maximum number of tasks",
+          "description": "Caps how many tasks are imported at once."
+        }
+      }
     }
   },
   "selector": {
@@ -397,6 +530,43 @@
         "phases_graded": "Graded",
         "phases_locked_out": "Locked",
         "phases_expired": "Challenge expired"
+      }
+    },
+    "catalog_subject": {
+      "options": {
+        "math": "Mathematics",
+        "vocabulary": "Vocabulary",
+        "geography": "Geography",
+        "science": "Science",
+        "grammar": "Grammar",
+        "history": "History"
+      }
+    },
+    "catalog_topic": {
+      "options": {
+        "einmaleins": "Times table",
+        "plus": "Addition",
+        "minus": "Subtraction",
+        "division": "Division",
+        "negative": "Negative numbers",
+        "obst": "Fruit",
+        "monat": "Months",
+        "tier": "Animals",
+        "meer": "Sea",
+        "fluss": "Rivers",
+        "kontinent": "Continents",
+        "planet": "Planets",
+        "verb": "Verb",
+        "plural": "Plural",
+        "century": "Centuries",
+        "club": "Sports club"
+      }
+    },
+    "catalog_school_type": {
+      "options": {
+        "mittelschule": "Mittelschule",
+        "realschule": "Realschule",
+        "gymnasium": "Gymnasium"
       }
     }
   }

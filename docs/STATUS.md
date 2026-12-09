@@ -627,6 +627,30 @@ The hassfest build of the AP18 commit was red with one `[DEPENDENCIES]` error:
   no unresolved component. `pytest -q`, `ruff check custom_components tests` and
   `mypy --strict custom_components/lerntausch/logic` are green.
 
+## AP54 -- das Notify-Ziel ist ein Dropdown (2026-12-09)
+
+Der Nutzer hat das Freitextfeld im Kind-Formular zu Recht abgelehnt ("was soll
+notify ziel, beim einrichten eines benutzes?"). Es war der letzte Rest des
+Q12-Verstosses: ein Dienstname musste geraten werden.
+
+- **Das Feld ist ein Dropdown** der real registrierten notify-Dienste
+  (`hass.services.async_services_for_domain("notify")`), Wert ist der blanke
+  Dienstname, Label `notify.<name>`. `custom_value` ist **aus**: kein Tippen.
+- **Nicht angeboten** werden `persistent_notification` (jedes Konto liest den
+  Store, AP35/F7) und `send_message` (Entity-Dienst ohne Entity, den diese
+  Integration nicht hat). Beide koennen eine Kind-Notiz nicht zustellen.
+- **Ein gespeichertes Ziel bleibt waehlbar**, auch wenn sein Dienst
+  verschwunden ist, und wird auf den blanken Namen normalisiert.
+- **Hilfetext** sagt jetzt, wofuer das Feld da ist und warum geteilte Dienste
+  die Notizen der Geschwister zeigen wuerden.
+- 4 neue Tests in `tests/ha/test_flow_selectors.py` (Optionen, Normalisierung,
+  Filter, Flow-Formular).
+
+Der Plan fuer die verbleibenden Produktluecken steht in
+`docs/WORKINGPLAN.md` §13 (AP55-AP63: Eltern, Benachrichtigungs-Matrix,
+Aufgabenkatalog, Whitelist/Blacklist, Freigabe, Reward-Entitaeten,
+KidsChores-Trigger).
+
 ## v0.4.0 feature release (2026-12-08)
 
 Die zweite Ausbaustufe nach der Bestandsaufnahme: die Arbeitspakete, die
@@ -1337,12 +1361,186 @@ Pakete, die **kaputt** oder **blockierend** waren.
 - Local workspace uses Alpine Linux; tooling installed via apk (python3.14, pytest 9, ruff 0.15, mypy 1.19). CI uses Debian + pip installs.
 - `hassfest` step in CI is best-effort and skipped if HA cannot be pip-installed; JSON key validation is authoritative.
 
+## AP55 notes (der Eltern-Subentry)
+
+- **`Parent` ist config, nie a model of the document (**Q3**).** `logic/parents.py`
+  adds a frozen `Parent` (account, own notify target, two switches `notify_enabled`
+  and `own_view`). It never joins the stored `State` and never reaches the rights
+  registry -- `_apply_approvers` (AP36) stays the single rights path, so a
+  `parent`-Subentry grants **no** right (**§13.4** "keine neue Rechtequelle", **Q14**).
+- **The account is the handle.** The `unique_id` of the subentry **is** the account
+  id (`parent_account_ids`, `parent_id_for`), so a parent is addressable without a
+  typed id (**Q12**) and one account gets one subentry (`parents_from_subentries`
+  refuses the same account twice).
+- **The form offers only the accounts that can be a parent** (`flow_parents.py`):
+  the same dropdown the Options dialog builds (`flow_approvers.approver_options`),
+  i.e. every account **minus** the child accounts, and the notify dropdown of
+  **AP54** is reused. A child account is additionally **refused** when it arrives
+  by another route (import, an account that became a child's afterwards) --
+  `parent_target_conflict` reruns `approver_conflict` and answers with the stable
+  key `parent_is_child` (**Q6**), never with a raw Python message (**AP43**).
+- **The switches are core's `boolean` selector type** (`BooleanSelector` /
+  `BooleanSelectorConfig`, `docs/config_ui.md` §2.3). The shim gained both classes
+  mirroring `helpers/selector.py` (:557 and :561, core coerces with
+  `probatio.Coerce(bool)`), because the shim had only the number/select/entity
+  selectors and must not hide a missing type.
+- **The coordinator takes the subentries over** (`_apply_parents`): the kept parents
+  end up in `coordinator.parents`, their deliverable targets in
+  `coordinator.parent_targets` (a targetless or switched-off parent is **not** in the
+  mapping -- §13.4's safe default). Inconsistencies are **notes** in
+  `repair_issues`, never a crash and never a silent fix:
+  `parent_account_is_child`, `parent_without_parent_rights` (the account is neither
+  approver nor admin, so the user has to fix the Options dialog), and
+  `parent_subentry_unreadable` counts the subentries the entry could not read.
+- **Still not consumed:** `parents` and `parent_targets` are loaded and reported, but
+  **nothing delivers a note to a parent target yet** and the parent's own view does
+  not exist yet -- that is AP56 (notification matrix) and AP62 (parent UI). The
+  switches are stored so those APs can read them, and they are tested as stored
+  config only.
+- **Tests:** 28 new tests -- `tests/ha/test_flow_parents.py` drives the real
+  `LernTauschParentSubentryFlow` through the shim (dropdown contents, the refused
+  child account and its error key, one account one subentry, reconfigure keeps the
+  `unique_id`), `tests/ha/test_parent_takeover.py` runs the coordinator (takeover,
+  the three repair notes, an unreadable document still loads, the subentry grants no
+  right), `tests/logic/test_parents.py` pins the logic layer (defaults, round trip,
+  duplicates refused).
+- **Translations:** `config_subentries.parent` exists in `translations/{en,de}.json`
+  with `entry_type`, `initiate_flow`, `step.{add,reconfigure}` data labels,
+  `data_description` for all four fields, the seven `error` keys and
+  `abort.reconfigure_successful`. The German texts were rewritten to proper German --
+  the first draft of this AP had English sentence structure inside the German file,
+  which is the same defect AP43 fixed for the other blocks.
+- **Unverifiable here (needs a real HA ≥ 2026.11 run):** the `parent` subentry type is
+  now offered by `async_get_supported_subentry_types` (`config_flow.py`), and the new
+  translation keys must pass hassfest. Neither runs in this environment: the harness is
+  our own shim, and hassfest is skipped in CI when HA cannot be pip-installed.
+
+## AP56 -- Benachrichtigungs-Matrix und Ruhezeiten (done)
+
+- Zwölf Boolean-Schatern (`notify_<event>_<role>`, `logic/notifications.py`) plus
+  two Ruhefenster (`quiet_hours_child`/`quiet_hours_parent`) join `OPTION_KEYS`
+  in `logic/options.py`; `notify_allowed(options, event, role, now)` is the
+  layer's only delivery question. `flow_schemas.py` draws twelve `BooleanSelector`
+  entries plus two `text_selector()` entries in `OPTIONS_SCHEMA`; the matrix
+  survives a reload because the Options flow writes it into `entry.options`.
+- `notify_helper.py` consults `notify_allowed` before every push (child-facing
+  and parent-facing), and the `notify_enabled` switch of a parent subentry plus
+  the per-child notify target stay the hard gates (AP35/F8). The matrix
+  suppresses **only** the note, never the workflow.
+- Default is **on** for every switch and **empty** for every window -- a fresh
+  entry keeps behaving like before (AP17/AP35 always sent the child-facing note
+  and the generic approver pointer).
+- One flaky test fixed: `test_a_quiet_window_silences_the_delivery_only` ran at
+  wall-clock time; it now pins `T0` (= 16:00, inside 15:00--17:00) so the
+  suppression is deterministic regardless of CI time, and the wall-clock noise
+  from the entry's own setup is cleared before the assertion.
+
+## AP57 -- Aufgabenkatalog und Import-Action (done)
+
+- `logic/catalog.py` owns the catalog as **23 frozen `CatalogTask` records** --
+  10 math, 4 vocabulary, 3 geography, 2 science, 2 grammar, 2 history. The
+  grouping keys are the catalog's own: six `subject` keys, 16 `topics`, a `grades`
+  range per task and the `school_types` that offer it, so one entry is filterable
+  by Fach, tag, Klassenstufe **and** Schulart at once (**Q16**).
+- The catalog is validated **at import**: `_validate_catalog` runs while the
+  module loads, so a payload that AP02's `validate_task` rejects or that the
+  checker of its own `kind` does not accept (AP52's `answer_key`) breaks the
+  import and can never reach a child. `task_from_catalog` hands out the plain
+  AP02 `Task` model, `catalog_id` the stable slug -- **AP40** still holds: a math
+  id names the operands, never the result.
+- `catalog_for(grade=, school_type=, subject=, topic=, limit=)` is AND-combined,
+  deterministic and tolerant of an empty selection; an unknown Fach, tag or
+  Schulart, a grade outside `MIN_GRADE..MAX_GRADE` or a limit below 1 is a
+  `ValueError` the action reports as :exc:`ServiceValidationError` (AP12).
+- Seeding the entry stays an **action**, not a flow: `lerntausch_import_catalog_tasks`
+  is **parent-only** (AP31), because it changes the configuration. `flow_catalog.py`
+  skips ids that are already configured -- core itself refuses a second subentry
+  with the same `unique_id` (AP22) -- adds one ordinary `task` config subentry per
+  catalog entry through `hass.config_entries.async_add_subentry` and reloads once.
+  A reload that fails rolls the written subentries back, so the entry never ends
+  up with tasks the runtime has not seen (**Q3**: the subentries stay the source
+  of truth, the coordinator derives `State.tasks` from them).
+- The menu states the filters as **static dropdowns**: `select` selectors for
+  subject, topic and Schulart -- a `translation_key` per dropdown, its labels only
+  in `translations/{en,de}.json`, so the code keeps no user-visible string (**Q9**)
+  -- plus bounded `number` selectors for grade and limit. **Q12** holds: no field
+  names a task id, so a call cannot smuggle in a task the catalog does not have.
+  `tests/ha/test_catalog_import.py` pins that the options of the dropdowns and the
+  keys of the catalog are still one and the same list, in both languages.
+- **Still open:** the import knows no child, so an imported task is offered to
+  every child of the entry. Filtering per child is AP58's job (Whitelist/Blacklist).
+- **Tests:** 19 new tests -- `tests/logic/test_catalog.py` pins the catalog
+  (import-time validation, the filters and their errors, the round trip through
+  `Task`, the AP40 rule) and `tests/ha/test_catalog_import.py` drives the service
+  exactly as the actions UI does (the write and the reload, skipping an id that is
+  already configured, the ids really written as return value, the rollback, the
+  child refusal, the menu/catalog agreement). `tests/ha/test_services_yaml.py` and
+  `tests/ha/test_config_flow.py` stayed green.
+
+## AP58 -- Whitelist/Blacklist per Kind (done)
+
+- Four **optional** `Child` fields -- `allowed_task_ids`, `allowed_topics`,
+  `blocked_task_ids`, `blocked_topics`, all default `()` -- are the filter of one
+  child. **Whitelist first** (a task matches when its **topic** is whitelisted
+  **or** its **task id** is), **blacklist removes afterwards**, so a blacklisted
+  task is out even when a whitelist just named it. The filter is applied in the
+  **selector**, before a task is picked, never in a rule or a checker: the
+  allocation of an unfiltered child is unchanged, which a fixed-seed test pins.
+- A child whose filters leave **nothing** never gets an empty card: `allocate`
+  reports the children whose filters "leave no candidate" and
+  `generate_allocation` names the child that has "no task left to offer"
+  together with its lists -- the parent can read which list did it.
+- A **topic** is a fact of the catalog, so a topic name the catalog does not use
+  is refused with the topics it does use (a filter that can never match would
+  silently restrict nothing). A **task id** gets no such check: hand-made and
+  generated tasks are legitimate and carry **no topic at all**, so they are only
+  filterable by task id -- `catalog_topics_of` returns `()` for them and a
+  topic whitelist never lets a generated task in.
+- **Absent vs empty** is the subtle half: an **empty** list is a real answer
+  ("this filter restricts nothing") and is stored, an **absent** key says nothing
+  and keeps the stored list, so a document from before AP58 still loads and a
+  reconfigured child can switch one filter off. `child_to_subentry` writes back
+  only non-empty lists, which keeps the subentry shape of the older releases for
+  an unfiltered child.
+- The four lists are parsed and validated in one place
+  (`logic/task_filters.py`: `parse_filter_list` trims entries, rejects a blank
+  one and a duplicate; `task_allowed`, `filters_configured`, `filter_lists`), and
+  the same helpers decide in `logic/selector.py`. The 400-line budget forced the
+  split: catalog queries in `logic/catalog_query.py`, the German topic labels in
+  `logic/catalog_topic_labels.py`, the four **multiple dropdowns** of the child
+  form in `flow_filters.py`.
+- The form follows **Q12**: whitelist and blacklist of tasks are dropdowns of the
+  entry's task subentries **labelled with their question**, whitelist and blacklist
+  of topics are dropdowns of the catalog's topics **labelled in German**
+  (`catalog_topic_options()`), all four `SelectSelector(multiple=True, DROPDOWN)`.
+  The stored lists stay selectable, so re-saving a form keeps a filter that names
+  a deleted task. A rejection is a form error with a stable key
+  (`invalid_task_filter`, `invalid_topic_filter` in `flow_errors.py` +
+  `translations/{de,en}.json`), never a raw Python message.
+- **Still open:** the child form shows the entry's tasks, so a parent filtering a
+  child that has no task subentry yet has nothing to pick -- AP57's import action
+  is the way to get tasks. Whitelist and blacklist are per child, not per grade.
+- **Tests:** 20 new tests -- `tests/logic/test_task_filters.py` pins the data and
+  the predicate (parse/roundtrip, absent vs empty, duplicates, blank entries,
+  unknown topic, whitelist-before-blacklist, a tag reaching only catalog tasks),
+  `tests/logic/test_selector.py` five allocation tests (whitelist, blacklist
+  after whitelist, topic filter, the precise "nothing left" errors, an unfiltered
+  child unchanged), `tests/ha/test_child_flow.py` five (stored, older shape,
+  unknown topic as form error, reconfigure keeps and clears a filter) and
+  `tests/ha/test_flow_selectors.py` two (four multiple dropdowns with German
+  labels, stored filters stay selectable). `tests/logic/test_children.py` grew to
+  the new key order (`CHILD_DATA_KEYS == (NAME, HA, BIRTH, SCHOOL, *FILTER_KEYS)`).
+- **Cannot be verified locally:** Hassfest and the real frontend's rendering of a
+  multiple dropdown (core requires the submitted value to be a **list**, which the
+  form schema and `flow_schemas.py` now agree on) are checked only in HA.
+
 ## Next AP
 
-AP20: **parent dashboard card** (approvals + statistics). AP19 shipped the child card;
-AP20 adds the parent overview (open challenges, pending approvals, per-child stats) on
-top of the same bundled module and `subscribeMessage` subscription. Reads `frontend/*`,
-`docs/dashboard_integration.md` §5 and §9, `docs/ws_api.md` (the payload whitelist stays
-the single filter, rule 2) and `docs/WORKINGPLAN.md` §4 (AP20 row) / §5 rules 2/3/6.
-The card stays a hand-written custom element until a render library is actually needed;
-`lit-html` is not a dependency of the committed module.
+AP59: **Freigabe-Lebenszyklus und Reward-Modell** (`docs/WORKINGPLAN.md` §13.2,
+Q18/Q19). `answered -> awaiting_approval -> granted|denied` with a per-rule
+`require_approval`, the `Reward` model, the parent approving over a service and
+the card/panel, and `lerntausch.request_reward` as the trigger of an entity
+action (Q20). Reads `logic/workflow.py`, `logic/models.py`, `logic/rules.py`,
+`services.py`, `services_schemas.py`, `services_rights.py`, `ws_*`, `services.yaml`
+and `translations/*`. Then AP60 (entity actions), AP61 (KidsChores bridge),
+AP62 (parent UI), AP63 (docs + normal Release v0.5.0).

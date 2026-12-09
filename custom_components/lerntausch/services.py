@@ -71,6 +71,7 @@ from homeassistant.exceptions import ServiceValidationError
 from .choreops_adapter import repair_state
 from .const import (
     DOMAIN,
+    SERVICE_IMPORT_CATALOG_TASKS,
     SERVICE_LINK_CHILD,
     SERVICE_OFFER_CHALLENGE,
     SERVICE_REPAIR_STATE,
@@ -78,6 +79,7 @@ from .const import (
     SERVICE_SET_CHILD_GRADE,
     SERVICE_SUBMIT_ANSWER,
 )
+from .flow_catalog import import_catalog_tasks
 from .logic import Child, Workflow, reset_lockout
 from .services_link import link_child_account
 from .services_rights import guard_service_call
@@ -85,6 +87,7 @@ from .services_schemas import (
     ACTION_FIELDS,
     TARGET_KEYS,
     grade_value,
+    schema_import_catalog_tasks,
     schema_link_child,
     schema_offer_challenge,
     schema_repair_state,
@@ -104,17 +107,20 @@ if TYPE_CHECKING:
 
 __all__ = [
     "ACTION_FIELDS",
+    "SERVICE_IMPORT_CATALOG_TASKS",
     "SERVICE_LINK_CHILD",
     "SERVICE_NAMES",
     "TARGET_KEYS",
     "async_setup_services",
     "register_services",
+    "schema_import_catalog_tasks",
     "schema_link_child",
     "schema_offer_challenge",
     "schema_repair_state",
     "schema_reset_lockout",
     "schema_set_child_grade",
     "schema_submit_answer",
+    "svc_import_catalog_tasks",
     "svc_link_child",
     "svc_offer_challenge",
     "svc_repair_state",
@@ -133,6 +139,7 @@ SERVICE_NAMES = (
     SERVICE_RESET_LOCKOUT,
     SERVICE_REPAIR_STATE,
     SERVICE_LINK_CHILD,
+    SERVICE_IMPORT_CATALOG_TASKS,
 )
 
 
@@ -323,6 +330,37 @@ async def svc_link_child(
     )
 
 
+async def svc_import_catalog_tasks(
+    hass: HomeAssistant,
+    call_data: Mapping[str, object],
+) -> list[str]:
+    """
+    Seed the entry with the catalog tasks the filters allow (**AP57**).
+
+    The write itself lives in :mod:`custom_components.lerntausch.flow_catalog`, the
+    entry and its coordinator are resolved here exactly as ``link_child`` does: the
+    tasks become ``task`` config subentries, the source of truth (**Q3** of §6), so
+    the reload the import runs makes them part of ``State.tasks`` right away.
+
+    The action is **parent-only** like every other action that changes the
+    configuration: a child must not seed their own tasks, and the filters name
+    content (Fach, tag, class, Schulart) and never a task id (**Q16** of §13). An
+    unknown filter value -- a Fach the catalog does not have -- comes out of
+    :func:`catalog_for` as a ``ValueError`` and is surfaced as a
+    :exc:`ServiceValidationError`, the error the actions UI shows.
+    """
+    entry_id, coordinator = resolve_entry(hass, call_data)
+    entry: ConfigEntry | None = hass.config_entries.async_get_entry(entry_id)
+    if entry is None:
+        msg = f"services: entry {entry_id!r} not found"
+        raise ServiceValidationError(msg)
+    try:
+        imported = await import_catalog_tasks(hass, entry, coordinator, call_data)
+    except ValueError as err:
+        raise ServiceValidationError(str(err)) from err
+    return list(imported)
+
+
 # --- registration -------------------------------------------------------------
 
 
@@ -335,6 +373,7 @@ def register_services(hass: HomeAssistant) -> None:
         (SERVICE_RESET_LOCKOUT, svc_reset_lockout, schema_reset_lockout),
         (SERVICE_REPAIR_STATE, svc_repair_state, schema_repair_state),
         (SERVICE_LINK_CHILD, svc_link_child, schema_link_child),
+        (SERVICE_IMPORT_CATALOG_TASKS, svc_import_catalog_tasks, schema_import_catalog_tasks),
     )
     for name, handler, schema in registrations:
         hass.services.async_register(

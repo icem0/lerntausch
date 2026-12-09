@@ -227,7 +227,8 @@ def test_the_notify_target_of_a_child_is_stored() -> None:
         "the notify target is stored with the child",
     )
     expect(
-        set(step["data"]) == {"name", "ha_user_id", "birth_year", "school_type", "notify_service"},
+        set(step["data"])
+        == {"name", "ha_user_id", "birth_year", "school_type", "notify_service"},
         "and the shape of the subentry is the person's data plus the target",
     )
 
@@ -315,3 +316,81 @@ def test_subentry_removal_is_cores_own() -> None:
     expect(entry.subentries == {}, "the child is no longer configured")
     with pytest.raises(UnknownSubEntry):
         hass.config_entries.async_remove_subentry(entry, subentry.subentry_id)
+
+
+def test_the_task_filters_of_a_child_are_stored() -> None:
+    """**AP58**: the form stores the whitelist and the blacklist of one child."""
+    hass, entry, subentry = enrolled_entry(
+        allowed_task_ids=["math-7-4"],
+        allowed_topics=["plus"],
+        blocked_task_ids=["math-15-7"],
+        blocked_topics=["minus"],
+    )
+    expect(
+        subentry.data["allowed_task_ids"] == ("math-7-4",),
+        "the whitelist of tasks is stored as one tuple of names",
+    )
+    expect(subentry.data["blocked_topics"] == ("minus",), "the blacklist of tags is stored")
+    expect(
+        set(subentry.data)
+        == {
+            "name",
+            "ha_user_id",
+            "birth_year",
+            "school_type",
+            "notify_service",
+            "allowed_task_ids",
+            "allowed_topics",
+            "blocked_task_ids",
+            "blocked_topics",
+        },
+        "the filters are the only fields added to the person's data and its target",
+    )
+
+
+def test_a_child_without_filters_keeps_the_older_shape() -> None:
+    """**AP58**: an unfiltered child stores none of the four keys."""
+    _, _, subentry = enrolled_entry()
+    for key in ("allowed_task_ids", "allowed_topics", "blocked_task_ids", "blocked_topics"):
+        expect(key not in subentry.data, "no filter the child does not use is stored")
+
+
+def test_an_unknown_topic_is_a_form_error() -> None:
+    """**AP58**: a tag the catalog does not use is refused, the entry stays clean."""
+    hass = HomeAssistant()
+    entry = ConfigEntry("eid", {"title": "Family"})
+    asyncio.run(hass.config_entries.async_add(entry))
+    flow = subentry_flow(hass, entry)
+    step = asyncio.run(flow.async_step_user(child_form(allowed_topics=["wolves"])))
+    expect(step["type"] == "form", "the form is shown again")
+    expect(step["errors"] == {"base": "invalid_topic_filter"}, "the tag is what is refused")
+    expect(hass.config_entries.reloads() == [], "nothing was enrolled")
+
+
+def test_a_reconfigure_keeps_the_filters_of_the_child() -> None:
+    """**AP58**: editing the person leaves the child's filters alone."""
+    hass, entry, subentry = enrolled_entry(allowed_topics=["plus"])
+    flow = subentry_flow(hass, entry)
+    flow.context = {"subentry_id": subentry.subentry_id}
+    step = asyncio.run(flow.async_step_reconfigure({"birth_year": 2015}))
+    expect(step["type"] == "abort", "the subentry was edited, not added")
+    edited = entry.subentries[subentry.subentry_id]
+    expect(edited.data["birth_year"] == 2015, "the submitted birth year is stored")
+    expect(edited.data["allowed_topics"] == ("plus",), "the whitelist survives the edit")
+
+
+def test_a_reconfigure_switches_a_filter_off() -> None:
+    """**AP58**: an empty selection is a real answer and clears the whitelist."""
+    hass, entry, subentry = enrolled_entry(allowed_task_ids=["math-7-4"])
+    flow = subentry_flow(hass, entry)
+    flow.context = {"subentry_id": subentry.subentry_id}
+    step = asyncio.run(
+        flow.async_step_reconfigure({"birth_year": 2016, "allowed_task_ids": []})
+    )
+    expect(step["type"] == "abort", "the subentry was edited")
+    edited = entry.subentries[subentry.subentry_id]
+    expect(edited.data["allowed_task_ids"] == (), "the whitelist is now empty")
+    expect(
+        "blocked_topics" not in edited.data,
+        "a filter the child never named stayed out",
+    )

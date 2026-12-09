@@ -34,10 +34,18 @@ What each dropdown offers:
 * **the privilege** (``privilege``) -- the privileges the entry's rules already
   unlock, plus free text for a new one;
 * **the tasks** (``task_ids``) -- the tasks the entry's task subentries declare,
-  selectable several at once.
+  selectable several at once;
+* **the notify target** (``notify_service``) -- the notify services this Home
+  Assistant has registered, labelled with their call name. Shared services
+  (``persistent_notification``) and the entity service ``send_message`` are not
+  offered: a child note cannot go there (``flow_notify.py``).
+* **the task filters** (**AP58**) -- the child's whitelist and blacklist of
+  **task ids** (the entry's tasks, labelled with their question) and of **tags**
+  (the catalog's, labelled in German), each selectable several at once. The
+  fields themselves live in :mod:`custom_components.lerntausch.flow_filters`.
 
-The functions take plain data (the option lists), not a ``HomeAssistant``, so
-the logic layer stays Home-Assistant-free and the flow decides what to pass.
+The functions take plain data (the option lists), not a ``HomeAssistant``: the
+logic layer stays Home-Assistant-free and the flow decides what to pass.
 """
 
 from __future__ import annotations
@@ -50,6 +58,8 @@ from homeassistant import data_entry_flow as flow
 from homeassistant.helpers import selector
 
 from .const import NOTIFY_SERVICE_KEY
+from .flow_filters import child_filter_fields
+from .flow_notify import notify_service_selector
 from .flow_tasks import (
     ANSWERS_KEY,
     CORRECT_KEY,
@@ -195,24 +205,38 @@ def _options(
 def child_schema(
     accounts: Sequence[tuple[str, str]] = (),
     current_account: str | None = None,
+    notify_services: Sequence[tuple[str, str]] = (),
+    current_notify: str | None = None,
+    tasks: Sequence[tuple[str, str]] = (),
+    current_allowed_ids: Sequence[str] = (),
+    current_allowed_topics: Sequence[str] = (),
+    current_blocked_ids: Sequence[str] = (),
+    current_blocked_topics: Sequence[str] = (),
 ) -> probatio.Schema:
     """
-    Return the form of one child: the **person's** data only (**Q13**).
+    Return the form of one child: the **person's** data plus their task filters.
 
-    Three inputs: the Home Assistant **account** (a dropdown of the accounts
-    this Home Assistant knows, labelled with their names), the **birth year**
-    (a number field with the bounds the school years allow -- the class
-    follows from it, so it is not asked for) and the **school type** (a
-    dropdown of Mittelschule, Realschule and Gymnasium). The name comes with
-    the account, the child id is derived from it -- so neither is typed.
+    Three inputs are the person (**Q13** of §6): the Home Assistant **account**
+    (a dropdown of the accounts this Home Assistant knows, labelled with their
+    names), the **birth year** (a number field with the bounds the school years
+    allow -- the class follows from it, so it is not asked for) and the **school
+    type** (a dropdown of Mittelschule, Realschule and Gymnasium). The name comes
+    with the account and the child id is derived from it -- neither is typed.
 
-    ``current_account`` is the account the child is linked to today; it stays
-    selectable even when it is not on the list any more.
+    The fourth input is the **notify target** (AP35/F8): a dropdown of the
+    notify services this Home Assistant has registered (``flow_notify.py``), not
+    a typed name. It stays optional: a child without a target gets no note, and
+    a shared service would show a sibling's note. ``current_account`` and
+    ``current_notify`` are the stored values, which stay selectable -- re-saving
+    a form must not drop them.
 
-    The fourth input is the **notify target** of the child (AP35/F8): the name
-    of a service of the notify domain the child's notes go to -- the tablet of
-    the children, say. It is optional: a child without a target gets no note,
-    because the shared notify services would show the sibling's note as well.
+    **AP58** adds the four **task filters** -- two **whitelists** (task ids, tags)
+    and two **blacklists** -- as a block of their own after the person's data,
+    all four **multiple dropdowns** (**Q12**: the parent picks a task by its
+    question and a tag by its German label). ``tasks`` are the entry's ``(task id,
+    question)`` pairs and the four ``current_*`` lists the filters stored today,
+    which stay selectable. The fields live in :mod:`.flow_filters`, in the order
+    the selector applies them: whitelist first, blacklist removes afterwards.
     """
     oldest, youngest = birth_year_bounds()
     return probatio.Schema(
@@ -241,7 +265,18 @@ def child_schema(
                     )
                 )
             ),
-            probatio.Optional(NOTIFY_SERVICE_KEY, default=""): text_selector(),
+            probatio.Optional(NOTIFY_SERVICE_KEY, default=""): (
+                notify_service_selector(notify_services, current_notify)
+            ),
+            # **AP58**: the task filters of the child, whitelist first.
+            **child_filter_fields(
+                tasks,
+                None,
+                current_allowed_ids,
+                current_allowed_topics,
+                current_blocked_ids,
+                current_blocked_topics,
+            ),
         }
     )
 

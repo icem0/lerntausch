@@ -23,6 +23,7 @@ from custom_components.lerntausch.logic import (
     CHILD_DATA_KEYS,
     CHILD_ID_KEY,
     CHILD_SUBENTRY_TYPE,
+    FILTER_KEYS,
     GRADE_KEY,
     HA_USER_ID_KEY,
     MIN_GRADE,
@@ -122,11 +123,21 @@ def test_subentry_type_and_keys() -> None:
     **Q13**: the config carries the **person's** data -- the account, the birth
     year and the school type. The class is derived from the birth year, the
     privileges are runtime data and the PIN is gone.
+
+    **AP58** adds the four **task filters** of the child, whitelist first, so the
+    config keys grow by exactly those four -- and nothing else.
     """
     expect(CHILD_SUBENTRY_TYPE == "child", "the subentry type is child")
     expect(
-        CHILD_DATA_KEYS == (NAME_KEY, HA_USER_ID_KEY, BIRTH_YEAR_KEY, SCHOOL_TYPE_KEY),
-        "the config keys are name, account link, birth year and school type",
+        CHILD_DATA_KEYS
+        == (
+            NAME_KEY,
+            HA_USER_ID_KEY,
+            BIRTH_YEAR_KEY,
+            SCHOOL_TYPE_KEY,
+            *FILTER_KEYS,
+        ),
+        "the config keys are name, account link, birth year, school type plus the filters",
     )
     expect(CHILD_ID_KEY not in CHILD_DATA_KEYS, "the child id is the subentry's unique_id")
     expect(GRADE_KEY not in CHILD_DATA_KEYS, "the class is derived, not configured")
@@ -149,9 +160,21 @@ def test_name_without_letters_has_no_child_id() -> None:
 
 
 def test_normalise_gives_complete_data() -> None:
-    """A name-only submission fills every key, with ``None`` for the rest."""
+    """
+    A name-only submission fills every **person** key, ``None`` for the rest.
+
+    **AP58**: the four **task filters** are the exception -- a filter the subentry
+    says nothing about stays **out** of the data, which is both the shape a
+    document from before AP58 has and what keeps the stored list of such a
+    document working. A filter that **is** named, even as an empty list, is a
+    real answer and gets stored (see ``test_an_empty_filter_is_stored``).
+    """
     data = normalise_child_data({"name": " Ada "})
-    expect(set(data) == set(CHILD_DATA_KEYS), "the complete config shape is stored")
+    expect(
+        set(data) == set(CHILD_DATA_KEYS) - set(FILTER_KEYS),
+        "the person's complete config shape is stored",
+    )
+    expect(not data.keys() & set(FILTER_KEYS), "a filter that says nothing is not stored")
     expect(data[NAME_KEY] == "Ada", "the name is trimmed")
     expect(data[HA_USER_ID_KEY] is None, "no account link configured")
     expect(data[BIRTH_YEAR_KEY] is None, "no birth year configured")

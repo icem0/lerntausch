@@ -27,6 +27,15 @@ here like every other value: a non-empty text, no account twice. The list is
 empty by default, which is the safe direction: only admins hold the parent role
 until the user names somebody.
 
+**AP56** adds the **notification matrix** and the two **Ruhezeiten** to the
+same shape (**Q15** of ``docs/WORKINGPLAN.md`` §13): which event goes to the
+child and/or to the parent, and the quiet window of each side. The matrix is a
+knob like every other one, so it is validated by
+:mod:`custom_components.lerntausch.logic.notifications` -- the module that owns
+the shape of a notification knob -- and it survives a reload the way the
+approver list of AP36 survived: the Options flow writes it into
+``entry.options``, the coordinator re-reads it there.
+
 The module is Home-Assistant-free: it reads the integration constants but
 neither ``homeassistant`` nor voluptuous/probatio, so it runs with or without
 the test shim.
@@ -43,6 +52,20 @@ from ..const import (
     DEFAULT_MAX_ATTEMPTS,
     HISTORY_MAX_DAYS,
 )
+from .notifications import (
+    CHILD_ROLE,
+    MATRIX_PREFIX,
+    PARENT_ROLE,
+    QUIET_CHILD_KEY,
+    QUIET_PARENT_KEY,
+    deliver,
+    matrix_from_switches,
+    matrix_keys,
+    quiet_window,
+    quiet_window_text,
+    switch_of,
+    validate_switch,
+)
 from .validation import (
     _as_int,
     validate_expiry_minutes,
@@ -52,15 +75,23 @@ from .validation import (
 
 __all__ = [
     "APPROVERS_KEY",
+    "MATRIX_PREFIX",
     "MIN_HISTORY_DAYS",
     "OPTION_KEYS",
+    "QUIET_CHILD_KEY",
+    "QUIET_PARENT_KEY",
     "approver_ids_from_options",
+    "entry_budgets",
+    "normalise_options",
+    "notify_allowed",
+    "notify_matrix_from_options",
     "options_defaults",
     "options_suggestions",
-    "normalise_options",
+    "quiet_hours_from_options",
     "validate_options",
     "validate_approvers",
     "validate_history_days",
+    "validate_quiet_hours",
     "validate_palette",
 ]
 
@@ -73,6 +104,13 @@ PALETTE_KEY = "color_palette"
 #: (**Q6**). The list lives in the entry's **options** -- it is a setting of the
 #: entry, and the Options dialog is where the user picks the accounts.
 APPROVERS_KEY = "approvers"
+# The twelve switches of the notification matrix (**Q15**) and the two Ruhefenster
+# keep their key names in :mod:`custom_components.lerntausch.logic.notifications`,
+# the module that owns their shape -- the switches are ``notify_<event>_<role>``
+# -- and are imported here so that they join every other knob of
+# ``entry.options``. A switch is a **boolean** and a window is a time, so
+# neither of them carries a reference to an object (**Q12**).
+_QUIET_KEYS: dict[str, str] = {CHILD_ROLE: QUIET_CHILD_KEY, PARENT_ROLE: QUIET_PARENT_KEY}
 
 OPTION_KEYS: tuple[str, ...] = (
     EXPIRY_KEY,
@@ -81,6 +119,9 @@ OPTION_KEYS: tuple[str, ...] = (
     HISTORY_KEY,
     PALETTE_KEY,
     APPROVERS_KEY,
+    *matrix_keys(),
+    QUIET_CHILD_KEY,
+    QUIET_PARENT_KEY,
 )
 
 MIN_HISTORY_DAYS = 1
@@ -152,6 +193,14 @@ def validate_approvers(value: object, label: str = APPROVERS_KEY) -> tuple[str, 
     return tuple(accounts)
 
 
+def validate_quiet_hours(value: object, label: str = QUIET_CHILD_KEY) -> str:
+    """Return one Ruhefenster as the canonical ``"HH:MM-HH:MM"`` text, ``""`` for none."""
+    window = quiet_window(value, label)
+    if window is None:
+        return ""
+    return quiet_window_text(window)
+
+
 def _normalise_one(key: str, value: object) -> object:
     """Validate and normalise one knob value, dispatched by its key."""
     if key == EXPIRY_KEY:
@@ -164,6 +213,10 @@ def _normalise_one(key: str, value: object) -> object:
         return validate_history_days(value, HISTORY_KEY)
     if key == APPROVERS_KEY:
         return validate_approvers(value, APPROVERS_KEY)
+    if key in _QUIET_KEYS.values():
+        return validate_quiet_hours(value, key)
+    if switch_of(key) is not None:
+        return validate_switch(value, key)
     return validate_palette(value, PALETTE_KEY)
 
 
@@ -177,6 +230,13 @@ def options_defaults() -> dict[str, object]:
         PALETTE_KEY: tuple(COLORS),
         # No approver until the user names one: admins only (the safe direction).
         APPROVERS_KEY: (),
+        # **Q15**'s default: every event to both roles, no Ruhefenster -- which
+        # is how the entry behaved before the matrix existed. The safety of the
+        # layer comes from the targets, not from a switch here (**§13.4**:
+        # without a target no note).
+        **dict.fromkeys(matrix_keys(), True),
+        QUIET_CHILD_KEY: "",
+        QUIET_PARENT_KEY: "",
     }
 
 
@@ -258,3 +318,53 @@ def approver_ids_from_options(value: object) -> tuple[str, ...]:
     direction, in which only admins hold the parent role.
     """
     return validate_approvers(normalise_options(value)[APPROVERS_KEY])
+
+
+def notify_matrix_from_options(value: object) -> dict[str, dict[str, bool]]:
+    """
+    Return the notification matrix an entry's options carry (**Q15**).
+
+    This is what the delivery layer reads: the Options dialog writes the
+    switches into ``entry.options``, the coordinator re-reads them there (**AP36**'s
+    reload-safe pattern), and they are folded back into **Q15**'s matrix of
+    events and roles here. A switch the entry does not name is **on** -- the
+    default of the decision, and the direction in which a fresh entry keeps
+    behaving exactly as it did before AP56.
+    """
+    options = normalise_options(value)
+    return matrix_from_switches({key: options[key] for key in matrix_keys()})
+
+
+def quiet_hours_from_options(value: object, role: str) -> tuple[int, int] | None:
+    """
+    Return the Ruhefenster of one role of an entry's options, ``None`` when there is none.
+
+    The window belongs to the **side** of the matrix, not to an event: **Q15**
+    gives the child side and the parent side one quiet window each. The value is
+    read the tolerant way -- a window the entry cannot parse silences nothing
+    (:func:`custom_components.lerntausch.logic.notifications.deliver` does the same
+    for a value that never went through the Options form).
+    """
+    options = normalise_options(value)
+    if role not in _QUIET_KEYS:
+        msg = f"role: expected one of {tuple(_QUIET_KEYS)}, got {role!r}"
+        raise ValueError(msg)
+    key = _QUIET_KEYS[role]
+    return quiet_window(options[key], key)
+
+
+def notify_allowed(value: object, event: str, role: str, now: object) -> bool:
+    """
+    Return whether one entry's options send a note about ``event`` to ``role`` at ``now``.
+
+    The one question **Q15**'s two knobs answer together: is the switch of that
+    event and role on, and is the moment outside the Ruhefenster of that side?
+    The delivery layer asks it before it calls a service -- and nothing else in
+    the entry does, because quiet hours and a switched-off event suppress the
+    **note**, never the workflow (**§13.4**'s Leitplanken).
+    """
+    options = normalise_options(value)
+    matrix = notify_matrix_from_options(options)
+    if not matrix.get(event, dict.fromkeys((CHILD_ROLE, PARENT_ROLE), False))[role]:
+        return False
+    return deliver(event, role, now, quiet_hours_from_options(options, role))

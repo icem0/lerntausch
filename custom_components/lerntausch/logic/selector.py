@@ -17,6 +17,16 @@ Allocation (``allocate``)
     for the same rationale): allocations must be reproducible for tests and the
     workflow layer and never protect anything.
 
+Filters (AP58)
+    The **filters** of a child (``Child.allowed_task_ids``/``allowed_topics`` and
+    ``blocked_task_ids``/``blocked_topics``, **Q17** of ``docs/WORKINGPLAN.md``
+    §13) are applied here too, through :func:`task_allowed` of
+    :mod:`.task_filters`: a **non-empty whitelist** restricts the candidates
+    first, the **blacklist** removes afterwards, and a task that is struck out
+    never reaches the randomness that picks one. Because this module is the only
+    place a task is picked, it is the only place the filters exist -- and a
+    child without filters keeps behaving exactly as before.
+
 Adaptive grading (``next_grade``)
     Each child's effective grade is their school-year class plus the streak they
     have collected: two correct answers in a row lift the class one step, two
@@ -51,6 +61,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 
 from .generators import generate_math_batch, seeded_random
+from .task_filters import filters_configured, task_allowed
 from .validation import MAX_GRADE, MIN_GRADE, clamp_streak, validate_grade, validate_streak
 
 if TYPE_CHECKING:
@@ -188,11 +199,15 @@ def _eligible_lists(
     pool: Sequence[Task],
     source: random.Random,
 ) -> dict[str, list[Task]]:
-    """Return the grade-matching candidates per child, shuffled deterministically."""
+    """Return the grade- and filter-matching candidates per child, shuffled deterministically."""
     eligible: dict[str, list[Task]] = {}
     for child in active:
         grade = _effective_grade(child)
-        matching = [task for task in pool if _grade_ok(grade, task)]
+        matching = [
+            task
+            for task in pool
+            if _grade_ok(grade, task) and task_allowed(child, task)
+        ]
         source.shuffle(matching)
         eligible[child.child_id] = matching
     return eligible
@@ -272,6 +287,17 @@ def allocate(
         return []
     source = _rng_source(rng, seed)
     eligible = _eligible_lists(state, active, pool, source)
+    # **AP58** (**Q17**): filters that strike out the **whole** pool are a setting
+    # the parent cannot read off the card, so the children at fault are named --
+    # but only when a child actually configures a filter, so an unmatched pool
+    # without filters keeps its old meaning of "nothing to hand out".
+    filtered = tuple(child.child_id for child in active if filters_configured(child))
+    if filtered and not any(eligible[child.child_id] for child in active):
+        msg = (
+            f"allocation: the task filters of children {filtered} leave no candidate "
+            f"task in the pool of {len(pool)}"
+        )
+        raise ValueError(msg)
     offset = source.randrange(len(active))
     order = active[offset:] + active[:offset]
     rounds = per_child if per_child is not None else len(pool)
@@ -319,9 +345,31 @@ def generate_allocation(
     pool: list[Task] = []
     for child in active:
         grade = _effective_grade(child)
-        fitting = [task for task in configured if _grade_ok(grade, task)]
+        fitting = [
+            task
+            for task in configured
+            if _grade_ok(grade, task) and task_allowed(child, task)
+        ]
         if fitting:
             pool.extend(fitting[:per_child])
             continue
-        pool.extend(generate_math_batch(grade, per_child, source))
+        generated = generate_math_batch(grade, per_child, source)
+        fallback = [task for task in generated if task_allowed(child, task)]
+        if fallback:
+            pool.extend(fallback)
+            continue
+        # **AP58** (**Q17**): filters that leave a child **without any task** are a
+        # setting the parent cannot read off an empty card, so name the child and
+        # its lists -- the generated fallback does not help, since a generated
+        # task is no catalog entry and therefore carries no topic at all.
+        if filters_configured(child):
+            allowed = child.allowed_task_ids + child.allowed_topics
+            blocked = child.blocked_task_ids + child.blocked_topics
+            msg = (
+                f"generate_allocation: child {child.child_id!r} has no task left to offer: "
+                f"the whitelist {allowed} names no fitting task and the blacklist {blocked} "
+                "strikes the rest -- a generated task carries no topic, so only a task "
+                "id whitelists one"
+            )
+            raise ValueError(msg)
     return allocate(state, pool, source, now=now, per_child=per_child, reusable=reusable)

@@ -48,10 +48,18 @@ those files had to change. A listener raising surfaces in the transition that
 triggered it, which is how a broken entity shows up.
 
 Since AP36 the coordinator also owns the **approver list** of the entry: the
-accounts that hold the parent role without being an admin (**Q6**). They live
-in ``entry.options`` under ``approvers``, the Options dialog is where the user
-picks them, and the coordinator hands them to the rights registry on every
-setup and every reload (:meth:`LernTauschCoordinator._apply_approvers`).
+accounts that hold the parent role without being an admin (**Q6**). They live in
+``entry.options`` under ``approvers``, the Options dialog is where the user picks
+them, and the coordinator hands them to the rights registry on every setup and
+every reload (:meth:`LernTauschCoordinator._apply_approvers`).
+
+Since AP55 it also reads the entry's **``parent`` config subentries** (**Q14**
+of ``docs/WORKINGPLAN.md`` §13): the account, the parent's own notify target and
+the two switches -- *config*, so no ``Parent`` joins the stored ``State`` and the
+parent role stays the account's. :meth:`_apply_parents` keeps them in ``parents``
+and ``parent_targets``, and the delivery layer reads the latter as **Q15**'s
+parent half -- which since AP56 is gated by the matrix switches and the two
+Ruhefenster that joined the same ``entry.options``.
 """
 
 from __future__ import annotations
@@ -61,20 +69,27 @@ from typing import TYPE_CHECKING
 
 from .const import STORAGE_VERSION
 from .coordinator_config import (
+    child_account_ids,
     children_from_entry,
     configured_children,
+    configured_parents,
     configured_rules,
     configured_tasks,
     options_from_entry,
 )
 from .logic import (
+    PARENT_SUBENTRY_TYPE,
     ChallengeExpiredError,
+    Parent,
     State,
     Workflow,
     approver_ids_from_options,
     entry_budgets,
     history_days_from_options,
     options_defaults,
+    parent_conflicts,
+    parent_notify_targets,
+    parents_without_child_accounts,
     reconcile_children,
     reconcile_tasks_and_rules,
 )
@@ -105,6 +120,8 @@ class LernTauschCoordinator:
         self.options: dict[str, object] = options_defaults()
         self.repair_issues: tuple[str, ...] = ()
         self._state_listeners: list[Callable[[], None]] = []
+        self.parents: tuple[Parent, ...] = ()
+        self.parent_targets: dict[str, str] = {}
 
     def _state_get(self) -> State:
         """Return the current state (the AP02 document the transitions replace)."""
@@ -234,12 +251,53 @@ class LernTauschCoordinator:
         derived, task_notes = self._derive_tasks_and_rules(derived, entry)
         return derived, notes + task_notes
 
+    async def _apply_parents(self, entry: ConfigEntry) -> tuple[str, ...]:
+        """
+        Take the entry's ``parent`` subentries over and return the notes on them.
+
+        **Q14** of ``docs/WORKINGPLAN.md`` §13 makes the *account* the parent -- an
+        admin or an account of ``entry.options["approvers"]`` -- so this method
+        never touches the rights registry: :meth:`_apply_approvers` stays the only
+        rights path, and a ``Parent`` is config, never part of the stored
+        ``State`` (**Q3**). The subentry only says how a parent is reached: the
+        target in ``parent_targets`` and the switches in ``parents``.
+
+        An inconsistent subentry is **reported**, never fixed and never a crash
+        -- an entry has to load. :func:`parent_conflicts` explains the two notes
+        it gives and **§13.4**'s Leitplanken why they are notes; a subentry the
+        entry cannot read at all is counted here, so it decides nothing.
+        """
+        configured = configured_parents(entry)
+        if configured is None:
+            self.parents = ()
+            self.parent_targets = {}
+            return ()
+        children = child_account_ids(entry)
+        kept = parents_without_child_accounts(configured, children)
+        admins = tuple(
+            user.id
+            for user in await self.hass.auth.async_get_users()
+            if getattr(user, "is_admin", False)
+        )
+        issues = list(
+            parent_conflicts(configured, children, approver_ids_from_options(self.options), admins)
+        )
+        unreadable = (
+            len(entry.get_subentries_of_type(PARENT_SUBENTRY_TYPE)) - len(configured)
+        )
+        if unreadable:
+            issues.append(f"parent_subentry_unreadable: {unreadable} subentries")
+        self.parents = kept
+        self.parent_targets = parent_notify_targets(kept)
+        return tuple(issues)
+
     async def async_new(self, entry: ConfigEntry) -> None:
         """Adopt the stored state and the entry's options, seeding on first setup."""
         self.options = options_from_entry(entry)
         self._apply_approvers()
         stored = await async_load_state(self.hass)
         state, issues = self._derive_subentries(stored, entry)
+        issues += await self._apply_parents(entry)
         if state != stored:
             await async_save_state(self.hass, state)
         # The notes are written *before* the state is adopted, so a listener of the
@@ -255,6 +313,7 @@ class LernTauschCoordinator:
             self.options = options_from_entry(entry)
             self._apply_approvers()
             derived, issues = self._derive_subentries(self.state, entry)
+            issues += await self._apply_parents(entry)
             self.repair_issues = issues
             self.state = derived
 

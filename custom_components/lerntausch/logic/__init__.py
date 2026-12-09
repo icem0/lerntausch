@@ -7,13 +7,32 @@ functions, the answer checkers, the math task generators, the task selector
 (``Workflow`` + ``ChallengePhase`` + ``ChallengeExpiredError``), the config-entry
 options helpers (``options.py``), the result history and its window
 (``history.py``), the opaque challenge ids (``challenge_ids.py``), the child
-config-subentry helpers (``children.py``) and the task/rule config-subentry
-helpers (``tasks.py`` + ``rules.py``) so that callers only import from
+config-subentry helpers (``children.py``), the parent config-subentry helpers
+(``parents.py``) and the task/rule config-subentry
+helpers (``tasks.py`` + ``rules.py``), the built-in task catalog (``catalog.py``
+with its queries in ``catalog_query.py``), the per-child task filters
+(``task_filters.py``) and the notification layer (``notifications.py``:
+the matrix and the Ruhefenster of **Q15**) so that callers only import from
 ``custom_components.lerntausch.logic``.
 """
 
 from __future__ import annotations
 
+from .catalog import (
+    CATALOG_SUBJECTS,
+    CATALOG_TASKS,
+    CATALOG_TOPICS,
+    CatalogSubject,
+    CatalogTask,
+    catalog_id,
+    catalog_subjects,
+    catalog_tasks,
+    catalog_topics,
+    catalog_topics_of,
+    task_from_catalog,
+)
+from .catalog_query import catalog_for
+from .catalog_topic_labels import catalog_topic_label, catalog_topic_options
 from .checkers import (
     MATH_TOLERANCE,
     CheckResult,
@@ -23,11 +42,16 @@ from .checkers import (
     check_vocab,
 )
 from .children import (
+    ALLOWED_TASK_IDS_KEY,
+    ALLOWED_TOPICS_KEY,
     BIRTH_YEAR_KEY,
+    BLOCKED_TASK_IDS_KEY,
+    BLOCKED_TOPICS_KEY,
     CHILD_DATA_KEYS,
     CHILD_ID_KEY,
     CHILD_REQUIRED_KEYS,
     CHILD_SUBENTRY_TYPE,
+    FILTER_KEYS,
     GRADE_KEY,
     HA_USER_ID_KEY,
     NAME_KEY,
@@ -77,6 +101,20 @@ from .models import (
     validate_task,
     validate_task_result,
 )
+from .notifications import (
+    CHILD_ROLE,
+    MATRIX_PREFIX,
+    PARENT_ROLE,
+    QUIET_CHILD_KEY,
+    QUIET_PARENT_KEY,
+    deliver,
+    matrix_from_switches,
+    matrix_keys,
+    normalise_matrix,
+    quiet_window,
+    quiet_window_text,
+    switch_key,
+)
 from .options import (
     APPROVERS_KEY,
     MIN_HISTORY_DAYS,
@@ -84,12 +122,34 @@ from .options import (
     approver_ids_from_options,
     entry_budgets,
     normalise_options,
+    notify_allowed,
+    notify_matrix_from_options,
     options_defaults,
     options_suggestions,
+    quiet_hours_from_options,
     validate_approvers,
     validate_history_days,
     validate_options,
     validate_palette,
+    validate_quiet_hours,
+)
+from .parents import (
+    NOTIFY_ENABLED_KEY,
+    OWN_VIEW_KEY,
+    PARENT_DATA_KEYS,
+    PARENT_REQUIRED_KEYS,
+    PARENT_SUBENTRY_TYPE,
+    Parent,
+    normalise_parent_data,
+    parent_account_ids,
+    parent_conflicts,
+    parent_from_subentry,
+    parent_id_for,
+    parent_notify_targets,
+    parent_to_subentry,
+    parents_from_subentries,
+    parents_without_child_accounts,
+    usable_parents_from_subentries,
 )
 from .progress import (
     apply_lockout,
@@ -133,6 +193,7 @@ from .selector import (
     results_for_child,
     task_grade,
 )
+from .task_filters import filter_lists, filters_configured, parse_filter_list, task_allowed
 from .tasks import (
     KIND_KEY,
     PAYLOAD_KEY,
@@ -178,6 +239,9 @@ from .workflow import (
 from .workflow_phases import advance_expiry
 
 __all__ = [
+    "CATALOG_SUBJECTS", "CATALOG_TASKS", "CATALOG_TOPICS", "CatalogSubject", "CatalogTask",
+    "catalog_for", "catalog_id", "catalog_subjects", "catalog_tasks", "catalog_topics",
+    "catalog_topics_of", "task_from_catalog", "catalog_topic_label", "catalog_topic_options",
     "APPROVERS_KEY",
     "ChallengeExpiredError",
     "ChallengePhase",
@@ -238,41 +302,38 @@ __all__ = [
     "reset_lockout",
     "results_for_child",
     "task_grade",
+    "filter_lists", "filters_configured", "parse_filter_list", "task_allowed",
     "normalise_options",
     "options_defaults",
     "options_suggestions",
     "approver_ids_from_options",
-    "validate_attempt_count",
-    "validate_expiry_minutes",
-    "validate_grade",
-    "validate_history_days",
-    "clamp_streak",
-    "validate_lockout_count",
-    "validate_lockout_minutes",
-    "validate_max_attempts",
-    "validate_streak",
-    "validate_options",
-    "validate_palette",
-    "validate_approvers",
-    "validate_result_attempts",
-    "validate_text",
-    "validate_version",
-    "validate_challenge",
-    "validate_child",
-    "validate_rule",
-    "validate_state",
-    "validate_task",
-    "validate_task_result",
-    "BIRTH_YEAR_KEY",
-    "CHILD_DATA_KEYS",
-    "CHILD_ID_KEY",
-    "CHILD_REQUIRED_KEYS",
-    "CHILD_SUBENTRY_TYPE",
-    "GRADE_KEY",
-    "HA_USER_ID_KEY",
-    "NAME_KEY",
-    "PIN_KEY",
-    "PRIVILEGES_KEY",
+    "notify_allowed",
+    "notify_matrix_from_options",
+    "quiet_hours_from_options",
+    "validate_quiet_hours",
+    "CHILD_ROLE",
+    "MATRIX_PREFIX",
+    "PARENT_ROLE",
+    "QUIET_CHILD_KEY",
+    "QUIET_PARENT_KEY",
+    "deliver",
+    "matrix_from_switches",
+    "matrix_keys",
+    "normalise_matrix",
+    "quiet_window",
+    "quiet_window_text",
+    "switch_key",
+    "validate_attempt_count", "validate_expiry_minutes", "validate_grade",
+    "validate_history_days", "clamp_streak", "validate_lockout_count",
+    "validate_lockout_minutes", "validate_max_attempts", "validate_streak",
+    "validate_options", "validate_palette", "validate_approvers",
+    "validate_result_attempts", "validate_text", "validate_version",
+    "validate_challenge", "validate_child", "validate_rule",
+    "validate_state", "validate_task", "validate_task_result",
+    "BIRTH_YEAR_KEY", "CHILD_DATA_KEYS", "CHILD_ID_KEY", "CHILD_REQUIRED_KEYS",
+    "CHILD_SUBENTRY_TYPE", "FILTER_KEYS", "GRADE_KEY", "HA_USER_ID_KEY",
+    "ALLOWED_TASK_IDS_KEY", "ALLOWED_TOPICS_KEY", "BLOCKED_TASK_IDS_KEY", "BLOCKED_TOPICS_KEY",
+    "NAME_KEY", "PIN_KEY", "PRIVILEGES_KEY",
     "SCHOOL_TYPES",
     "class_for_birth_year",
     "SCHOOL_TYPE_KEY",
@@ -287,6 +348,22 @@ __all__ = [
     "entry_budgets",
     "normalise_child_data",
     "reconcile_children",
+    "NOTIFY_ENABLED_KEY",
+    "OWN_VIEW_KEY",
+    "PARENT_DATA_KEYS",
+    "PARENT_REQUIRED_KEYS",
+    "PARENT_SUBENTRY_TYPE",
+    "Parent",
+    "parent_account_ids",
+    "normalise_parent_data",
+    "parent_conflicts",
+    "parent_from_subentry",
+    "parent_id_for",
+    "parent_notify_targets",
+    "parent_to_subentry",
+    "parents_from_subentries",
+    "parents_without_child_accounts",
+    "usable_parents_from_subentries",
     "EXPIRY_MINUTES_KEY",
     "LOCKOUT_MINUTES_KEY",
     "MAX_ATTEMPTS_KEY",

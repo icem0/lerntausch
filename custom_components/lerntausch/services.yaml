@@ -167,3 +167,81 @@ lerntausch_link_child:
       selector:
         text:
           multiline: false
+
+# AP57 (Q16 of docs/WORKINGPLAN.md §13): the filters of the catalog import are
+# *categories*, stated as static dropdowns whose options are exactly the Faches,
+# the tags and the Schularten of `logic/catalog.py` (a test pins both sides, so
+# the menu and the catalog cannot drift apart). No option names a task id -- Q12
+# of §13.4: no free text for references. The German labels of those technical
+# keys live in the `selector` block of translations/{en,de}.json, which is what
+# the `translation_key` of a select selector points at (docs/config_ui.md §2.4).
+lerntausch_import_catalog_tasks:
+  fields:
+    config_entry_id:
+      required: false
+      advanced: true
+      selector:
+        config_entry:
+          integration: lerntausch
+    subject:
+      required: false
+      selector:
+        select:
+          mode: dropdown
+          translation_key: catalog_subject
+          options:
+            - math
+            - vocabulary
+            - geography
+            - science
+            - grammar
+            - history
+    topic:
+      required: false
+      selector:
+        select:
+          mode: dropdown
+          translation_key: catalog_topic
+          options:
+            - einmaleins
+            - plus
+            - minus
+            - division
+            - negative
+            - obst
+            - monat
+            - tier
+            - meer
+            - fluss
+            - kontinent
+            - planet
+            - verb
+            - plural
+            - century
+            - club
+    school_type:
+      required: false
+      selector:
+        select:
+          mode: dropdown
+          translation_key: catalog_school_type
+          options:
+            - mittelschule
+            - realschule
+            - gymnasium
+    grade:
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 12
+          step: 1
+          mode: box
+    limit:
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 12
+          step: 1
+          mode: box
