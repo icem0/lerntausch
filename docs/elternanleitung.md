@@ -16,7 +16,8 @@ aufbaut:
 1. Kind anlegen        (mit eigenem HA-Konto)
 2. Aufgabe anlegen      (die Frage, die das Kind beantwortet)
 3. Regel anlegen        (welche Aufgabe schaltet welches Privileg frei)
-4. Karte ins Dashboard  (das Kind sieht seine Karte)
+4. Prämie anlegen       (optional: was mit dem Privileg passiert)
+5. Karte ins Dashboard  (das Kind sieht seine Karte)
 ```
 
 **Ohne Regel wird kein Privileg freigeschaltet.** Die Aufgabe nennt die Frage,
@@ -97,7 +98,35 @@ im Formular sind sie auswählbar.
 
 ---
 
-## 5. Im Alltag
+## 5. Prämie anlegen (optional)
+
+*Einstellungen → Geräte & Dienste → LernTausch → Konfigurieren → Prämie hinzufügen*
+
+Eine Prämie sagt, **was** mit dem Privileg passiert: welches Gerät geschaltet
+wird und welche Aktion läuft. Ohne Prämie passiert nichts am Gerät — das
+Privileg wird nur freigeschaltet.
+
+| Feld | Was du einträgst |
+|------|------------------|
+| **Privileg** | Das Privileg aus Schritt 4 (auswählbar). |
+| **Entität** | Das Gerät, das geschaltet wird (auswählbar, nur Schalter, Lampen, Zahlen, Auswahlfelder, Szenen und Skripte). |
+| **Aktion** | Einschalten, Ausschalten, Wert setzen, Option wählen, Szene oder Skript starten. |
+| **Wert** | Nur bei „Wert setzen" und „Option wählen": etwa die Minuten für einen Zahlenhelfer. |
+| **Gegenaktion** | Optional: die Aktion, die läuft, wenn die Aufgabe abgelehnt oder abgelaufen ist (z. B. wieder ausschalten). |
+
+**Die Aktion läuft erst nach deiner Freigabe.** Beantwortet das Kind eine
+Aufgabe richtig, wartet die Antwort auf deine Bestätigung; erst dann läuft die
+Aktion der Prämie. Lehnt du ab oder läuft die Aufgabe ab, läuft nur die
+Gegenaktion, falls du eine angegeben hast.
+
+> **Wichtig:** Eine Prämie gehört zu genau einem Privileg — für dasselbe
+> Privileg gibt es nur eine Prämie. Und sie braucht eine Regel, die dieses
+> Privileg freischaltet; steht sie ohne Regel da, meldet LernTausch das als
+> Hinweis und führt sie nicht aus.
+
+---
+
+## 6. Im Alltag
 
 ### Die Karte
 
@@ -158,7 +187,7 @@ gibt es „du hast eine offene Aufgabe" oder — für Eltern — „gesperrt" un
 
 ---
 
-## 6. Werkzeuge für Eltern
+## 7. Werkzeuge für Eltern
 
 | Aktion | Wo | Wofür |
 |--------|-----|--------|
@@ -171,7 +200,7 @@ gibt es „du hast eine offene Aufgabe" oder — für Eltern — „gesperrt" un
 
 ---
 
-## 7. Was die Rechte bedeuten
+## 8. Was die Rechte bedeuten
 
 | Rolle | Wer ist das | Was er darf |
 |-------|-------------|-------------|
@@ -183,7 +212,7 @@ die Aufgabe eines Geschwisters beantworten — auch nicht über die Aktionen.
 
 ---
 
-## 8. Wenn etwas nicht geht
+## 9. Wenn etwas nicht geht
 
 | Symptom | Ursache und Abhilfe |
 |----------|---------------------|
@@ -196,7 +225,7 @@ die Aufgabe eines Geschwisters beantworten — auch nicht über die Aktionen.
 
 ---
 
-## 9. Mehr
+## 10. Mehr
 
 - [Projektstatus und Roadmap](STATUS.md)
 - [Home Assistant Marketplace / Installation](marketplace.md)

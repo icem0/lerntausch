@@ -284,6 +284,62 @@
       "abort": {
         "reconfigure_successful": "Das Kind wurde gespeichert."
       }
+    },
+    "reward": {
+      "entry_type": "Prämie",
+      "initiate_flow": {
+        "user": "Prämie hinzufügen",
+        "reconfigure": "Prämie ändern"
+      },
+      "step": {
+        "user": {
+          "title": "Prämie hinzufügen",
+          "description": "Eine Prämie festlegen: welches Privileg freigeschaltet wird, welche Entität damit geschaltet wird und welche Aktion läuft.",
+          "data": {
+            "privilege": "Privileg (auswählen)",
+            "entity_id": "Entität (auswählen)",
+            "action": "Aktion (auswählen)",
+            "value": "Wert (optional)",
+            "revert_action": "Gegenaktion (auswählen, optional)"
+          },
+          "data_description": {
+            "privilege": "Das Privileg, dessen Freischaltung die Prämie auslöst. Es muss zu einer Regel des Eintrags gehören.",
+            "entity_id": "Die Entität, die die Aktion auslöst. Angeboten werden nur Schalter, Lampen, Zahlen, Auswahlfelder, Szenen und Skripte.",
+            "action": "Die Aktion, die beim Freischalten des Privilegs läuft: einschalten, ausschalten, Wert setzen, Option wählen, Szene oder Skript starten.",
+            "value": "Der Wert der Aktion – etwa die Minuten, die ein Zahlenhelfer bekommt. Nur bei „Wert setzen“ und „Option wählen“ nötig.",
+            "revert_action": "Die Gegenaktion, die läuft, wenn die Aufgabe abgelehnt oder abgelaufen ist. Ohne Auswahl läuft keine Gegenaktion."
+          }
+        },
+        "reconfigure": {
+          "title": "Prämie ändern",
+          "description": "Eine konfigurierte Prämie anpassen; ihr Privileg bleibt bestehen.",
+          "data": {
+            "privilege": "Privileg (auswählen)",
+            "entity_id": "Entität (auswählen)",
+            "action": "Aktion (auswählen)",
+            "value": "Wert (optional)",
+            "revert_action": "Gegenaktion (auswählen, optional)"
+          },
+          "data_description": {
+            "privilege": "Das Privileg, dessen Freischaltung die Prämie auslöst. Es muss zu einer Regel des Eintrags gehören.",
+            "entity_id": "Die Entität, die die Aktion auslöst. Angeboten werden nur Schalter, Lampen, Zahlen, Auswahlfelder, Szenen und Skripte.",
+            "action": "Die Aktion, die beim Freischalten des Privilegs läuft: einschalten, ausschalten, Wert setzen, Option wählen, Szene oder Skript starten.",
+            "value": "Der Wert der Aktion – etwa die Minuten, die ein Zahlenhelfer bekommt. Nur bei „Wert setzen“ und „Option wählen“ nötig.",
+            "revert_action": "Die Gegenaktion, die läuft, wenn die Aufgabe abgelehnt oder abgelaufen ist. Ohne Auswahl läuft keine Gegenaktion."
+          }
+        }
+      },
+      "error": {
+        "invalid_reward": "Die Angaben zu dieser Prämie sind ungültig. Bitte prüfe deine Eingaben.",
+        "privilege_required": "Bitte wähle ein Privileg aus. Lege zuerst eine Regel an, die es freischaltet.",
+        "invalid_entity": "Bitte wähle eine Entität aus der Liste aus.",
+        "invalid_action": "Bitte wähle eine der angebotenen Aktionen aus.",
+        "invalid_value": "Bitte gib einen gültigen Wert an (bei „Wert setzen“ eine Zahl).",
+        "already_configured": "Für dieses Privileg ist schon eine Prämie angelegt."
+      },
+      "abort": {
+        "reconfigure_successful": "Die Prämie wurde gespeichert."
+      }
     }
   },
   "options": {
@@ -599,6 +655,16 @@
         "mittelschule": "Mittelschule",
         "realschule": "Realschule",
         "gymnasium": "Gymnasium"
+      }
+    },
+    "reward_action": {
+      "options": {
+        "turn_on": "Einschalten",
+        "turn_off": "Ausschalten",
+        "set_value": "Wert setzen",
+        "select_option": "Option wählen",
+        "scene.turn_on": "Szene starten",
+        "script.turn_on": "Skript starten"
       }
     }
   }

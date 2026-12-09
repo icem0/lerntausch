@@ -35,6 +35,7 @@ from custom_components.lerntausch.config_flow import (
 from custom_components.lerntausch.logic import (
     CHILD_SUBENTRY_TYPE,
     PARENT_SUBENTRY_TYPE,
+    REWARD_SUBENTRY_TYPE,
     RULE_SUBENTRY_TYPE,
     TASK_SUBENTRY_TYPE,
     options_defaults,
@@ -343,7 +344,7 @@ def test_the_options_flow_refuses_a_child_account_as_approver() -> None:
 
 
 def test_entry_supports_four_subentry_types() -> None:
-    """The flow offers child, task, rule and parent subentry types (AP55)."""
+    """The flow offers child, task, rule, parent and reward types (AP55/AP60)."""
     flows = LernTauschConfigFlow.async_get_supported_subentry_types(ConfigEntry("eid"))
     expect(
         set(flows)
@@ -352,8 +353,9 @@ def test_entry_supports_four_subentry_types() -> None:
             TASK_SUBENTRY_TYPE,
             RULE_SUBENTRY_TYPE,
             PARENT_SUBENTRY_TYPE,
+            REWARD_SUBENTRY_TYPE,
         },
-        "four subentry types are offered: child, task, rule, parent",
+        "five subentry types are offered: child, task, rule, parent, reward",
     )
     expect(flows[CHILD_SUBENTRY_TYPE] is LernTauschChildSubentryFlow, "it is the child flow")
     expect(

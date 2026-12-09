@@ -48,6 +48,7 @@ from custom_components.lerntausch.coordinator import LernTauschCoordinator
 from custom_components.lerntausch.logic import (
     CHILD_SUBENTRY_TYPE,
     PARENT_SUBENTRY_TYPE,
+    REWARD_SUBENTRY_TYPE,
     RULE_SUBENTRY_TYPE,
     TASK_SUBENTRY_TYPE,
     Child,
@@ -360,11 +361,17 @@ def test_names_and_descriptions_live_in_the_language_files() -> None:
 
 
 def test_every_subentry_type_is_translated() -> None:
-    """Every subentry flow -- AP15/AP16's three and AP55's parent -- has a block."""
-    supported = {CHILD_SUBENTRY_TYPE, PARENT_SUBENTRY_TYPE, TASK_SUBENTRY_TYPE, RULE_SUBENTRY_TYPE}
+    """Every subentry flow -- AP15/AP16's three, AP55's parent, AP60's reward -- has a block."""
+    supported = {
+        CHILD_SUBENTRY_TYPE,
+        PARENT_SUBENTRY_TYPE,
+        REWARD_SUBENTRY_TYPE,
+        TASK_SUBENTRY_TYPE,
+        RULE_SUBENTRY_TYPE,
+    }
     for name in ("en", "de"):
         subentries = language(name)["config_subentries"]
-        expect(set(subentries) == supported, "child, parent, task and rule")
+        expect(set(subentries) == supported, "child, parent, reward, task and rule")
         for kind in supported:
             block = subentries[kind]
             expect(isinstance(block.get("entry_type"), str), f"{kind} has an entry type")
@@ -387,6 +394,11 @@ def test_every_subentry_type_is_translated() -> None:
         )
         rule_data = subentries["rule"]["step"]["user"]["data"]
         expect({"privilege", "task_ids"} <= set(rule_data), "a rule names its privilege and tasks")
+        reward_data = subentries["reward"]["step"]["user"]["data"]
+        expect(
+            {"privilege", "entity_id", "action"} <= set(reward_data),
+            "a reward names its privilege, entity and action",
+        )
 
 
 # --- the target core merges into call data -----------------------------------

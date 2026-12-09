@@ -1580,11 +1580,62 @@ Pakete, die **kaputt** oder **blockierend** waren.
 - **Cannot be verified locally:** Hassfest and the real card's rendering of the
   new switch and the decision buttons are checked only in HA.
 
+## AP60 -- Entitaets-Aktionen nach der Freigabe (done)
+
+- A reward is an **entity action** (**Q19** of §13): the new model `Reward`
+  (`privilege`, `entity_id`, `action`, optional `value` and `revert_action`) is a
+  **config subentry** of its own, and its `unique_id` **is** the privilege --
+  the same rule the `rule` subentry follows, so a reward is addressed by the
+  name a rule unlocks and nothing is typed twice (**Q12**).
+- The **allowlist** has exactly six actions (`turn_on`, `turn_off`, `set_value`,
+  `select_option`, `scene.turn_on`, `script.turn_on`).
+  `logic/rewards.py::reward_service` resolves them to the `(domain, service)`
+  pair core documents and **refuses** an action the entity's domain cannot
+  carry -- a `set_value` on a `switch` is a `ValueError`, never a silently wrong
+  call. The value travels under the key the service expects (`value` for
+  `set_value`, `option` for `select_option`).
+- The **form** (`flow_rewards.py`) offers the privilege as a dropdown of the
+  entry's rules, the entity as an **`EntitySelector`** whose domain filter is
+  exactly the allowlisted domains (`switch`, `light`, `input_boolean`, `fan`,
+  `input_number`, `number`, `input_select`, `select`, `scene`, `script`), the
+  action as a dropdown of the six, the value as a text field and the counter
+  action as a dropdown of the actions plus "none". A rejection is a form error
+  with a stable key (`flow_errors.py` + `translations/{de,en}.json`).
+- The action runs **after** the parent's approval (**Q19**): `svc_approve_answer`
+  grants the answer first and only then runs the entity action; a `deny` and an
+  `expired` challenge run the reward's optional `revert_action` and nothing
+  else. The reward of a privilege the child already held runs **once** -- the
+  transition is compared before and after, so a second approval cannot fire it
+  twice.
+- A **missing target** is a repair note (`reward_entity_missing`), never a
+  silent error and never a crash; a reward whose privilege no rule unlocks is
+  reported as `reward_privilege_unknown`, and an unreadable subentry as
+  `reward_subentry_unreadable`. The entry always loads.
+- The 400-line budget forced the split: `logic/rewards.py` (the model and the
+  allowlist), `logic/reward_subentry.py` (the subentry data and its roundtrip),
+  `logic/reward_transitions.py` (which reward a transition concerns),
+  `reward_runner.py` (the execution), `coordinator_rewards.py` (reading the
+  subentries), `flow_rewards.py` (the form) and `services_challenges.py` (the
+  two challenge actions, which left `services.py`).
+- **Still open:** the reward runs only on the **service and WebSocket** path of
+  the approval -- the parent's **card** has no buttons for it yet (AP62), and
+  `lerntausch.request_reward` with the KidsChores events is AP61.
+- **Tests:** 22 new tests -- `tests/logic/test_rewards.py` pins the model, the
+  allowlist, the service resolution, the payload, the subentry roundtrip and the
+  "which reward does this transition concern" question; `tests/ha/test_flow_rewards.py`
+  drives the real flow (the dropdowns, the entity selector, the stable error
+  keys, the handle); `tests/ha/test_reward_execution.py` drives the real
+  coordinator and the real service handlers (the action runs only after the
+  approval, only once, the counter-action on a denial, the missing entity as a
+  note).
+- **Cannot be verified locally:** Hassfest and the real frontend's rendering of
+  the entity picker and the action dropdown are checked only in HA.
+
 ## Next AP
 
-AP60: **Entitaets-Aktionen ausfuehren** (`docs/WORKINGPLAN.md` §13.2, Q19): the
-`Reward` model (`privilege`, `entity_id`, `action`, optional `value` and
-`revert_action`), the entity allowlist and `EntitySelector` form, running the
-action only after an approval, and a missing target as a repair issue. Reads
-`logic/rewards.py`, `flow_rewards.py`, `services.yaml`, `translations/*`. Then
-AP61 (KidsChores bridge), AP62 (parent UI), AP63 (docs + normal Release v0.5.0).
+AP61: **Externer Ausloeser und KidsChores-Bruecke** (`docs/WORKINGPLAN.md` §13.2,
+Q20): the service `lerntausch.request_reward` (child entity, privilege, reason)
+and the events `lerntausch_reward_granted`/`lerntausch_reward_denied`, plus the
+documented contract for KidsChores (or an automation). Reads `services.py`,
+`services_schemas.py`, `services.yaml`, `__init__.py`, `docs/choreops_api.md`.
+Then AP62 (parent UI), AP63 (docs + normal Release v0.5.0).

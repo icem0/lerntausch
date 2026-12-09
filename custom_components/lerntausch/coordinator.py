@@ -67,20 +67,21 @@ from __future__ import annotations
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from .const import STORAGE_VERSION
 from .coordinator_config import (
     child_account_ids,
-    children_from_entry,
     configured_children,
     configured_parents,
     configured_rules,
     configured_tasks,
+    derive_subentries,
     options_from_entry,
 )
+from .coordinator_rewards import apply_rewards
 from .logic import (
     PARENT_SUBENTRY_TYPE,
     ChallengeExpiredError,
     Parent,
+    Reward,
     State,
     Workflow,
     approver_ids_from_options,
@@ -90,9 +91,8 @@ from .logic import (
     parent_conflicts,
     parent_notify_targets,
     parents_without_child_accounts,
-    reconcile_children,
-    reconcile_tasks_and_rules,
 )
+from .reward_runner import run_reward_actions
 from .storage import async_load_state, async_save_state
 from .ws_registry import set_approvers
 
@@ -122,6 +122,8 @@ class LernTauschCoordinator:
         self._state_listeners: list[Callable[[], None]] = []
         self.parents: tuple[Parent, ...] = ()
         self.parent_targets: dict[str, str] = {}
+        # **AP60** (**Q19**): the rewards of the entry -- one per privilege.
+        self.rewards: tuple[Reward, ...] = ()
 
     def _state_get(self) -> State:
         """Return the current state (the AP02 document the transitions replace)."""
@@ -207,50 +209,6 @@ class LernTauschCoordinator:
         """Return the set of challenge ids already present in ``state``."""
         return frozenset(challenge.challenge_id for challenge in state.challenges)
 
-    def _derive_children(self, state: State, entry: ConfigEntry) -> tuple[State, tuple[str, ...]]:
-        """
-        Return ``state`` with its children taken from ``entry``, plus repair notes.
-
-        With child subentries they win (Q3): the stored document keeps only runtime
-        data and a stored child without a subentry is dropped together with its
-        runtime references. Without subentries the AP07 seeding from ``entry.data``
-        still fills an empty document and an already-populated one is left alone.
-        """
-        configured = configured_children(entry, state)
-        if configured is None:
-            if state.children:
-                return state, ()
-            return State(version=STORAGE_VERSION, children=children_from_entry(entry)), ()
-        return reconcile_children(state, configured)
-
-    def _derive_tasks_and_rules(
-        self,
-        state: State,
-        entry: ConfigEntry,
-    ) -> tuple[State, tuple[str, ...]]:
-        """
-        Return ``state`` with its tasks and rules taken from ``entry``, plus notes.
-
-        A half with no subentries of its type passes ``None`` and therefore stays
-        runtime data (rule 5 of §5), so the AP07 document of an entry that only
-        configures children is untouched. The repair is joint -- a ``Rule`` only
-        makes sense against the tasks it names -- so
-        :func:`logic.rules.reconcile_tasks_and_rules` drops a task nobody
-        configures, prunes the challenges and results that referenced it and
-        repairs a rule naming such a task, one note per step.
-        """
-        return reconcile_tasks_and_rules(
-            state,
-            configured_tasks(entry),
-            configured_rules(entry, state, self.options),
-        )
-
-    def _derive_subentries(self, state: State, entry: ConfigEntry) -> tuple[State, tuple[str, ...]]:
-        """Return ``state`` re-derived from every config subentry type, plus all notes."""
-        derived, notes = self._derive_children(state, entry)
-        derived, task_notes = self._derive_tasks_and_rules(derived, entry)
-        return derived, notes + task_notes
-
     async def _apply_parents(self, entry: ConfigEntry) -> tuple[str, ...]:
         """
         Take the entry's ``parent`` subentries over and return the notes on them.
@@ -291,13 +249,48 @@ class LernTauschCoordinator:
         self.parent_targets = parent_notify_targets(kept)
         return tuple(issues)
 
+    def _apply_rewards(self, entry: ConfigEntry) -> tuple[str, ...]:
+        """
+        Take the entry's ``reward`` subentries over and return the notes on them.
+
+        **AP60** (**Q19**): a reward names the entity action a **privilege**
+        causes. It is *config*, like a parent (**Q3**): it never reaches the
+        stored ``State`` and it grants no right -- it only says what happens
+        when a rule unlocks that privilege. The reading is in
+        :mod:`custom_components.lerntausch.coordinator_rewards`.
+        """
+        self.rewards, issues = apply_rewards(
+            entry,
+            {rule.privilege for rule in self.state.rules},
+        )
+        return issues
+
+    async def async_apply_rewards(self, before: State) -> tuple[str, ...]:
+        """
+        Run the entity actions the transition from ``before`` earned (**AP60**).
+
+        A reward runs **after** the privilege is unlocked -- which is after the
+        parent's approval when the rule asks for one (**Q18**/**Q19**) -- and a
+        denied or expired challenge runs the reward's optional ``revert_action``.
+
+        What could not be run (an entity that does not exist, a service that
+        refuses the call) is returned as a note, so the caller can report it
+        instead of swallowing it.
+        """
+        notes = await run_reward_actions(self.hass, self.rewards, before, self.state)
+        if notes:
+            self.repair_issues = (*self.repair_issues, *notes)
+        return notes
+
     async def async_new(self, entry: ConfigEntry) -> None:
         """Adopt the stored state and the entry's options, seeding on first setup."""
         self.options = options_from_entry(entry)
         self._apply_approvers()
         stored = await async_load_state(self.hass)
-        state, issues = self._derive_subentries(stored, entry)
+        state, issues = derive_subentries(stored, entry, self.options)
         issues += await self._apply_parents(entry)
+        self.state = state
+        issues += self._apply_rewards(entry)
         if state != stored:
             await async_save_state(self.hass, state)
         # The notes are written *before* the state is adopted, so a listener of the
@@ -312,10 +305,11 @@ class LernTauschCoordinator:
         if entry is not None:
             self.options = options_from_entry(entry)
             self._apply_approvers()
-            derived, issues = self._derive_subentries(self.state, entry)
+            derived, issues = derive_subentries(self.state, entry, self.options)
             issues += await self._apply_parents(entry)
-            self.repair_issues = issues
             self.state = derived
+            issues += self._apply_rewards(entry)
+            self.repair_issues = issues
 
     def _apply_approvers(self) -> None:
         """
@@ -364,6 +358,7 @@ class LernTauschCoordinator:
             msg = f"request_challenge: child {child_id!r} produced no new challenge"
             raise ValueError(msg)
         challenge_id = fresh[-1].challenge_id
+        before_state = self.state
         self.state = Workflow().submit_answer(
             offered,
             challenge_id,
@@ -373,6 +368,7 @@ class LernTauschCoordinator:
             history_days=self.history_days(),
         )
         await self.async_save()
+        await self.async_apply_rewards(before_state)
         return challenge_id
 
     async def async_submit_answer(
@@ -382,6 +378,7 @@ class LernTauschCoordinator:
         now: str,
     ) -> None:
         """Grade an answer against an already-open challenge and persist."""
+        before = self.state
         try:
             self.state = Workflow().submit_answer(
                 self.state,
@@ -396,5 +393,7 @@ class LernTauschCoordinator:
             # be persisted, or the miss and the resolved challenge are lost.
             self.state = err.state
             await self.async_save()
+            await self.async_apply_rewards(before)
             raise
         await self.async_save()
+        await self.async_apply_rewards(before)

@@ -1125,12 +1125,24 @@ class _FakeConfigEntries:
         self,
         entry: ConfigEntry,
         unique_id: object,
+        subentry_type: object = None,
     ) -> None:
-        """Refuse a second subentry carrying the same ``unique_id`` (core helper)."""
+        """
+        Refuse a second subentry of the **same type** with the same id.
+
+        Core compares the ``subentry_type`` as well (``config_entries.py``:
+        ``async_add_subentry`` refuses a duplicate only among the subentries of
+        one type), so a ``rule`` and a ``reward`` may both carry the id
+        ``garden`` -- the privilege both name. The shim checked the id alone
+        and was stricter than core (rule 3 of §5, shim honesty).
+        """
         for existing in entry.subentries.values():
-            if existing.unique_id is not None and existing.unique_id == unique_id:
-                msg = f"Subentry unique_id {unique_id!r} is already added"
-                raise AbortFlowError(msg)
+            if existing.unique_id is None or existing.unique_id != unique_id:
+                continue
+            if subentry_type is not None and existing.subentry_type != subentry_type:
+                continue
+            msg = f"Subentry unique_id {unique_id!r} is already added"
+            raise AbortFlowError(msg)
 
     def async_add_subentry(
         self,
@@ -1138,7 +1150,7 @@ class _FakeConfigEntries:
         subentry: ConfigSubentry,
     ) -> bool:
         """Add a subentry to an entry, refusing a duplicate ``unique_id`` (core API)."""
-        self._raise_if_subentry_unique_id_exists(entry, subentry.unique_id)
+        self._raise_if_subentry_unique_id_exists(entry, subentry.unique_id, subentry.subentry_type)
         entry.subentries = entry.subentries | {subentry.subentry_id: subentry}
         return True
 
@@ -1170,7 +1182,7 @@ class _FakeConfigEntries:
             raise UnknownSubEntryError(subentry.subentry_id)
         changed = False
         if unique_id is not _UNCHANGED and subentry.unique_id != unique_id:
-            self._raise_if_subentry_unique_id_exists(entry, unique_id)
+            self._raise_if_subentry_unique_id_exists(entry, unique_id, subentry.subentry_type)
             changed = True
             object.__setattr__(subentry, "unique_id", unique_id)
         if title is not _UNCHANGED and subentry.title != title:

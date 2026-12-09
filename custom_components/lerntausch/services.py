@@ -82,8 +82,9 @@ from .const import (
     SERVICE_SUBMIT_ANSWER,
 )
 from .flow_catalog import import_catalog_tasks
-from .logic import Child, Workflow, reset_lockout
+from .logic import Child, reset_lockout
 from .services_answers import svc_approve_answer, svc_deny_answer
+from .services_challenges import svc_offer_challenge, svc_submit_answer
 from .services_link import link_child_account
 from .services_rights import guard_service_call
 from .services_schemas import (
@@ -108,7 +109,6 @@ if TYPE_CHECKING:
 
     from homeassistant import ConfigEntry, HomeAssistant
 
-    from .coordinator import LernTauschCoordinator
 
 __all__ = [
     "ACTION_FIELDS",
@@ -152,80 +152,6 @@ SERVICE_NAMES = (
 
 
 # --- handlers -----------------------------------------------------------------
-
-
-def _now_of(call_data: Mapping[str, object], coordinator: LernTauschCoordinator) -> str:
-    """Return the timestamp a call runs with (the coordinator's clock by default)."""
-    now = call_data.get("now")
-    return str(now) if now else coordinator.clock()
-
-
-def _seed_of(call_data: Mapping[str, object]) -> int | None:
-    """Return the seed a call picks its task with, if it names one."""
-    seed = call_data.get("seed")
-    if isinstance(seed, int) and not isinstance(seed, bool):
-        return seed
-    return None
-
-
-async def svc_offer_challenge(
-    hass: HomeAssistant,
-    call_data: Mapping[str, object],
-) -> str:
-    """
-    Offer ``child_id`` a fresh challenge (idle -> offered) and return its id.
-
-    A bare offer only *opens* the challenge; grading happens later through
-    ``submit_answer``. This intentionally does **not** reuse
-    ``coordinator.async_request_challenge`` because that couples the offer with
-    a first graded attempt (see the module docstring's deviation note).
-
-    The action is **parent-only** (AP31): offering a challenge is the parent's
-    decision -- a child may not hand themselves a task, least of all a chosen
-    one. The rights gate is in front of this handler; the WebSocket path has
-    its own gate on the connection's user.
-    """
-    coordinator = resolve_coordinator(hass, call_data)
-    now = _now_of(call_data, coordinator)
-    child_id = resolve_child_id(hass, str(call_data["child_id"]))
-    before_ids = {challenge.challenge_id for challenge in coordinator.state.challenges}
-    offered = Workflow().start_challenge(
-        coordinator.state,
-        child_id,
-        now,
-        seed=_seed_of(call_data),
-        # The entry's own budgets and its history window (AP34): without them
-        # the action ignored both the rule's values and the Options dialog.
-        budgets=coordinator.budgets(),
-        history_days=coordinator.history_days(),
-    )
-    fresh = [c for c in offered.challenges if c.challenge_id not in before_ids]
-    if not fresh:
-        msg = f"offer_challenge: child {child_id!r} produced no new challenge"
-        raise ValueError(msg)
-    coordinator.state = offered
-    await coordinator.async_save()
-    return fresh[-1].challenge_id
-
-
-async def svc_submit_answer(
-    hass: HomeAssistant,
-    call_data: Mapping[str, object],
-) -> None:
-    """
-    Grade ``answer`` against an already-open challenge and persist.
-
-    This is the one action a **child** may call -- for their own open
-    challenge; the owner check is in front of this handler (AP31), the
-    WebSocket path has the same one on the connection's user.
-    """
-    coordinator = resolve_coordinator(hass, call_data)
-    now = _now_of(call_data, coordinator)
-    await coordinator.async_submit_answer(
-        str(call_data["challenge_id"]),
-        call_data["answer"],
-        now,
-    )
 
 
 async def svc_set_child_grade(

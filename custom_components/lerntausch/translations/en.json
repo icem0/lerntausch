@@ -284,6 +284,62 @@
       "abort": {
         "reconfigure_successful": "The child was saved."
       }
+    },
+    "reward": {
+      "entry_type": "Reward",
+      "initiate_flow": {
+        "user": "Add a reward",
+        "reconfigure": "Change a reward"
+      },
+      "step": {
+        "user": {
+          "title": "Add a reward",
+          "description": "Configure a reward: which privilege is unlocked, which entity is addressed and which action runs.",
+          "data": {
+            "privilege": "Privilege (choose)",
+            "entity_id": "Entity (choose)",
+            "action": "Action (choose)",
+            "value": "Value (optional)",
+            "revert_action": "Counter-action (choose, optional)"
+          },
+          "data_description": {
+            "privilege": "The privilege whose unlocking triggers the reward. It must belong to one of the entry's rules.",
+            "entity_id": "The entity the action addresses. Only switches, lights, numbers, selects, scenes and scripts are offered.",
+            "action": "The action that runs when the privilege is unlocked: turn on, turn off, set a value, choose an option, run a scene or a script.",
+            "value": "The value of the action – such as the minutes a number helper gets. Needed for “set value” and “choose option” only.",
+            "revert_action": "The counter-action that runs when the task was denied or expired. Without a choice, no counter-action runs."
+          }
+        },
+        "reconfigure": {
+          "title": "Change a reward",
+          "description": "Change a configured reward; its privilege stays the same.",
+          "data": {
+            "privilege": "Privilege (choose)",
+            "entity_id": "Entity (choose)",
+            "action": "Action (choose)",
+            "value": "Value (optional)",
+            "revert_action": "Counter-action (choose, optional)"
+          },
+          "data_description": {
+            "privilege": "The privilege whose unlocking triggers the reward. It must belong to one of the entry's rules.",
+            "entity_id": "The entity the action addresses. Only switches, lights, numbers, selects, scenes and scripts are offered.",
+            "action": "The action that runs when the privilege is unlocked: turn on, turn off, set a value, choose an option, run a scene or a script.",
+            "value": "The value of the action – such as the minutes a number helper gets. Needed for “set value” and “choose option” only.",
+            "revert_action": "The counter-action that runs when the task was denied or expired. Without a choice, no counter-action runs."
+          }
+        }
+      },
+      "error": {
+        "invalid_reward": "The details of this reward are invalid. Please check your entries.",
+        "privilege_required": "Please choose a privilege. Add a rule that unlocks it first.",
+        "invalid_entity": "Please choose an entity from the list.",
+        "invalid_action": "Please choose one of the offered actions.",
+        "invalid_value": "Please give a valid value (a number for “set value”).",
+        "already_configured": "This privilege already has a reward."
+      },
+      "abort": {
+        "reconfigure_successful": "The reward was saved."
+      }
     }
   },
   "options": {
@@ -599,6 +655,16 @@
         "mittelschule": "Mittelschule",
         "realschule": "Realschule",
         "gymnasium": "Gymnasium"
+      }
+    },
+    "reward_action": {
+      "options": {
+        "turn_on": "Turn on",
+        "turn_off": "Turn off",
+        "set_value": "Set value",
+        "select_option": "Choose option",
+        "scene.turn_on": "Run scene",
+        "script.turn_on": "Run script"
       }
     }
   }

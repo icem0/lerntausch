@@ -7,9 +7,13 @@ A correct answer to a rule with ``require_approval`` waits in
 the parent's decision, and they are the only way out of that phase:
 
 * ``lerntausch_approve_answer`` -- grant it; the privilege of the rule is
-  unlocked exactly as a plain correct answer unlocked it before AP59;
+  unlocked exactly as a plain correct answer unlocked it before AP59, and the
+  **reward** of that privilege runs with it (AP60: the entity action happens
+  **after** the approval, never before it);
 * ``lerntausch_deny_answer`` -- refuse it; the answer stays in the history with
-  ``approval = denied``, no privilege is unlocked and nothing is reverted.
+  ``approval = denied``, no privilege is unlocked, and the reward runs its
+  optional ``revert_action`` -- the counter-action of a reward that did not
+  happen (AP60/**Q19**).
 
 They live beside the other handlers, not in :mod:`custom_components.lerntausch.services`,
 because that module is at the repository's 400-line budget (AP59 split); the
@@ -50,16 +54,21 @@ async def svc_approve_answer(
     unknown, answered wrongly or already decided is a ``ValueError`` from
     :mod:`custom_components.lerntausch.logic.approvals`, which the actions UI
     shows as the rejection of the call.
+
+    **AP60**: the reward of the unlocked privilege runs here -- the entity
+    action of **Q19** happens after the parent's word and never before it.
     """
     coordinator = resolve_coordinator(hass, call_data)
     challenge_id = str(call_data["challenge_id"])
+    before = coordinator.state
     coordinator.state = Workflow().approve(
-        coordinator.state,
+        before,
         challenge_id,
         coordinator.clock(),
         history_days=coordinator.history_days(),
     )
     await coordinator.async_save()
+    await coordinator.async_apply_rewards(before)
     return "granted"
 
 
@@ -72,14 +81,19 @@ async def svc_deny_answer(
 
     The result keeps its answer and gets ``denial``; the privilege stays
     locked -- a refusal is a decision, not a lost answer (**Q18**).
+
+    **AP60**: the reward of that privilege runs its ``revert_action`` here, if
+    it has one -- the counter-action of a reward that did not happen.
     """
     coordinator = resolve_coordinator(hass, call_data)
     challenge_id = str(call_data["challenge_id"])
+    before = coordinator.state
     coordinator.state = Workflow().deny(
-        coordinator.state,
+        before,
         challenge_id,
         coordinator.clock(),
         history_days=coordinator.history_days(),
     )
     await coordinator.async_save()
+    await coordinator.async_apply_rewards(before)
     return "denied"
