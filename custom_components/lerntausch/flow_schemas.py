@@ -34,6 +34,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 import probatio
+from homeassistant.helpers import selector
 
 from .const import (
     DEFAULT_CHALLENGE_EXPIRY_MIN,
@@ -74,6 +75,13 @@ from .logic import (
     normalise_options,
     options_defaults,
 )
+from .logic.notifications import (
+    QUIET_CHILD_KEY,
+    QUIET_PARENT_KEY,
+    matrix_keys,
+    switch_of,
+    validate_switch,
+)
 from .logic.options import PALETTE_KEY
 
 if TYPE_CHECKING:
@@ -113,6 +121,26 @@ ENTRY_SCHEMA = probatio.Schema(
     }
 )
 
+def _switch_fields() -> dict[probatio.Marker, selector.BooleanSelector]:
+    """
+    Return the twelve switches of **Q15**'s matrix as schema entries.
+
+    The Options page is a **page of switches** -- the frontend draws one input
+    per schema key, so a nested mapping would be drawn as static text (the
+    trap of **AP24**, ``ha-form-constant.ts``). One key per switch is what
+    **Q15**'s "die Matrix ist eine Options-Seite, keine Freitext-Regel" asks
+    for, and :mod:`custom_components.lerntausch.logic.notifications` folds them
+    back into events and roles (``matrix_from_switches``). The default is **on** --
+    the behaviour the entry had before the matrix existed.
+    """
+    return {
+        probatio.Required(key, default=True): selector.BooleanSelector(
+            selector.BooleanSelectorConfig()
+        )
+        for key in matrix_keys()
+    }
+
+
 OPTIONS_SCHEMA = probatio.Schema(
     {
         probatio.Required(
@@ -131,6 +159,14 @@ OPTIONS_SCHEMA = probatio.Schema(
             "history_max_days",
             default=HISTORY_MAX_DAYS,
         ): number_selector(MIN_HISTORY_DAYS, MAX_HISTORY_DAYS),
+        # The matrix of **Q15**: which event goes to the child and to the
+        # parent. Twelve switches, no typed id and no free text (**Q12**) --
+        # the **targets** stay the dropdowns of the subentry forms (AP54/AP55).
+        **_switch_fields(),
+        # The two Ruhefenster: the window of the child side and of the parent
+        # side, as two times ("21:00-07:00"). The empty text means no window.
+        probatio.Required(QUIET_CHILD_KEY, default=""): text_selector(),
+        probatio.Required(QUIET_PARENT_KEY, default=""): text_selector(),
         probatio.Required(PALETTE_KEY, default=_default_palette()): text_selector(),
         # The approver list (AP36): the accounts that hold the parent role
         # without being an admin (**Q6**). The options here are empty on
@@ -288,6 +324,17 @@ def options_data_from_form(user_input: Mapping[str, Any]) -> dict[str, object]:
             # 2020-2027). A comma-separated string is accepted as well, because
             # that is what an import hands in.
             data[key] = text_list(user_input[key])
+        elif switch_of(key) is not None:
+            # A switch of **Q15**'s matrix: a ``BooleanSelector`` gives a real
+            # ``bool``, so anything else is refused here -- a switch that is
+            # neither on nor off must not decide who is told.
+            data[key] = validate_switch(user_input[key], key)
+        elif key in (QUIET_CHILD_KEY, QUIET_PARENT_KEY):
+            # A Ruhefenster is a **text** of two times; the empty text means
+            # "no window" and ``validate_quiet_hours`` of
+            # :mod:`custom_components.lerntausch.logic.options` canonicalises
+            # what the user wrote.
+            data[key] = optional_text(user_input[key])
         else:
             value = optional_int(user_input[key], key)
             if value is None:
@@ -312,6 +359,10 @@ def options_form_values(options: object) -> dict[str, object]:
             # A multiple selection is suggested as a **list** -- core refuses a
             # string for it ("Value should be a list").
             suggested[key] = list(value) if isinstance(value, (list, tuple)) else []
+        elif switch_of(key) is not None:
+            # A switch is suggested as a real ``bool``, so the browser shows the
+            # switch the entry has today.
+            suggested[key] = bool(value)
         else:
             suggested[key] = value
     return suggested

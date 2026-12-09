@@ -9,7 +9,8 @@ options helpers (``options.py``), the result history and its window
 (``history.py``), the opaque challenge ids (``challenge_ids.py``), the child
 config-subentry helpers (``children.py``), the parent config-subentry helpers
 (``parents.py``) and the task/rule config-subentry
-helpers (``tasks.py`` + ``rules.py``) so that callers only import from
+helpers (``tasks.py`` + ``rules.py``) and the notification layer (``notifications.py``:
+the matrix and the Ruhefenster of **Q15**) so that callers only import from
 ``custom_components.lerntausch.logic``.
 """
 
@@ -78,6 +79,20 @@ from .models import (
     validate_task,
     validate_task_result,
 )
+from .notifications import (
+    CHILD_ROLE,
+    MATRIX_PREFIX,
+    PARENT_ROLE,
+    QUIET_CHILD_KEY,
+    QUIET_PARENT_KEY,
+    deliver,
+    matrix_from_switches,
+    matrix_keys,
+    normalise_matrix,
+    quiet_window,
+    quiet_window_text,
+    switch_key,
+)
 from .options import (
     APPROVERS_KEY,
     MIN_HISTORY_DAYS,
@@ -85,12 +100,16 @@ from .options import (
     approver_ids_from_options,
     entry_budgets,
     normalise_options,
+    notify_allowed,
+    notify_matrix_from_options,
     options_defaults,
     options_suggestions,
+    quiet_hours_from_options,
     validate_approvers,
     validate_history_days,
     validate_options,
     validate_palette,
+    validate_quiet_hours,
 )
 from .parents import (
     NOTIFY_ENABLED_KEY,
@@ -261,6 +280,22 @@ __all__ = [
     "options_defaults",
     "options_suggestions",
     "approver_ids_from_options",
+    "notify_allowed",
+    "notify_matrix_from_options",
+    "quiet_hours_from_options",
+    "validate_quiet_hours",
+    "CHILD_ROLE",
+    "MATRIX_PREFIX",
+    "PARENT_ROLE",
+    "QUIET_CHILD_KEY",
+    "QUIET_PARENT_KEY",
+    "deliver",
+    "matrix_from_switches",
+    "matrix_keys",
+    "normalise_matrix",
+    "quiet_window",
+    "quiet_window_text",
+    "switch_key",
     "validate_attempt_count",
     "validate_expiry_minutes",
     "validate_grade",

@@ -16,6 +16,13 @@ config subentry names (``notify_service``, AP35/F8): the services of the notify
 domain are shared by every device of the house, so a note that went to all of
 them would put the sibling's note on the children's tablet.
 
+Since AP56 (**Q15**'s matrix) a third half exists: the **parent-facing** kinds
+(``answered``, ``approval``, ``expired``, ``lockout``) go to the notify target of
+the entry's ``parent`` subentries (AP55), with **generic** texts like the sidebar
+pointer, and all three halves are gated by the matrix switches and the two
+Ruhefenster of the entry's options -- which suppress the **delivery** only, never
+a step of the workflow.
+
 What both halves must never do is name a task, a challenge or an answer: an AP02
 ``task_id`` is a slug of its operands, so it *is* the answer, and a notify target
 reaches a child's browser (``docs/entities_notifications.md`` §5).
@@ -39,6 +46,8 @@ from custom_components.lerntausch.const import (
     DOMAIN,
     NOTIFICATION_KINDS,
     NOTIFICATION_KINDS_APPROVER,
+    NOTIFICATION_KINDS_CHILD,
+    NOTIFICATION_KINDS_PARENT,
     NOTIFY_DOMAIN,
     NOTIFY_TAG_PREFIX,
     SERVICE_OFFER_CHALLENGE,
@@ -46,6 +55,7 @@ from custom_components.lerntausch.const import (
     SERVICE_SUBMIT_ANSWER,
 )
 from custom_components.lerntausch.logic import Child, Rule, State, generate_math_task
+from custom_components.lerntausch.logic.options import notify_allowed
 from custom_components.lerntausch.notify_helper import (
     CHILD_FACING_KINDS,
     PN_DOMAIN,
@@ -54,6 +64,7 @@ from custom_components.lerntausch.notify_helper import (
     child_facing_notes,
     dismiss_entry_notifications,
     notification_tag,
+    parent_facing_notes,
     push_child_notifications,
 )
 from custom_components.lerntausch.storage import async_load_state, async_save_state
@@ -103,9 +114,22 @@ def expect(condition: object, message: str) -> None:
         raise AssertionError(msg)
 
 
-def with_children(*child_ids: str, notify: dict[str, str] | None = None) -> ConfigEntry:
-    """Return an entry of this integration declaring one child subentry per id."""
-    entry = ConfigEntry("eid", {"title": "Family"})
+def with_children(
+    *child_ids: str,
+    notify: dict[str, str] | None = None,
+    options: dict[str, object] | None = None,
+    parents: dict[str, str] | None = None,
+) -> ConfigEntry:
+    """
+    Return an entry of this integration declaring one child subentry per id.
+
+    ``options`` are the entry's options -- since AP56 the tests name the matrix
+    switches and a Ruhefenster there, the place **Q15**'s knobs live in, exactly
+    as the Options flow writes them. ``parents`` gives one ``parent`` subentry
+    per key (AP55), whose value is that parent's own notify target -- the second
+    recipient half of **Q15**'s " Eltern (eigenes Ziel, ...)".
+    """
+    entry = ConfigEntry("eid", {"title": "Family"}, options or {})
     # A real entry gets its domain from the config flow; the forward resolves a
     # platform through it, so a hand-built entry names the integration.
     entry.domain = DOMAIN
@@ -124,6 +148,19 @@ def with_children(*child_ids: str, notify: dict[str, str] | None = None) -> Conf
             subentry_type="child",
             title=child_id.title(),
             unique_id=child_id,
+        )
+        entry.subentries[subentry.subentry_id] = subentry
+    for parent_id, parent_target in (parents or {}).items():
+        subentry = ConfigSubentry(
+            data={
+                "ha_user_id": f"user-{parent_id}",
+                "notify_service": parent_target,
+                "notify_enabled": True,
+                "own_view": True,
+            },
+            subentry_type="parent",
+            title=parent_id.title(),
+            unique_id=parent_id,
         )
         entry.subentries[subentry.subentry_id] = subentry
     return entry
@@ -180,12 +217,204 @@ def answer_of(coordinator: LernTauschCoordinator, challenge_id: str) -> object:
     raise KeyError(msg)
 
 
-def test_the_two_halves_of_the_kinds_are_disjoint() -> None:
-    """Every kind is rendered by exactly one of the two delivery shapes."""
+def test_the_three_groups_of_the_kinds_are_disjoint() -> None:
+    """Every kind is rendered by exactly one of the three delivery shapes."""
     approver = set(NOTIFICATION_KINDS_APPROVER)
     child_facing = set(CHILD_FACING_KINDS)
-    expect(approver | child_facing == set(NOTIFICATION_KINDS), "every kind is rendered")
-    expect(not approver & child_facing, "and none of them both")
+    parent_facing = set(NOTIFICATION_KINDS_PARENT)
+    expect(
+        child_facing == set(NOTIFICATION_KINDS_CHILD),
+        "the child half is the child group of the const",
+    )
+    expect(
+        approver | child_facing | parent_facing == set(NOTIFICATION_KINDS),
+        "every kind is rendered",
+    )
+    expect(not approver & child_facing, "the approver half and the child half")
+    expect(not approver & parent_facing, "the approver half and the parent half")
+    expect(not child_facing & parent_facing, "and the child half and the parent half")
+
+
+def test_a_parent_is_told_about_the_rotation() -> None:
+    """The parent half goes to the notify target of the parent subentry."""
+    hass = HomeAssistant()
+    delivered: list[dict[str, object]] = []
+
+    def deliver(call_data: dict[str, object]) -> None:
+        """Record one notification a fake notify target received."""
+        delivered.append(call_data)
+
+    for name in ("notify_home", "parent_home"):
+        hass.services.async_register(NOTIFY_DOMAIN, name, deliver)
+    entry = with_children(
+        "ada",
+        "bo",
+        notify={"ada": "notify_home"},
+        parents={"pap": "parent_home"},
+    )
+    coordinator = setup(hass, entry, LOCKED_STATE)
+    now = coordinator.clock()
+    notes = parent_facing_notes(coordinator.state, entry.entry_id, now, ())
+    expect(
+        [one["kind"] for one in notes] == ["approval", "lockout"],
+        "a locked child is worth two parent notes",
+    )
+    for one in notes:
+        expect("Bo" not in one["message"], "and neither names the child")
+        expect(one["child_id"] is None, "nor is it attached to one")
+    tags = asyncio.run(push_child_notifications(hass, entry.entry_id, coordinator.state, now))
+    called = {service for _, service in _notify_calls(hass)}
+    expect(
+        called == {"notify_home", "parent_home"},
+        "the child target and the parent target, never another one",
+    )
+    child_notes = child_facing_notes(coordinator.state, entry.entry_id, now)
+    expect(
+        {one["tag"] for one in child_notes} <= set(tags),
+        "the seam still returns the child tags",
+    )
+    expect(
+        {one["tag"] for one in notes} <= set(tags),
+        "and now the parent tags as well",
+    )
+    for one in notes:
+        expect(
+            any(call["data"]["tag"] == one["tag"] for call in delivered),
+            "the parent note went out under its own tag",
+        )
+
+
+def test_an_entry_without_a_parent_target_keeps_the_sidebar_pointer() -> None:
+    """**Q15**'s fallback: no parent target means the generic sidebar note only."""
+    hass = HomeAssistant()
+    entry = with_children("ada", "bo")
+    setup(hass, entry, LOCKED_STATE)
+    sidebar = _sidebar(hass, entry.entry_id)
+    expect(len(sidebar) == 1, "the one generic pointer is on the sidebar")
+    expect(
+        next(iter(sidebar)) == notification_tag(entry.entry_id, "approver"),
+        "and it is the approver's tag",
+    )
+    expect(
+        _notify_calls(hass) == [],
+        "no parent target was called, so no parent note went out",
+    )
+    notes = parent_facing_notes(LOCKED_STATE, entry.entry_id, T0, ())
+    expect(
+        {one["kind"] for one in notes} <= set(NOTIFICATION_KINDS_PARENT),
+        "the parent half renders parent kinds only",
+    )
+
+
+def test_a_switched_off_event_silences_the_note_only() -> None:
+    """A matrix switch off delivers nothing -- and decides nothing else."""
+    hass = HomeAssistant()
+    delivered: list[dict[str, object]] = []
+
+    def deliver(call_data: dict[str, object]) -> None:
+        """Record one notification a fake notify target received."""
+        delivered.append(call_data)
+
+    entry = with_children(
+        "ada",
+        "bo",
+        notify={"ada": "notify_home"},
+        parents={"pap": "parent_home"},
+        options={
+            "notify_offer_child": False,
+            "notify_lockout_parent": False,
+            "notify_approval_parent": False,
+        },
+    )
+    for name in ("notify_home", "parent_home"):
+        hass.services.async_register(NOTIFY_DOMAIN, name, deliver)
+    coordinator = setup(hass, entry, LOCKED_STATE)
+    now = coordinator.clock()
+    tags = asyncio.run(push_child_notifications(hass, entry.entry_id, coordinator.state, now))
+    expect(tags == (), "neither the offer nor the lockout went out")
+    expect(delivered == [], "and no target received anything")
+    expect(
+        any(child.locked_until is not None for child in coordinator.state.children),
+        "the lockout is still in the state, so the workflow still holds it",
+    )
+    expect(
+        _sidebar(hass, entry.entry_id) == {},
+        "and the parent switch silenced Q15's parent fallback as well",
+    )
+
+
+def test_a_child_switch_leaves_the_sidebar_pointer() -> None:
+    """The child switches of the matrix say nothing about the approver's sidebar."""
+    hass = HomeAssistant()
+    entry = with_children(
+        "ada",
+        "bo",
+        options={"notify_offer_child": False, "notify_pending_child": False},
+    )
+    setup(hass, entry, LOCKED_STATE)
+    sidebar = _sidebar(hass, entry.entry_id)
+    expect(len(sidebar) == 1, "the pointer is still on the sidebar")
+    expect(
+        next(iter(sidebar)) == notification_tag(entry.entry_id, "approver"),
+        "and no other note joined it",
+    )
+
+
+def test_a_quiet_window_silences_the_delivery_only() -> None:
+    """A Ruhefenster over the moment delivers nothing and decides nothing else."""
+    hass = HomeAssistant()
+    delivered: list[dict[str, object]] = []
+
+    def deliver(call_data: dict[str, object]) -> None:
+        """Record one notification a fake notify target received."""
+        delivered.append(call_data)
+
+    for name in ("notify_home", "parent_home"):
+        hass.services.async_register(NOTIFY_DOMAIN, name, deliver)
+    entry = with_children(
+        "ada",
+        "bo",
+        notify={"ada": "notify_home"},
+        parents={"pap": "parent_home"},
+        options={"quiet_hours_child": "15:00-17:00", "quiet_hours_parent": "15:00-17:00"},
+    )
+    expect(
+        notify_allowed(entry.options, "offer", "child", T0) is False,
+        "the moment of the entry is inside its child window",
+    )
+    coordinator = setup(hass, entry, LOCKED_STATE)
+    # The setup's own push ran at the wall clock and is not what this test is
+    # about; clear it so the assertions below see only the quiet-window test.
+    delivered.clear()
+    # Dismiss the sidebar pointer the setup's listener put there with the wall
+    # clock, so the assertion below about the sidebar is about the T0-only push.
+    dismiss_entry_notifications(hass, entry.entry_id)
+    # The test pins the moment of the quiet window (15:00-17:00) so the
+    # suppression is deterministic -- ``coordinator.clock()`` would make the
+    # test pass only when the CI runs between 15:00 and 17:00 UTC.
+    tags = asyncio.run(push_child_notifications(hass, entry.entry_id, coordinator.state, T0))
+    expect(tags == (), "the child half and the parent half both stayed quiet")
+    expect(delivered == [], "so no target received anything")
+    expect(_sidebar(hass, entry.entry_id) == {}, "and the sidebar pointer stayed out too")
+    stored = asyncio.run(async_load_state(hass))
+    expect(
+        stored is not None and any(child.locked_until for child in stored.children),
+        "while the stored state still holds the lockout",
+    )
+    challenge_id = asyncio.run(
+        hass.services.async_call(
+            DOMAIN,
+            SERVICE_OFFER_CHALLENGE,
+            {"child_id": "ada", "now": T0, "config_entry_id": entry.entry_id},
+            blocking=True,
+        )
+    )
+    expect(bool(challenge_id), "the offer itself still happened")
+    expect(
+        len(coordinator.state.challenges) == 1,
+        "and the quiet window changed no step of the workflow",
+    )
+    expect(delivered == [], "while the notification stayed out")
 
 
 def test_approver_notifications_are_pushed_on_the_seam() -> None:

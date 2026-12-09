@@ -54,6 +54,11 @@ from .logic import (
     RULE_SUBENTRY_TYPE,
     TASK_SUBENTRY_TYPE,
 )
+from .logic.notifications import (
+    QUIET_CHILD_KEY,
+    QUIET_PARENT_KEY,
+    matrix_keys,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -134,6 +139,12 @@ _KEYS: Final[dict[str, dict[str, str]]] = {
     OPTIONS_SCOPE: {
         "": "invalid_options",
         "approvers": "child_is_approver",
+        # **Q15**'s matrix is a page of switches, so the label of a rejection is
+        # the key of one switch (``notify_offer_child``) and all twelve share one
+        # translation key; the two Ruhefenster share another.
+        **dict.fromkeys(matrix_keys(), "invalid_notify_switch"),
+        QUIET_CHILD_KEY: "invalid_quiet_hours",
+        QUIET_PARENT_KEY: "invalid_quiet_hours",
         "challenge_expiry_minutes": "invalid_budget",
         "color_palette": "invalid_palette",
         "color_palette[0]": "invalid_palette",

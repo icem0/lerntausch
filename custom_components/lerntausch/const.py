@@ -28,15 +28,38 @@ PLATFORMS: tuple[str, ...] = ("sensor", "number", "button")
 # outgoing notification replaceable instead of ever growing.
 NOTIFY_DOMAIN = "notify"
 NOTIFY_TAG_PREFIX = "lerntausch"
-# The kinds of the notification layer. The child-facing ones (``offer``,
-# ``pending``) go to the notify target **of that child** (AP35/F8: the
-# services of the notify domain are shared by every device, so a note of one
-# child must not reach the tablet of the other). The approver-facing one
-# (``approver``) is a **generic** pointer to the rights-filtered WebSocket
-# view: core's persistent notifications are readable by *every* account, a
-# child included, so the outcome, the attempts and the lockout time may not
-# travel that way (AP35/F7).
-NOTIFICATION_KINDS: tuple[str, ...] = ("offer", "pending", "approver")
+# **Q15** of ``docs/WORKINGPLAN.md`` §13: the six events the notification matrix
+# of an entry offers -- the rows of the matrix, the columns being the two roles.
+# Their meaning stays with the workflow: an ``offer`` is a task that was put, a
+# ``pending`` a reminder, an ``answered`` a recorded outcome, an ``approval`` a
+# parent that has to confirm, an ``expired`` a closed window and a ``lockout`` a
+# child that is locked. Which of them a note is *built* for whom is the split
+# below -- the matrix only decides whether such a note goes out.
+NOTIFICATION_EVENTS: tuple[str, ...] = (
+    "offer",
+    "pending",
+    "answered",
+    "approval",
+    "expired",
+    "lockout",
+)
+# The events the layer renders for the **child's own** target today (AP35): the
+# two things a child can act on. The outcome, the expired window and the lockout
+# belong to the approval lifecycle (**AP59**'s ``answered -> awaiting_approval``),
+# so no note of those is built for a child yet -- a switch the matrix offers for
+# them is stored and read, it just has no note to gate here.
+NOTIFICATION_KINDS_CHILD: frozenset[str] = frozenset({"offer", "pending"})
+# The events the layer renders for the **parent's own** target (AP56). These
+# notes are entry-wide and **generic**: a parent target is a notify service of
+# the house, so the child's name, the outcome and the attempts stay on the
+# rights-filtered WebSocket view (AP35/F7).
+NOTIFICATION_KINDS_PARENT: frozenset[str] = frozenset(
+    {"approval", "answered", "expired", "lockout"}
+)
+# Every kind the layer can render: the six events plus the one generic sidebar
+# pointer, which is not an event of the matrix but the fallback of
+# **Q15**'s " Eltern (eigenes Ziel, sonst generische persistent_notification)".
+NOTIFICATION_KINDS: tuple[str, ...] = (*NOTIFICATION_EVENTS, "approver")
 # The approver-facing kind becomes a persistent notification, which core shows
 # in the sidebar without any external notify integration (ChoreOps does the same,
 # see docs/choreops_api.md §2 "Notifications (outgoing)").

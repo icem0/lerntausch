@@ -48,18 +48,18 @@ those files had to change. A listener raising surfaces in the transition that
 triggered it, which is how a broken entity shows up.
 
 Since AP36 the coordinator also owns the **approver list** of the entry: the
-accounts that hold the parent role without being an admin (**Q6**). They live
-in ``entry.options`` under ``approvers``, the Options dialog is where the user
-picks them, and the coordinator hands them to the rights registry on every
-setup and every reload (:meth:`LernTauschCoordinator._apply_approvers`).
+accounts that hold the parent role without being an admin (**Q6**). They live in
+``entry.options`` under ``approvers``, the Options dialog is where the user picks
+them, and the coordinator hands them to the rights registry on every setup and
+every reload (:meth:`LernTauschCoordinator._apply_approvers`).
 
 Since AP55 it also reads the entry's **``parent`` config subentries** (**Q14**
 of ``docs/WORKINGPLAN.md`` §13): the account, the parent's own notify target and
-the two switches. They are *config* -- the parent role stays the account's (admin
-or approver), so nothing here goes to the rights registry and no ``Parent`` joins
-the stored ``State`` (**Q3** stays the children's). :meth:`_apply_parents` keeps
-them in ``parents`` and ``parent_targets`` and reports an inconsistent one as a
-``repair_issues`` note -- never a crash, because an entry has to load.
+the two switches -- *config*, so no ``Parent`` joins the stored ``State`` and the
+parent role stays the account's. :meth:`_apply_parents` keeps them in ``parents``
+and ``parent_targets``, and the delivery layer reads the latter as **Q15**'s
+parent half -- which since AP56 is gated by the matrix switches and the two
+Ruhefenster that joined the same ``entry.options``.
 """
 
 from __future__ import annotations

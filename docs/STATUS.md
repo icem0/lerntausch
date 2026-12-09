@@ -1415,9 +1415,34 @@ Pakete, die **kaputt** oder **blockierend** waren.
   translation keys must pass hassfest. Neither runs in this environment: the harness is
   our own shim, and hassfest is skipped in CI when HA cannot be pip-installed.
 
+## AP56 -- Benachrichtigungs-Matrix und Ruhezeiten (done)
+
+- Zwölf Boolean-Schatern (`notify_<event>_<role>`, `logic/notifications.py`) plus
+  two Ruhefenster (`quiet_hours_child`/`quiet_hours_parent`) join `OPTION_KEYS`
+  in `logic/options.py`; `notify_allowed(options, event, role, now)` is the
+  layer's only delivery question. `flow_schemas.py` draws twelve `BooleanSelector`
+  entries plus two `text_selector()` entries in `OPTIONS_SCHEMA`; the matrix
+  survives a reload because the Options flow writes it into `entry.options`.
+- `notify_helper.py` consults `notify_allowed` before every push (child-facing
+  and parent-facing), and the `notify_enabled` switch of a parent subentry plus
+  the per-child notify target stay the hard gates (AP35/F8). The matrix
+  suppresses **only** the note, never the workflow.
+- Default is **on** for every switch and **empty** for every window -- a fresh
+  entry keeps behaving like before (AP17/AP35 always sent the child-facing note
+  and the generic approver pointer).
+- One flaky test fixed: `test_a_quiet_window_silences_the_delivery_only` ran at
+  wall-clock time; it now pins `T0` (= 16:00, inside 15:00--17:00) so the
+  suppression is deterministic regardless of CI time, and the wall-clock noise
+  from the entry's own setup is cleared before the assertion.
+
 ## Next AP
 
-AP56: **Benachrichtions-Matrix und Ruhezeiten** (`docs/WORKINGPLAN.md` §13, **Q15**).
+AP57: **Aufgabenkatalog** (`docs/WORKINGPLAN.md` §13, **Q16**). A built-in
+catalog in `logic/catalog.py` grouped by Fach/Thema, Klassenstufe and Schulart;
+an import flow that filters and lays the selection as normal Task-Subentries;
+the generators stay for math. Then AP58 (Whitelist/Blacklist), AP59 (Freigabe
++ Reward), AP60 (Entitaets-Aktionen), AP61 (externer Trigger/KidsChores),
+AP62 (Eltern-UI), AP63 (Doku + Release v0.5.0).
 Per entry the user picks which event (`offer`, `pending`, `answered`, `approval`,
 `expired`, `lockout`) goes to the child and/or to the parent, plus Ruhezeiten per
 child/parent; die matrix is an Options page with switches, the targets stay dropdowns

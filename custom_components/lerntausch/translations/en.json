@@ -275,7 +275,21 @@
           "lockout_minutes": "Lockout (minutes)",
           "history_max_days": "Keep results for (days)",
           "color_palette": "Colour palette",
-          "approvers": "Parent accounts (choose)"
+          "approvers": "Parent accounts (choose)",
+          "notify_offer_child": "Notify: New task (child)",
+          "notify_offer_parent": "Notify: New task (parent)",
+          "notify_answered_child": "Notify: Outcome recorded (child)",
+          "notify_answered_parent": "Notify: Outcome recorded (parent)",
+          "notify_approval_child": "Notify: Approval pending (child)",
+          "notify_approval_parent": "Notify: Approval pending (parent)",
+          "notify_lockout_child": "Notify: Lockout (child)",
+          "notify_lockout_parent": "Notify: Lockout (parent)",
+          "notify_expired_child": "Notify: Task expired (child)",
+          "notify_expired_parent": "Notify: Task expired (parent)",
+          "notify_pending_child": "Notify: Answer missing (child)",
+          "notify_pending_parent": "Notify: Answer missing (parent)",
+          "quiet_hours_child": "Quiet hours (child)",
+          "quiet_hours_parent": "Quiet hours (parent)"
         },
         "data_description": {
           "challenge_expiry_minutes": "How long a task stays open. A rule with its own value wins.",
@@ -283,7 +297,21 @@
           "lockout_minutes": "How long a child is locked out after too many wrong answers. A rule with its own value wins.",
           "history_max_days": "How long the children's results are kept.",
           "color_palette": "The colours of the card as comma separated hex values, e.g. \"#e63946, #f77f00\".",
-          "approvers": "The Home Assistant accounts that hold the parent role, even without admin rights. Do not choose a child's own account here: the child accounts belong to the child subentries. You find an account's user id under Settings → People → [name] → User ID."
+          "approvers": "The Home Assistant accounts that hold the parent role, even without admin rights. Do not choose a child's own account here: the child accounts belong to the child subentries. You find an account's user id under Settings → People → [name] → User ID.",
+          "notify_offer_child": "Whether the note about new task is sent to the notify targets of this child. The note stays generic: it names no child and no answer, because a notify service can be a shared device.",
+          "notify_offer_parent": "Whether the note about new task is sent to the notify targets of the parents of this entry. The note names no child and no answer -- a notify service can be a shared device.",
+          "notify_answered_child": "Whether the note about outcome recorded is sent to the notify targets of this child. The note stays generic: it names no child and no answer, because a notify service can be a shared device.",
+          "notify_answered_parent": "Whether the note about outcome recorded is sent to the notify targets of the parents of this entry. The note names no child and no answer -- a notify service can be a shared device.",
+          "notify_approval_child": "Whether the note about approval pending is sent to the notify targets of this child. The note stays generic: it names no child and no answer, because a notify service can be a shared device.",
+          "notify_approval_parent": "Whether the note about approval pending is sent to the notify targets of the parents of this entry. The note names no child and no answer -- a notify service can be a shared device.",
+          "notify_lockout_child": "Whether the note about lockout is sent to the notify targets of this child. The note stays generic: it names no child and no answer, because a notify service can be a shared device.",
+          "notify_lockout_parent": "Whether the note about lockout is sent to the notify targets of the parents of this entry. The note names no child and no answer -- a notify service can be a shared device.",
+          "notify_expired_child": "Whether the note about task expired is sent to the notify targets of this child. The note stays generic: it names no child and no answer, because a notify service can be a shared device.",
+          "notify_expired_parent": "Whether the note about task expired is sent to the notify targets of the parents of this entry. The note names no child and no answer -- a notify service can be a shared device.",
+          "notify_pending_child": "Whether the note about answer missing is sent to the notify targets of this child. The note stays generic: it names no child and no answer, because a notify service can be a shared device.",
+          "notify_pending_parent": "Whether the note about answer missing is sent to the notify targets of the parents of this entry. The note names no child and no answer -- a notify service can be a shared device.",
+          "quiet_hours_child": "Quiet hours as two times, for example 21:00-07:00. The window wraps over midnight, and empty means no window. A window silences the notes only, never the rotation.",
+          "quiet_hours_parent": "Quiet hours as two times, for example 21:00-07:00. The window wraps over midnight, and empty means no window. A window silences the notes only, never the rotation."
         }
       }
     },
@@ -293,7 +321,9 @@
       "invalid_history_days": "The retention period has to be between 1 and 3650 days.",
       "invalid_palette": "Please give the colours as comma separated hex values (e.g. #e63946, #f77f00).",
       "invalid_approvers": "The list of parent accounts is invalid.",
-      "child_is_approver": "This account belongs to a child. A child's account can never be a parent account."
+      "child_is_approver": "This account belongs to a child. A child's account can never be a parent account.",
+      "invalid_notify_switch": "Each notification switch has to be on or off.",
+      "invalid_quiet_hours": "Please give the quiet hours as two times, for example 21:00-07:00."
     }
   },
   "entity": {
