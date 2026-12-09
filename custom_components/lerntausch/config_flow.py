@@ -36,6 +36,12 @@ entry types, each backed by its own flow:
 ``rule``  (:class:`LernTauschRuleSubentryFlow`)    rule id
 =========================  ==========================================
 
+AP55 adds the fourth one, the **``parent``** subentry (**Q14** of
+``docs/WORKINGPLAN.md`` §13), whose ``unique_id`` is the **account id** -- and
+whose flow is the only one that configures nothing the rights model reads: the
+parent role stays an admin account or an account in ``entry.options["approvers"]``,
+so the subentry names the parent's own notify target and its switches only.
+
 Every flow has the two documented steps -- ``async_step_user`` adds a subentry
 through ``async_create_entry(title=..., data=..., unique_id=...)`` and
 ``async_step_reconfigure`` edits one through
@@ -66,6 +72,7 @@ from homeassistant.config_entries import (
 
 from .const import DOMAIN
 from .flow_options import LernTauschOptionsFlow
+from .flow_parents import LernTauschParentSubentryFlow
 from .flow_schemas import ENTRY_SCHEMA
 from .flow_subentries import LernTauschChildSubentryFlow
 from .flow_task_rule import (
@@ -74,6 +81,7 @@ from .flow_task_rule import (
 )
 from .logic import (
     CHILD_SUBENTRY_TYPE,
+    PARENT_SUBENTRY_TYPE,
     RULE_SUBENTRY_TYPE,
     TASK_SUBENTRY_TYPE,
 )
@@ -86,6 +94,7 @@ __all__ = [
     "LernTauschChildSubentryFlow",
     "LernTauschConfigFlow",
     "LernTauschOptionsFlow",
+    "LernTauschParentSubentryFlow",
     "LernTauschRuleSubentryFlow",
     "LernTauschTaskSubentryFlow",
 ]
@@ -116,9 +125,10 @@ class LernTauschConfigFlow(ConfigFlow, domain=DOMAIN):
         cls,
         config_entry: ConfigEntry,
     ) -> dict[str, type[ConfigSubentryFlow]]:
-        """Offer core the child, task and rule subentry types of the entry."""
+        """Offer core the child, task, rule and parent subentry types of the entry."""
         return {
             CHILD_SUBENTRY_TYPE: LernTauschChildSubentryFlow,
+            PARENT_SUBENTRY_TYPE: LernTauschParentSubentryFlow,
             TASK_SUBENTRY_TYPE: LernTauschTaskSubentryFlow,
             RULE_SUBENTRY_TYPE: LernTauschRuleSubentryFlow,
         }

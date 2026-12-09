@@ -1361,15 +1361,69 @@ Pakete, die **kaputt** oder **blockierend** waren.
 - Local workspace uses Alpine Linux; tooling installed via apk (python3.14, pytest 9, ruff 0.15, mypy 1.19). CI uses Debian + pip installs.
 - `hassfest` step in CI is best-effort and skipped if HA cannot be pip-installed; JSON key validation is authoritative.
 
+## AP55 notes (der Eltern-Subentry)
+
+- **`Parent` ist config, nie a model of the document (**Q3**).** `logic/parents.py`
+  adds a frozen `Parent` (account, own notify target, two switches `notify_enabled`
+  and `own_view`). It never joins the stored `State` and never reaches the rights
+  registry -- `_apply_approvers` (AP36) stays the single rights path, so a
+  `parent`-Subentry grants **no** right (**§13.4** "keine neue Rechtequelle", **Q14**).
+- **The account is the handle.** The `unique_id` of the subentry **is** the account
+  id (`parent_account_ids`, `parent_id_for`), so a parent is addressable without a
+  typed id (**Q12**) and one account gets one subentry (`parents_from_subentries`
+  refuses the same account twice).
+- **The form offers only the accounts that can be a parent** (`flow_parents.py`):
+  the same dropdown the Options dialog builds (`flow_approvers.approver_options`),
+  i.e. every account **minus** the child accounts, and the notify dropdown of
+  **AP54** is reused. A child account is additionally **refused** when it arrives
+  by another route (import, an account that became a child's afterwards) --
+  `parent_target_conflict` reruns `approver_conflict` and answers with the stable
+  key `parent_is_child` (**Q6**), never with a raw Python message (**AP43**).
+- **The switches are core's `boolean` selector type** (`BooleanSelector` /
+  `BooleanSelectorConfig`, `docs/config_ui.md` §2.3). The shim gained both classes
+  mirroring `helpers/selector.py` (:557 and :561, core coerces with
+  `probatio.Coerce(bool)`), because the shim had only the number/select/entity
+  selectors and must not hide a missing type.
+- **The coordinator takes the subentries over** (`_apply_parents`): the kept parents
+  end up in `coordinator.parents`, their deliverable targets in
+  `coordinator.parent_targets` (a targetless or switched-off parent is **not** in the
+  mapping -- §13.4's safe default). Inconsistencies are **notes** in
+  `repair_issues`, never a crash and never a silent fix:
+  `parent_account_is_child`, `parent_without_parent_rights` (the account is neither
+  approver nor admin, so the user has to fix the Options dialog), and
+  `parent_subentry_unreadable` counts the subentries the entry could not read.
+- **Still not consumed:** `parents` and `parent_targets` are loaded and reported, but
+  **nothing delivers a note to a parent target yet** and the parent's own view does
+  not exist yet -- that is AP56 (notification matrix) and AP62 (parent UI). The
+  switches are stored so those APs can read them, and they are tested as stored
+  config only.
+- **Tests:** 28 new tests -- `tests/ha/test_flow_parents.py` drives the real
+  `LernTauschParentSubentryFlow` through the shim (dropdown contents, the refused
+  child account and its error key, one account one subentry, reconfigure keeps the
+  `unique_id`), `tests/ha/test_parent_takeover.py` runs the coordinator (takeover,
+  the three repair notes, an unreadable document still loads, the subentry grants no
+  right), `tests/logic/test_parents.py` pins the logic layer (defaults, round trip,
+  duplicates refused).
+- **Translations:** `config_subentries.parent` exists in `translations/{en,de}.json`
+  with `entry_type`, `initiate_flow`, `step.{add,reconfigure}` data labels,
+  `data_description` for all four fields, the seven `error` keys and
+  `abort.reconfigure_successful`. The German texts were rewritten to proper German --
+  the first draft of this AP had English sentence structure inside the German file,
+  which is the same defect AP43 fixed for the other blocks.
+- **Unverifiable here (needs a real HA ≥ 2026.11 run):** the `parent` subentry type is
+  now offered by `async_get_supported_subentry_types` (`config_flow.py`), and the new
+  translation keys must pass hassfest. Neither runs in this environment: the harness is
+  our own shim, and hassfest is skipped in CI when HA cannot be pip-installed.
+
 ## Next AP
 
-AP55: **Eltern-Subentry und Eltern-Ziele** (`docs/WORKINGPLAN.md` §13). Ein
-`parent`-Subentry (Konto + optionales Notify-Ziel + Schalter) macht Eltern
-sichtbar und erreichbar; die Approver-Liste bleibt die Rechtequelle, ein
-Kind-Konto wird abgelehnt. Danach AP56 (Benachrichtigungs-Matrix), AP57
-(Aufgabenkatalog), AP58 (Whitelist/Blacklist), AP59 (Freigabe + Reward),
-AP60 (Entitaets-Aktionen), AP61 (externer Trigger/KidsChores), AP62
-(Eltern-UI), AP63 (Doku + Release v0.5.0).
-
-Der alte AP20-Text (Elternkarte) ist in AP62 aufgegangen; die Karte bleibt ein
-handgeschriebenes Custom Element, `lit-html` ist keine Abhaengigkeit.
+AP56: **Benachrichtions-Matrix und Ruhezeiten** (`docs/WORKINGPLAN.md` §13, **Q15**).
+Per entry the user picks which event (`offer`, `pending`, `answered`, `approval`,
+`expired`, `lockout`) goes to the child and/or to the parent, plus Ruhezeiten per
+child/parent; die matrix is an Options page with switches, the targets stay dropdowns
+(AP54, AP55) and the Approver-notes stay generic (AP35/F7). Reads
+`logic/notifications.py` (new), `notify_helper.py`, `notify_notes.py`, `notify_targets.py`,
+`flow_options.py`, `coordinator.py` (die `parent_targets` of AP55 are consumed there for
+the first time), `translations/*` und `docs/ws_api.md`. Then AP57 (Aufgabenkatalog),
+AP58 (Whitelist/Blacklist), AP59 (Freigabe + Reward), AP60 (Entitaets-Aktionen),
+AP61 (externer Trigger/KidsChores), AP62 (Eltern-UI), AP63 (Doku + Release v0.5.0).

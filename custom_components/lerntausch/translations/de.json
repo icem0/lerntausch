@@ -81,6 +81,59 @@
         "reconfigure_successful": "Das Kind wurde gespeichert."
       }
     },
+    "parent": {
+      "entry_type": "Elternkonto",
+      "initiate_flow": {
+        "user": "Elternkonto hinzufügen",
+        "reconfigure": "Elternkonto bearbeiten"
+      },
+      "step": {
+        "user": {
+          "title": "Elternkonto hinzufügen",
+          "description": "Wahledas Home Assistant-Konto des Elternteil, waehledas Notify-Ziel and the two Schatters. Ohne Ziel bekommt der Elternteil keine Notiz.",
+          "data": {
+            "ha_user_id": "Home Assistant-Konto des Elternteil (auswähle)",
+            "notify_service": "Notify-Ziel (optional, auswählen)",
+            "notify_enabled": "Notizen (on/off)",
+            "own_view": "Elternsicht (on/off)"
+          },
+          "data_description": {
+            "ha_user_id": "Das Konto, mit dem sich der Elternteil anmeldet. Wähle hier kein Kindkonto. Die Home Assistant-Konten, die Elternrechte bekommen – auch without Admin rights.",
+            "notify_service": "Der Dienst, an den die Notizen dieses Elternteil gehen. Ohne Ziel bekommt der Elternteil keine Notiz.",
+            "notify_enabled": "Ob der Elternteil Notizen bekommen. Ohne Ziel bekommt der Elternteil keine Notiz.",
+            "own_view": "Ob Uebersicht der Kinder. Ob one is an Elternteil is not decided by this Subentry."
+          }
+        },
+        "reconfigure": {
+          "title": "Elternkonto bearbeiten",
+          "description": "Account, Notify-Ziel and Schatters eines existing Elternteil adjust. Ohne Ziel bekommt der Elternteil keine Notiz.",
+          "data": {
+            "ha_user_id": "Home Assistant-Konto des Elternteil (auswähle)",
+            "notify_service": "Notify-Ziel (optional, auswählen)",
+            "notify_enabled": "Notizen (on/off)",
+            "own_view": "Elternsicht (on/off)"
+          },
+          "data_description": {
+            "ha_user_id": "Das Konto, mit dem sich der Elternteil anmeldet. Wähle hier kein Kindkonto. Die Home Assistant-Konten, die Elternrechte bekommen – auch without Admin rights.",
+            "notify_service": "Der Dienst, an den die Notizen dieses Elternteil gehen. Ohne Ziel bekommt der Elternteil keine Notiz.",
+            "notify_enabled": "Ob der Elternteil Notizen bekommen. Ohne Ziel bekommt der Elternteil keine Notiz.",
+            "own_view": "Ob Uebersicht der Kinder. Ob one is an Elternteil is not decided by this Subentry."
+          }
+        }
+      },
+      "error": {
+        "invalid_parent": "Die Angaben zu diesem Elternkonto are invalid. Please check your entries.",
+        "parent_account_required": "Ein Elternkonto is required.",
+        "invalid_account": "Das Home Assistant-Konto does not know the Integration.",
+        "parent_is_child": "Das gewählte Konto belongs to a Kind. Ein Kindkonto kann kein Elternkonto sein. Wähle das eigene Konto des Elternteil.",
+        "already_configured": "Das Elternkonto is already angeleted.",
+        "invalid_notify_target": "Das Benachrichtingsziel is not allowed. Choose a notify service, but not persistent_notification.",
+        "invalid_switch": "Please choose one of the offered Schatters."
+      },
+      "abort": {
+        "reconfigure_successful": "Das Elternkonto has been saved."
+      }
+    },
     "task": {
       "entry_type": "Aufgabe",
       "initiate_flow": {

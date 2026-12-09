@@ -47,6 +47,7 @@ from custom_components.lerntausch.const import DOMAIN
 from custom_components.lerntausch.coordinator import LernTauschCoordinator
 from custom_components.lerntausch.logic import (
     CHILD_SUBENTRY_TYPE,
+    PARENT_SUBENTRY_TYPE,
     RULE_SUBENTRY_TYPE,
     TASK_SUBENTRY_TYPE,
     Child,
@@ -309,12 +310,12 @@ def test_names_and_descriptions_live_in_the_language_files() -> None:
                     )
 
 
-def test_task_and_rule_subentries_are_translated() -> None:
-    """The two new subentry flows of AP16 have a block per language."""
-    supported = {CHILD_SUBENTRY_TYPE, TASK_SUBENTRY_TYPE, RULE_SUBENTRY_TYPE}
+def test_every_subentry_type_is_translated() -> None:
+    """Every subentry flow -- AP15/AP16's three and AP55's parent -- has a block."""
+    supported = {CHILD_SUBENTRY_TYPE, PARENT_SUBENTRY_TYPE, TASK_SUBENTRY_TYPE, RULE_SUBENTRY_TYPE}
     for name in ("en", "de"):
         subentries = language(name)["config_subentries"]
-        expect(set(subentries) == supported, "child, task and rule")
+        expect(set(subentries) == supported, "child, parent, task and rule")
         for kind in supported:
             block = subentries[kind]
             expect(isinstance(block.get("entry_type"), str), f"{kind} has an entry type")

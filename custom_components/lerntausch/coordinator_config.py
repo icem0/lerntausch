@@ -1,13 +1,21 @@
 """
-The config-entry derivation of the LernTausch coordinator (AP42).
+The config-entry derivation of the LernTausch coordinator (AP42, parents AP55).
 
 The coordinator owns the state of an entry, but **what the entry configures**
-lives in its config subentries: the children, the tasks and the rules. These
-helpers read them through core's public ``ConfigSubentry`` attributes and hand
-the result to the logic layer, which knows the shapes.
+lives in its config subentries: the children, the tasks and the rules -- and,
+since AP55, the **parents**. These helpers read them through core's public
+``ConfigSubentry`` attributes and hand the result to the logic layer, which
+knows the shapes.
 
 They live in their own module because ``coordinator.py`` had grown past the
 repository's 400-line budget.
+
+A ``parent`` subentry is *config* only: it names the account, the notify target
+and the switches. The parent **role** stays what **Q14** of
+``docs/WORKINGPLAN.md`` §13 says it is -- an admin account or an account the
+entry names in ``entry.options["approvers"]`` -- so nothing here feeds the
+rights registry; :func:`child_accounts_of` is only there to answer which
+subentry contradicts **Q6** (a child is never a parent).
 """
 
 from __future__ import annotations
@@ -16,11 +24,14 @@ from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
 from .const import MIN_GRADE
+from .flow_approvers import child_account_ids
 from .logic import (
     CHILD_SUBENTRY_TYPE,
+    PARENT_SUBENTRY_TYPE,
     RULE_SUBENTRY_TYPE,
     TASK_SUBENTRY_TYPE,
     Child,
+    Parent,
     Rule,
     State,
     Task,
@@ -28,6 +39,7 @@ from .logic import (
     normalise_options,
     rules_from_subentries,
     tasks_from_subentries,
+    usable_parents_from_subentries,
 )
 from .notify_targets import without_notify_service
 
@@ -35,8 +47,10 @@ if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
 
 __all__ = [
+    "child_account_ids",
     "children_from_entry",
     "configured_children",
+    "configured_parents",
     "configured_rules",
     "configured_tasks",
     "options_from_entry",
@@ -120,6 +134,29 @@ def configured_rules(
         return None
     pairs = tuple((subentry.unique_id, subentry.data) for subentry in subentries)
     return rules_from_subentries(pairs, state, options)
+
+
+def configured_parents(entry: ConfigEntry) -> tuple[Parent, ...] | None:
+    """
+    Return the parents an entry's ``parent`` subentries configure, or ``None``.
+
+    ``None`` again means "this entry names no parent subentry at all" -- the
+    shape an entry has until the user adds one, so nothing is invented here.
+    Otherwise every subentry is read through core's public ``ConfigSubentry``
+    attributes (``unique_id`` plus ``data``) and handed to the logic layer,
+    which validates the shape and refuses a duplicate account. An unusable
+    subentry is dropped here rather than raising: the entry has to load, and the
+    coordinator reports how many subentries it could not read.
+
+    The subentry is *config*: it names the account, the parent's own notify
+    target and the two switches. It grants no right and reaches no stored
+    ``State``, so a ``Parent`` is never a model of the document (**Q3**).
+    """
+    subentries = entry.get_subentries_of_type(PARENT_SUBENTRY_TYPE)
+    if not subentries:
+        return None
+    pairs = tuple((subentry.unique_id, subentry.data) for subentry in subentries)
+    return usable_parents_from_subentries(pairs)
 
 
 def options_from_entry(entry: ConfigEntry) -> dict[str, object]:

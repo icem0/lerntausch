@@ -81,6 +81,59 @@
         "reconfigure_successful": "The child was saved."
       }
     },
+    "parent": {
+      "entry_type": "Parent",
+      "initiate_flow": {
+        "user": "Add a parent",
+        "reconfigure": "Change a parent"
+      },
+      "step": {
+        "user": {
+          "title": "Add a parent",
+          "description": "Choose the Home Assistant account of the parent, pick the notify target the parent's own notes go to and set the two switches. The parent role belongs to the account: an admin account, or one the options name as approver. This subentry grants no rights.",
+          "data": {
+            "ha_user_id": "Parent's Home Assistant account (choose)",
+            "notify_service": "Notify target (optional, choose)",
+            "notify_enabled": "Notes for this parent (switch)",
+            "own_view": "Own view (switch)"
+          },
+          "data_description": {
+            "ha_user_id": "The account the parent logs in with. The account already holds the parent role: an admin account, or one the options name as approver. A child's account is not offered here.",
+            "notify_service": "The service this parent's notes go to. Without a target the parent gets no note at all.",
+            "notify_enabled": "Whether this parent gets notes at all. Off means no note, even with a target.",
+            "own_view": "Whether the parent gets their own view of the children. It does not decide whether they are a parent."
+          }
+        },
+        "reconfigure": {
+          "title": "Change a parent",
+          "description": "Change the account, the notify target or the switches of one parent. The parent role still belongs to the account: an admin account, or one the options name as approver.",
+          "data": {
+            "ha_user_id": "Parent's Home Assistant account (choose)",
+            "notify_service": "Notify target (optional, choose)",
+            "notify_enabled": "Notes for this parent (switch)",
+            "own_view": "Own view (switch)"
+          },
+          "data_description": {
+            "ha_user_id": "The account the parent logs in with. The account already holds the parent role: an admin account, or one the options name as approver. A child's account is not offered here.",
+            "notify_service": "The service this parent's notes go to. Without a target the parent gets no note at all.",
+            "notify_enabled": "Whether this parent gets notes at all. Off means no note, even with a target.",
+            "own_view": "Whether the parent gets their own view of the children. It does not decide whether they are a parent."
+          }
+        }
+      },
+      "error": {
+        "invalid_parent": "The details of this parent are invalid. Please check your entries.",
+        "parent_account_required": "Please choose the Home Assistant account of the parent.",
+        "invalid_account": "This Home Assistant account is not known to the integration.",
+        "parent_is_child": "The chosen account belongs to a child of this entry. A child is never a parent - choose the parent's own account, or unlink the child first.",
+        "already_configured": "This account already has a parent subentry.",
+        "invalid_notify_target": "This notification target is not allowed. Choose a notify service, but not persistent_notification.",
+        "invalid_switch": "Please choose the switch on or off."
+      },
+      "abort": {
+        "reconfigure_successful": "The parent was saved."
+      }
+    },
     "task": {
       "entry_type": "Task",
       "initiate_flow": {

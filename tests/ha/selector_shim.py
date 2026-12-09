@@ -20,6 +20,8 @@ flows use, so the tests exercise the same call shape:
 * :class:`NumberSelectorMode` -- ``box`` (the number input) or ``slider``,
 * :class:`SelectOptionDict` and :class:`SelectSelectorMode` -- the option shape
   and the dropdown/list modes.
+* :class:`BooleanSelector` with :class:`BooleanSelectorConfig` -- the switch of
+  the parent form (AP55); core registers the selector type ``boolean``.
 
 **The shim mirrors core's behaviour, not the intent.** Two details matter for
 that:
@@ -51,6 +53,8 @@ from typing import Any, TypedDict
 import probatio
 
 __all__ = [
+    "BooleanSelector",
+    "BooleanSelectorConfig",
     "ConfigEntrySelector",
     "ConfigEntrySelectorConfig",
     "EntitySelector",
@@ -112,6 +116,15 @@ class ConfigEntrySelectorConfig(SelectorConfig, total=False):
     """Core's ``ConfigEntrySelectorConfig`` (``helpers/selector.py``:782)."""
 
     integration: str
+
+
+class BooleanSelectorConfig(SelectorConfig, total=False):
+    """
+    Core's ``BooleanSelectorConfig`` (``helpers/selector.py``:557).
+
+    Core's class adds **no** key: a switch has nothing to configure beyond the
+    one ``read_only`` of the base config.
+    """
 
 
 class SelectOptionDict(TypedDict):
@@ -227,6 +240,24 @@ class ConfigEntrySelector(Selector):
     def __call__(self, data: Any) -> str:
         """Return the submitted config entry id (core validates the shape only)."""
         return probatio.Schema(str)(data)
+
+
+class BooleanSelector(Selector):
+    """
+    Core's ``BooleanSelector`` (``helpers/selector.py``:561).
+
+    The switch the frontend sends as ``true``/``false``; core coerces with
+    ``probatio.Coerce(bool)``, which means a non-empty string is ``True`` -- the
+    browser sends a real boolean, so this is core's own behaviour, not a shim
+    invention.
+    """
+
+    selector_type = "boolean"
+
+    def __call__(self, data: Any) -> bool:
+        """Return the submitted switch value (core coerces to ``bool``)."""
+        value: bool = probatio.Coerce(bool)(data)
+        return value
 
 
 class SelectSelector(Selector):

@@ -7,7 +7,8 @@ functions, the answer checkers, the math task generators, the task selector
 (``Workflow`` + ``ChallengePhase`` + ``ChallengeExpiredError``), the config-entry
 options helpers (``options.py``), the result history and its window
 (``history.py``), the opaque challenge ids (``challenge_ids.py``), the child
-config-subentry helpers (``children.py``) and the task/rule config-subentry
+config-subentry helpers (``children.py``), the parent config-subentry helpers
+(``parents.py``) and the task/rule config-subentry
 helpers (``tasks.py`` + ``rules.py``) so that callers only import from
 ``custom_components.lerntausch.logic``.
 """
@@ -90,6 +91,24 @@ from .options import (
     validate_history_days,
     validate_options,
     validate_palette,
+)
+from .parents import (
+    NOTIFY_ENABLED_KEY,
+    OWN_VIEW_KEY,
+    PARENT_DATA_KEYS,
+    PARENT_REQUIRED_KEYS,
+    PARENT_SUBENTRY_TYPE,
+    Parent,
+    normalise_parent_data,
+    parent_account_ids,
+    parent_conflicts,
+    parent_from_subentry,
+    parent_id_for,
+    parent_notify_targets,
+    parent_to_subentry,
+    parents_from_subentries,
+    parents_without_child_accounts,
+    usable_parents_from_subentries,
 )
 from .progress import (
     apply_lockout,
@@ -287,6 +306,22 @@ __all__ = [
     "entry_budgets",
     "normalise_child_data",
     "reconcile_children",
+    "NOTIFY_ENABLED_KEY",
+    "OWN_VIEW_KEY",
+    "PARENT_DATA_KEYS",
+    "PARENT_REQUIRED_KEYS",
+    "PARENT_SUBENTRY_TYPE",
+    "Parent",
+    "parent_account_ids",
+    "normalise_parent_data",
+    "parent_conflicts",
+    "parent_from_subentry",
+    "parent_id_for",
+    "parent_notify_targets",
+    "parent_to_subentry",
+    "parents_from_subentries",
+    "parents_without_child_accounts",
+    "usable_parents_from_subentries",
     "EXPIRY_MINUTES_KEY",
     "LOCKOUT_MINUTES_KEY",
     "MAX_ATTEMPTS_KEY",
