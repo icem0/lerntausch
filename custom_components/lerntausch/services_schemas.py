@@ -37,6 +37,7 @@ from typing import TYPE_CHECKING
 from homeassistant.exceptions import ServiceValidationError
 
 from .const import (
+    SERVICE_IMPORT_CATALOG_TASKS,
     SERVICE_LINK_CHILD,
     SERVICE_OFFER_CHALLENGE,
     SERVICE_REPAIR_STATE,
@@ -63,6 +64,8 @@ __all__ = [
     "schema_reset_lockout",
     "schema_set_child_grade",
     "schema_submit_answer",
+    "schema_import_catalog_tasks",
+    "limit_value",
     "text_value",
 ]
 
@@ -84,6 +87,17 @@ ACTION_FIELDS: dict[str, tuple[str, ...]] = {
     SERVICE_RESET_LOCKOUT: ("child_id", "config_entry_id"),
     SERVICE_REPAIR_STATE: ("config_entry_id",),
     SERVICE_LINK_CHILD: ("child_id", "ha_user_id", "config_entry_id"),
+    # **AP57**: the filters are *categories*, never a task id -- the parent picks
+    # a Fach, a tag, a class or a Schulart in a dropdown, so the menu's options
+    # and the catalog of ``logic/catalog.py`` have to agree (a test pins both).
+    SERVICE_IMPORT_CATALOG_TASKS: (
+        "config_entry_id",
+        "grade",
+        "limit",
+        "school_type",
+        "subject",
+        "topic",
+    ),
 }
 
 # The keys core merges into the call data of a service that declares ``target:`` in
@@ -120,6 +134,15 @@ def grade_value(value: object, label: str) -> int:
         return validate_grade(value, label)
     except ValueError as err:
         raise ServiceValidationError(str(err)) from err
+
+
+def limit_value(value: object, label: str) -> int:
+    """Validate a task limit: a positive integer, or a service error."""
+    number = optional_int(value, label)
+    if number is None or number < 1:
+        msg = f"{label}: the limit must be at least 1, got {number}"
+        raise ServiceValidationError(msg)
+    return number
 
 
 def now_value(value: object) -> str | None:
@@ -239,5 +262,36 @@ def schema_link_child(call_data: Mapping[str, object]) -> dict[str, object]:
     if isinstance(ha_user_id, dict):
         ha_user_id = ha_user_id.get("user_id")
     out["ha_user_id"] = text_value(ha_user_id, "ha_user_id")
+    copy_target(out, call_data)
+    return out
+
+
+def schema_import_catalog_tasks(call_data: Mapping[str, object]) -> dict[str, object]:
+    """
+    Validate an ``import_catalog_tasks`` call: category filters, none required.
+
+    Every filter is optional -- an import without one is the whole catalog -- and
+    each one is a *category* of :func:`custom_components.lerntausch.logic.catalog_for`:
+    a Fach, a tag, a class or a Schulart. A task id is no field here on purpose
+    (**Q12** of §13.4: no free text for references), so a call cannot smuggle in
+    a task the catalog does not have; :func:`catalog_for` refuses an unknown Fach,
+    tag or Schulart, and the handler turns that into a :exc:`ServiceValidationError`.
+    """
+    out: dict[str, object] = {}
+    grade = call_data.get("grade")
+    if grade is not None:
+        out["grade"] = grade_value(grade, "grade")
+    limit = call_data.get("limit")
+    if limit is not None:
+        out["limit"] = limit_value(limit, "limit")
+    school_type = call_data.get("school_type")
+    if school_type is not None:
+        out["school_type"] = text_value(school_type, "school_type")
+    subject = call_data.get("subject")
+    if subject is not None:
+        out["subject"] = text_value(subject, "subject")
+    topic = call_data.get("topic")
+    if topic is not None:
+        out["topic"] = text_value(topic, "topic")
     copy_target(out, call_data)
     return out

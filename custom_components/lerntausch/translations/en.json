@@ -453,6 +453,36 @@
           "description": "The user id of the child's own account (Settings → People → [name] → User ID)."
         }
       }
+    },
+    "lerntausch_import_catalog_tasks": {
+      "name": "Import tasks from the catalog",
+      "description": "Imports tasks from the built-in catalog: the entries a filter selects are added to the entry as ordinary task subentries, so a later edit reaches them the same way as a hand-configured task. The filters name a subject, a topic, a grade or a school type; an already configured task is skipped and stays untouched.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Config entry",
+          "description": "Target LernTausch entry (when several are set up)."
+        },
+        "subject": {
+          "name": "Subject",
+          "description": "Only tasks of this subject are imported."
+        },
+        "topic": {
+          "name": "Topic",
+          "description": "Only tasks carrying this topic tag are imported."
+        },
+        "school_type": {
+          "name": "School type",
+          "description": "Only tasks this school type teaches are imported."
+        },
+        "grade": {
+          "name": "Grade",
+          "description": "Only tasks built for this grade between 1 and 12 are imported."
+        },
+        "limit": {
+          "name": "Maximum number of tasks",
+          "description": "Caps how many tasks are imported at once."
+        }
+      }
     }
   },
   "selector": {
@@ -482,6 +512,43 @@
         "phases_graded": "Graded",
         "phases_locked_out": "Locked",
         "phases_expired": "Challenge expired"
+      }
+    },
+    "catalog_subject": {
+      "options": {
+        "math": "Mathematics",
+        "vocabulary": "Vocabulary",
+        "geography": "Geography",
+        "science": "Science",
+        "grammar": "Grammar",
+        "history": "History"
+      }
+    },
+    "catalog_topic": {
+      "options": {
+        "einmaleins": "Times table",
+        "plus": "Addition",
+        "minus": "Subtraction",
+        "division": "Division",
+        "negative": "Negative numbers",
+        "obst": "Fruit",
+        "monat": "Months",
+        "tier": "Animals",
+        "meer": "Sea",
+        "fluss": "Rivers",
+        "kontinent": "Continents",
+        "planet": "Planets",
+        "verb": "Verb",
+        "plural": "Plural",
+        "century": "Centuries",
+        "club": "Sports club"
+      }
+    },
+    "catalog_school_type": {
+      "options": {
+        "mittelschule": "Mittelschule",
+        "realschule": "Realschule",
+        "gymnasium": "Gymnasium"
       }
     }
   }

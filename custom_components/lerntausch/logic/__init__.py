@@ -9,13 +9,27 @@ options helpers (``options.py``), the result history and its window
 (``history.py``), the opaque challenge ids (``challenge_ids.py``), the child
 config-subentry helpers (``children.py``), the parent config-subentry helpers
 (``parents.py``) and the task/rule config-subentry
-helpers (``tasks.py`` + ``rules.py``) and the notification layer (``notifications.py``:
+helpers (``tasks.py`` + ``rules.py``), the built-in task catalog (``catalog.py``)
+and the notification layer (``notifications.py``:
 the matrix and the Ruhefenster of **Q15**) so that callers only import from
 ``custom_components.lerntausch.logic``.
 """
 
 from __future__ import annotations
 
+from .catalog import (
+    CATALOG_SUBJECTS,
+    CATALOG_TASKS,
+    CATALOG_TOPICS,
+    CatalogSubject,
+    CatalogTask,
+    catalog_for,
+    catalog_id,
+    catalog_subjects,
+    catalog_tasks,
+    catalog_topics,
+    task_from_catalog,
+)
 from .checkers import (
     MATH_TOLERANCE,
     CheckResult,
@@ -216,6 +230,9 @@ from .workflow import (
 from .workflow_phases import advance_expiry
 
 __all__ = [
+    "CATALOG_SUBJECTS", "CATALOG_TASKS", "CATALOG_TOPICS", "CatalogSubject", "CatalogTask",
+    "catalog_for", "catalog_id", "catalog_subjects", "catalog_tasks", "catalog_topics",
+    "task_from_catalog",
     "APPROVERS_KEY",
     "ChallengeExpiredError",
     "ChallengePhase",
@@ -296,27 +313,13 @@ __all__ = [
     "quiet_window",
     "quiet_window_text",
     "switch_key",
-    "validate_attempt_count",
-    "validate_expiry_minutes",
-    "validate_grade",
-    "validate_history_days",
-    "clamp_streak",
-    "validate_lockout_count",
-    "validate_lockout_minutes",
-    "validate_max_attempts",
-    "validate_streak",
-    "validate_options",
-    "validate_palette",
-    "validate_approvers",
-    "validate_result_attempts",
-    "validate_text",
-    "validate_version",
-    "validate_challenge",
-    "validate_child",
-    "validate_rule",
-    "validate_state",
-    "validate_task",
-    "validate_task_result",
+    "validate_attempt_count", "validate_expiry_minutes", "validate_grade",
+    "validate_history_days", "clamp_streak", "validate_lockout_count",
+    "validate_lockout_minutes", "validate_max_attempts", "validate_streak",
+    "validate_options", "validate_palette", "validate_approvers",
+    "validate_result_attempts", "validate_text", "validate_version",
+    "validate_challenge", "validate_child", "validate_rule",
+    "validate_state", "validate_task", "validate_task_result",
     "BIRTH_YEAR_KEY",
     "CHILD_DATA_KEYS",
     "CHILD_ID_KEY",

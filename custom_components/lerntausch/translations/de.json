@@ -453,6 +453,36 @@
           "description": "Die Benutzer-ID des eigenen Kontos des Kindes (Einstellungen → Personen → [Name] → Benutzer-ID)."
         }
       }
+    },
+    "lerntausch_import_catalog_tasks": {
+      "name": "Katalog-Aufgaben importieren",
+      "description": "Aufgaben aus dem eingbauten Katalog get importiert. A Filter chooses Fach, Thema, Klassensstufe oder Schulart. The chosen Aufgaben are added as normale task subentries of dem Entry and can later be edited genaue wie Aufgaben one has configured by hand. Aufgaben already configured are skipped and stay unchanged.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konfigurationseintrag",
+          "description": "Ziel-LernTausch-Eintrag (bei mehreren Einrichtungen)."
+        },
+        "subject": {
+          "name": "Fach",
+          "description": "Only Aufgaben of this Fach get importiert."
+        },
+        "topic": {
+          "name": "Thema",
+          "description": "Only Aufgaben with this Thema get importiert."
+        },
+        "school_type": {
+          "name": "Schulart",
+          "description": "Only Aufgaben of this Schulart get importiert."
+        },
+        "grade": {
+          "name": "Klassensstufe",
+          "description": "Only Aufgaben of this Klassensstufe get importiert."
+        },
+        "limit": {
+          "name": "Maximal Anz of Aufgaben",
+          "description": "Howemanny Aufgaben get importiert at once."
+        }
+      }
     }
   },
   "selector": {
@@ -482,6 +512,43 @@
         "phases_graded": "Bewertet",
         "phases_locked_out": "Gesperrt",
         "phases_expired": "Aufgabe abgelaufen"
+      }
+    },
+    "catalog_subject": {
+      "options": {
+        "math": "Mathematik",
+        "vocabulary": "Vokabular",
+        "geography": "Erdkunde",
+        "science": "Naturkunde",
+        "grammar": "Grammatik",
+        "history": "History"
+      }
+    },
+    "catalog_topic": {
+      "options": {
+        "einmaleins": "Einmaleins",
+        "plus": "Addition",
+        "minus": "Subtraction",
+        "division": "Division",
+        "negative": "Negative Numbers",
+        "obst": "Obst",
+        "monat": "Monate",
+        "tier": "Tiere",
+        "meer": "Meer",
+        "fluss": "Fluss",
+        "kontinent": "Kontinent",
+        "planet": "Planet",
+        "verb": "Verb",
+        "plural": "Plural",
+        "century": "Jahrhunder",
+        "club": "Sportclub"
+      }
+    },
+    "catalog_school_type": {
+      "options": {
+        "mittelschule": "Mittelschule",
+        "realschule": "Realschule",
+        "gymnasium": "Gymnasium"
       }
     }
   }

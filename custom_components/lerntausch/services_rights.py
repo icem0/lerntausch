@@ -62,6 +62,7 @@ from typing import TYPE_CHECKING
 from homeassistant.exceptions import ServiceValidationError
 
 from .const import (
+    SERVICE_IMPORT_CATALOG_TASKS,
     SERVICE_LINK_CHILD,
     SERVICE_OFFER_CHALLENGE,
     SERVICE_REPAIR_STATE,
@@ -99,9 +100,12 @@ __all__ = [
 ]
 
 # The actions only a parent (privilege holder) may call. A child may call
-# ``submit_answer`` -- for their own challenge -- and nothing else.
+# ``submit_answer`` -- for their own challenge -- and nothing else. Since **AP57**
+# seeding the entry with tasks from the catalog is one of them: it changes the
+# configuration, not one child's runtime.
 PARENT_ONLY_SERVICES: frozenset[str] = frozenset(
     {
+        SERVICE_IMPORT_CATALOG_TASKS,
         SERVICE_LINK_CHILD,
         SERVICE_OFFER_CHALLENGE,
         SERVICE_REPAIR_STATE,

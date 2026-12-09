@@ -88,6 +88,10 @@ SERVICE_SET_CHILD_GRADE = "lerntausch_set_child_grade"
 SERVICE_RESET_LOCKOUT = "lerntausch_reset_lockout"
 SERVICE_REPAIR_STATE = "lerntausch_repair_state"
 SERVICE_LINK_CHILD = "lerntausch_link_child"
+# **AP57** (Q16 of §13): the catalog's tasks are chosen through this action, so a
+# parent seeds tasks instead of typing them in; the filters are the categories of
+# ``logic/catalog.py``, never a task id.
+SERVICE_IMPORT_CATALOG_TASKS = "lerntausch_import_catalog_tasks"
 
 # The frontend layer (AP18): one bundled JS module built out of the Lit/TS
 # sources in the repo's ``frontend/`` and shipped **inside** the integration

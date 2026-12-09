@@ -1435,20 +1435,49 @@ Pakete, die **kaputt** oder **blockierend** waren.
   suppression is deterministic regardless of CI time, and the wall-clock noise
   from the entry's own setup is cleared before the assertion.
 
+## AP57 -- Aufgabenkatalog und Import-Action (done)
+
+- `logic/catalog.py` owns the catalog as **23 frozen `CatalogTask` records** --
+  10 math, 4 vocabulary, 3 geography, 2 science, 2 grammar, 2 history. The
+  grouping keys are the catalog's own: six `subject` keys, 16 `topics`, a `grades`
+  range per task and the `school_types` that offer it, so one entry is filterable
+  by Fach, tag, Klassenstufe **and** Schulart at once (**Q16**).
+- The catalog is validated **at import**: `_validate_catalog` runs while the
+  module loads, so a payload that AP02's `validate_task` rejects or that the
+  checker of its own `kind` does not accept (AP52's `answer_key`) breaks the
+  import and can never reach a child. `task_from_catalog` hands out the plain
+  AP02 `Task` model, `catalog_id` the stable slug -- **AP40** still holds: a math
+  id names the operands, never the result.
+- `catalog_for(grade=, school_type=, subject=, topic=, limit=)` is AND-combined,
+  deterministic and tolerant of an empty selection; an unknown Fach, tag or
+  Schulart, a grade outside `MIN_GRADE..MAX_GRADE` or a limit below 1 is a
+  `ValueError` the action reports as :exc:`ServiceValidationError` (AP12).
+- Seeding the entry stays an **action**, not a flow: `lerntausch_import_catalog_tasks`
+  is **parent-only** (AP31), because it changes the configuration. `flow_catalog.py`
+  skips ids that are already configured -- core itself refuses a second subentry
+  with the same `unique_id` (AP22) -- adds one ordinary `task` config subentry per
+  catalog entry through `hass.config_entries.async_add_subentry` and reloads once.
+  A reload that fails rolls the written subentries back, so the entry never ends
+  up with tasks the runtime has not seen (**Q3**: the subentries stay the source
+  of truth, the coordinator derives `State.tasks` from them).
+- The menu states the filters as **static dropdowns**: `select` selectors for
+  subject, topic and Schulart -- a `translation_key` per dropdown, its labels only
+  in `translations/{en,de}.json`, so the code keeps no user-visible string (**Q9**)
+  -- plus bounded `number` selectors for grade and limit. **Q12** holds: no field
+  names a task id, so a call cannot smuggle in a task the catalog does not have.
+  `tests/ha/test_catalog_import.py` pins that the options of the dropdowns and the
+  keys of the catalog are still one and the same list, in both languages.
+- **Still open:** the import knows no child, so an imported task is offered to
+  every child of the entry. Filtering per child is AP58's job (Whitelist/Blacklist).
+- **Tests:** 19 new tests -- `tests/logic/test_catalog.py` pins the catalog
+  (import-time validation, the filters and their errors, the round trip through
+  `Task`, the AP40 rule) and `tests/ha/test_catalog_import.py` drives the service
+  exactly as the actions UI does (the write and the reload, skipping an id that is
+  already configured, the ids really written as return value, the rollback, the
+  child refusal, the menu/catalog agreement). `tests/ha/test_services_yaml.py` and
+  `tests/ha/test_config_flow.py` stayed green.
+
 ## Next AP
 
-AP57: **Aufgabenkatalog** (`docs/WORKINGPLAN.md` §13, **Q16**). A built-in
-catalog in `logic/catalog.py` grouped by Fach/Thema, Klassenstufe and Schulart;
-an import flow that filters and lays the selection as normal Task-Subentries;
-the generators stay for math. Then AP58 (Whitelist/Blacklist), AP59 (Freigabe
-+ Reward), AP60 (Entitaets-Aktionen), AP61 (externer Trigger/KidsChores),
-AP62 (Eltern-UI), AP63 (Doku + Release v0.5.0).
-Per entry the user picks which event (`offer`, `pending`, `answered`, `approval`,
-`expired`, `lockout`) goes to the child and/or to the parent, plus Ruhezeiten per
-child/parent; die matrix is an Options page with switches, the targets stay dropdowns
-(AP54, AP55) and the Approver-notes stay generic (AP35/F7). Reads
-`logic/notifications.py` (new), `notify_helper.py`, `notify_notes.py`, `notify_targets.py`,
-`flow_options.py`, `coordinator.py` (die `parent_targets` of AP55 are consumed there for
-the first time), `translations/*` und `docs/ws_api.md`. Then AP57 (Aufgabenkatalog),
-AP58 (Whitelist/Blacklist), AP59 (Freigabe + Reward), AP60 (Entitaets-Aktionen),
+AP58: **Whitelist/Blacklist** (`docs/WORKINGPLAN.md` §13). The child subentry grows `allowed_*`/`blocked_*` lists (Fach, tag, task) as multi-select dropdowns and the task selector applies the whitelist before the blacklist, so a child sees only what the parent has chosen -- the catalog of AP57 is the pool that list filters from. Reads `logic/children.py`, `logic/selector.py`, `flow_selectors.py`, `flow_schemas.py` and `translations/*`. Then AP59 (Freigabe + Reward), AP60 (Entitaets-Aktionen),
 AP61 (externer Trigger/KidsChores), AP62 (Eltern-UI), AP63 (Doku + Release v0.5.0).

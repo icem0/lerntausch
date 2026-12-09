@@ -69,6 +69,16 @@ T0 = "2026-12-03T16:00:00"
 SELECTOR_KEYS: dict[str, set[str]] = {
     "text": {"multiline", "prefix", "suffix", "type", "autocomplete", "multiple", "read_only"},
     "number": {"min", "max", "step", "unit_of_measurement", "mode", "read_only"},
+    # helpers/selector.py: SelectSelectorConfig plus BaseSelectorConfig's one key.
+    "select": {
+        "options",
+        "multiple",
+        "custom_value",
+        "mode",
+        "translation_key",
+        "sort",
+        "read_only",
+    },
     "config_entry": {"integration", "read_only"},
     "user": set(),
     "entity": {
@@ -86,6 +96,7 @@ SELECTOR_KEYS: dict[str, set[str]] = {
     },
 }
 NUMBER_MODES = frozenset({"box", "slider"})
+SELECT_MODES = frozenset({"list", "dropdown"})
 # ENTITY_FILTER_SELECTOR_CONFIG_SCHEMA and TargetSelector.CONFIG_SCHEMA.
 ENTITY_FILTER_KEYS = frozenset(
     {"integration", "domain", "device_class", "supported_features", "unit_of_measurement"}
@@ -99,6 +110,9 @@ REQUIRED_FIELDS: dict[str, set[str]] = {
     "lerntausch_reset_lockout": {"child_id"},
     "lerntausch_repair_state": set(),
     "lerntausch_link_child": {"child_id", "ha_user_id"},
+    # **AP57**: every filter is optional -- an import without one is the whole
+    # catalog -- and only the entry picker is hidden as an expert knob.
+    "lerntausch_import_catalog_tasks": set(),
 }
 ADVANCED_FIELDS: dict[str, set[str]] = {
     "lerntausch_offer_challenge": {"config_entry_id", "now", "seed"},
@@ -107,6 +121,7 @@ ADVANCED_FIELDS: dict[str, set[str]] = {
     "lerntausch_reset_lockout": {"config_entry_id"},
     "lerntausch_repair_state": {"config_entry_id"},
     "lerntausch_link_child": {"config_entry_id"},
+    "lerntausch_import_catalog_tasks": {"config_entry_id"},
 }
 
 
@@ -202,8 +217,10 @@ def test_target_uses_entity_filters_only() -> None:
     """``target`` holds entity filters of our own integration; no ``device`` filter."""
     targeted = {name for name, service in menu().items() if "target" in service}
     expect(
-        targeted == set(SERVICE_NAMES) - {"lerntausch_repair_state", "lerntausch_link_child"},
-        "the child-addressing services are targeted, the repair and link are not",
+        targeted
+        == set(SERVICE_NAMES)
+        - {"lerntausch_repair_state", "lerntausch_link_child", "lerntausch_import_catalog_tasks"},
+        "the child-addressing services are targeted, the others are not",
     )
     for name, service in menu().items():
         if "target" not in service:
@@ -237,6 +254,26 @@ def test_selectors_are_registered_with_legal_config() -> None:
             if kind == "number":
                 expect({"min", "max"} <= set(config), "a number selector is bounded")
                 expect(str(config.get("mode")) in NUMBER_MODES, "box or slider")
+            if kind == "select":
+                # **AP57**: the filters of the catalog import name *categories*, so
+                # they are static dropdowns of the catalog's own keys -- never a
+                # task id (Q12: no free text for references).
+                options = config.get("options")
+                expect(isinstance(options, list) and bool(options), "a select names options")
+                expect(
+                    str(config.get("mode")) in SELECT_MODES,
+                    "a select is a list or a dropdown",
+                )
+                # Q9: the labels of the options live in the language files only, and
+                # core resolves a select's option under ``selector.<key>.options``.
+                translated_key = config.get("translation_key")
+                expect(isinstance(translated_key, str), "a select names a translation key")
+                for name in ("en", "de"):
+                    labels = language(name)["selector"][translated_key]["options"]
+                    expect(
+                        set(labels) == set(options),
+                        "every option of the dropdown is labelled in both languages",
+                    )
             if kind == "entity":
                 # The child dropdown names our own status sensors, so the user
                 # picks "Anna" instead of typing her child id.
@@ -247,7 +284,7 @@ def test_selectors_are_registered_with_legal_config() -> None:
                     expect(one.get("integration") == DOMAIN, "only our own entities")
                     expect(one.get("domain") == "sensor", "our status sensors")
     expect(
-        used == {"text", "number", "config_entry", "entity"},
+        used == {"text", "number", "config_entry", "entity", "select"},
         "the menu uses selector types",
     )
 
