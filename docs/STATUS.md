@@ -1588,7 +1588,12 @@ Pakete, die **kaputt** oder **blockierend** waren.
   the same rule the `rule` subentry follows, so a reward is addressed by the
   name a rule unlocks and nothing is typed twice (**Q12**).
 - The **allowlist** has exactly six actions (`turn_on`, `turn_off`, `set_value`,
-  `select_option`, `scene.turn_on`, `script.turn_on`).
+  `select_option`, `scene_turn_on`, `script_turn_on`). Their values are
+  **dot-free** on purpose: an option's value becomes a part of the translation
+  path the frontend resolves (`selector.<key>.options.<value>`), and a dot would
+  both fail Home Assistant's `hassfest` validator (a translation key may only
+  hold `[a-z0-9-_]+`) and make the label unreachable. The **service** the action
+  becomes keeps its own name (`scene.turn_on`), which `reward_service` resolves.
   `logic/rewards.py::reward_service` resolves them to the `(domain, service)`
   pair core documents and **refuses** an action the entity's domain cannot
   carry -- a `set_value` on a `switch` is a `ValueError`, never a silently wrong
@@ -1601,6 +1606,17 @@ Pakete, die **kaputt** oder **blockierend** waren.
   action as a dropdown of the six, the value as a text field and the counter
   action as a dropdown of the actions plus "none". A rejection is a form error
   with a stable key (`flow_errors.py` + `translations/{de,en}.json`).
+- The dropdowns carry their **labels** through `translation_key`
+  (`selector.reward_action` and `selector.reward_revert_action`), so the form
+  itself holds no user-visible string (**Q9**) and the German names live only
+  in `translations/{de,en}.json`. The option **values** are dot-free on
+  purpose: an option's value becomes a part of the path the frontend resolves
+  (`selector.<key>.options.<value>`), and a dot would both fail Home
+  Assistant's `hassfest` validator (a translation key may only hold
+  `[a-z0-9-_]+`) and make the label unreachable. The **service** the action
+  becomes keeps its own name (`scene.turn_on`), which `reward_service` resolves.
+  `tests/ha/test_translations.py` watches both rules, so the next translation
+  cannot fail the same way.
 - The action runs **after** the parent's approval (**Q19**): `svc_approve_answer`
   grants the answer first and only then runs the entity action; a `deny` and an
   `expired` challenge run the reward's optional `revert_action` and nothing

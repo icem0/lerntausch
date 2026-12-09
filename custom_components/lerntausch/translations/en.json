@@ -663,8 +663,19 @@
         "turn_off": "Turn off",
         "set_value": "Set value",
         "select_option": "Choose option",
-        "scene.turn_on": "Run scene",
-        "script.turn_on": "Run script"
+        "scene_turn_on": "Run scene",
+        "script_turn_on": "Run script"
+      }
+    },
+    "reward_revert_action": {
+      "options": {
+        "none": "No counter-action",
+        "turn_on": "Turn on",
+        "turn_off": "Turn off",
+        "set_value": "Set value",
+        "select_option": "Choose option",
+        "scene_turn_on": "Run scene",
+        "script_turn_on": "Run script"
       }
     }
   }

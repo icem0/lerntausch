@@ -663,8 +663,19 @@
         "turn_off": "Ausschalten",
         "set_value": "Wert setzen",
         "select_option": "Option wählen",
-        "scene.turn_on": "Szene starten",
-        "script.turn_on": "Skript starten"
+        "scene_turn_on": "Szene starten",
+        "script_turn_on": "Skript starten"
+      }
+    },
+    "reward_revert_action": {
+      "options": {
+        "none": "Keine Gegenaktion",
+        "turn_on": "Einschalten",
+        "turn_off": "Ausschalten",
+        "set_value": "Wert setzen",
+        "select_option": "Option wählen",
+        "scene_turn_on": "Szene starten",
+        "script_turn_on": "Skript starten"
       }
     }
   }

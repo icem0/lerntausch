@@ -64,6 +64,8 @@ if TYPE_CHECKING:
 
 __all__ = [
     "LernTauschRewardSubentryFlow",
+    "REWARD_ACTION_TRANSLATION_KEY",
+    "REWARD_REVERT_TRANSLATION_KEY",
     "reward_data_from_form",
     "reward_form_values",
     "reward_schema",
@@ -84,25 +86,30 @@ def _options(
     return options
 
 
-def _action_options(
-    current: str | None = None,
-    *,
-    with_none: bool = False,
-) -> list[selector.SelectOptionDict]:
-    """
-    Return the allowlisted actions as dropdown options.
+#: The translation keys of the two action dropdowns. They point at the
+#: ``selector`` block of ``translations/{en,de}.json``, where the **German**
+#: labels of the six actions live -- the form itself carries no user-visible
+#: string (**Q9**), and the frontend resolves the label of an option through
+#: ``selector.<key>.options.<value>``.
+REWARD_ACTION_TRANSLATION_KEY = "reward_action"
+REWARD_REVERT_TRANSLATION_KEY = "reward_revert_action"
 
-    The labels are the technical keys themselves: the German names of the six
-    actions live in the translations (``selector.reward_action.options.*``), and
-    the form must not carry a second set of names that could drift from them.
+
+def _action_options(*, with_none: bool = False) -> list[str]:
+    """
+    Return the allowlisted actions as the **values** of a dropdown.
+
+    The values are the technical keys the logic layer knows; the labels come
+    from the translations (see :data:`REWARD_ACTION_TRANSLATION_KEY`), so the
+    form carries no second set of names that could drift from them.
 
     ``with_none`` adds the sentinel of "no counter-action" -- only the revert
     dropdown offers it, because the reward's own action is never "none".
     """
-    values = [(action.value, action.value) for action in REWARD_ACTIONS]
+    values = [action.value for action in REWARD_ACTIONS]
     if with_none:
-        values.insert(0, (NO_REVERT_ACTION, NO_REVERT_ACTION))
-    return _options(values, current)
+        values.insert(0, NO_REVERT_ACTION)
+    return values
 
 
 def reward_schema(
@@ -131,6 +138,7 @@ def reward_schema(
                 selector.SelectSelectorConfig(
                     options=_action_options(),
                     mode=selector.SelectSelectorMode.DROPDOWN,
+                    translation_key=REWARD_ACTION_TRANSLATION_KEY,
                 )
             ),
             probatio.Optional(VALUE_KEY, default=""): text_selector(),
@@ -139,6 +147,7 @@ def reward_schema(
                     selector.SelectSelectorConfig(
                         options=_action_options(with_none=True),
                         mode=selector.SelectSelectorMode.DROPDOWN,
+                        translation_key=REWARD_REVERT_TRANSLATION_KEY,
                     )
                 )
             ),

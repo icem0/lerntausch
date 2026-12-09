@@ -25,6 +25,8 @@ from homeassistant.config_entries import ConfigSubentry, ConfigSubentryFlow
 from homeassistant.helpers import selector
 
 from custom_components.lerntausch.flow_rewards import (
+    REWARD_ACTION_TRANSLATION_KEY,
+    REWARD_REVERT_TRANSLATION_KEY,
     LernTauschRewardSubentryFlow,
     reward_schema,
 )
@@ -59,7 +61,10 @@ def _selector_of(schema: object, key: str) -> selector.Selector:
 
 def _dropdown_values(field: selector.SelectSelector) -> list[str]:
     """Return the values one dropdown offers."""
-    return [option["value"] for option in field.config["options"]]
+    return [
+        option["value"] if isinstance(option, dict) else option
+        for option in field.config["options"]
+    ]
 
 
 def family_entry() -> tuple[HomeAssistant, ConfigEntry]:
@@ -140,6 +145,10 @@ def test_the_action_is_a_dropdown_of_the_allowlist() -> None:
         dropdown.config.get("custom_value") is not True,
         "no other action can be typed (**§13.4**)",
     )
+    expect(
+        dropdown.config["translation_key"] == REWARD_ACTION_TRANSLATION_KEY,
+        "the labels come from the translations (**Q9**)",
+    )
 
 
 def test_the_revert_action_offers_the_actions_and_none() -> None:
@@ -152,6 +161,10 @@ def test_the_revert_action_offers_the_actions_and_none() -> None:
     expect(
         set(values) == {action.value for action in REWARD_ACTIONS} | {"none"},
         "and only the allowlisted actions besides it",
+    )
+    expect(
+        dropdown.config["translation_key"] == REWARD_REVERT_TRANSLATION_KEY,
+        "the labels come from the translations (**Q9**)",
     )
 
 

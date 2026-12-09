@@ -68,14 +68,23 @@ __all__ = [
 
 
 class RewardAction(StrEnum):
-    """The six entity actions a reward may run (**Q19**'s allowlist)."""
+    """
+    The six entity actions a reward may run (**Q19**'s allowlist).
+
+    The values are **dot-free** on purpose: an option's value becomes a part
+    of the translation path the frontend resolves (``selector.<key>.options.
+    <value>``), and Home Assistant's translation keys may only hold
+    ``[a-z0-9-_]+`` -- a dot would make the path nested and the label would
+    never be found. The **service** the action becomes keeps its own name
+    (``scene.turn_on``), which :func:`reward_service` resolves.
+    """
 
     TURN_ON = "turn_on"
     TURN_OFF = "turn_off"
     SET_VALUE = "set_value"
     SELECT_OPTION = "select_option"
-    SCENE_TURN_ON = "scene.turn_on"
-    SCRIPT_TURN_ON = "script.turn_on"
+    SCENE_TURN_ON = "scene_turn_on"
+    SCRIPT_TURN_ON = "script_turn_on"
 
 
 #: The allowlist in the order the form offers it.

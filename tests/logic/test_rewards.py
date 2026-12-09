@@ -89,8 +89,8 @@ def test_the_allowlist_has_exactly_six_actions() -> None:
             "turn_off",
             "set_value",
             "select_option",
-            "scene.turn_on",
-            "script.turn_on",
+            "scene_turn_on",
+            "script_turn_on",
         ],
         "the six actions of Q19",
     )
