@@ -19,6 +19,8 @@ scope                         translation namespace
 ``parent``                    ``config_subentries.parent.error.<key>``
 ``task``                      ``config_subentries.task.error.<key>``
 ``rule``                      ``config_subentries.rule.error.<key>``
+``reward``                    ``config_subentries.reward.error.<key>``
+``choreops_link``             ``config_subentries.choreops_link.error.<key>``
 ``options``                   ``options.error.<key>``
 ============================  ==========================================
 
@@ -50,6 +52,7 @@ from typing import Final
 
 from .logic import (
     CHILD_SUBENTRY_TYPE,
+    CHOREOPS_SUBENTRY_TYPE,
     PARENT_SUBENTRY_TYPE,
     REWARD_SUBENTRY_TYPE,
     RULE_SUBENTRY_TYPE,
@@ -65,6 +68,7 @@ _LOGGER = logging.getLogger(__name__)
 
 __all__ = [
     "CHILD_SCOPE",
+    "CHOREOPS_SCOPE",
     "CONFIG_SCOPE",
     "OPTIONS_SCOPE",
     "PARENT_SCOPE",
@@ -84,6 +88,10 @@ PARENT_SCOPE: Final = PARENT_SUBENTRY_TYPE
 TASK_SCOPE: Final = TASK_SUBENTRY_TYPE
 RULE_SCOPE: Final = RULE_SUBENTRY_TYPE
 REWARD_SCOPE: Final = REWARD_SUBENTRY_TYPE
+#: **AP75**: the scope of the ChoreOps mapping form. Its namespace is
+#: ``config_subentries.choreops_link.error.<key>``, like every other
+#: subentry type.
+CHOREOPS_SCOPE: Final = CHOREOPS_SUBENTRY_TYPE
 OPTIONS_SCOPE: Final = "options"
 
 #: The label of the rejected value -> the stable key. The empty label is the
@@ -157,6 +165,18 @@ _KEYS: Final[dict[str, dict[str, str]]] = {
         "reward subentry unique_id": "invalid_reward",
         "value": "invalid_value",
     },
+    CHOREOPS_SCOPE: {
+        "": "invalid_choreops_link",
+        "approver_name": "unknown_choreops_approver",
+        "child_id": "unknown_child",
+        "choreops_entry_id": "unknown_choreops_entry",
+        "choreops_link subentry": "invalid_choreops_link",
+        "choreops_link subentry unique_id": "invalid_choreops_link",
+        "cost_override": "invalid_cost_override",
+        "privilege": "privilege_required",
+        "reward_name": "unknown_choreops_reward",
+        "user_name": "unknown_choreops_user",
+    },
     OPTIONS_SCOPE: {
         "": "invalid_options",
         "approvers": "child_is_approver",
@@ -184,6 +204,7 @@ _FALLBACK: Final[dict[str, str]] = {
     TASK_SCOPE: "invalid_task",
     RULE_SCOPE: "invalid_rule",
     REWARD_SCOPE: "invalid_reward",
+    CHOREOPS_SCOPE: "invalid_choreops_link",
     OPTIONS_SCOPE: "invalid_options",
 }
 

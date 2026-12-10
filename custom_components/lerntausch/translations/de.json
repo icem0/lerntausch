@@ -340,6 +340,75 @@
       "abort": {
         "reconfigure_successful": "Die Prämie wurde gespeichert."
       }
+    },
+    "choreops_link": {
+      "entry_type": "ChoreOps-Zuordnung",
+      "initiate_flow": {
+        "user": "ChoreOps-Zuordnung hinzufügen",
+        "reconfigure": "ChoreOps-Zuordnung bearbeiten"
+      },
+      "step": {
+        "user": {
+          "title": "ChoreOps-Zuordnung hinzufügen",
+          "description": "Ordne einem Kind einen ChoreOps-Nutzer zu, einem Privileg eine ChoreOps-Belohnung und – optional – einem Elternteil einen ChoreOps-Approver.",
+          "data": {
+            "child_id": "Kind (auswählen)",
+            "privilege": "Privileg (auswählen)",
+            "choreops_entry_id": "ChoreOps-Instanz (auswählen)",
+            "user_name": "ChoreOps-Nutzer (auswählen)",
+            "reward_name": "ChoreOps-Belohnung (auswählen)",
+            "approver_name": "ChoreOps-Approver (auswählen, optional)",
+            "cost_override": "Kosten (optional)"
+          },
+          "data_description": {
+            "child_id": "Das Kind, das in ChoreOps eingetragen wird. Ein Kind kann höchstens eine Zuordnung haben.",
+            "privilege": "Das Privileg, für das die ChoreOps-Belohnung freigeschaltet wird. Es muss zu einer Regel des Eintrags gehören.",
+            "choreops_entry_id": "Die ChoreOps-Instanz, in die die Zuordnung zeigt. Angeboten werden nur die Instanzen, die in diesem Home Assistant eingerichtet sind.",
+            "user_name": "Der ChoreOps-Nutzer, dem das Kind entspricht.",
+            "reward_name": "Die ChoreOps-Belohnung, die das Privileg freischaltet.",
+            "approver_name": "Der ChoreOps-Approver, der die Belohnung bestätigt. Ohne Auswahl nutzt die Zuordnung den Standard-Approver.",
+            "cost_override": "Die Punkte, die die Belohnung in ChoreOps kostet – etwa 0 für eine geschenkte Belohnung. Ohne Angabe zählt der Preis der ChoreOps-Belohnung."
+          }
+        },
+        "reconfigure": {
+          "title": "ChoreOps-Zuordnung bearbeiten",
+          "description": "Eine konfigurierte ChoreOps-Zuordnung anpassen; das Kind bleibt das Handle der Zuordnung.",
+          "data": {
+            "child_id": "Kind (auswählen)",
+            "privilege": "Privileg (auswählen)",
+            "choreops_entry_id": "ChoreOps-Instanz (auswählen)",
+            "user_name": "ChoreOps-Nutzer (auswählen)",
+            "reward_name": "ChoreOps-Belohnung (auswählen)",
+            "approver_name": "ChoreOps-Approver (auswählen, optional)",
+            "cost_override": "Kosten (optional)"
+          },
+          "data_description": {
+            "child_id": "Das Kind, das in ChoreOps eingetragen wird. Ein Kind kann höchstens eine Zuordnung haben.",
+            "privilege": "Das Privileg, für das die ChoreOps-Belohnung freigeschaltet wird. Es muss zu einer Regel des Eintrags gehören.",
+            "choreops_entry_id": "Die ChoreOps-Instanz, in die die Zuordnung zeigt. Angeboten werden nur die Instanzen, die in diesem Home Assistant eingerichtet sind.",
+            "user_name": "Der ChoreOps-Nutzer, dem das Kind entspricht.",
+            "reward_name": "Die ChoreOps-Belohnung, die das Privileg freischaltet.",
+            "approver_name": "Der ChoreOps-Approver, der die Belohnung bestätigt. Ohne Auswahl nutzt die Zuordnung den Standard-Approver.",
+            "cost_override": "Die Punkte, die die Belohnung in ChoreOps kostet – etwa 0 für eine geschenkte Belohnung. Ohne Angabe zählt der Preis der ChoreOps-Belohnung."
+          }
+        }
+      },
+      "error": {
+        "invalid_choreops_link": "Die Angaben zu dieser Zuordnung sind ungültig. Bitte prüfe deine Eingaben.",
+        "unknown_child": "Bitte wähle ein Kind dieses Eintrags aus.",
+        "child_required": "Bitte wähle ein Kind aus. Die Zuordnung gehört zu einem Kind.",
+        "unknown_choreops_entry": "Bitte wähle eine der eingerichteten ChoreOps-Instanzen aus.",
+        "unknown_choreops_user": "Bitte wähle einen der angebotenen ChoreOps-Nutzer aus.",
+        "unknown_choreops_reward": "Bitte wähle eine der angebotenen ChoreOps-Belohnungen aus.",
+        "unknown_choreops_approver": "Bitte wähle einen der angebotenen ChoreOps-Approver aus.",
+        "privilege_required": "Bitte wähle ein Privileg aus. Lege zuerst eine Regel an, die es freischaltet.",
+        "invalid_cost_override": "Bitte gib eine Zahl an – 0 bedeutet, dass die Belohnung nichts kostet.",
+        "already_configured": "Für dieses Kind ist schon eine ChoreOps-Zuordnung angelegt."
+      },
+      "abort": {
+        "reconfigure_successful": "Die ChoreOps-Zuordnung wurde gespeichert.",
+        "choreops_not_installed": "ChoreOps ist in diesem Home Assistant nicht installiert."
+      }
     }
   },
   "options": {

@@ -63,6 +63,12 @@ Ruhefenster that joined the same ``entry.options``.
 
 Since AP61 it also owns the **open reward requests** of the entry: the
 privilege, the source and the reason of a reward somebody asked for (**Q20**).
+
+Since AP75 it also reads the entry's **``choreops_link`` config subentries**
+(**Q20**): the mapping of a child, a privilege and a parent into ChoreOps.
+The mapping is *config*, like a parent and a reward (**Q3**): it grants no
+right and reaches no stored ``State`` -- it only says which ChoreOps user,
+reward and approver the entry works with.
 """
 
 from __future__ import annotations
@@ -71,9 +77,9 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 
 from .coordinator_config import (
-    child_account_ids,
+    apply_choreops_links,
+    apply_parents,
     configured_children,
-    configured_parents,
     configured_rules,
     configured_tasks,
     derive_subentries,
@@ -81,8 +87,8 @@ from .coordinator_config import (
 )
 from .coordinator_rewards import apply_rewards, run_rewards
 from .logic import (
-    PARENT_SUBENTRY_TYPE,
     ChallengeExpiredError,
+    ChoreOpsLink,
     Parent,
     Reward,
     RewardRequests,
@@ -92,9 +98,6 @@ from .logic import (
     entry_budgets,
     history_days_from_options,
     options_defaults,
-    parent_conflicts,
-    parent_notify_targets,
-    parents_without_child_accounts,
 )
 from .storage import async_load_state, async_save_state
 from .ws_registry import set_approvers
@@ -129,6 +132,8 @@ class LernTauschCoordinator:
         self.rewards: tuple[Reward, ...] = ()
         # **AP61** (**Q20**): the open reward requests, keyed by their challenge.
         self.reward_requests: RewardRequests = RewardRequests()
+        # **AP75** (**Q20**): the ChoreOps mappings of the entry -- one per child.
+        self.choreops_links: tuple[ChoreOpsLink, ...] = ()
 
     def _state_get(self) -> State:
         """Return the current state (the AP02 document the transitions replace)."""
@@ -218,41 +223,26 @@ class LernTauschCoordinator:
         """
         Take the entry's ``parent`` subentries over and return the notes on them.
 
-        **Q14** of ``docs/WORKINGPLAN.md`` §13 makes the *account* the parent -- an
-        admin or an account of ``entry.options["approvers"]`` -- so this method
-        never touches the rights registry: :meth:`_apply_approvers` stays the only
-        rights path, and a ``Parent`` is config, never part of the stored
-        ``State`` (**Q3**). The subentry only says how a parent is reached: the
-        target in ``parent_targets`` and the switches in ``parents``.
-
-        An inconsistent subentry is **reported**, never fixed and never a crash
-        -- an entry has to load. :func:`parent_conflicts` explains the two notes
-        it gives and **§13.4**'s Leitplanken why they are notes; a subentry the
-        entry cannot read at all is counted here, so it decides nothing.
+        The work lives in :func:`custom_components.lerntausch.coordinator_config.apply_parents`
+        so that this module stays under the repository's 400-line budget.
         """
-        configured = configured_parents(entry)
-        if configured is None:
-            self.parents = ()
-            self.parent_targets = {}
-            return ()
-        children = child_account_ids(entry)
-        kept = parents_without_child_accounts(configured, children)
-        admins = tuple(
-            user.id
-            for user in await self.hass.auth.async_get_users()
-            if getattr(user, "is_admin", False)
+        return await apply_parents(self, entry)
+
+    def _apply_choreops_links(self, entry: ConfigEntry) -> tuple[str, ...]:
+        """
+        Take the entry's ``choreops_link`` subentries over and return the notes.
+
+        **AP75** (**Q20**): a mapping is *config*, like a parent and a reward
+        (**Q3**): it never reaches the stored ``State`` and it grants no right
+        (**§13.4**). The reading is in
+        :func:`custom_components.lerntausch.coordinator_config.apply_choreops_links`.
+        """
+        self.choreops_links, issues = apply_choreops_links(
+            entry,
+            [child.child_id for child in self.state.children],
+            [rule.privilege for rule in self.state.rules],
         )
-        issues = list(
-            parent_conflicts(configured, children, approver_ids_from_options(self.options), admins)
-        )
-        unreadable = (
-            len(entry.get_subentries_of_type(PARENT_SUBENTRY_TYPE)) - len(configured)
-        )
-        if unreadable:
-            issues.append(f"parent_subentry_unreadable: {unreadable} subentries")
-        self.parents = kept
-        self.parent_targets = parent_notify_targets(kept)
-        return tuple(issues)
+        return issues
 
     def _apply_rewards(self, entry: ConfigEntry) -> tuple[str, ...]:
         """
@@ -291,6 +281,7 @@ class LernTauschCoordinator:
         issues += await self._apply_parents(entry)
         self.state = state
         issues += self._apply_rewards(entry)
+        issues += self._apply_choreops_links(entry)
         if state != stored:
             await async_save_state(self.hass, state)
         # The notes are written *before* the state is adopted, so a listener of the
@@ -309,6 +300,7 @@ class LernTauschCoordinator:
             issues += await self._apply_parents(entry)
             self.state = derived
             issues += self._apply_rewards(entry)
+            issues += self._apply_choreops_links(entry)
             self.repair_issues = issues
 
     def _apply_approvers(self) -> None:

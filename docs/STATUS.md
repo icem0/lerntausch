@@ -1257,6 +1257,7 @@ Pakete, die **kaputt** oder **blockierend** waren.
   open challenges and results and reported in `coordinator.repair_issues`): still open
   Q6-Q8 + Q11 in WORKINGPLAN §6 (**Q9 answered and shipped: `icons.json` came with AP16**).
 - ChoreOps release/API surface: `ccpk1/ChoreOps` v1.6.0 (schema 160, HA ≥ 2025.6, domain `choreops`, storage key `choreops_data_<entry_id>`, no WebSocket; surface = HA services + dispatcher signals + entities) — resolved in `docs/choreops_api.md`.
+- **Die `unique_id`-Formen der ChoreOps-Entitäten sind lokal nicht prüfbar** (kein Home Assistant mit ChoreOps in diesem Workspace). AP75 liest sie tolerant und überspringt, was es nicht kennt (`choreops_entities.py`); nach dem ersten Live-Test ist die Zuordnung gegen das echte ChoreOps nachzuprüfen (AP76/AP77).
 - Do children get their own HA login or only PIN on shared tablet? Both supported.
 - ~~Frontend build tool choice (Vite vs Rollup) -> AP18~~ -- answered at AP18: **tsup**
   (esbuild plus Rollup bundling), see the Decisions section.
@@ -1771,13 +1772,86 @@ Pakete, die **kaputt** oder **blockierend** waren.
   `text` selector of the privilege, the new icon and the translations), the
   real Home Assistant event bus and the actions UI are checked only in HA.
 
+## AP75 -- ChoreOps-Zuordnung (done)
+
+- Der neue **Config-Subentry** `choreops_link` ist die **Zuordnung** zwischen
+  den zwei Welten (**Q20**): ein **LernTausch-Kind** <-> ein **ChoreOps-Nutzer**,
+  ein **LernTausch-Privileg** <-> eine **ChoreOps-Belohnung** und (optional) ein
+  **Elternteil** <-> ein **ChoreOps-Approver**. Sein `unique_id` **ist** das
+  Kind: ein Kind hat hoechstens **eine** Zuordnung, und die Zuordnung ist
+  adressierbar, ohne je eine ID zu tippen (**Q12**).
+- **Gespeichert werden die Namen**, keine IDs -- die ChoreOps-Services
+  (`approve_reward`, `disapprove_reward`, `apply_bonus`) nehmen `approver_name`,
+  `user_name` und `reward_name` **woertlich**. Der Subentry traegt
+  `choreops_entry_id`, `privilege`, `user_name`, `reward_name`, `approver_name`
+  (optional) und `cost_override` (optional; `0` = geschenkte Belohnung, `None`
+  = "nicht gesetzt" -- zwei verschiedene Sachen). Das **Privileg** ist die
+  LernTausch-Seite des Paares (Privileg <-> Belohnung): ohne sie waere die
+  Zuordnung bedeutungslos, weil die Bruecke von AP76 nicht wuesste, welche
+  Aufgabe zu der Belohnung gehoert.
+- **Alle Felder sind Dropdowns**, gespeist aus den **Entitaeten des gewaehlten
+  ChoreOps-Eintrags** (`entity_registry.async_get(hass).async_entries_for_config_entry`).
+  `custom_value` ist **aus**: kein Freitext (**Q12**). Das Privileg ist ein
+  Dropdown der Regeln des Eintrags, das Kind ein Dropdown der Kinder. Bei
+  **mehreren** ChoreOps-Instanzen ist der **Eintrag selbst** ein Dropdown, und
+  die Nutzer-/Belohnungs-/Approver-Listen **folgen der Wahl** (das Formular
+  erscheint erneut mit den Listen der gewaehlten Instanz).
+- **Ein Name, den die gewaehlte Instanz nicht kennt, wird abgelehnt** -- mit
+  einem **stabilen Formfehler-Key** (`unknown_choreops_user`,
+  `unknown_choreops_reward`, `unknown_choreops_approver`,
+  `unknown_choreops_entry`), nicht stillschweigend gespeichert. Die Namen
+  stammen aus den **Labels** der ChoreOps-Entitaeten (`original_name`, dann der
+  aufgeloeste `friendly_name`, dann `RegistryEntry.name`); ein Label mit
+  unaufgeloestem Platzhalter (`{reward_name}`) ist kein Name und wird
+  uebersprungen. Die Labels der Dropdowns sind die ChoreOps-Namen selbst --
+  der Nutzer sieht in ChoreOps genau diese Namen („Anna" neben „30 Min
+  Bildschirmzeit"); die Dropdowns tragen **kein** `translation_key`, weil ein
+  Options-Wert dann Teil eines Translation-Pfads waere und ein Name mit einem
+  Punkt darin den Pfad zerbrechen wuerde.
+- **Ohne ChoreOps ist der Menuepunkt ausgeblendet**:
+  `async_get_supported_subentry_types` liefert `choreops_link` nur, wenn
+  `hass.config_entries.async_entries("choreops")` einen Eintrag findet -- core's
+  eigene API, kein Import von ChoreOps, kein Lesen seines Speichers
+  (**§13.4**'s letzte Leitplanke).
+- Die Zuordnung ist **Config**, kein Teil des gespeicherten `State` (**Q3**)
+  und gewaehrt **keine** Rechte (**§13.4**'s erste Leitplanke): der Coordinator
+  haelt sie in `coordinator.choreops_links` und meldet nur, was nicht passt
+  (`choreops_child_unknown`, `choreops_privilege_unknown`,
+  `choreops_link_unreadable`).
+- Die 400-Zeilen-Grenze erzwang die Spaltung: `logic/choreops_link.py` (Modell,
+  Daten, Roundtrip, das Lesen der ChoreOps-`unique_id`s),
+  `choreops_entities.py` (der Gang durch die Entity-Registry),
+  `flow_choreops_schema.py` (das Formular) und `flow_choreops.py` (der Flow).
+  `coordinator.py` (399 Zeilen) gab `_apply_parents` an `coordinator_config.py`
+  ab, damit die Zuordnung Platz hat.
+- **Tests:** 31 neue Tests -- `tests/logic/test_choreops_mapping.py` (die Daten,
+  der Roundtrip, ein Kind/eine Zuordnung, das Lesen der Entitaets-Ids) und
+  `tests/ha/test_choreops_link.py` (der Menuepunkt nur mit ChoreOps, die
+  Dropdowns ohne Freitext, der Instanz-Dropdown und die Listen, die der Wahl
+  folgen, die stabilen Fehler-Keys, der Roundtrip, die eine Zuordnung pro Kind,
+  "kein State, keine Rechte", die dot-freien Options-Werte, das Neu-
+  konfigurieren).
+- **Die Karte braucht die Zuordnung noch nicht**: sie zeigt den Stand des
+  Kindes, nicht den von ChoreOps. Die Elternansicht, die den ChoreOps-Stand
+  zeigt (offene Belohnungen, wartende Aufgaben), ist **AP62** -- und die
+  Bruecke, die die Zuordnung benutzt, ist **AP76**.
+- **Cannot be verified locally:** die **genauen** `unique_id`-Formen der
+  ChoreOps-Entitaeten (1.6.0) sind in diesem Workspace nicht pruefbar -- es
+  gibt kein Home Assistant mit ChoreOps. Die Heuristik ist dokumentiert
+  (`choreops_entities.py`) und **tolerant**: eine Entitaet unbekannter Form wird
+  uebersprungen, nie geraten. Ebenso ungeprueft: Hassfest (der neue
+  Subentry-Block in den Uebersetzungen) und das echte Rendering der Dropdowns.
+
 ## Next AP
 
-AP75: **ChoreOps-Zuordnung** (`docs/WORKINGPLAN.md` §13.2, Q20): a new
-`choreops_link` subentry that maps a LernTausch child to a ChoreOps user, a
-privilege to a ChoreOps reward and a parent to a ChoreOps approver -- all three
-as dropdowns fed by the entities of the chosen ChoreOps entry, never free text
-(**Q12**). Reads `flow_choreops.py` (new), `logic/choreops_link.py` (new),
-`flow_subentries.py`, `config_flow.py`, `coordinator_config.py`, `translations/*`,
-Tests. Then AP76 (the bridge that uses the AP61 contract), AP77 (the KidsChores
-handover), AP62 (parent UI), AP63 (docs + normal Release v0.5.0).
+AP76: **ChoreOps-Bruecke** (`docs/WORKINGPLAN.md` §13.2, Q20): der Coordinator
+beobachtet die Belohnungs-Status-Sensoren der zugeordneten Paare
+(`async_track_state_change_event`), ein Wechsel nach `requested` stellt ueber
+den AP61-Pfad die Aufgabe (Quelle `choreops`, eine offene Challenge pro Kind und
+Belohnung), `approve` ruft `choreops.approve_reward` (mit `approver_name` der
+Zuordnung und `cost_override`, falls gesetzt), `deny`/`expired` ruft
+`choreops.disapprove_reward`; ein Fehlschlag ist der Reparatur-Hinweis
+`choreops_link_broken`. Reads `choreops_bridge.py` (neu), `coordinator.py`,
+`services_answers.py`, `reward_runner.py`, `logic/choreops_link.py`,
+`translations/*`, `tests/ha/test_choreops_bridge.py`. Danach AP77 (KidsChores-
+Abloesung), AP62 (Eltern-UI), AP63 (Doku + Release v0.5.0).

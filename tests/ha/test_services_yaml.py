@@ -47,6 +47,7 @@ from custom_components.lerntausch.const import DOMAIN
 from custom_components.lerntausch.coordinator import LernTauschCoordinator
 from custom_components.lerntausch.logic import (
     CHILD_SUBENTRY_TYPE,
+    CHOREOPS_SUBENTRY_TYPE,
     PARENT_SUBENTRY_TYPE,
     REWARD_SUBENTRY_TYPE,
     RULE_SUBENTRY_TYPE,
@@ -365,9 +366,10 @@ def test_names_and_descriptions_live_in_the_language_files() -> None:
 
 
 def test_every_subentry_type_is_translated() -> None:
-    """Every subentry flow -- AP15/AP16's three, AP55's parent, AP60's reward -- has a block."""
+    """Every subentry flow has a block: the three of AP15/AP16, parent, reward, mapping."""
     supported = {
         CHILD_SUBENTRY_TYPE,
+        CHOREOPS_SUBENTRY_TYPE,
         PARENT_SUBENTRY_TYPE,
         REWARD_SUBENTRY_TYPE,
         TASK_SUBENTRY_TYPE,
@@ -375,7 +377,10 @@ def test_every_subentry_type_is_translated() -> None:
     }
     for name in ("en", "de"):
         subentries = language(name)["config_subentries"]
-        expect(set(subentries) == supported, "child, parent, reward, task and rule")
+        expect(
+            set(subentries) == supported,
+            "child, choreops_link, parent, reward, task and rule",
+        )
         for kind in supported:
             block = subentries[kind]
             expect(isinstance(block.get("entry_type"), str), f"{kind} has an entry type")

@@ -702,7 +702,70 @@ was renamed, a deleted reward, an unloaded ChoreOps -- is a repair note
 (`choreops_link_broken`), never a silent error: the LernTausch approval stays
 as it is.
 
-## 8. Citations (pages actually read)
+## 8. The ChoreOps mapping (AP75)
+
+The bridge of AP76 needs to know **which** ChoreOps user is which LernTausch
+child, **which** ChoreOps reward belongs to which privilege and **which**
+ChoreOps approver may confirm it. AP75 records that mapping -- and only that:
+the mapping is a **config subentry** (`choreops_link`), it reaches no stored
+LernTausch state and it grants no right.
+
+### 8.1 What a mapping holds
+
+| Field | Meaning |
+|-------|---------|
+| `unique_id` | the **LernTausch child** -- one child has at most one mapping |
+| `choreops_entry_id` | the ChoreOps config entry the mapping points into |
+| `privilege` | the LernTausch privilege the ChoreOps reward stands for |
+| `user_name` | the ChoreOps **user** the child is |
+| `reward_name` | the ChoreOps **reward** the privilege stands for |
+| `approver_name` | the ChoreOps **approver** (optional; empty = the default approver of the mapping) |
+| `cost_override` | the points the reward costs (optional; `0` = a gifted reward) |
+
+The names are stored **verbatim**, because the ChoreOps services take them
+verbatim (`approve_reward(approver_name, user_name, reward_name,
+cost_override)`). An id would not work.
+
+### 8.2 Where the names come from
+
+Only from ChoreOps' **public surface** -- no import, no reading of its storage
+at runtime (GPL-3.0, internal schema):
+
+* the **entity registry** of the chosen ChoreOps entry
+  (`entity_registry.async_get(hass).async_entries_for_config_entry(choreops_entry_id)`);
+* the `unique_id` of every entity, which starts with `f"{entry_id}_"` and
+  names the object: `{user_id}`, `{reward_id}_reward`, `{approver_id}_approver`
+  and `{user_id}_{reward_id}_reward_status` (the pair of the status sensor of
+  §7.3);
+* the **label** of the entity: its `original_name`, then the `friendly_name`
+  Home Assistant resolved (that is where ChoreOps' translation placeholders
+  `assignee_name` and `reward_name` end up), then `RegistryEntry.name`.
+
+A label that still carries an unresolved placeholder is no name and is skipped;
+an object whose name stays unknown is not offered at all -- a name ChoreOps
+would not accept is worse than no option.
+
+**This is the one part of AP75 that cannot be checked against the real ChoreOps
+here**: a Home Assistant with ChoreOps 1.6.0 installed is not available in this
+workspace. The reading is written to be tolerant (an entity of an unknown shape
+is skipped, never guessed) and the fallback order is documented in
+`custom_components/lerntausch/choreops_entities.py`.
+
+### 8.3 The menu point
+
+The `choreops_link` type is offered **only** when ChoreOps is installed --
+`hass.config_entries.async_entries("choreops")` is core's own API and says
+whether there is anything to map into. Without ChoreOps the menu point is
+hidden and the entry loads exactly as before.
+
+### 8.4 What is not here yet
+
+The **bridge** (AP76) is missing: nothing calls `choreops.approve_reward` yet,
+and no reward-status sensor is watched. AP75 delivers the mapping the bridge
+will use -- and the names it needs, checked against the current ChoreOps
+instance when the form is saved.
+
+## 9. Citations (pages actually read)
 
 Search / identity:
 

@@ -340,6 +340,75 @@
       "abort": {
         "reconfigure_successful": "The reward was saved."
       }
+    },
+    "choreops_link": {
+      "entry_type": "ChoreOps link",
+      "initiate_flow": {
+        "user": "Add a ChoreOps link",
+        "reconfigure": "Change a ChoreOps link"
+      },
+      "step": {
+        "user": {
+          "title": "Add a ChoreOps link",
+          "description": "Map a child to a ChoreOps user, a privilege to a ChoreOps reward and -- optionally -- a parent to a ChoreOps approver.",
+          "data": {
+            "child_id": "Child (choose)",
+            "privilege": "Privilege (choose)",
+            "choreops_entry_id": "ChoreOps instance (choose)",
+            "user_name": "ChoreOps user (choose)",
+            "reward_name": "ChoreOps reward (choose)",
+            "approver_name": "ChoreOps approver (choose, optional)",
+            "cost_override": "Cost (optional)"
+          },
+          "data_description": {
+            "child_id": "The child that is entered in ChoreOps. A child has at most one link.",
+            "privilege": "The privilege the ChoreOps reward is unlocked for. It must belong to one of the entry's rules.",
+            "choreops_entry_id": "The ChoreOps instance the link points into. Only the instances set up in this Home Assistant are offered.",
+            "user_name": "The ChoreOps user the child is.",
+            "reward_name": "The ChoreOps reward the privilege unlocks.",
+            "approver_name": "The ChoreOps approver who confirms the reward. Without a choice the link uses the default approver.",
+            "cost_override": "The points the reward costs in ChoreOps -- 0 for a gifted reward, for instance. Without a value the price of the ChoreOps reward counts."
+          }
+        },
+        "reconfigure": {
+          "title": "Change a ChoreOps link",
+          "description": "Change a configured ChoreOps link; the child stays the handle of the link.",
+          "data": {
+            "child_id": "Child (choose)",
+            "privilege": "Privilege (choose)",
+            "choreops_entry_id": "ChoreOps instance (choose)",
+            "user_name": "ChoreOps user (choose)",
+            "reward_name": "ChoreOps reward (choose)",
+            "approver_name": "ChoreOps approver (choose, optional)",
+            "cost_override": "Cost (optional)"
+          },
+          "data_description": {
+            "child_id": "The child that is entered in ChoreOps. A child has at most one link.",
+            "privilege": "The privilege the ChoreOps reward is unlocked for. It must belong to one of the entry's rules.",
+            "choreops_entry_id": "The ChoreOps instance the link points into. Only the instances set up in this Home Assistant are offered.",
+            "user_name": "The ChoreOps user the child is.",
+            "reward_name": "The ChoreOps reward the privilege unlocks.",
+            "approver_name": "The ChoreOps approver who confirms the reward. Without a choice the link uses the default approver.",
+            "cost_override": "The points the reward costs in ChoreOps -- 0 for a gifted reward, for instance. Without a value the price of the ChoreOps reward counts."
+          }
+        }
+      },
+      "error": {
+        "invalid_choreops_link": "The details of this link are invalid. Please check your entries.",
+        "unknown_child": "Please choose a child of this entry.",
+        "child_required": "Please choose a child. The link belongs to a child.",
+        "unknown_choreops_entry": "Please choose one of the ChoreOps instances that are set up.",
+        "unknown_choreops_user": "Please choose one of the offered ChoreOps users.",
+        "unknown_choreops_reward": "Please choose one of the offered ChoreOps rewards.",
+        "unknown_choreops_approver": "Please choose one of the offered ChoreOps approvers.",
+        "privilege_required": "Please choose a privilege. Add a rule that unlocks it first.",
+        "invalid_cost_override": "Please give a number -- 0 means that the reward costs nothing.",
+        "already_configured": "This child already has a ChoreOps link."
+      },
+      "abort": {
+        "reconfigure_successful": "The ChoreOps link was saved.",
+        "choreops_not_installed": "ChoreOps is not installed in this Home Assistant."
+      }
     }
   },
   "options": {

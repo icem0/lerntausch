@@ -9,6 +9,11 @@ child/parent/task/rule config-subentry helpers, the task catalog with its
 queries, the per-child task filters and the notification matrix of **Q15**
 with its quiet windows -- so callers import from
 ``custom_components.lerntausch.logic`` alone.
+
+Since **AP75** it also carries the **ChoreOps mapping** (``choreops_link``):
+the child, the privilege and the ChoreOps names of the user, the reward and
+the approver -- config, like a parent and a reward, and never part of the
+stored ``State`` (**Q3**).
 """
 
 from __future__ import annotations
@@ -62,6 +67,29 @@ from .children import (
     children_from_subentries,
     normalise_child_data,
     reconcile_children,
+)
+from .choreops_link import (
+    APPROVER_NAME_KEY,
+    CHOREOPS_APPROVER,
+    CHOREOPS_DATA_KEYS,
+    CHOREOPS_ENTRY_ID_KEY,
+    CHOREOPS_REQUIRED_KEYS,
+    CHOREOPS_REWARD,
+    CHOREOPS_REWARD_STATUS,
+    CHOREOPS_SUBENTRY_TYPE,
+    CHOREOPS_USER,
+    COST_OVERRIDE_KEY,
+    REWARD_NAME_KEY,
+    REWARD_STATUS_SUFFIX,
+    USER_NAME_KEY,
+    ChoreOpsEntity,
+    ChoreOpsLink,
+    choreops_link_from_subentry,
+    choreops_link_to_subentry,
+    choreops_links_from_subentries,
+    normalise_choreops_link_data,
+    parse_choreops_entity,
+    usable_choreops_links_from_subentries,
 )
 from .generators import (
     MAX_TABLE,
@@ -283,6 +311,14 @@ __all__ = [
     "ACTION_KEY", "ENTITY_ID_KEY", "NO_REVERT_ACTION", "REVERT_ACTION_KEY", "VALUE_KEY",
     "REWARD_ACTIONS", "REWARD_DATA_KEYS", "REWARD_ENTITY_DOMAINS",
     "REWARD_REQUIRED_KEYS", "REWARD_SUBENTRY_TYPE", "Reward", "RewardAction",
+    "APPROVER_NAME_KEY", "CHOREOPS_APPROVER", "CHOREOPS_DATA_KEYS",
+    "CHOREOPS_ENTRY_ID_KEY", "CHOREOPS_REWARD", "CHOREOPS_REWARD_STATUS",
+    "CHOREOPS_REQUIRED_KEYS", "CHOREOPS_SUBENTRY_TYPE", "CHOREOPS_USER",
+    "COST_OVERRIDE_KEY", "ChoreOpsEntity", "ChoreOpsLink", "REWARD_NAME_KEY",
+    "REWARD_STATUS_SUFFIX",
+    "USER_NAME_KEY", "choreops_link_from_subentry", "choreops_link_to_subentry",
+    "choreops_links_from_subentries", "normalise_choreops_link_data",
+    "parse_choreops_entity", "usable_choreops_links_from_subentries",
     "denied_privileges", "entity_domain", "entity_parts", "expired_privileges",
     "normalise_reward_data",
     "privileges_for_task", "reward_from_subentry", "reward_payload", "reward_service",

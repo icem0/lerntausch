@@ -1096,6 +1096,8 @@ class _FakeConfigEntries:
     keyed by the ``subentry_id``, not by the record) plus ``async_add`` and
     ``async_get_known_entry``, which the in-flow ``_get_entry()`` resolves through,
     plus ``async_get_entry`` that the registry resolves an owning entry through.
+    Since **AP75** the manager also knows ``async_entries(domain)`` -- core's way
+    to ask whether another integration is set up (the ChoreOps entries).
     """
 
     def __init__(self, hass: HomeAssistant) -> None:
@@ -1111,6 +1113,17 @@ class _FakeConfigEntries:
     def async_get_entry(self, entry_id: str) -> ConfigEntry | None:
         """Return a remembered entry or ``None`` (core API)."""
         return self._known.get(entry_id)
+
+    def async_entries(self, domain: str) -> list[ConfigEntry]:
+        """
+        Return the config entries of one domain, in order (core API).
+
+        Core's ``ConfigEntries.async_entries(domain)`` is how an integration
+        learns that **another** integration is set up: **AP75** asks it for the
+        entries of the domain ``choreops`` to know whether the ChoreOps
+        mapping may be offered at all.
+        """
+        return [entry for entry in self._known.values() if entry.domain == domain]
 
     def async_get_known_entry(self, entry_id: str) -> ConfigEntry:
         """Return a remembered entry, raising ``UnknownEntry`` when there is none."""

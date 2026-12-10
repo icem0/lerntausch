@@ -17,7 +17,8 @@ aufbaut:
 2. Aufgabe anlegen      (die Frage, die das Kind beantwortet)
 3. Regel anlegen        (welche Aufgabe schaltet welches Privileg frei)
 4. Prämie anlegen       (optional: was mit dem Privileg passiert)
-5. Karte ins Dashboard  (das Kind sieht seine Karte)
+5. ChoreOps-Zuordnung    (optional: nur mit ChoreOps — Schritt 10)
+6. Karte ins Dashboard  (das Kind sieht seine Karte)
 ```
 
 **Ohne Regel wird kein Privileg freigeschaltet.** Die Aufgabe nennt die Frage,
@@ -254,7 +255,36 @@ die Aufgabe eines Geschwisters beantworten — auch nicht über die Aktionen.
 
 ---
 
-## 10. Mehr
+## 10. ChoreOps-Zuordnung anlegen (optional)
+
+*Einstellungen → Geräte & Dienste → LernTausch → Konfigurieren → ChoreOps-Zuordnung hinzufügen*
+
+**Nur sichtbar, wenn ChoreOps installiert ist.** Die Zuordnung sagt LernTausch,
+welches Kind in ChoreOps welches ist, welche ChoreOps-Belohnung zu welchem
+Privileg gehört und welcher ChoreOps-Approver die Belohnung bestätigt.
+
+| Feld | Was du auswählst |
+|------|------------------|
+| **Kind** | Das Kind aus Schritt 2 (auswählbar). Ein Kind hat höchstens **eine** Zuordnung. |
+| **Privileg** | Das Privileg aus Schritt 4 (auswählbar). |
+| **ChoreOps-Instanz** | Nur wenn mehrere ChoreOps-Instanzen eingerichtet sind: die, in die die Zuordnung zeigen soll. |
+| **ChoreOps-Nutzer** | Das ChoreOps-Konto des Kindes. |
+| **ChoreOps-Belohnung** | Die ChoreOps-Belohnung, die das Privileg freischaltet. |
+| **ChoreOps-Approver** | Optional: das ChoreOps-Konto, das die Belohnung bestätigt. Ohne Auswahl nutzt die Zuordnung den Standard-Approver. |
+| **Kosten** | Optional: die Punkte, die die Belohnung in ChoreOps kostet — etwa **0** für eine geschenkte Belohnung. |
+
+Alle Felder sind **Auswahllisten**: LernTausch liest die Namen aus den
+Entitäten der gewählten ChoreOps-Instanz. Ein Name, den ChoreOps nicht kennt,
+wird abgelehnt — du kannst also nichts falsch eintippen.
+
+> **Wichtig:** Die Zuordnung ist eine **Einstellung**, keine Freigabe: sie gibt
+> niemandem Rechte und sie steht nicht in den gespeicherten Daten des Kindes.
+> Was mit der Belohnung passiert, entscheidet die ChoreOps-Brücke (ein späterer
+> Ausbau); die Zuordnung ist deren Grundlage.
+
+---
+
+## 11. Mehr
 
 - [Projektstatus und Roadmap](STATUS.md)
 - [Home Assistant Marketplace / Installation](marketplace.md)
