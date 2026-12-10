@@ -14,6 +14,11 @@ Since **AP75** it also carries the **ChoreOps mapping** (``choreops_link``):
 the child, the privilege and the ChoreOps names of the user, the reward and
 the approver -- config, like a parent and a reward, and never part of the
 stored ``State`` (**Q3**).
+
+The **configuration document** of **AP22** (``config_document``,
+``config_document_csv`` and ``config_document_import``) is imported from its
+own modules: this file is at its line budget, and the document is read by the
+integration layer alone.
 """
 
 from __future__ import annotations

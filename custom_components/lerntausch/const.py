@@ -103,6 +103,11 @@ SERVICE_DENY_ANSWER = "lerntausch_deny_answer"
 # assign the child the task of a privilege; the two events below report the
 # decision about it (Q20).
 SERVICE_REQUEST_REWARD = "request_reward"
+# **AP22**: the **export** and the **import** of the entry's configuration. Both
+# are parent-only: the configuration of a family is the parents' business, and
+# a child may neither read the whole of it nor rewrite it.
+SERVICE_EXPORT_CONFIG = "lerntausch_export_config"
+SERVICE_IMPORT_CONFIG = "lerntausch_import_config"
 # The two events of the AP61 contract. They are fired by the integration when a
 # reward request is granted or refused; the payload carries the handles only
 # (challenge, child, privilege, source, reason) -- never an answer or a task

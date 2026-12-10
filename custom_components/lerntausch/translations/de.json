@@ -685,6 +685,38 @@
           "description": "Der LernTausch-Eintrag (nur nötig, wenn mehrere eingerichtet sind)."
         }
       }
+    },
+    "lerntausch_export_config": {
+      "name": "Konfiguration exportieren",
+      "description": "Liefert die Konfiguration des Eintrags — seine Kinder, seine Aufgaben und seine Regeln — als Dokument. Das Dokument trägt nur die Konfiguration, nicht den Fortschritt der Kinder. Die Antwort der Aktion ist das Dokument.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Eintrag",
+          "description": "Der LernTausch-Eintrag (nur nötig, wenn mehrere eingerichtet sind)."
+        },
+        "format": {
+          "name": "Format",
+          "description": "Die Form des Dokuments: JSON (die kanonische) oder CSV (die flache, für eine Tabelle)."
+        }
+      }
+    },
+    "lerntausch_import_config": {
+      "name": "Konfiguration importieren",
+      "description": "Schreibt ein Konfigurationsdokument in den Eintrag: die Kinder, Aufgaben und Regeln, die es nennt, werden Config-Subentries, die schon vorhandenen werden aktualisiert. Ein Dokument, das eine unbekannte Aufgabe nennt, wird abgelehnt.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Eintrag",
+          "description": "Der LernTausch-Eintrag (nur nötig, wenn mehrere eingerichtet sind)."
+        },
+        "format": {
+          "name": "Format",
+          "description": "Die Form des Dokuments: JSON (die kanonische) oder CSV (die flache, für eine Tabelle). Leer gelassen wird die Form am Dokument selbst abgelesen."
+        },
+        "document": {
+          "name": "Dokument",
+          "description": "Das Konfigurationsdokument: die JSON-Form oder die CSV-Form."
+        }
+      }
     }
   },
   "selector": {
@@ -730,6 +762,12 @@
         "science": "Naturkunde",
         "grammar": "Grammatik",
         "history": "Historie"
+      }
+    },
+    "config_document_format": {
+      "options": {
+        "json": "JSON",
+        "csv": "CSV"
       }
     },
     "catalog_topic": {

@@ -64,7 +64,9 @@ from homeassistant.exceptions import ServiceValidationError
 from .const import (
     SERVICE_APPROVE_ANSWER,
     SERVICE_DENY_ANSWER,
+    SERVICE_EXPORT_CONFIG,
     SERVICE_IMPORT_CATALOG_TASKS,
+    SERVICE_IMPORT_CONFIG,
     SERVICE_LINK_CHILD,
     SERVICE_OFFER_CHALLENGE,
     SERVICE_REPAIR_STATE,
@@ -111,7 +113,11 @@ PARENT_ONLY_SERVICES: frozenset[str] = frozenset(
         # **AP59**: an approval is the parent's word, never the child's.
         SERVICE_APPROVE_ANSWER,
         SERVICE_DENY_ANSWER,
+        # **AP22**: the configuration of the entry is the parents' business --
+        # a child may neither read the whole of it nor rewrite it.
+        SERVICE_EXPORT_CONFIG,
         SERVICE_IMPORT_CATALOG_TASKS,
+        SERVICE_IMPORT_CONFIG,
         SERVICE_LINK_CHILD,
         SERVICE_OFFER_CHALLENGE,
         SERVICE_REPAIR_STATE,

@@ -315,3 +315,54 @@ request_reward:
       selector:
         text:
           multiline: true
+
+# AP22: the export and the import of the entry's configuration. The export
+# returns the configuration of the entry -- its children, its tasks and its
+# rules -- as a document; the import writes such a document into the entry, as
+# config subentries. Both are parent-only
+# (services_rights.PARENT_ONLY_SERVICES): a child may neither read the whole
+# configuration nor rewrite it.
+#
+# The format is a dropdown of the two forms a document travels in: the
+# canonical JSON and the flat CSV (one table for a spreadsheet). The import
+# reads the form from the text itself when the field is left empty.
+lerntausch_export_config:
+  fields:
+    config_entry_id:
+      required: false
+      advanced: true
+      selector:
+        config_entry:
+          integration: lerntausch
+    format:
+      required: false
+      selector:
+        select:
+          mode: dropdown
+          translation_key: config_document_format
+          options:
+            - json
+            - csv
+
+lerntausch_import_config:
+  fields:
+    config_entry_id:
+      required: false
+      advanced: true
+      selector:
+        config_entry:
+          integration: lerntausch
+    format:
+      required: false
+      selector:
+        select:
+          mode: dropdown
+          translation_key: config_document_format
+          options:
+            - json
+            - csv
+    document:
+      required: true
+      selector:
+        text:
+          multiline: true
