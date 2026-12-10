@@ -58,8 +58,8 @@ offer challenges, change grades and clear lockouts.
 LernTausch can be linked to [ChoreOps](https://github.com/ccpk1/ChoreOps), the
 reward system whose rewards become learning tasks. Three steps:
 
-1. Install and set up **ChoreOps 1.6.0 or newer** -- older versions have
-   neither the reward-status sensor nor the services LernTausch calls.
+1. Install and set up **ChoreOps 1.6.0 or newer** -- that is the release the
+   bridge is built and tested against.
 2. Add the **ChoreOps mapping** for the child: the LernTausch child becomes a
    ChoreOps user, a privilege becomes a ChoreOps reward, and a parent becomes
    the ChoreOps approver. The mapping is what links the two -- without it,

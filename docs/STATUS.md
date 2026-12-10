@@ -36,6 +36,7 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 | AP21 | Config panel (`config_panel_domain`) task/rule editor + CSV + card features (old AP16) | pending |
 | AP22 | Import/export JSON + CSV backend (old AP17) | pending |
 | AP23 | Docs, README, samples, release `v0.1.0` (old AP18) | pending |
+| AP78 | selector_pool.py (one batch per class, one question per child) | done |
 
 ## Decisions
 
@@ -1943,6 +1944,58 @@ Pakete, die **kaputt** oder **blockierend** waren.
   `state_changed`-Ereignisses sind hier nicht pruefbar -- es gibt kein Home
   Assistant mit ChoreOps in diesem Workspace.
 
+## AP78 -- The task pool: one question per child (done)
+
+The allocation of AP05 could hand the **same** generated question to two
+children of the same class. `generate_allocation()` drew one batch of
+questions *per child*, and `generate_math_batch` guarantees distinct questions
+only *within* one batch -- so two batches of the same class could contain the
+very same sum. The selector's "used" set then skipped the duplicate, and the
+second child of the class received **no task at all**: not a wrong answer but
+an empty hand, which the workflow reported as "child produced no new
+challenge". It surfaced as a rare flake in `tests/ha/test_sibling_leak.py`.
+
+- **One batch per class, one question per child.** `logic/selector_pool.py`
+  (new) draws the distinct questions of a class **once** and hands them out one
+  by one (`class_batch`, `questions_for`), so two children of one class never
+  receive the same sum. `build_pool` assembles the two halves: the tasks the
+  entry configures, and the questions of the children no configured task
+  reaches.
+- **The class of a task is read in one place.** `task_grade` lives in
+  `logic/selector_pool.py`; `logic/selector.py` re-exports it and
+  `logic/progress.py` asks the selector, so the selector, the progress account
+  and the reward request cannot disagree about the class of a task.
+- **Three rules for the class, previously implicit.** A **configured** task
+  (the entry names its class in the payload) keeps the tolerance of **one
+  class** (AP38), so the streak of a child never locks it out of the tasks
+  the entry configures -- and with them out of the privileges those rules
+  unlock. A **generated** task (its class is encoded in its id,
+  `math:g<N>:...`) belongs to **exactly** the class it was generated for. A
+  task **without** any class marker is **grade-neutral** and stays offered to
+  every child (AP33).
+- **The capacity of a class is honest.** `generators.math_capacity(grade)`
+  says how many distinct questions a grade can produce at all (81 in class 1
+  up to 1929 in class 12). The batch is capped at it, so the generator's raw
+  "offers only N distinct questions" error no longer reaches the user; the
+  children who get nothing are named instead.
+- **Tests:** 12 new tests in `tests/logic/test_selector_pool.py` pin the
+  repaired chain: two children of one class get two different questions (300
+  seeds), a whole class shares the batch without a duplicate, a generated task
+  reaches only the child of its class, a configured task stays within reach of
+  the streak, a grade-neutral task reaches every child, a configured task is
+  reusable for several children, the filters still strike before the
+  randomness picks one, a child without a task is named in the error, a class
+  that runs out of questions says so, the batch is capped at the capacity, a
+  fixed seed replays the same allocation, and the class of a task is read in
+  one place. The fixtures of `tests/logic/test_progress.py` and
+  `tests/logic/test_expiry_budgets.py` changed -- their math task now names
+  its class in the payload, because a generated task belongs to exactly its
+  class -- the assertions are unchanged.
+- **Cannot be verified locally:** Home Assistant itself, hassfest and the real
+  frontend rendering cannot be checked in this workspace. The fix sits in the
+  pure logic layer, so what stays unverified is the flake's appearance in a
+  real Home Assistant instance and the card's rendering of the question.
+
 ## Next AP
 
 AP77: **KidsChores-Ablösung und Versions-Leitplanke**
@@ -1950,9 +2003,12 @@ AP77: **KidsChores-Ablösung und Versions-Leitplanke**
 `choreops` an; ein noch geladener Eintrag der Alt-Domain `kidschores` meldet
 der Reparatur-Hinweis `kidschores_detected` (mit Verweis auf die eingebaute
 Migration von ChoreOps), ein ChoreOps unter 1.6.0 den Hinweis
-`choreops_version_unsupported`. `docs/choreops_api.md` bekommt den Abschnitt
-"Live-Anbindung" (Sensoren, Services, Namensbindung, Rechte) und wird gegen
-das dann aktuelle ChoreOps-Release nachgeprueft. Reads `choreops_bridge.py`,
+`choreops_version_unsupported`. Der Doku-Teil ist in diesem Durchgang
+geschrieben: `docs/choreops_api.md` traegt den Abschnitt "Live-Anbindung"
+(Sensoren, Services, Namensbindung, Rechte, Versions-Leitplanke,
+KidsChores-Ablösung), Elternanleitung und README erklaeren die Einrichtung in
+drei Schritten. Der Code-Teil sind die beiden Reparatur-Hinweise
+(`coordinator.py`, `repair_issues`) und ihre Tests. Reads `choreops_bridge.py`,
 `coordinator.py` (`repair_issues`), `translations/*`, `docs/choreops_api.md`,
 `docs/elternanleitung.md`, `README.md`, Tests. Danach AP62 (Eltern-UI) und
 AP63 (Doku + Release v0.5.0).

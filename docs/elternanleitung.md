@@ -252,7 +252,7 @@ die Aufgabe eines Geschwisters beantworten — auch nicht über die Aktionen.
 | Eine Regel lässt sich nicht speichern | Mindestens eine Aufgabe muss ausgewählt sein (lege zuerst Aufgaben an), und das Privileg darf nicht schon durch eine andere Regel vergeben sein. |
 | Das Privileg wird nie freigeschaltet | Die Regel nennt Aufgaben, die das Kind nie bekommt. Lege die Aufgaben **als Aufgaben-Subentry** an (nicht nur in der Regel) oder prüfe, ob die Aufgabe in der Klassenstufe des Kindes liegt. |
 | LernTausch meldet `kidschores_detected` | Es ist noch ein **KidsChores**-Eintrag geladen. LernTausch spricht nur mit ChoreOps. Richte **ChoreOps** ein — beim Einrichten importiert ChoreOps die alten Speicherschlüssel von KidsChores. Den alten KidsChores-Eintrag kannst du danach in Home Assistant entfernen. |
-| LernTausch meldet `choreops_version_unsupported` | Dein ChoreOps ist **älter als 1.6.0**. Aktualisiere ChoreOps auf **1.6.0 oder neuer** — erst ab dieser Version gibt es den Belohnungs-Status-Sensor und die Dienste, die LernTausch aufruft. Lade danach den LernTausch-Eintrag neu. |
+| LernTausch meldet `choreops_version_unsupported` | Dein ChoreOps ist **älter als 1.6.0**. Aktualisiere ChoreOps auf **1.6.0 oder neuer** — das ist die Version, gegen die die Brücke gebaut ist. Lade danach den LernTausch-Eintrag neu. |
 | Nach einem Update passt etwas nicht | Nach einem Update lädt Home Assistant den Python-Code neu — **starte Home Assistant neu** (ein „Konfiguration neu laden" reicht nicht, weil der Code der Integration sonst im Speicher bleibt). |
 
 ---
@@ -264,8 +264,7 @@ die Aufgabe eines Geschwisters beantworten — auch nicht über die Aktionen.
 Die ChoreOps-Anbindung besteht aus drei Schritten:
 
 1. **ChoreOps installieren und einrichten** — du brauchst **ChoreOps ab Version
-   1.6.0**. Ältere Versionen haben den Belohnungs-Status-Sensor und die drei
-   Dienste nicht, die LernTausch braucht.
+   1.6.0**. Das ist die Version, gegen die die Brücke gebaut und geprüft ist.
 2. **Zuordnung anlegen** (dieser Schritt) — damit weiß LernTausch, welches Kind
    in ChoreOps welches ist, welche ChoreOps-Belohnung zu welchem Privileg
    gehört und welcher ChoreOps-Approver bestätigt.

@@ -980,16 +980,23 @@ LernTausch needs ChoreOps **1.6.0 or newer** -- the version of the current
 release (§1: manifest `version` `1.6.0`, latest GitHub release `1.6.0`,
 published 2026-09-29).
 
-**1.6.0** is the release the bridge is written against: it carries the
-**reward-status sensor** per (user, reward) pair and the three services
-`approve_reward`, `disapprove_reward` and `apply_bonus`. An older ChoreOps
-offers neither the sensor to watch nor the services to call, so the connection
-cannot be built on it.
+**1.6.0** is the release the bridge is written against and the release that
+was read for this report (§1: manifest `version` `1.6.0`, latest GitHub release
+`1.6.0`, published 2026-09-29). It carries the **reward-status sensor** per
+(user, reward) pair and the three services `approve_reward`,
+`disapprove_reward` and `apply_bonus`.
+
+> **Verified against 1.5.2 (2026-12-10):** the release `1.5.2` already offers
+> all three services **and** the `_reward_status` sensor with the same
+> `unique_id` shape (§8.4.1). The surface LernTausch uses therefore does
+> **not** distinguish 1.6.0 from 1.5.2 -- the floor is a **policy** ("the
+> release this bridge was written and tested against"), not a capability the
+> public surface can prove. The version is therefore read from the installed
+> integration's own manifest, and the note says exactly that.
 
 An older ChoreOps is reported as the note **`choreops_version_unsupported`**
 on the coordinator's `repair_issues` -- a note, not an error. The fix is on the
-ChoreOps side: update ChoreOps (its version is the one of its own manifest) and
-reload the LernTausch entry.
+ChoreOps side: update ChoreOps and reload the LernTausch entry.
 
 ### 9.7 KidsChores is not connected
 
