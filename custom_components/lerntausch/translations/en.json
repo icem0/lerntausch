@@ -754,6 +754,38 @@
         "phases_expired": "Challenge expired"
       }
     },
+    "panel": {
+      "options": {
+        "heading": "LernTausch",
+        "reload": "Reload",
+        "hint": "This page only shows what is configured. Change it under “Configure” with the child, task and rule subentries.",
+        "loading": "Loading …",
+        "error": "Error",
+        "empty": "Nothing to show: this page shows the configuration of a parent.",
+        "children": "Children",
+        "tasks": "Tasks",
+        "rules": "Rules",
+        "name": "Name",
+        "account": "Account",
+        "no_account": "not linked",
+        "grade": "Class",
+        "birth_year": "Birth year",
+        "school_type": "School type",
+        "question": "Question",
+        "kind": "Kind",
+        "privilege": "Privilege",
+        "rule_tasks": "Tasks",
+        "attempts": "Attempts",
+        "expiry": "Validity",
+        "lockout": "Lockout",
+        "approval": "Confirmation by a parent",
+        "no_approval": "no confirmation",
+        "no_children": "No children configured.",
+        "no_tasks": "No tasks configured.",
+        "no_rules": "No rules configured.",
+        "repair_issues": "Notes"
+      }
+    },
     "catalog_subject": {
       "options": {
         "math": "Mathematics",

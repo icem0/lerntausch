@@ -361,8 +361,8 @@ function nameSlugOfEntity(entityId) {
   const slug = objectId.slice(0, -STATUS_SUFFIX.length);
   return slug || void 0;
 }
-function slugify(text) {
-  return text.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_+|_+$/g, "").toLowerCase();
+function slugify(text2) {
+  return text2.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_+|_+$/g, "").toLowerCase();
 }
 
 // src/card-binding.ts
@@ -1221,8 +1221,478 @@ var LernTauschCardsCard = class extends HTMLElement {
   }
 };
 
+// src/panel-model.ts
+var PANEL_TYPE = "lerntausch-panel";
+function text(value) {
+  if (typeof value !== "string") return "";
+  return value.trim();
+}
+function optionalNumber(value) {
+  if (typeof value !== "number" || Number.isNaN(value)) return void 0;
+  return value;
+}
+function questionOf(task) {
+  var _a;
+  const question = text((_a = task.payload) == null ? void 0 : _a.question);
+  if (question) return question;
+  return text(task.task_id);
+}
+function childRow(child) {
+  const id = text(child.child_id);
+  return {
+    id,
+    name: text(child.name) || id,
+    account: text(child.ha_user_id),
+    grade: optionalNumber(child.grade),
+    birthYear: optionalNumber(child.birth_year),
+    schoolType: text(child.school_type) || void 0
+  };
+}
+function taskRow(task) {
+  var _a;
+  const id = text(task.task_id);
+  return {
+    id,
+    question: questionOf(task),
+    kind: text(task.kind),
+    grade: optionalNumber((_a = task.payload) == null ? void 0 : _a.grade)
+  };
+}
+function ruleRow(rule, questions) {
+  const ids = Array.isArray(rule.task_ids) ? rule.task_ids : [];
+  return {
+    id: text(rule.rule_id),
+    privilege: text(rule.privilege),
+    tasks: ids.map((id) => {
+      var _a;
+      return (_a = questions.get(text(id))) != null ? _a : text(id);
+    }),
+    maxAttempts: optionalNumber(rule.max_attempts),
+    expiryMinutes: optionalNumber(rule.expiry_minutes),
+    lockoutMinutes: optionalNumber(rule.lockout_minutes),
+    requiresApproval: rule.require_approval === true
+  };
+}
+function resolvePanel(document) {
+  const children = Array.isArray(document == null ? void 0 : document.children) ? document.children : [];
+  const tasks = Array.isArray(document == null ? void 0 : document.tasks) ? document.tasks : [];
+  const rules = Array.isArray(document == null ? void 0 : document.rules) ? document.rules : [];
+  const questions = /* @__PURE__ */ new Map();
+  for (const task of tasks) {
+    const id = text(task.task_id);
+    if (id) questions.set(id, questionOf(task));
+  }
+  const issues = Array.isArray(document == null ? void 0 : document.repair_issues) ? document.repair_issues : [];
+  return {
+    isParent: Array.isArray(document == null ? void 0 : document.children),
+    children: children.map(childRow),
+    tasks: tasks.map(taskRow),
+    rules: rules.map((rule) => ruleRow(rule, questions)),
+    repairIssues: issues.map((issue) => text(issue)).filter((issue) => issue !== "")
+  };
+}
+var DE2 = {
+  heading: "LernTausch",
+  reload: "Neu laden",
+  hint: "Diese Seite zeigt nur, was konfiguriert ist. Ge\xE4ndert wird unter \u201EKonfigurieren\u201C \xFCber die Kind-, Aufgaben- und Regel-Untereintr\xE4ge.",
+  loading: "Lade \u2026",
+  error: "Fehler",
+  empty: "Nichts zu zeigen: diese Seite zeigt die Konfiguration eines Elternteils.",
+  children: "Kinder",
+  tasks: "Aufgaben",
+  rules: "Regeln",
+  name: "Name",
+  account: "Konto",
+  noAccount: "nicht verkn\xFCpft",
+  grade: "Klasse",
+  birthYear: "Geburtsjahr",
+  schoolType: "Schulart",
+  question: "Frage",
+  kind: "Art",
+  privilege: "Privileg",
+  ruleTasks: "Aufgaben",
+  attempts: "Versuche",
+  expiry: "G\xFCltigkeit",
+  lockout: "Sperre",
+  approval: "Best\xE4tigung durch ein Elternteil",
+  noApproval: "ohne Best\xE4tigung",
+  noChildren: "Keine Kinder eingerichtet.",
+  noTasks: "Keine Aufgaben eingerichtet.",
+  noRules: "Keine Regeln eingerichtet.",
+  repairIssues: "Hinweise"
+};
+var EN2 = {
+  heading: "LernTausch",
+  reload: "Reload",
+  hint: "This page only shows what is configured. Change it under \u201CConfigure\u201D with the child, task and rule subentries.",
+  loading: "Loading \u2026",
+  error: "Error",
+  empty: "Nothing to show: this page shows the configuration of a parent.",
+  children: "Children",
+  tasks: "Tasks",
+  rules: "Rules",
+  name: "Name",
+  account: "Account",
+  noAccount: "not linked",
+  grade: "Class",
+  birthYear: "Birth year",
+  schoolType: "School type",
+  question: "Question",
+  kind: "Kind",
+  privilege: "Privilege",
+  ruleTasks: "Tasks",
+  attempts: "Attempts",
+  expiry: "Validity",
+  lockout: "Lockout",
+  approval: "Confirmation by a parent",
+  noApproval: "no confirmation",
+  noChildren: "No children configured.",
+  noTasks: "No tasks configured.",
+  noRules: "No rules configured.",
+  repairIssues: "Notes"
+};
+function panelStringsFor(language, overrides) {
+  const base = (language || "en").toLowerCase().startsWith("de") ? DE2 : EN2;
+  if (!overrides) return base;
+  const strings = __spreadValues({}, base);
+  for (const [field, value] of Object.entries(overrides)) {
+    if (typeof value === "string" && value) {
+      strings[field] = value;
+    }
+  }
+  return strings;
+}
+var PANEL_STYLE = `
+  .panel { max-width: 960px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  h1 { font-size: 1.5rem; font-weight: 600; margin: 0; }
+  h2 { font-size: 1.1rem; font-weight: 600; margin: 0 0 8px; }
+  .hint { color: var(--secondary-text-color); margin: 0; }
+  .block { background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 12px; padding: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--divider-color); vertical-align: top; }
+  th { color: var(--secondary-text-color); font-weight: 500; }
+  tr:last-child td { border-bottom: none; }
+  .muted { color: var(--secondary-text-color); }
+  .error { color: var(--error-color); }
+  .notes { margin: 8px 0 0; padding-left: 20px; color: var(--secondary-text-color); font-size: 0.9rem; }
+  button { min-height: 44px; min-width: 44px; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--primary-color); background: var(--primary-color); color: var(--text-primary-color); font-size: 1rem; cursor: pointer; }
+  button:disabled { opacity: 0.6; cursor: default; }
+`;
+
+// src/panel-i18n.ts
+var PANEL_CATEGORY = "selector";
+var PANEL_DOMAIN = "lerntausch";
+var PANEL_BLOCK = "panel";
+function panelKey(name) {
+  return `component.${PANEL_DOMAIN}.${PANEL_CATEGORY}.${PANEL_BLOCK}.options.${name}`;
+}
+var PANEL_STRING_NAMES = {
+  heading: "heading",
+  reload: "reload",
+  hint: "hint",
+  loading: "loading",
+  error: "error",
+  empty: "empty",
+  children: "children",
+  tasks: "tasks",
+  rules: "rules",
+  name: "name",
+  account: "account",
+  noAccount: "no_account",
+  grade: "grade",
+  birthYear: "birth_year",
+  schoolType: "school_type",
+  question: "question",
+  kind: "kind",
+  privilege: "privilege",
+  ruleTasks: "rule_tasks",
+  attempts: "attempts",
+  expiry: "expiry",
+  lockout: "lockout",
+  approval: "approval",
+  noApproval: "no_approval",
+  noChildren: "no_children",
+  noTasks: "no_tasks",
+  noRules: "no_rules",
+  repairIssues: "repair_issues"
+};
+async function loadPanelStrings(hass) {
+  const overrides = {};
+  const load = hass.loadBackendTranslation;
+  if (!load) return overrides;
+  let localize;
+  try {
+    localize = await load(PANEL_CATEGORY, PANEL_DOMAIN);
+  } catch (e) {
+    return overrides;
+  }
+  for (const [field, name] of Object.entries(PANEL_STRING_NAMES)) {
+    const value = localize(panelKey(name));
+    if (value) overrides[field] = value;
+  }
+  return overrides;
+}
+var PanelStringsLoader = class {
+  /** The strings of Home Assistant, once they have arrived. */
+  get overrides() {
+    return this._overrides;
+  }
+  /**
+   * Load the strings of a language and report whether they have arrived.
+   *
+   * The panel renders again when they have: the strings are part of the
+   * markup, so the panel has to show them as soon as they are there.
+   */
+  async load(hass, language) {
+    if (this._language === language) return false;
+    this._language = language;
+    const overrides = await loadPanelStrings(hass);
+    if (this._language !== language) return false;
+    this._overrides = overrides;
+    return true;
+  }
+};
+
+// src/panel-view.ts
+function panelRenderKey(view) {
+  return JSON.stringify({
+    resolution: view.resolution,
+    loading: view.loading,
+    error: view.error
+  });
+}
+function renderPanel(view) {
+  const { strings, resolution } = view;
+  const error = view.error ? `<div class="error" role="alert">${escapeHtml(strings.error)}: ${escapeHtml(
+    view.error
+  )}</div>` : "";
+  const loading = view.loading ? `<div class="muted" role="status">${escapeHtml(strings.loading)}</div>` : "";
+  const body = resolution.isParent ? renderSections(resolution, view) : `<div class="muted">${escapeHtml(strings.empty)}</div>`;
+  return `<style>${PANEL_STYLE}</style>
+    <div class="panel">
+      <div class="head">
+        <h1>${escapeHtml(strings.heading)}</h1>
+        <button data-action="reload" ${view.loading ? "disabled" : ""}>${escapeHtml(
+    strings.reload
+  )}</button>
+      </div>
+      <p class="hint">${escapeHtml(strings.hint)}</p>
+      ${error}${loading}${body}
+    </div>`;
+}
+function renderSections(resolution, view) {
+  return [
+    renderChildren(resolution.children, view),
+    renderTasks(resolution.tasks, view),
+    renderRules(resolution.rules, view),
+    renderIssues(resolution.repairIssues, view)
+  ].join("");
+}
+function renderChildren(children, view) {
+  const { strings } = view;
+  const rows = children.map(
+    (child) => `<tr>
+        <td>${escapeHtml(child.name)}</td>
+        <td>${child.account ? escapeHtml(child.account) : escapeHtml(strings.noAccount)}</td>
+        <td>${child.grade === void 0 ? "" : escapeHtml(String(child.grade))}</td>
+        <td>${child.birthYear === void 0 ? "" : escapeHtml(String(child.birthYear))}</td>
+        <td>${escapeHtml(schoolTypeLabel(child.schoolType || "", view.language))}</td>
+      </tr>`
+  ).join("");
+  return `<section class="block">
+      <h2>${escapeHtml(strings.children)}</h2>
+      <table>
+        <thead><tr>
+          <th>${escapeHtml(strings.name)}</th>
+          <th>${escapeHtml(strings.account)}</th>
+          <th>${escapeHtml(strings.grade)}</th>
+          <th>${escapeHtml(strings.birthYear)}</th>
+          <th>${escapeHtml(strings.schoolType)}</th>
+        </tr></thead>
+        <tbody>${rows || emptyRow(5, strings.noChildren)}</tbody>
+      </table>
+    </section>`;
+}
+function renderTasks(tasks, view) {
+  const { strings } = view;
+  const rows = tasks.map(
+    (task) => `<tr>
+        <td>${escapeHtml(task.question)}</td>
+        <td>${escapeHtml(task.kind)}</td>
+        <td>${task.grade === void 0 ? "" : escapeHtml(String(task.grade))}</td>
+      </tr>`
+  ).join("");
+  return `<section class="block">
+      <h2>${escapeHtml(strings.tasks)}</h2>
+      <table>
+        <thead><tr>
+          <th>${escapeHtml(strings.question)}</th>
+          <th>${escapeHtml(strings.kind)}</th>
+          <th>${escapeHtml(strings.grade)}</th>
+        </tr></thead>
+        <tbody>${rows || emptyRow(3, strings.noTasks)}</tbody>
+      </table>
+    </section>`;
+}
+function renderRules(rules, view) {
+  const { strings } = view;
+  const rows = rules.map(
+    (rule) => `<tr>
+        <td>${escapeHtml(rule.privilege)}</td>
+        <td>${escapeHtml(rule.tasks.join(", "))}</td>
+        <td>${rule.maxAttempts === void 0 ? "" : escapeHtml(String(rule.maxAttempts))}</td>
+        <td>${rule.expiryMinutes === void 0 ? "" : escapeHtml(String(rule.expiryMinutes))}</td>
+        <td>${rule.lockoutMinutes === void 0 ? "" : escapeHtml(String(rule.lockoutMinutes))}</td>
+        <td>${escapeHtml(
+      rule.requiresApproval ? strings.approval : strings.noApproval
+    )}</td>
+      </tr>`
+  ).join("");
+  return `<section class="block">
+      <h2>${escapeHtml(strings.rules)}</h2>
+      <table>
+        <thead><tr>
+          <th>${escapeHtml(strings.privilege)}</th>
+          <th>${escapeHtml(strings.ruleTasks)}</th>
+          <th>${escapeHtml(strings.attempts)}</th>
+          <th>${escapeHtml(strings.expiry)}</th>
+          <th>${escapeHtml(strings.lockout)}</th>
+          <th>${escapeHtml(strings.approval)}</th>
+        </tr></thead>
+        <tbody>${rows || emptyRow(6, strings.noRules)}</tbody>
+      </table>
+    </section>`;
+}
+function renderIssues(issues, view) {
+  if (!issues.length) return "";
+  const { strings } = view;
+  const items = issues.map((issue) => `<li>${escapeHtml(issue)}</li>`).join("");
+  return `<section class="block">
+      <h2>${escapeHtml(strings.repairIssues)}</h2>
+      <ul class="notes">${items}</ul>
+    </section>`;
+}
+function emptyRow(columns, text2) {
+  return `<tr><td colspan="${columns}" class="muted">${escapeHtml(text2)}</td></tr>`;
+}
+
+// src/panel.ts
+var GET_STATE = "lerntausch/get_state";
+var LernTauschPanel = class extends HTMLElement {
+  constructor() {
+    super();
+    this._resolution = resolvePanel(void 0);
+    this._loading = false;
+    this._loaded = false;
+    this._renderKey = "";
+    /**
+     * The strings of Home Assistant (the same pattern the card uses).
+     *
+     * They arrive asynchronously: until they are there the panel shows its
+     * built-in fallback.
+     */
+    this._strings = new PanelStringsLoader();
+    const root = this.attachShadow({ mode: "open" });
+    root.addEventListener("click", (event) => this._onClick(event));
+  }
+  /** Home Assistant hands the panel a fresh ``hass`` on every change. */
+  set hass(hass) {
+    this._hass = hass;
+    void this._loadStrings();
+    void this._load();
+  }
+  /** The panel the frontend created, with the config the backend registered. */
+  set panel(panel) {
+    this._panel = panel;
+    const entryId = this._entryId();
+    if (entryId !== this._loadedEntryId) {
+      this._loaded = false;
+      void this._load();
+    }
+  }
+  /** The id of the entry the panel belongs to, if the backend named one. */
+  _entryId() {
+    var _a, _b;
+    const entryId = (_b = (_a = this._panel) == null ? void 0 : _a.config) == null ? void 0 : _b.config_entry_id;
+    return typeof entryId === "string" && entryId.trim() !== "" ? entryId.trim() : void 0;
+  }
+  _language() {
+    var _a;
+    return ((_a = this._hass) == null ? void 0 : _a.language) || "en";
+  }
+  /**
+   * Load the strings of the panel from Home Assistant.
+   *
+   * The load is **asynchronous**: the panel shows its built-in fallback until
+   * the translations arrive, and renders again once they are there. The load
+   * itself happens once per language (the loader knows that).
+   */
+  async _loadStrings() {
+    const hass = this._hass;
+    if (!hass) return;
+    if (!await this._strings.load(hass, this._language())) return;
+    this._renderKey = "";
+    this._render();
+  }
+  /**
+   * Read the document of the entry.
+   *
+   * The command is the one the cards use: it answers with the rights-filtered
+   * view of the viewer, so a child gets their own document and the panel shows
+   * the empty state.
+   */
+  async _load(force = false) {
+    const hass = this._hass;
+    if (!hass || this._loading) return;
+    if (this._loaded && !force) return;
+    this._loading = true;
+    this._error = void 0;
+    this._render();
+    try {
+      const message = { type: GET_STATE };
+      const entryId = this._entryId();
+      if (entryId) message.config_entry_id = entryId;
+      const document = await hass.callWS(message);
+      this._resolution = resolvePanel(document);
+      this._loadedEntryId = entryId;
+      this._loaded = true;
+      this._error = void 0;
+    } catch (error) {
+      this._error = errorMessage(error);
+    } finally {
+      this._loading = false;
+      this._render();
+    }
+  }
+  /** Render the panel. */
+  _render() {
+    const root = this.shadowRoot;
+    if (!root) return;
+    const view = {
+      strings: panelStringsFor(this._language(), this._strings.overrides),
+      resolution: this._resolution,
+      loading: this._loading,
+      error: this._error,
+      language: this._language()
+    };
+    const key = panelRenderKey(view);
+    if (key === this._renderKey) return;
+    this._renderKey = key;
+    root.innerHTML = renderPanel(view);
+  }
+  _onClick(event) {
+    var _a;
+    const target = event.target;
+    if (!target) return;
+    const action = (_a = target.closest("[data-action]")) == null ? void 0 : _a.dataset.action;
+    if (action === "reload") void this._load(true);
+  }
+};
+
 // src/index.ts
 customElements.define(CARD_TYPE, LernTauschCardsCard);
+customElements.define(PANEL_TYPE, LernTauschPanel);
 var browserWindow = window;
 var customCards = browserWindow.customCards || [];
 browserWindow.customCards = customCards;

@@ -14,8 +14,12 @@
 
 import { CARD_TYPE, LernTauschCardsCard, MODULE_VERSION } from "./lerntausch-cards";
 import { pickerDescription } from "./card-model";
+import { LernTauschPanel, PANEL_TYPE } from "./panel";
 
 customElements.define(CARD_TYPE, LernTauschCardsCard);
+// The config panel of AP21: the web component core's frontend creates for the
+// panel the integration registers (``webcomponent_name``).
+customElements.define(PANEL_TYPE, LernTauschPanel);
 
 /** One entry of `window.customCards`: this is what puts a card in the picker. */
 interface PickerEntry {

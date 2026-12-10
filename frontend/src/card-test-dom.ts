@@ -17,6 +17,7 @@
  */
 
 import type { Hass, HassDevice, HassRegistryEntity, WireState } from "./card-model";
+import type { PanelDocument, PanelHass } from "./panel-model";
 
 /** A shadow root that remembers its markup and its listeners. */
 export class FakeShadowRoot {
@@ -131,9 +132,45 @@ export function hassWithChild(): Hass {
   };
 }
 
+/**
+ * Fire a click on one of the buttons of the element.
+ *
+ * The element reads the data attributes through ``closest``, so the stand-in
+ * answers for the selector the element asks for.
+ */
+export function clickAction(element: unknown, action: string): void {
+  const root = (element as { shadowRoot?: { click?: (target: unknown) => void } })
+    .shadowRoot;
+  root?.click?.(buttonTarget(action, ""));
+}
+
 /** The events the card dispatched. */
 export function eventsOf(card: unknown): Event[] {
   return (card as { events: Event[] }).events;
+}
+
+/**
+ * A `hass` that answers the panel's read with the given document.
+ *
+ * The counter is what proves that the panel reads **once**: a new `hass`
+ * object on every change in the home must not turn into a read per render.
+ */
+export function hassWithDocument(document: PanelDocument): {
+  hass: PanelHass;
+  reads: () => number;
+  messages: () => Array<Record<string, unknown>>;
+} {
+  let reads = 0;
+  const messages: Array<Record<string, unknown>> = [];
+  const hass: PanelHass = {
+    language: "en",
+    callWS: async <T>(message: Record<string, unknown>): Promise<T> => {
+      reads += 1;
+      messages.push(message);
+      return document as unknown as T;
+    },
+  };
+  return { hass, reads: () => reads, messages: () => messages };
 }
 
 /** The markup the card rendered. */

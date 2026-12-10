@@ -754,6 +754,38 @@
         "phases_expired": "Aufgabe abgelaufen"
       }
     },
+    "panel": {
+      "options": {
+        "heading": "LernTausch",
+        "reload": "Neu laden",
+        "hint": "Diese Seite zeigt nur, was konfiguriert ist. Geändert wird unter „Konfigurieren“ über die Kind-, Aufgaben- und Regel-Untereinträge.",
+        "loading": "Lade …",
+        "error": "Fehler",
+        "empty": "Nichts zu zeigen: diese Seite zeigt die Konfiguration eines Elternteils.",
+        "children": "Kinder",
+        "tasks": "Aufgaben",
+        "rules": "Regeln",
+        "name": "Name",
+        "account": "Konto",
+        "no_account": "nicht verknüpft",
+        "grade": "Klasse",
+        "birth_year": "Geburtsjahr",
+        "school_type": "Schulart",
+        "question": "Frage",
+        "kind": "Art",
+        "privilege": "Privileg",
+        "rule_tasks": "Aufgaben",
+        "attempts": "Versuche",
+        "expiry": "Gültigkeit",
+        "lockout": "Sperre",
+        "approval": "Bestätigung durch ein Elternteil",
+        "no_approval": "ohne Bestätigung",
+        "no_children": "Keine Kinder eingerichtet.",
+        "no_tasks": "Keine Aufgaben eingerichtet.",
+        "no_rules": "Keine Regeln eingerichtet.",
+        "repair_issues": "Hinweise"
+      }
+    },
     "catalog_subject": {
       "options": {
         "math": "Mathematik",
