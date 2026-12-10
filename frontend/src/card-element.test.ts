@@ -16,86 +16,20 @@
 
 import { describe, expect, it } from "vitest";
 
-import type { Hass, HassDevice, HassRegistryEntity, WireState } from "./card-model";
-
-/** A shadow root that only remembers the markup it was given. */
-class FakeShadowRoot {
-  innerHTML = "";
-  activeElement: unknown = null;
-  addEventListener(): void {
-    // The card registers its handlers here; the tests do not fire events.
-  }
-  querySelector(): null {
-    return null;
-  }
-}
-
-/** The element base class of the card: a shadow root and the dispatched events. */
-class FakeElement {
-  shadowRoot: FakeShadowRoot | null = null;
-  events: Event[] = [];
-
-  attachShadow(): FakeShadowRoot {
-    this.shadowRoot = new FakeShadowRoot();
-    return this.shadowRoot;
-  }
-
-  addEventListener(): void {
-    // The card registers its handlers on the shadow root.
-  }
-
-  dispatchEvent(event: Event): boolean {
-    this.events.push(event);
-    return true;
-  }
-}
+import type { Hass } from "./card-model";
+import {
+  FakeElement,
+  eventsOf,
+  hassWithChild,
+  markupOf,
+  settle,
+  withWindow,
+} from "./card-test-dom";
 
 // The element has to exist before the module that extends it is imported.
 (globalThis as unknown as { HTMLElement: unknown }).HTMLElement = FakeElement;
 
 const { LernTauschCardsCard } = await import("./lerntausch-cards");
-
-/** A `hass` object with one child, its sensor and an empty state. */
-function hassWithChild(): Hass {
-  const entities: Record<string, HassRegistryEntity> = {
-    "sensor.anna_status": {
-      entity_id: "sensor.anna_status",
-      device_id: "device0",
-      platform: "lerntausch",
-      translation_key: "status",
-    },
-  };
-  const devices: Record<string, HassDevice> = {
-    device0: { id: "device0", identifiers: [["lerntausch", "anna"]] },
-  };
-  const document: WireState = {
-    children: [{ child_id: "anna", name: "Anna" }],
-    challenges: [],
-    results: [],
-  };
-  return {
-    states: {},
-    entities,
-    devices,
-    language: "en",
-    callWS: async <T>(_message: Record<string, unknown>): Promise<T> =>
-      document as unknown as T,
-    connection: {
-      subscribeMessage: async () => () => undefined,
-    },
-  };
-}
-
-/** Let the promises of the card settle -- the first render is asynchronous. */
-async function settle(): Promise<void> {
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  await new Promise((resolve) => setTimeout(resolve, 0));
-}
-
-/** The events the card dispatched. */
-function eventsOf(card: InstanceType<typeof LernTauschCardsCard>): Event[] {
-  return (card as unknown as { events: Event[] }).events;
-}
 
 describe("the card element (AP49)", () => {
   it("does not throw when the child is not known", () => {

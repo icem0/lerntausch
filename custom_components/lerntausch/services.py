@@ -44,6 +44,16 @@ WebSocket path uses and refuses what the role does not allow -- as a
 system-context exception and the treatment of ``now``/``seed`` are documented
 in :mod:`custom_components.lerntausch.services_rights`.
 
+**The registration carries the response flag of an action.** Core hands a
+response to a caller only for a service that was registered with
+``supports_response`` (``ServiceRegistry.async_register``, ``core.py``:2782),
+and such a response is a JSON object (``ServiceResponse``). The export of the
+configuration (**AP22**) is read-only and its output is the document, so it is
+registered with ``SupportsResponse.ONLY``: the caller has to ask for the
+response. The import writes the configuration and answers with a summary, so it
+is registered with ``SupportsResponse.OPTIONAL``. The other actions change the
+state of the entry and answer with nothing.
+
 Handlers are ``async`` functions of ``(hass, call_data)`` bound to a specific
 ``hass`` with :func:`functools.partial` at registration time, mirroring how a
 component closes over ``hass`` for its per-entry services. The WebSocket path
@@ -59,9 +69,11 @@ is the core hook that wraps it and is called from the integration's
 (:mod:`custom_components.lerntausch.services_target`), the atomic account link
 (:mod:`custom_components.lerntausch.services_link`), the two challenge actions
 (:mod:`custom_components.lerntausch.services_challenges`), the two approval
-actions (:mod:`custom_components.lerntausch.services_answers`) and the reward
-request of **AP61** (:mod:`custom_components.lerntausch.services_reward`) are
-modules of their own; this file holds the handlers and the registration.
+actions (:mod:`custom_components.lerntausch.services_answers`), the reward
+request of **AP61** (:mod:`custom_components.lerntausch.services_reward`) and
+the configuration document of **AP22**
+(:mod:`custom_components.lerntausch.services_config`) are modules of their own;
+this file holds the handlers and the registration.
 """
 
 from __future__ import annotations
@@ -70,6 +82,7 @@ from dataclasses import replace
 from functools import partial
 from typing import TYPE_CHECKING
 
+from homeassistant.core import SupportsResponse
 from homeassistant.exceptions import ServiceValidationError
 
 from .choreops_adapter import repair_state
@@ -77,7 +90,9 @@ from .const import (
     DOMAIN,
     SERVICE_APPROVE_ANSWER,
     SERVICE_DENY_ANSWER,
+    SERVICE_EXPORT_CONFIG,
     SERVICE_IMPORT_CATALOG_TASKS,
+    SERVICE_IMPORT_CONFIG,
     SERVICE_LINK_CHILD,
     SERVICE_OFFER_CHALLENGE,
     SERVICE_REPAIR_STATE,
@@ -90,6 +105,12 @@ from .flow_catalog import import_catalog_tasks
 from .logic import Child, reset_lockout
 from .services_answers import svc_approve_answer, svc_deny_answer
 from .services_challenges import svc_offer_challenge, svc_submit_answer
+from .services_config import (
+    schema_export_config,
+    schema_import_config,
+    svc_export_config,
+    svc_import_config,
+)
 from .services_link import link_child_account
 from .services_reward import svc_request_reward
 from .services_rights import guard_service_call
@@ -121,7 +142,9 @@ __all__ = [
     "ACTION_FIELDS",
     "SERVICE_APPROVE_ANSWER",
     "SERVICE_DENY_ANSWER",
+    "SERVICE_EXPORT_CONFIG",
     "SERVICE_IMPORT_CATALOG_TASKS",
+    "SERVICE_IMPORT_CONFIG",
     "SERVICE_LINK_CHILD",
     "SERVICE_NAMES",
     "SERVICE_REQUEST_REWARD",
@@ -136,7 +159,9 @@ __all__ = [
     "schema_reset_lockout",
     "schema_set_child_grade",
     "schema_submit_answer",
+    "svc_export_config",
     "svc_import_catalog_tasks",
+    "svc_import_config",
     "svc_link_child",
     "svc_offer_challenge",
     "svc_repair_state",
@@ -160,7 +185,25 @@ SERVICE_NAMES = (
     SERVICE_DENY_ANSWER,
     # **AP61** (**Q20**): the request for a reward.
     SERVICE_REQUEST_REWARD,
+    # **AP22**: the export and the import of the entry's configuration.
+    SERVICE_EXPORT_CONFIG,
+    SERVICE_IMPORT_CONFIG,
 )
+
+#: The actions that answer with a **response**, and what a caller may ask for.
+#: Core hands a response only to a caller that asks for it (``return_response``)
+#: and only for a service that was registered with the matching flag
+#: (``ServiceRegistry.async_register``, ``core.py``:2782): ``ONLY`` is for a
+#: read-only action whose output is the result, ``OPTIONAL`` for an action that
+#: changes something and answers with a summary besides. The other actions of
+#: this integration answer with nothing: they change the state of the entry.
+RESPONSE_FLAGS: dict[str, SupportsResponse] = {
+    # **AP22**: the export is read-only -- the document is its output -- so the
+    # caller has to ask for the response; the import writes the configuration
+    # and answers with a summary a caller may ask for.
+    SERVICE_EXPORT_CONFIG: SupportsResponse.ONLY,
+    SERVICE_IMPORT_CONFIG: SupportsResponse.OPTIONAL,
+}
 
 
 # --- handlers -----------------------------------------------------------------
@@ -325,6 +368,9 @@ def register_services(hass: HomeAssistant) -> None:
         (SERVICE_DENY_ANSWER, svc_deny_answer, schema_deny_answer),
         # **AP61** (**Q20**): the request for a reward -- child, privilege, reason.
         (SERVICE_REQUEST_REWARD, svc_request_reward, schema_request_reward),
+        # **AP22**: the configuration document of the entry, out and in.
+        (SERVICE_EXPORT_CONFIG, svc_export_config, schema_export_config),
+        (SERVICE_IMPORT_CONFIG, svc_import_config, schema_import_config),
     )
     for name, handler, schema in registrations:
         hass.services.async_register(
@@ -332,6 +378,7 @@ def register_services(hass: HomeAssistant) -> None:
             name,
             partial(guard_service_call, hass, handler, name),
             schema=schema,
+            supports_response=RESPONSE_FLAGS.get(name, SupportsResponse.NONE),
         )
 
 

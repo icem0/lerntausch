@@ -18,8 +18,10 @@ import {
   STYLE,
   escapeHtml,
   formatTime,
-  schoolTypeLabel,
 } from "./card-model";
+import { type ApprovalView } from "./card-approvals";
+import { renderApprovals } from "./card-approvals-view";
+import { schoolTypeLabel } from "./card-school";
 
 /** Everything the card's markup needs; resolved by the element before render. */
 export interface CardViewState {
@@ -35,6 +37,10 @@ export interface CardViewState {
   busy: boolean;
   draft: string;
   language?: string;
+  /** The answers that wait for a confirmation (AP62). */
+  approvals?: ApprovalView;
+  /** The announced outcome of the last decision (AP62). */
+  decision?: string;
 }
 
 function renderBody(view: CardViewState): string {
@@ -95,6 +101,8 @@ export function renderKey(view: CardViewState): string {
     busy: view.busy,
     title: view.title,
     childId: view.childId,
+    approvals: view.approvals,
+    decision: view.decision,
   });
 }
 
@@ -136,6 +144,18 @@ export function renderCard(view: CardViewState): string {
           schoolTypeLabel(status.schoolType, view.language),
         )}</span>`
       : "";
+  // The parent's waiting answers (AP62): they are their own section, and the
+  // outcome of a decision is announced inside it. The PIN gate covers them
+  // like the rest of the card (AP41) -- a locked card shows nothing.
+  const approvals = view.unlocked
+    ? renderApprovals({
+        approvals: view.approvals,
+        strings,
+        busy: view.busy,
+        outcome: view.decision,
+        language: view.language,
+      })
+    : "";
 
   return `<style>${STYLE}</style>
     <ha-card>
@@ -151,6 +171,7 @@ export function renderCard(view: CardViewState): string {
         ${meta.length ? `<div class="meta">${meta.map(escapeHtml).join("")}</div>` : ""}
         ${locked}
         ${renderBody(view)}
+        ${approvals}
         ${verdict}
         ${error}
       </div>

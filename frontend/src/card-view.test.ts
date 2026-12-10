@@ -12,7 +12,8 @@
 import { describe, expect, it } from "vitest";
 
 import { type CardViewState, renderCard, renderKey } from "./card-view";
-import { STYLE, pickerDescription, schoolTypeLabel, stringsFor } from "./card-model";
+import { STYLE, pickerDescription, stringsFor } from "./card-model";
+import { schoolTypeLabel } from "./card-school";
 
 /** A card state with an open question and a draft in the answer field. */
 function view(overrides: Partial<CardViewState> = {}): CardViewState {
@@ -107,5 +108,94 @@ describe("the render key (AP50)", () => {
 
   it("changes when the verdict changes", () => {
     expect(renderKey(view({ verdict: true }))).not.toBe(renderKey(view()));
+  });
+});
+
+describe("the waiting answers of a parent (AP62)", () => {
+  /** A card state with one waiting answer. */
+  function parentView(overrides: Partial<CardViewState> = {}): CardViewState {
+    return view({
+      approvals: {
+        present: true,
+        groups: [
+          {
+            childId: "ada",
+            childName: "Ada",
+            entries: [
+              {
+                challengeId: "ch-ada-0",
+                childId: "ada",
+                childName: "Ada",
+                question: "7 - 3 = ?",
+                answer: "4",
+                attempts: 1,
+                resolvedAt: "2026-12-03T16:01:00",
+              },
+            ],
+          },
+        ],
+      },
+      ...overrides,
+    });
+  }
+
+  it("lists the answer of every child with its two decisions", () => {
+    const html = renderCard(parentView());
+    expect(html).toContain("Open approvals");
+    expect(html).toContain("Ada");
+    expect(html).toContain("7 - 3 = ?");
+    expect(html).toContain("Answer: 4");
+    expect(html).toContain("Attempt 1");
+    expect(html).toContain('data-action="approve"');
+    expect(html).toContain('data-action="deny"');
+    expect(html).toContain('data-challenge="ch-ada-0"');
+  });
+
+  it("announces the outcome of a decision", () => {
+    // The result of a decision is read out by a screen reader.
+    const html = renderCard(parentView({ decision: "Answer approved." }));
+    expect(html).toContain('role="status"');
+    expect(html).toContain('aria-live="polite"');
+    expect(html).toContain("Answer approved.");
+  });
+
+  it("offers the decisions as buttons of the shared size", () => {
+    // WCAG 2.5.8 asks for 44px -- the shared rule of the card covers every
+    // button, and there is no smaller variant for the decisions.
+    const html = renderCard(parentView());
+    expect(html).toContain("min-height: 44px");
+    expect(html).not.toContain("min-height: 38px");
+  });
+
+  it("names the answer the buttons belong to", () => {
+    // A list of answers with two buttons each would offer the same name a
+    // dozen times.
+    const html = renderCard(parentView());
+    expect(html).toContain('aria-label="Approve: 7 - 3 = ?"');
+    expect(html).toContain('aria-label="Deny: 7 - 3 = ?"');
+  });
+
+  it("disables the decisions while a decision runs", () => {
+    const html = renderCard(parentView({ busy: true }));
+    expect(html).toContain("disabled");
+  });
+
+  it("says that nothing waits when the list is empty", () => {
+    const html = renderCard(view({ approvals: { present: true, groups: [] } }));
+    expect(html).toContain("No open approvals.");
+  });
+
+  it("says nothing when the document carries no list", () => {
+    // A child document carries none -- the card says nothing about it.
+    const html = renderCard(view({ approvals: { present: false, groups: [] } }));
+    expect(html).not.toContain("Open approvals");
+    expect(html).not.toContain("No open approvals.");
+  });
+
+  it("shows nothing while the PIN gate is closed", () => {
+    // The gate covers the whole card (AP41).
+    const html = renderCard(parentView({ unlocked: false }));
+    expect(html).not.toContain("Open approvals");
+    expect(html).not.toContain("7 - 3 = ?");
   });
 });

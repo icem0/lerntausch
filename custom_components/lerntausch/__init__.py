@@ -37,6 +37,14 @@ reward-status sensors of the mapped pairs and reports the parents' decisions
 back to ChoreOps. The bridge is set up with the entry and unloaded with it
 (``entry.async_on_unload(...)``), so an unloaded entry keeps neither a listener
 nor the coordinator.
+
+Since **AP21** the entry also owns the **config panel**
+(:mod:`custom_components.lerntausch.panel_registration`): the integration's own
+page under **Settings > Devices & services**, registered with
+``config_panel_domain`` and removed again on the unload. It is a read-only
+overview of the configuration -- the config subentries stay the way it is
+changed -- and it is optional: a Home Assistant without ``panel_custom`` still
+sets the entry up.
 """
 
 from __future__ import annotations
@@ -106,10 +114,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     from .devices import register_child_devices
     from .frontend_resources import async_register_frontend
     from .notify_helper import LernTauschNotifier, push_child_notifications
+    from .panel_registration import async_register_config_panel
 
     coordinator = LernTauschCoordinator(hass)
     await coordinator.async_new(entry)
     await async_register_frontend(hass)
+    # The config panel of AP21: the integration's own page under Settings >
+    # Devices & services. It is optional, so a failure to register it is
+    # reported and the entry still sets up.
+    await async_register_config_panel(hass, entry)
     register_child_devices(hass, entry)
     entry.runtime_data = coordinator
     bucket = hass.data.setdefault(DOMAIN, {})
@@ -170,10 +183,13 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """
     from .frontend_resources import remove_frontend
     from .notify_helper import dismiss_entry_notifications
+    from .panel_registration import remove_config_panel
 
     await hass.config_entries.async_unload_platforms_or_raise(entry, PLATFORMS)
     dismiss_entry_notifications(hass, entry.entry_id)
     remove_frontend(hass)
+    # The config panel of AP21 leaves the frontend with the entry.
+    remove_config_panel(hass, entry)
     bucket = hass.data.get(DOMAIN)
     coordinator = bucket.pop(entry.entry_id, None) if bucket else None
     if coordinator is not None:

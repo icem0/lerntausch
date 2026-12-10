@@ -76,6 +76,12 @@ const STRING_NAMES: Record<keyof Omit<Strings, "phases">, string> = {
   wrongPin: "wrong_pin",
   error: "error",
   loading: "loading",
+  approvals: "approvals",
+  approve: "approve",
+  deny: "deny",
+  noApprovals: "no_approvals",
+  approved: "approved",
+  denied: "denied",
 };
 
 /**

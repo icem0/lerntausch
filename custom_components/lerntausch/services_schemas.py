@@ -39,7 +39,9 @@ from homeassistant.exceptions import ServiceValidationError
 from .const import (
     SERVICE_APPROVE_ANSWER,
     SERVICE_DENY_ANSWER,
+    SERVICE_EXPORT_CONFIG,
     SERVICE_IMPORT_CATALOG_TASKS,
+    SERVICE_IMPORT_CONFIG,
     SERVICE_LINK_CHILD,
     SERVICE_OFFER_CHALLENGE,
     SERVICE_REPAIR_STATE,
@@ -114,6 +116,12 @@ ACTION_FIELDS: dict[str, tuple[str, ...]] = {
     # field: it is a fixed selection the handler decides (**Q12**), and the
     # task follows from the privilege.
     SERVICE_REQUEST_REWARD: ("child_id", "config_entry_id", "privilege", "reason"),
+    # **AP22**: the export names the form of the document it returns, the
+    # import names the document itself and the form it is written in. The
+    # document is free text on purpose -- it is the document, not a reference
+    # to an object of the entry (**Q12**).
+    SERVICE_EXPORT_CONFIG: ("config_entry_id", "format"),
+    SERVICE_IMPORT_CONFIG: ("config_entry_id", "document", "format"),
 }
 
 # The keys core merges into the call data of a service that declares ``target:`` in

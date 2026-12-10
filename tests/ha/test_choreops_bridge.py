@@ -24,7 +24,7 @@ import asyncio
 from typing import Any
 
 import pytest
-from conftest import User, async_get_integration
+from conftest import User, platform_integration
 from homeassistant import ConfigEntry, HomeAssistant
 from homeassistant.config_entries import ConfigSubentry
 from homeassistant.core import Context
@@ -552,7 +552,7 @@ def test_the_integration_unloads_the_bridge_with_its_entry() -> None:
     expect(hass.tracked_state_changes() == 1, "the bridge watches one sensor")
     # Core runs the callbacks of the entry after the integration unloaded.
     asyncio.run(
-        entry.async_unload(hass, integration=async_get_integration(hass, "lerntausch")),
+        entry.async_unload(hass, integration=platform_integration(hass, "lerntausch")),
     )
     expect(hass.tracked_state_changes() == 0, "the listener is gone with the entry")
     _set_state(hass, entity_id, "requested")

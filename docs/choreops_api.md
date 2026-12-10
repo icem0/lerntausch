@@ -2,7 +2,7 @@
 
 Technical report on the open-source Home Assistant integration **ChoreOps**, written in
 AP08 as the research base for AP09 (`choreops_adapter.py` + repair issue).
-All facts below were read from the repository sources listed in §8; code snippets are
+All facts below were read from the repository sources listed in §10; code snippets are
 copied faithfully from `main` at the commit serving release `1.6.0`.
 
 ## 1. Repo identity
@@ -781,7 +781,8 @@ The **bridge** of AP76 watches the reward-status sensors of the mapped pairs and
 reports the parents' decision back to ChoreOps. It speaks **only the public
 surface** of ChoreOps -- its services, its entities and their states (§13.4's
 last Leitplanke): no import out of `custom_components/choreops`, no reading of
-its storage at runtime (GPL-3.0, internal schema).
+its storage at runtime (GPL-3.0, internal schema). The whole live connection --
+with the version floor and the two guards of AP77 -- is in §9.
 
 #### 8.4.1 The sensors
 
@@ -868,7 +869,156 @@ sensor offers no bonus. The **approver per parent** is read from the data of
 the mapping, but the form does not offer it yet (ChoreOps exposes no approver
 names at all). Both are documented in `docs/STATUS.md` (AP76).
 
-## 9. Citations (pages actually read)
+## 9. Live-Anbindung (AP76, AP77)
+
+The **live connection** is what the two integrations do to each other while
+both are running. It speaks **only the public surface** of ChoreOps -- its
+services, its entities and their states (§13.4's last Leitplanke): no import
+out of `custom_components/choreops`, no reading of its storage at runtime
+(GPL-3.0, internal schema).
+
+Two directions and one map:
+
+| Direction | What happens |
+|-----------|--------------|
+| **ChoreOps -> LernTausch** | The child claims a reward in ChoreOps, the reward-status sensor of the pair goes to `requested`, and LernTausch offers the task of the privilege -- over the AP61 path, source `choreops`, one open challenge per child and reward. |
+| **LernTausch -> ChoreOps** | The parent decides. LernTausch calls `choreops.approve_reward` after an approval, `choreops.disapprove_reward` after a refusal and after the window closed, and `choreops.apply_bonus` for a granted task without a reward relation. |
+
+The **map** between the two worlds is the mapping of §8: the config subentry
+that says which ChoreOps user is which LernTausch child and which ChoreOps
+reward stands for which privilege. Without a mapping there is no ChoreOps call
+at all.
+
+Two **guards** of AP77 keep the connection honest -- and both are **notes, not
+errors**: the LernTausch entry keeps working, and the mapping stays as it is.
+
+| Note | When it appears |
+|------|-----------------|
+| `kidschores_detected` | a config entry of the legacy domain `kidschores` is still loaded -- LernTausch does not connect to KidsChores any more (§9.7) |
+| `choreops_version_unsupported` | the installed ChoreOps is older than 1.6.0 -- the connection needs the surface of 1.6.0 (§9.6) |
+
+### 9.1 The sensors
+
+The bridge watches **one sensor per pair** (user, reward) -- the reward-status
+sensor ChoreOps creates for every user and reward:
+
+| | |
+|---|---|
+| `unique_id` | `{entry_id}_{assignee_id}_{reward_id}_reward_status` |
+| state | `locked` / `available` / **`requested`** / `approved` |
+| attributes | `reward_name` (the reward's display name), `user_name` (the assignee's) |
+
+ChoreOps fires **no** Home Assistant bus events for a reward and has **no**
+WebSocket API (§2, §7.3), so the sensor state is the only reliable channel.
+The bridge registers `hass.async_track_state_change_event` on the sensors of
+the mapped pairs and reacts to exactly one state: **`requested`** -- the child
+claimed the reward. The other three states are nothing.
+
+Because the mapping stores the **names** and not the ids (§8.1), the sensor of
+a pair is found through the entity registry of the same ChoreOps entry
+(`entity_registry.async_get(hass).async_entries_for_config_entry(choreops_entry_id)`)
+and recognised by its **attributes** (`user_name`/`reward_name`), with the
+fallbacks of §8.2 (the device name, the part behind the separator of the
+translated sensor name).
+
+### 9.2 The services and their fields
+
+Three ChoreOps services are called, and every call carries the
+`config_entry_id` of the ChoreOps instance:
+
+| Service | Fields |
+|---------|--------|
+| `choreops.approve_reward` | `approver_name` (required), `user_name` (required), `reward_name` (required), `cost_override` (optional number), `config_entry_id` (optional) |
+| `choreops.disapprove_reward` | `approver_name` (required), `user_name` (required), `reward_name` (required), `config_entry_id` (optional) |
+| `choreops.apply_bonus` | `approver_name` (required), `user_name` (required), `bonus_name` (required), `config_entry_id` (optional) |
+
+`cost_override` is only sent when the mapping sets one (`0` is a real value: a
+gifted reward).
+
+### 9.3 The name binding
+
+The services take **names**, not ids, so the bridge sends the names of the
+mapping verbatim -- `user_name` and `reward_name` -- and the **approver**:
+
+1. the **own** approver of the deciding parent (`parent_approvers` in the data
+   of the mapping), and
+2. otherwise the **default approver of the mapping** (`approver_name`).
+
+When neither is known the bridge calls **nothing** and reports
+`choreops_link_broken`: a name is never guessed, and never taken from the list
+of users. (ChoreOps creates no entity for an approver at all -- the approver
+dropdown of the mapping form is therefore empty in the real ChoreOps; the
+mapping's own `approver_name` is the name that is there.)
+
+### 9.4 The rights
+
+ChoreOps checks the rights of the acting account itself
+(`is_user_authorized_for_action`, §2), so every call carries
+
+```python
+hass.services.async_call("choreops", "approve_reward", data,
+                         blocking=True, context=Context(user_id=<the parent>))
+```
+
+The account is the one that decided: the service path reads it from the rights
+gate (`services_rights.CALLER_USER_ID_KEY`), the WebSocket path from its
+connection. A decision that nobody made -- the window of a task closed --
+carries the **system context** (no `user_id`).
+
+### 9.5 What a failure means
+
+A call that fails -- a name that was renamed, a reward that was deleted, an
+unloaded ChoreOps -- is the repair note **`choreops_link_broken`** on the
+coordinator: never a silent error and never a crash. The **LernTausch approval
+stands**: the decision belongs to the parents, a ChoreOps problem may not take
+it back. The entity action of AP60 runs behind the report (ChoreOps first, the
+entity action second).
+
+### 9.6 The version floor: ChoreOps 1.6.0
+
+LernTausch needs ChoreOps **1.6.0 or newer** -- the version of the current
+release (§1: manifest `version` `1.6.0`, latest GitHub release `1.6.0`,
+published 2026-09-29).
+
+**1.6.0** is the release the bridge is written against and the release that
+was read for this report (§1: manifest `version` `1.6.0`, latest GitHub release
+`1.6.0`, published 2026-09-29). It carries the **reward-status sensor** per
+(user, reward) pair and the three services `approve_reward`,
+`disapprove_reward` and `apply_bonus`.
+
+> **Verified against 1.5.2 (2026-12-10):** the release `1.5.2` already offers
+> all three services **and** the `_reward_status` sensor with the same
+> `unique_id` shape (§8.4.1). The surface LernTausch uses therefore does
+> **not** distinguish 1.6.0 from 1.5.2 -- the floor is a **policy** ("the
+> release this bridge was written and tested against"), not a capability the
+> public surface can prove. The version is therefore read from the installed
+> integration's own manifest, and the note says exactly that.
+
+An older ChoreOps is reported as the note **`choreops_version_unsupported`**
+on the coordinator's `repair_issues` -- a note, not an error. The fix is on the
+ChoreOps side: update ChoreOps and reload the LernTausch entry.
+
+### 9.7 KidsChores is not connected
+
+LernTausch speaks **one** domain: `choreops`. There is no `kidschores` call,
+no import of `custom_components/kidschores` and no reading of its storage --
+**KidsChores is the predecessor and is not connected any more** (Q20 of
+§13.4). ChoreOps is the official successor (§1: "ChoreOps is the official
+evolution of **KidsChores**; original creator `@ad-ha`").
+
+A config entry of the legacy domain `kidschores` that is still loaded is
+reported as the note **`kidschores_detected`** on the coordinator's
+`repair_issues`. The note is a note: LernTausch leaves that entry alone -- it
+does not unload it, does not call it and reads nothing of it.
+
+The way out is **ChoreOps' own migration**: when ChoreOps is set up, it
+imports the legacy storage keys of KidsChores once (§2 -- the one-time import
+from `LEGACY_STORAGE_KEY` / `LEGACY_STORAGE_KEY_TRANSITIONAL`). The order is
+therefore: install and set up ChoreOps, let the migration run, create the
+mapping (§8) -- and the old entry can be removed from Home Assistant
+afterwards.
+
+## 10. Citations (pages actually read)
 
 Search / identity:
 
