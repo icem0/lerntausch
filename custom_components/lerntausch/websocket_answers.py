@@ -24,6 +24,7 @@ import probatio
 from homeassistant.components import websocket_api
 
 from .services_answers import svc_approve_answer, svc_deny_answer
+from .services_rights import CALLER_USER_ID_KEY
 from .services_schemas import schema_approve_answer, schema_deny_answer
 from .ws_commands import broadcast, call_data, target, viewer
 from .ws_payload_filter import require_role
@@ -40,6 +41,15 @@ __all__ = [
 
 CMD_APPROVE_ANSWER = "lerntausch/approve_answer"
 CMD_DENY_ANSWER = "lerntausch/deny_answer"
+
+
+def _account(connection: Any) -> str | None:
+    """Return the account behind a websocket connection, if there is one."""
+    user = getattr(connection, "user", None)
+    user_id = getattr(user, "id", None)
+    if isinstance(user_id, str) and user_id:
+        return user_id
+    return None
 
 
 @websocket_api.websocket_command(
@@ -62,6 +72,9 @@ async def handle_approve_answer(
     data = schema_approve_answer(
         call_data(msg, challenge_id=msg["challenge_id"]),
     )
+    # **AP76**: the account of the connection travels with the decision -- it
+    # becomes the context of the ChoreOps call.
+    data[CALLER_USER_ID_KEY] = _account(connection)
     before = coordinator.state
     approval = await svc_approve_answer(hass, data)
     await broadcast(hass, before, coordinator.state)
@@ -92,6 +105,9 @@ async def handle_deny_answer(
     data = schema_deny_answer(
         call_data(msg, challenge_id=msg["challenge_id"]),
     )
+    # **AP76**: the account of the connection travels with the decision -- it
+    # becomes the context of the ChoreOps call.
+    data[CALLER_USER_ID_KEY] = _account(connection)
     before = coordinator.state
     approval = await svc_deny_answer(hass, data)
     await broadcast(hass, before, coordinator.state)

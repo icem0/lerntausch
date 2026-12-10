@@ -42,6 +42,12 @@ whose flow is the only one that configures nothing the rights model reads: the
 parent role stays an admin account or an account in ``entry.options["approvers"]``,
 so the subentry names the parent's own notify target and its switches only.
 
+AP75 adds the **``choreops_link``** subentry, and it is offered **only when
+ChoreOps is installed**: the mapping needs a ChoreOps config entry to map
+*into*, and a menu point that leads nowhere is worse than no menu point. The
+check is core's own API (``hass.config_entries.async_entries("choreops")``) --
+no import of ChoreOps, no reading of its storage (**§13.4**).
+
 Every flow has the two documented steps -- ``async_step_user`` adds a subentry
 through ``async_create_entry(title=..., data=..., unique_id=...)`` and
 ``async_step_reconfigure`` edits one through
@@ -65,12 +71,15 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
+from homeassistant import HomeAssistant
 from homeassistant.config_entries import (
     ConfigFlow,
     ConfigSubentryFlow,
 )
 
+from .choreops_entities import choreops_installed
 from .const import DOMAIN
+from .flow_choreops import LernTauschChoreOpsSubentryFlow
 from .flow_options import LernTauschOptionsFlow
 from .flow_parents import LernTauschParentSubentryFlow
 from .flow_rewards import LernTauschRewardSubentryFlow
@@ -82,6 +91,7 @@ from .flow_task_rule import (
 )
 from .logic import (
     CHILD_SUBENTRY_TYPE,
+    CHOREOPS_SUBENTRY_TYPE,
     PARENT_SUBENTRY_TYPE,
     REWARD_SUBENTRY_TYPE,
     RULE_SUBENTRY_TYPE,
@@ -93,10 +103,12 @@ if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigFlowResult
 
 __all__ = [
+    "LernTauschChoreOpsSubentryFlow",
     "LernTauschChildSubentryFlow",
     "LernTauschConfigFlow",
     "LernTauschOptionsFlow",
     "LernTauschParentSubentryFlow",
+    "LernTauschRewardSubentryFlow",
     "LernTauschRuleSubentryFlow",
     "LernTauschTaskSubentryFlow",
 ]
@@ -127,8 +139,18 @@ class LernTauschConfigFlow(ConfigFlow, domain=DOMAIN):
         cls,
         config_entry: ConfigEntry,
     ) -> dict[str, type[ConfigSubentryFlow]]:
-        """Offer core the child, task, rule and parent subentry types of the entry."""
-        return {
+        """
+        Offer core the child, task, rule, parent and reward subentry types.
+
+        The **``choreops_link``** type is offered **only when ChoreOps is
+        installed** (**AP75**): the mapping needs a ChoreOps config entry to
+        map into, and a menu point that leads nowhere is worse than no menu
+        point. The check is core's own API --
+        ``hass.config_entries.async_entries("choreops")`` -- read through the
+        entry's runtime data, which is the coordinator and with it the Home
+        Assistant the entry lives in.
+        """
+        flows: dict[str, type[ConfigSubentryFlow]] = {
             CHILD_SUBENTRY_TYPE: LernTauschChildSubentryFlow,
             PARENT_SUBENTRY_TYPE: LernTauschParentSubentryFlow,
             TASK_SUBENTRY_TYPE: LernTauschTaskSubentryFlow,
@@ -137,6 +159,25 @@ class LernTauschConfigFlow(ConfigFlow, domain=DOMAIN):
             # action that runs once the privilege is unlocked.
             REWARD_SUBENTRY_TYPE: LernTauschRewardSubentryFlow,
         }
+        hass = cls._hass_of(config_entry)
+        if hass is not None and choreops_installed(hass):
+            # **AP75** (**Q20**): the mapping of a child, a privilege and a
+            # parent into ChoreOps -- only where ChoreOps exists.
+            flows[CHOREOPS_SUBENTRY_TYPE] = LernTauschChoreOpsSubentryFlow
+        return flows
+
+    @staticmethod
+    def _hass_of(config_entry: ConfigEntry) -> HomeAssistant | None:
+        """
+        Return the Home Assistant the entry lives in, if it is set up.
+
+        The coordinator is the entry's runtime data, and it knows its Home
+        Assistant. An entry that is not set up yet has no runtime data -- and
+        then there is no ChoreOps to map into either.
+        """
+        runtime_data = getattr(config_entry, "runtime_data", None)
+        hass = getattr(runtime_data, "hass", None)
+        return hass if isinstance(hass, HomeAssistant) else None
 
     def _entry_form(
         self,

@@ -30,6 +30,13 @@ Forwarding is what makes the entity ids and the subentry linkage exist at all
 refuses to unload fails the unload instead of leaving a half-unloaded entry -- core
 raises a translated ``ConfigEntryError`` there, which is the shape the config-entry
 manager reports to the UI.
+
+Since **AP76** the entry also owns the **ChoreOps bridge**
+(:mod:`custom_components.lerntausch.choreops_bridge`): it watches the
+reward-status sensors of the mapped pairs and reports the parents' decisions
+back to ChoreOps. The bridge is set up with the entry and unloaded with it
+(``entry.async_on_unload(...)``), so an unloaded entry keeps neither a listener
+nor the coordinator.
 """
 
 from __future__ import annotations
@@ -43,6 +50,8 @@ from .const import DOMAIN, PLATFORMS
 if TYPE_CHECKING:
     from homeassistant import ConfigEntry, HomeAssistant
     from homeassistant.helpers.typing import ConfigType
+
+    from .coordinator import LernTauschCoordinator
 
 __all__ = [
     "CONFIG_SCHEMA",
@@ -115,7 +124,29 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         coordinator.state,
         coordinator.clock(),
     )
+    await _async_setup_bridge(hass, entry, coordinator)
     return True
+
+
+async def _async_setup_bridge(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    coordinator: LernTauschCoordinator,
+) -> None:
+    """
+    Set up the **ChoreOps bridge** of the entry (**AP76**) and unload it with it.
+
+    The bridge watches the reward-status sensors of the mapped pairs and
+    reports the parents' decisions back to ChoreOps. Its listener is
+    registered with ``entry.async_on_unload(...)``: an unloaded entry must
+    not keep a listener (and with it the coordinator) alive.
+    """
+    from .choreops_bridge import ChoreOpsBridge
+
+    bridge = ChoreOpsBridge(hass, entry.entry_id, coordinator)
+    coordinator.choreops_bridge = bridge
+    await bridge.async_setup()
+    entry.async_on_unload(bridge.async_unload)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

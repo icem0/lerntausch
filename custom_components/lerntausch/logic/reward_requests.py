@@ -103,6 +103,16 @@ class RewardRequests:
         """Return the request of ``challenge_id`` without removing it."""
         return self._requests.get(challenge_id)
 
+    def open_requests(self) -> tuple[RewardRequest, ...]:
+        """
+        Return every open request, in the order they were made.
+
+        The bridge of **AP76** asks whether a request of its own is still
+        open -- one open challenge per child and reward -- and the caller
+        wants to see what is open without taking it away.
+        """
+        return tuple(self._requests.values())
+
     def take(self, challenge_id: str) -> RewardRequest | None:
         """
         Return the request of ``challenge_id`` and remove it.

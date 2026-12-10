@@ -14,8 +14,13 @@ A ``parent`` subentry is *config* only: it names the account, the notify target
 and the switches. The parent **role** stays what **Q14** of
 ``docs/WORKINGPLAN.md`` §13 says it is -- an admin account or an account the
 entry names in ``entry.options["approvers"]`` -- so nothing here feeds the
-rights registry; :func:`child_accounts_of` is only there to answer which
+rights registry; :func:`child_account_ids` is only there to answer which
 subentry contradicts **Q6** (a child is never a parent).
+
+Since **AP75** the entry may also carry ``choreops_link`` subentries: the
+mapping of a child, a privilege and a parent into ChoreOps (**Q20**). They are
+*config* as well -- the mapping names ChoreOps' users, rewards and approvers
+and reaches no stored ``State`` and grants no right (**§13.4**).
 """
 
 from __future__ import annotations
@@ -27,34 +32,48 @@ from .const import MIN_GRADE, STORAGE_VERSION
 from .flow_approvers import child_account_ids
 from .logic import (
     CHILD_SUBENTRY_TYPE,
+    CHOREOPS_SUBENTRY_TYPE,
     PARENT_SUBENTRY_TYPE,
     REWARD_SUBENTRY_TYPE,
     RULE_SUBENTRY_TYPE,
     TASK_SUBENTRY_TYPE,
     Child,
+    ChoreOpsLink,
     Parent,
     Reward,
     Rule,
     State,
     Task,
+    approver_ids_from_options,
     children_from_subentries,
     normalise_options,
+    parent_conflicts,
+    parent_notify_targets,
+    parents_without_child_accounts,
     reconcile_children,
     reconcile_tasks_and_rules,
     rules_from_subentries,
     tasks_from_subentries,
+    usable_choreops_links_from_subentries,
     usable_parents_from_subentries,
     usable_rewards_from_subentries,
 )
 from .notify_targets import without_notify_service
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from homeassistant.config_entries import ConfigEntry
 
+    from .coordinator import LernTauschCoordinator
+
 __all__ = [
+    "apply_choreops_links",
+    "apply_parents",
     "child_account_ids",
     "children_from_entry",
     "configured_children",
+    "configured_choreops_links",
     "configured_parents",
     "configured_rewards",
     "configured_rules",
@@ -188,6 +207,113 @@ def configured_rewards(entry: ConfigEntry) -> tuple[Reward, ...] | None:
         return None
     pairs = tuple((subentry.unique_id, subentry.data) for subentry in subentries)
     return usable_rewards_from_subentries(pairs)
+
+
+def configured_choreops_links(entry: ConfigEntry) -> tuple[ChoreOpsLink, ...] | None:
+    """
+    Return the mappings an entry's ``choreops_link`` subentries configure.
+
+    ``None`` again means "this entry names no mapping subentry at all" -- the
+    shape an entry has until the user adds one, so nothing is invented here.
+    Otherwise every subentry is read through core's public ``ConfigSubentry``
+    attributes (``unique_id`` plus ``data``) and handed to the logic layer,
+    which validates the shape. A subentry the entry cannot make sense of is
+    dropped rather than raising: the entry has to load, and the coordinator
+    reports how many subentries it could not read.
+
+    A mapping is **config**, like a parent and a reward (**Q3**): it names the
+    ChoreOps user, reward and approver of a child and a privilege, and never
+    reaches the stored ``State``.
+    """
+    subentries = entry.get_subentries_of_type(CHOREOPS_SUBENTRY_TYPE)
+    if not subentries:
+        return None
+    pairs = tuple((subentry.unique_id, subentry.data) for subentry in subentries)
+    return usable_choreops_links_from_subentries(pairs)
+
+
+def apply_choreops_links(
+    entry: ConfigEntry,
+    children: Sequence[str],
+    privileges: Sequence[str],
+) -> tuple[tuple[ChoreOpsLink, ...], tuple[str, ...]]:
+    """
+    Return the entry's ChoreOps mappings and the notes on them.
+
+    A mapping whose child is not configured any more, or whose privilege no
+    rule unlocks, is **reported** and never fixed: the entry has to load, and
+    such a mapping would simply never fire. A subentry the entry cannot read
+    at all is counted here, so it decides nothing.
+    """
+    configured = configured_choreops_links(entry)
+    if configured is None:
+        return (), ()
+    known_children = set(children)
+    known_privileges = set(privileges)
+    issues = [
+        f"choreops_child_unknown: {link.child_id}"
+        for link in configured
+        if link.child_id not in known_children
+    ]
+    issues += [
+        f"choreops_privilege_unknown: {link.privilege}"
+        for link in configured
+        if link.privilege not in known_privileges
+    ]
+    unreadable = len(entry.get_subentries_of_type(CHOREOPS_SUBENTRY_TYPE)) - len(configured)
+    if unreadable:
+        issues.append(f"choreops_link_unreadable: {unreadable} subentries")
+    return configured, tuple(issues)
+
+
+async def apply_parents(
+    coordinator: LernTauschCoordinator,
+    entry: ConfigEntry,
+) -> tuple[str, ...]:
+    """
+    Take the entry's ``parent`` subentries over and return the notes on them.
+
+    **Q14** of ``docs/WORKINGPLAN.md`` §13 makes the *account* the parent -- an
+    admin or an account of ``entry.options["approvers"]`` -- so this never
+    touches the rights registry: the approver list stays the only rights path,
+    and a ``Parent`` is config, never part of the stored ``State`` (**Q3**).
+    The subentry only says how a parent is reached: the target in
+    ``parent_targets`` and the switches in ``parents``.
+
+    An inconsistent subentry is **reported**, never fixed and never a crash
+    -- an entry has to load. :func:`parent_conflicts` explains the two notes
+    it gives and **§13.4**'s Leitplanken why they are notes; a subentry the
+    entry cannot read at all is counted here, so it decides nothing.
+
+    The work lives here so that ``coordinator.py`` stays under the repository's
+    400-line budget.
+    """
+    configured = configured_parents(entry)
+    if configured is None:
+        coordinator.parents = ()
+        coordinator.parent_targets = {}
+        return ()
+    children = child_account_ids(entry)
+    kept = parents_without_child_accounts(configured, children)
+    admins = tuple(
+        user.id
+        for user in await coordinator.hass.auth.async_get_users()
+        if getattr(user, "is_admin", False)
+    )
+    issues = list(
+        parent_conflicts(
+            configured,
+            children,
+            approver_ids_from_options(coordinator.options),
+            admins,
+        )
+    )
+    unreadable = len(entry.get_subentries_of_type(PARENT_SUBENTRY_TYPE)) - len(configured)
+    if unreadable:
+        issues.append(f"parent_subentry_unreadable: {unreadable} subentries")
+    coordinator.parents = kept
+    coordinator.parent_targets = parent_notify_targets(kept)
+    return tuple(issues)
 
 
 def options_from_entry(entry: ConfigEntry) -> dict[str, object]:

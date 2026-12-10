@@ -702,7 +702,173 @@ was renamed, a deleted reward, an unloaded ChoreOps -- is a repair note
 (`choreops_link_broken`), never a silent error: the LernTausch approval stays
 as it is.
 
-## 8. Citations (pages actually read)
+## 8. The ChoreOps mapping (AP75)
+
+The bridge of AP76 needs to know **which** ChoreOps user is which LernTausch
+child, **which** ChoreOps reward belongs to which privilege and **which**
+ChoreOps approver may confirm it. AP75 records that mapping -- and only that:
+the mapping is a **config subentry** (`choreops_link`), it reaches no stored
+LernTausch state and it grants no right.
+
+### 8.1 What a mapping holds
+
+| Field | Meaning |
+|-------|---------|
+| `unique_id` | the **LernTausch child** -- one child has at most one mapping |
+| `choreops_entry_id` | the ChoreOps config entry the mapping points into |
+| `privilege` | the LernTausch privilege the ChoreOps reward stands for |
+| `user_name` | the ChoreOps **user** the child is |
+| `reward_name` | the ChoreOps **reward** the privilege stands for |
+| `approver_name` | the ChoreOps **approver** (optional; empty = the default approver of the mapping) |
+| `cost_override` | the points the reward costs (optional; `0` = a gifted reward) |
+| `bonus_name` | the ChoreOps **bonus** a granted task without a reward relation awards (optional; empty = no bonus) -- **AP76** |
+| `parent_approvers` | the ChoreOps approver **per LernTausch parent account** (optional; the mapping's own `approver_name` is the default) -- **AP76** |
+
+The names are stored **verbatim**, because the ChoreOps services take them
+verbatim (`approve_reward(approver_name, user_name, reward_name,
+cost_override)`). An id would not work.
+
+### 8.2 Where the names come from
+
+Only from ChoreOps' **public surface** -- no import, no reading of its storage
+at runtime (GPL-3.0, internal schema):
+
+* the **entity registry** of the chosen ChoreOps entry
+  (`entity_registry.async_get(hass).async_entries_for_config_entry(choreops_entry_id)`);
+* the `unique_id` of every entity, which starts with `f"{entry_id}_"` and
+  names the object: `{user_id}`, `{reward_id}_reward`, `{approver_id}_approver`
+  and `{user_id}_{reward_id}_reward_status` (the pair of the status sensor of
+  §7.3).
+
+**The names of the user and of the reward come from the reward-status sensor
+of the pair** -- ChoreOps has **no entity of its own for a reward**. That
+sensor carries both names:
+
+| Where | What | Beleg |
+|-------|------|-------|
+| state attribute `reward_name` | the **reward's** display name | `sensor.py`, `AssigneeRewardStatusSensor.extra_state_attributes`: `const.ATTR_REWARD_NAME: self._reward_name` (`const.ATTR_REWARD_NAME = "reward_name"`) |
+| state attribute `user_name` | the **assignee's** display name | same method: `const.ATTR_USER_NAME: self._assignee_name` (`const.ATTR_USER_NAME = "user_name"`) |
+| the device of the sensor | the assignee's display name | `create_assignee_device_info_from_coordinator(coordinator, assignee_id, assignee_name, entry)` -- the entities of an assignee live in a device named after them |
+| the translated name, **behind the separator** | the reward's display name | the sensor's name is the template `"Reward status - {reward_name}"` (`en`) / `"Belohnungsstatus - {reward_name}"` (`de`), so the friendly name reads `Reward status - Bildschirmzeit` |
+
+The **whole** friendly name is the name of the *sensor*, not of the reward:
+`choreops.approve_reward` wants exactly `Bildschirmzeit`. Only the part
+behind the separator (`" - "`) is the name -- and only as a fallback, when the
+state carries no attribute.
+
+What is **not** a name: the label of an entity of another kind. ChoreOps'
+buttons carry *actions* ("Approve reward"), so only the **sensors** are read.
+A label that still carries an unresolved placeholder is no name and is
+skipped; an object whose name stays unknown is not offered at all -- a name
+ChoreOps would not accept is worse than no option.
+
+**This is the one part of AP75 that cannot be checked against the real ChoreOps
+here**: a Home Assistant with ChoreOps 1.6.0 installed is not available in this
+workspace. The reading is written to be tolerant (an entity of an unknown shape
+is skipped, never guessed) and the fallback order is documented in
+`custom_components/lerntausch/choreops_entities.py`.
+
+### 8.3 The menu point
+
+The `choreops_link` type is offered **only** when ChoreOps is installed --
+`hass.config_entries.async_entries("choreops")` is core's own API and says
+whether there is anything to map into. Without ChoreOps the menu point is
+hidden and the entry loads exactly as before.
+
+### 8.4 The live connection (AP76)
+
+The **bridge** of AP76 watches the reward-status sensors of the mapped pairs and
+reports the parents' decision back to ChoreOps. It speaks **only the public
+surface** of ChoreOps -- its services, its entities and their states (§13.4's
+last Leitplanke): no import out of `custom_components/choreops`, no reading of
+its storage at runtime (GPL-3.0, internal schema).
+
+#### 8.4.1 The sensors
+
+The trigger is the **reward-status sensor** of a pair (user, reward):
+
+| | |
+|---|---|
+| `unique_id` | `{entry_id}_{assignee_id}_{reward_id}_reward_status` |
+| state | `locked` / `available` / **`requested`** / `approved` |
+| attributes | `reward_name` (the reward's display name), `user_name` (the assignee's) |
+
+ChoreOps fires **no** Home Assistant bus events for a reward and has no
+WebSocket API, so the sensor is the only reliable channel. The bridge
+registers `hass.async_track_state_change_event` on the sensors of the mapped
+pairs and reacts to exactly one state: **`requested`** -- the child claimed the
+reward. The other three states are nothing.
+
+Because the mapping stores the **names** and not the ids, the sensor of a pair
+is found through the entity registry of the same ChoreOps entry
+(`entity_registry.async_get(hass).async_entries_for_config_entry(choreops_entry_id)`)
+and recognised by its **attributes** (`user_name`/`reward_name`), with the
+fallbacks of §8.2 (device name, the part behind the separator of the
+translated sensor name).
+
+#### 8.4.2 The services and their fields
+
+Every call carries the `config_entry_id` of the ChoreOps instance and the
+**context of the parent who decided**.
+
+| Service | Fields |
+|---------|--------|
+| `choreops.approve_reward` | `approver_name` (required), `user_name` (required), `reward_name` (required), `cost_override` (optional number), `config_entry_id` (optional) |
+| `choreops.disapprove_reward` | `approver_name` (required), `user_name` (required), `reward_name` (required), `config_entry_id` (optional) |
+| `choreops.apply_bonus` | `approver_name` (required), `user_name` (required), `bonus_name` (required), `config_entry_id` (optional) |
+
+`cost_override` is only sent when the mapping sets one (`0` is a real value: a
+gifted reward).
+
+#### 8.4.3 The name binding
+
+The services take **names**, so the bridge sends the names of the mapping --
+`user_name` and `reward_name` verbatim, and the **approver**:
+
+1. the **own** approver of the releasing parent (`parent_approvers` in the
+   data of the mapping), and
+2. otherwise the **default approver of the mapping** (`approver_name`).
+
+When neither is known the bridge calls **nothing** and reports
+`choreops_link_broken`: a name is never guessed, and never taken from the list
+of users. (ChoreOps creates no entity for an approver at all -- the approver
+dropdown of the mapping form is therefore empty in the real ChoreOps; the
+mapping's own `approver_name` is the name that is there.)
+
+#### 8.4.4 The rights
+
+ChoreOps checks the rights of the acting account itself
+(`is_user_authorized_for_action`), so every call carries
+
+```python
+hass.services.async_call("choreops", "approve_reward", data,
+                         blocking=True, context=Context(user_id=<the parent>))
+```
+
+The account is the one that decided: the service path reads it from the
+rights gate (`services_rights.CALLER_USER_ID_KEY`), the WebSocket path from
+its connection. A decision that nobody made -- the window of a task closed --
+carries the **system context** (no `user_id`).
+
+#### 8.4.5 What a failure means
+
+A call that fails (a name that was renamed, a reward that was deleted, an
+unloaded ChoreOps) is the repair note **`choreops_link_broken`** on the
+coordinator -- never a silent error and never a crash. The **LernTausch
+approval stands**: the decision belongs to the parents, a ChoreOps problem may
+not take it back. The entity action of AP60 runs behind the report (ChoreOps
+first, the entity action second).
+
+### 8.5 What is not here yet
+
+The **bonus** ("Lernen bringt Punkte") reads the bonus names from the
+**dashboard-helper sensor** of an instance (the attribute `bonuses`), which
+only lists them when ChoreOps' gamification is on -- an instance without that
+sensor offers no bonus. The **approver per parent** is read from the data of
+the mapping, but the form does not offer it yet (ChoreOps exposes no approver
+names at all). Both are documented in `docs/STATUS.md` (AP76).
+
+## 9. Citations (pages actually read)
 
 Search / identity:
 
