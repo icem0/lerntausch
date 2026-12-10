@@ -14,6 +14,11 @@ Since **AP75** it also carries the **ChoreOps mapping** (``choreops_link``):
 the child, the privilege and the ChoreOps names of the user, the reward and
 the approver -- config, like a parent and a reward, and never part of the
 stored ``State`` (**Q3**).
+
+The **configuration document** of **AP22** (``config_document``,
+``config_document_csv`` and ``config_document_import``) is imported from its
+own modules: this file is at its line budget, and the document is read by the
+integration layer alone.
 """
 
 from __future__ import annotations
@@ -102,6 +107,7 @@ from .generators import (
     MathDifficulty,
     generate_math_batch,
     generate_math_task,
+    math_capacity,
     math_difficulty,
     seeded_random,
 )
@@ -347,8 +353,9 @@ __all__ = [
     "challenge_from_json", "child_from_json", "rule_from_json", "state_from_json",
     "state_from_json_text", "state_to_json", "state_to_json_text", "task_from_json",
     "task_result_from_json", "to_json", "check", "check_math", "check_mc", "check_vocab",
-    "generate_math_batch", "generate_math_task", "history_days_from_options", "math_difficulty",
-    "prune_history", "seeded_random", "advance_expiry", "allocate", "apply_lockout",
+    "generate_math_batch", "generate_math_task", "history_days_from_options", "math_capacity",
+    "math_difficulty", "prune_history", "seeded_random", "advance_expiry", "allocate",
+    "apply_lockout",
     "counts_for_class", "eligible_children", "fold_answer", "generate_allocation",
     "grade_matches",
     "lockout_minutes_for", "next_grade", "reset_lockout", "results_for_child", "task_grade",

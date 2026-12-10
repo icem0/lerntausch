@@ -49,6 +49,15 @@ export interface CardConfig {
   pin?: string;
   /** Optional heading override; the child name is the default. */
   title?: string;
+  /**
+   * Whether the card shows the answers that wait for a confirmation (AP62).
+   *
+   * The switch is **off** by default: the card is used by children today, and
+   * a child document carries no waiting answers at all. A parent who wants
+   * to decide about them turns it on -- the card then lists them grouped by
+   * child.
+   */
+  show_approvals?: boolean;
 }
 
 export interface HassEntityState {
@@ -185,6 +194,31 @@ export interface WireChildStatus {
   locked_until?: string | null;
 }
 
+/**
+ * One answer that waits for a parent's confirmation (AP62).
+ *
+ * The record is a whitelist of the backend (``ws_parent_view``): the challenge
+ * the decision is about, the child it belongs to, the question, the answer the
+ * child gave, the attempts it took and the moment it came in.
+ */
+export interface WireApproval {
+  challenge_id?: string;
+  child_id?: string;
+  child_name?: string;
+  kind?: string;
+  question?: string;
+  /** The alternatives of a multiple-choice task -- without the right one. */
+  options?: string[];
+  /**
+   * The answer as the state holds it: a number for a math task, the **option
+   * index list** for a multiple-choice task (``[1]``) and a text for a
+   * vocabulary task -- the card maps an index against the options itself.
+   */
+  given_answer?: unknown;
+  attempts?: number;
+  resolved_at?: string;
+}
+
 export interface WireState {
   viewer?: string;
   /** The status of the viewer themselves -- the child view only. */
@@ -214,6 +248,13 @@ export interface WireState {
   }>;
   challenges?: WireChallenge[];
   results?: WireResult[];
+  /**
+   * The answers that wait for a confirmation (AP62).
+   *
+   * Only the **parent** document carries this key -- a child may not see a
+   * waiting answer, not even their own. The list is empty when nothing waits.
+   */
+  pending_approvals?: WireApproval[];
 }
 
 export interface WireEvent {
@@ -244,6 +285,14 @@ export interface Strings {
   wrongPin: string;
   error: string;
   loading: string;
+  // The strings of the parent's waiting answers (AP62): the heading of the
+  // list, the two decisions, the empty case and the two outcomes.
+  approvals: string;
+  approve: string;
+  deny: string;
+  noApprovals: string;
+  approved: string;
+  denied: string;
   phases: Record<string, string>;
 }
 
@@ -281,6 +330,12 @@ const DE: Strings = {
   wrongPin: "Falsche PIN.",
   error: "Fehler",
   loading: "Lade …",
+  approvals: "Offene Freigaben",
+  approve: "Freigeben",
+  deny: "Ablehnen",
+  noApprovals: "Keine offenen Freigaben.",
+  approved: "Antwort freigegeben.",
+  denied: "Antwort abgelehnt.",
   phases: {
     idle: "Bereit",
     offered: "Aufgabe offen",
@@ -310,6 +365,12 @@ const EN: Strings = {
   wrongPin: "Wrong PIN.",
   error: "Error",
   loading: "Loading …",
+  approvals: "Open approvals",
+  approve: "Approve",
+  deny: "Deny",
+  noApprovals: "No open approvals.",
+  approved: "Answer approved.",
+  denied: "Answer denied.",
   phases: {
     idle: "Ready",
     offered: "Challenge open",
@@ -319,46 +380,6 @@ const EN: Strings = {
     locked_out: "Locked",
     expired: "Challenge expired",
   },
-};
-
-/**
- * The school types a child can attend: the key the model stores and the name
- * the user reads.
- *
- * The same three the Python side knows (``logic/school.py``); the logic layer
- * has its own label helper, and the browser needs its own map because the
- * frontend never imports the Python one.
- *
- * **Two language trees** (AP50): the labels used to be German only, so an
- * English user interface showed "Mittelschule" -- a German word inside an
- * English sentence. Every label therefore names its German *and* its English
- * text; the German one is the name of the school type, the English one the
- * name an English reader knows it by.
- */
-const SCHOOL_TYPE_LABELS: Record<string, { de: string; en: string } | undefined> = {
-  mittelschule: { de: "Mittelschule", en: "Secondary school" },
-  realschule: { de: "Realschule", en: "Realschule" },
-  gymnasium: { de: "Gymnasium", en: "Gymnasium" },
-};
-
-/**
- * Return the name of a school type key.
- *
- * An unknown key is returned unchanged, so a document with a school type this
- * version does not know still shows what it says (the Python helper
- * ``logic/school.py::school_type_label`` behaves the same way).
- */
-export function schoolTypeLabel(key: string, language?: string): string {
-  const label = SCHOOL_TYPE_LABELS[key];
-  if (label === undefined) return key;
-  return (language || "en").toLowerCase().startsWith("de") ? label.de : label.en;
-}
-
-const FORM_LABELS: Record<string, { de: string; en: string }> = {
-  child_entity: { de: "Kind", en: "Child" },
-  child_id: { de: "Kind-ID", en: "Child id" },
-  pin: { de: "PIN (optional)", en: "PIN (optional)" },
-  title: { de: "Titel (optional)", en: "Title (optional)" },
 };
 
 /**
@@ -401,6 +422,15 @@ export const STYLE = `
   button:disabled { opacity: 0.6; cursor: default; }
   .verdict.ok { color: var(--success-color, #2e7d32); font-weight: 600; }
   .verdict.no { color: var(--error-color); font-weight: 600; }
+  .decision { font-weight: 600; }
+  .approvals { display: flex; flex-direction: column; gap: 12px; border-top: 1px solid var(--divider-color); padding-top: 12px; }
+  .approvals-head { font-weight: 600; }
+  .approval-group { display: flex; flex-direction: column; gap: 8px; }
+  .approval-child { font-weight: 600; }
+  .approval { display: flex; flex-direction: column; gap: 6px; }
+  .approval-question { font-size: 1.05rem; }
+  .approval-meta { display: flex; flex-wrap: wrap; gap: 12px; color: var(--secondary-text-color); font-size: 0.9rem; }
+  .approval-actions { display: flex; gap: 8px; }
   .locked, .error { color: var(--error-color); font-size: 0.95rem; }
   .muted { color: var(--secondary-text-color); }
 `;
@@ -430,12 +460,6 @@ export function stringsFor(language?: string, overrides?: StringOverrides): Stri
     if (value) strings.phases[phase] = value;
   }
   return strings;
-}
-
-/** Return the visual-editor label of one config field. */
-export function configLabel(name: string, german: boolean): string {
-  const label = FORM_LABELS[name];
-  return label ? (german ? label.de : label.en) : name;
 }
 
 /** Escape a value for interpolation into the card's markup. */

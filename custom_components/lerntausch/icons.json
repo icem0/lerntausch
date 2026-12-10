@@ -9,6 +9,8 @@
     "lerntausch_import_catalog_tasks": "mdi:book-open",
     "lerntausch_approve_answer": "mdi:check-decagram",
     "lerntausch_deny_answer": "mdi:close-octagon",
-    "request_reward": "mdi:gift"
+    "request_reward": "mdi:gift",
+    "lerntausch_export_config": "mdi:file-export",
+    "lerntausch_import_config": "mdi:file-import"
   }
 }

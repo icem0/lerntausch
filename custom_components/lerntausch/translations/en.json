@@ -685,6 +685,38 @@
           "description": "Target LernTausch entry (when several are set up)."
         }
       }
+    },
+    "lerntausch_export_config": {
+      "name": "Export the configuration",
+      "description": "Returns the configuration of the entry — its children, its tasks and its rules — as a document. The document carries the configuration only, not the progress of the children. The response of the action is the document.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Config entry",
+          "description": "Target LernTausch entry (when several are set up)."
+        },
+        "format": {
+          "name": "Format",
+          "description": "The form of the document: JSON (the canonical one) or CSV (the flat one, for a spreadsheet)."
+        }
+      }
+    },
+    "lerntausch_import_config": {
+      "name": "Import the configuration",
+      "description": "Writes a configuration document into the entry: the children, the tasks and the rules it names become config subentries, the ones that are already there are updated. A document that names a task nobody knows is refused.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Config entry",
+          "description": "Target LernTausch entry (when several are set up)."
+        },
+        "format": {
+          "name": "Format",
+          "description": "The form of the document: JSON (the canonical one) or CSV (the flat one, for a spreadsheet). Left empty, the form is read from the document itself."
+        },
+        "document": {
+          "name": "Document",
+          "description": "The configuration document: the JSON form or the CSV form."
+        }
+      }
     }
   },
   "selector": {
@@ -707,6 +739,12 @@
         "wrong_pin": "Wrong PIN.",
         "error": "Error",
         "loading": "Loading …",
+        "approvals": "Open approvals",
+        "approve": "Approve",
+        "deny": "Deny",
+        "no_approvals": "No open approvals.",
+        "approved": "Answer approved.",
+        "denied": "Answer denied.",
         "phases_idle": "Ready",
         "phases_offered": "Challenge open",
         "phases_answered": "Answer sent",
@@ -714,6 +752,38 @@
         "phases_graded": "Graded",
         "phases_locked_out": "Locked",
         "phases_expired": "Challenge expired"
+      }
+    },
+    "panel": {
+      "options": {
+        "heading": "LernTausch",
+        "reload": "Reload",
+        "hint": "This page only shows what is configured. Change it under “Configure” with the child, task and rule subentries.",
+        "loading": "Loading …",
+        "error": "Error",
+        "empty": "Nothing to show: this page shows the configuration of a parent.",
+        "children": "Children",
+        "tasks": "Tasks",
+        "rules": "Rules",
+        "name": "Name",
+        "account": "Account",
+        "no_account": "not linked",
+        "grade": "Class",
+        "birth_year": "Birth year",
+        "school_type": "School type",
+        "question": "Question",
+        "kind": "Kind",
+        "privilege": "Privilege",
+        "rule_tasks": "Tasks",
+        "attempts": "Attempts",
+        "expiry": "Validity",
+        "lockout": "Lockout",
+        "approval": "Confirmation by a parent",
+        "no_approval": "no confirmation",
+        "no_children": "No children configured.",
+        "no_tasks": "No tasks configured.",
+        "no_rules": "No rules configured.",
+        "repair_issues": "Notes"
       }
     },
     "catalog_subject": {
@@ -724,6 +794,12 @@
         "science": "Science",
         "grammar": "Grammar",
         "history": "History"
+      }
+    },
+    "config_document_format": {
+      "options": {
+        "json": "JSON",
+        "csv": "CSV"
       }
     },
     "catalog_topic": {

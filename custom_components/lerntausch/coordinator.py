@@ -63,12 +63,11 @@ Ruhefenster that joined the same ``entry.options``.
 
 Since AP61 it also owns the **open reward requests** of the entry: the
 privilege, the source and the reason of a reward somebody asked for (**Q20**).
-
 Since AP75 it also reads the entry's **``choreops_link`` config subentries**
-(**Q20**): the mapping of a child, a privilege and a parent into ChoreOps.
-The mapping is *config*, like a parent and a reward (**Q3**): it grants no
-right and reaches no stored ``State`` -- it only says which ChoreOps user,
-reward and approver the entry works with.
+(**Q20**): the mapping of a child, a privilege and a parent into ChoreOps --
+*config*, like a parent and a reward (**Q3**): it grants no right and reaches
+no stored ``State``. Since **AP77** it also reports the two guards of the
+ChoreOps support: a loaded ``kidschores`` entry and a ChoreOps below 1.6.0.
 """
 
 from __future__ import annotations
@@ -76,8 +75,8 @@ from __future__ import annotations
 from datetime import datetime
 from typing import TYPE_CHECKING
 
+from .choreops_support import apply_choreops
 from .coordinator_config import (
-    apply_choreops_links,
     apply_parents,
     configured_children,
     configured_rules,
@@ -232,21 +231,14 @@ class LernTauschCoordinator:
         """
         return await apply_parents(self, entry)
 
-    def _apply_choreops_links(self, entry: ConfigEntry) -> tuple[str, ...]:
+    async def _apply_choreops(self, entry: ConfigEntry) -> tuple[str, ...]:
         """
-        Take the entry's ``choreops_link`` subentries over and return the notes.
+        Take the ChoreOps half of the entry over and return the notes on it.
 
-        **AP75** (**Q20**): a mapping is *config*, like a parent and a reward
-        (**Q3**): it never reaches the stored ``State`` and it grants no right
-        (**§13.4**). The reading is in
-        :func:`custom_components.lerntausch.coordinator_config.apply_choreops_links`.
+        The work lives in :func:`custom_components.lerntausch.choreops_support.apply_choreops`
+        so that this module stays under the repository's 400-line budget.
         """
-        self.choreops_links, issues = apply_choreops_links(
-            entry,
-            [child.child_id for child in self.state.children],
-            [rule.privilege for rule in self.state.rules],
-        )
-        return issues
+        return await apply_choreops(self, entry)
 
     def _apply_rewards(self, entry: ConfigEntry) -> tuple[str, ...]:
         """
@@ -289,7 +281,7 @@ class LernTauschCoordinator:
         issues += await self._apply_parents(entry)
         self.state = state
         issues += self._apply_rewards(entry)
-        issues += self._apply_choreops_links(entry)
+        issues += await self._apply_choreops(entry)
         if state != stored:
             await async_save_state(self.hass, state)
         # The notes are written *before* the state is adopted, so a listener of the
@@ -308,7 +300,7 @@ class LernTauschCoordinator:
             issues += await self._apply_parents(entry)
             self.state = derived
             issues += self._apply_rewards(entry)
-            issues += self._apply_choreops_links(entry)
+            issues += await self._apply_choreops(entry)
             self.repair_issues = issues
 
     def _apply_approvers(self) -> None:

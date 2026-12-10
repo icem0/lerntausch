@@ -122,6 +122,10 @@ REQUIRED_FIELDS: dict[str, set[str]] = {
     # **AP61**: the request names the child and the privilege; the reason is
     # the only free text of the contract and is optional.
     "request_reward": {"child_id", "privilege"},
+    # **AP22**: the export names the form of the document it returns; the
+    # import names the document itself. The entry picker is the expert knob.
+    "lerntausch_export_config": set(),
+    "lerntausch_import_config": {"document"},
 }
 ADVANCED_FIELDS: dict[str, set[str]] = {
     "lerntausch_offer_challenge": {"config_entry_id", "now", "seed"},
@@ -134,6 +138,8 @@ ADVANCED_FIELDS: dict[str, set[str]] = {
     "lerntausch_approve_answer": {"config_entry_id"},
     "lerntausch_deny_answer": {"config_entry_id"},
     "request_reward": {"config_entry_id"},
+    "lerntausch_export_config": {"config_entry_id"},
+    "lerntausch_import_config": {"config_entry_id"},
 }
 
 
@@ -237,6 +243,10 @@ def test_target_uses_entity_filters_only() -> None:
             "lerntausch_import_catalog_tasks",
             "lerntausch_approve_answer",
             "lerntausch_deny_answer",
+            # **AP22**: the configuration document addresses the entry, not a
+            # child -- there is no entity of the entry to point at.
+            "lerntausch_export_config",
+            "lerntausch_import_config",
         },
         "the child-addressing services are targeted, the others are not",
     )

@@ -6,8 +6,7 @@ model: the authenticated user comes from the **connection**, never from a field
 inside ``msg``. Core hands a command handler an ``ActiveConnection`` whose
 ``user`` slot is a core ``User`` record (``id``, ``name``, ``is_admin``,
 ``is_owner``, plus the active state -- see ``docs/config_ui.md`` §2.6), and the
-viewer is derived from that record together with the optional child config
-``Child.ha_user_id``:
+viewer follows from that record and the optional ``Child.ha_user_id``:
 
 * **parent** (privilege holder) -- ``user.is_admin`` or ``user.id`` in the entry's
   explicit approver ids; may call every command and sees the whole ``State``
@@ -20,34 +19,29 @@ viewer is derived from that record together with the optional child config
 
 The order of the three is the safe one (AP36): an admin is a parent even when
 the account is linked to a child, and a **child's** account stays a child even
-when the account id is (wrongly) named as an approver -- a child is never a
-parent.
+when the account id is (wrongly) named as an approver -- a child is never a parent.
 
-Core's own gates are the decorators ``require_admin`` (refuses a command when
-``not user.is_admin``) and ``ws_require_user`` (refuses until the user is active
-/owner/system user); neither expresses "admin **or** an explicit approver list",
-so the rights check is ours and runs on the resolved viewer.
+Core's own gates are the decorators ``require_admin`` (a command needs
+``user.is_admin``) and ``ws_require_user`` (an active owner/system user);
+neither expresses "admin **or** an explicit approver list", so the check is ours.
 
 Leakage is made impossible *by construction*: every serialiser for a child view
 is a **whitelist** that builds a fresh mapping from a fixed set of scalar fields.
 The answer-carrying payload keys (``target``/``expected``/``operands``/``operator``
 for math, ``correct`` for multiple choice, ``word``/``answers`` for vocabulary)
-and the ``task_id`` (which encodes operands/operator for math tasks) never reach
-a child view -- they are filtered out by :data:`ANSWER_FIELDS` and never copied
-besides. Child views additionally drop every other child, the task/rule
-catalogues and the result history.
+and the ``task_id`` (which encodes the operands of a math task) never reach a
+child view -- they are filtered out by :data:`ANSWER_FIELDS` and never copied
+besides. Child views drop every other child, the catalogues and the history.
 
-**AP35 (F9/F14)** split the two views that used to be one:
-
-* the **entity attribute** is visible to *every* browser user -- a sibling
-  included -- so it carries the workflow facts only (:data:`ENTITY_STATUS_FIELDS`):
-  the phase, the lockout state and the due window of the rotation. The
-  **person's** data (name, class, school type) and the lockout *time* are not
-  in it;
-* the **child view** of the WebSocket API is rights-filtered, so it may carry
-  the child's **own** person data (:func:`child_status_view`) -- a child may
-  know their own class -- and the options of a multiple-choice task (without
-  the key that names the right one).
+**AP35 (F9/F14)** split the two views that used to be one: the **entity
+attribute** is visible to *every* browser user -- a sibling included -- so it
+carries the workflow facts only (:data:`ENTITY_STATUS_FIELDS`) and neither the
+**person's** data (name, class, school type) nor the lockout *time*; the
+**child view** of the WebSocket API is rights-filtered, so it may carry the
+child's **own** person data (:func:`child_status_view`) and the options of a
+multiple-choice task (without the key that names the right one). **AP62** gave
+the **parent** view a list of its own -- the answers that wait for a
+confirmation (:func:`pending_approvals_view`) -- which the child view lacks.
 """
 
 from __future__ import annotations
@@ -64,6 +58,7 @@ from .status_views import (
     child_status_view,
     entity_status_view,
 )
+from .ws_parent_view import pending_approvals_view
 
 
 class PermissionsRequired(Unauthorized):
@@ -282,14 +277,19 @@ def filter_payload(
     A parent receives the full ``state_to_json`` document plus the repair notes
     of the entry -- the approver information lives on this rights-filtered
     surface, not in a ``persistent_notification`` every account may read
-    (AP35/F7). A child receives a minimal document containing their own status
-    (:func:`child_status_view`) and their own *open* challenges (id, kind,
-    question and the options of a multiple-choice task); no other children, no
-    task/rule catalogues, no result history.
+    (AP35/F7) -- and the list of the answers that wait for a confirmation
+    (AP62, :func:`pending_approvals_view`). A child receives a minimal document
+    containing their own status (:func:`child_status_view`) and their own *open*
+    challenges (id, kind, question and the options of a multiple-choice task);
+    no other children, no task/rule catalogues, no result history.
     """
     validate_state(state)
     if is_parent(viewer):
-        return {**state_to_json(state), "repair_issues": list(repair_issues)}
+        return {
+            **state_to_json(state),
+            "repair_issues": list(repair_issues),
+            "pending_approvals": pending_approvals_view(state),
+        }
     child_id = viewer.child_id or ""
     resolved = {result.challenge_id for result in state.results}
     open_here = [

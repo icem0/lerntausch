@@ -685,6 +685,38 @@
           "description": "Der LernTausch-Eintrag (nur nötig, wenn mehrere eingerichtet sind)."
         }
       }
+    },
+    "lerntausch_export_config": {
+      "name": "Konfiguration exportieren",
+      "description": "Liefert die Konfiguration des Eintrags — seine Kinder, seine Aufgaben und seine Regeln — als Dokument. Das Dokument trägt nur die Konfiguration, nicht den Fortschritt der Kinder. Die Antwort der Aktion ist das Dokument.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Eintrag",
+          "description": "Der LernTausch-Eintrag (nur nötig, wenn mehrere eingerichtet sind)."
+        },
+        "format": {
+          "name": "Format",
+          "description": "Die Form des Dokuments: JSON (die kanonische) oder CSV (die flache, für eine Tabelle)."
+        }
+      }
+    },
+    "lerntausch_import_config": {
+      "name": "Konfiguration importieren",
+      "description": "Schreibt ein Konfigurationsdokument in den Eintrag: die Kinder, Aufgaben und Regeln, die es nennt, werden Config-Subentries, die schon vorhandenen werden aktualisiert. Ein Dokument, das eine unbekannte Aufgabe nennt, wird abgelehnt.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Eintrag",
+          "description": "Der LernTausch-Eintrag (nur nötig, wenn mehrere eingerichtet sind)."
+        },
+        "format": {
+          "name": "Format",
+          "description": "Die Form des Dokuments: JSON (die kanonische) oder CSV (die flache, für eine Tabelle). Leer gelassen wird die Form am Dokument selbst abgelesen."
+        },
+        "document": {
+          "name": "Dokument",
+          "description": "Das Konfigurationsdokument: die JSON-Form oder die CSV-Form."
+        }
+      }
     }
   },
   "selector": {
@@ -707,6 +739,12 @@
         "wrong_pin": "Falsche PIN.",
         "error": "Fehler",
         "loading": "Lade …",
+        "approvals": "Offene Freigaben",
+        "approve": "Freigeben",
+        "deny": "Ablehnen",
+        "no_approvals": "Keine offenen Freigaben.",
+        "approved": "Antwort freigegeben.",
+        "denied": "Antwort abgelehnt.",
         "phases_idle": "Bereit",
         "phases_offered": "Aufgabe offen",
         "phases_answered": "Antwort abgegeben",
@@ -714,6 +752,38 @@
         "phases_graded": "Bewertet",
         "phases_locked_out": "Gesperrt",
         "phases_expired": "Aufgabe abgelaufen"
+      }
+    },
+    "panel": {
+      "options": {
+        "heading": "LernTausch",
+        "reload": "Neu laden",
+        "hint": "Diese Seite zeigt nur, was konfiguriert ist. Geändert wird unter „Konfigurieren“ über die Kind-, Aufgaben- und Regel-Untereinträge.",
+        "loading": "Lade …",
+        "error": "Fehler",
+        "empty": "Nichts zu zeigen: diese Seite zeigt die Konfiguration eines Elternteils.",
+        "children": "Kinder",
+        "tasks": "Aufgaben",
+        "rules": "Regeln",
+        "name": "Name",
+        "account": "Konto",
+        "no_account": "nicht verknüpft",
+        "grade": "Klasse",
+        "birth_year": "Geburtsjahr",
+        "school_type": "Schulart",
+        "question": "Frage",
+        "kind": "Art",
+        "privilege": "Privileg",
+        "rule_tasks": "Aufgaben",
+        "attempts": "Versuche",
+        "expiry": "Gültigkeit",
+        "lockout": "Sperre",
+        "approval": "Bestätigung durch ein Elternteil",
+        "no_approval": "ohne Bestätigung",
+        "no_children": "Keine Kinder eingerichtet.",
+        "no_tasks": "Keine Aufgaben eingerichtet.",
+        "no_rules": "Keine Regeln eingerichtet.",
+        "repair_issues": "Hinweise"
       }
     },
     "catalog_subject": {
@@ -724,6 +794,12 @@
         "science": "Naturkunde",
         "grammar": "Grammatik",
         "history": "Historie"
+      }
+    },
+    "config_document_format": {
+      "options": {
+        "json": "JSON",
+        "csv": "CSV"
       }
     },
     "catalog_topic": {

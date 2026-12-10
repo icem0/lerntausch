@@ -30,6 +30,7 @@ from custom_components.lerntausch.logic import (
     Child,
     Rule,
     State,
+    Task,
     TaskKind,
     TaskResult,
     Workflow,
@@ -51,8 +52,23 @@ T_PRUNE = "2026-12-02T12:00:00"
 #: Thirty-seven days before T0 -- outside a 30-day window, inside a year.
 T_OLD = "2026-10-25T10:00:00"
 
-TASK = generate_math_task(3, seed=17)
-OTHER_TASK = generate_math_task(3, seed=18)
+
+def _configured(task: Task) -> Task:
+    """
+    Return the task as the **entry configures** it: with its class in the payload.
+
+    A generated task (one whose class is encoded in its id) belongs to exactly
+    the class it was generated for; a task the entry configures keeps the
+    tolerance of one class, so the streak of a child never locks them out of
+    it (AP38/AP78).
+    """
+    return Task(task_id=task.task_id, kind=task.kind, payload={**task.payload, "grade": 3})
+
+
+#: The tasks of the entry: they name their class in the payload, like a task a
+#: parent writes by hand (AP78).
+TASK = _configured(generate_math_task(3, seed=17))
+OTHER_TASK = _configured(generate_math_task(3, seed=18))
 RULE = Rule(
     rule_id="r1",
     privilege="garden",

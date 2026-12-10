@@ -150,6 +150,25 @@ ist **kein Recht**: sie steht im Karten-Config im Klartext und schützt nicht
 gegen ein Kind, das in den Entwicklerwerkzeugen nachschaut. Sie hält nur
 verhindert, dass am gemeinsamen Tablet versehentlich mitgelesen wird.
 
+### Die wartenden Antworten
+
+Hat das Kind eine Aufgabe richtig beantwortet und verlangt die Regel eine
+Bestätigung, wartet die Antwort auf dich. Die Karte eines Elternteils zeigt
+diese Antworten — **je Kind gruppiert** — mit der Frage, der Antwort, den
+Versuchen und dem Zeitpunkt.
+
+Bei jeder Antwort stehen zwei Knöpfe:
+
+| Knopf | Was passiert |
+|-------|--------------|
+| **Freigeben** | Die Antwort gilt als bestätigt: das Privileg wird freigeschaltet, und eine Prämie dahinter läuft. |
+| **Ablehnen** | Die Antwort bleibt als Ergebnis erhalten, aber das Privileg wird **nicht** freigeschaltet. |
+
+> **Wichtig:** Die Liste ist **aus** (Vorgabe). Im Editor der Karte findest du
+> den Schalter **„Freigaben anzeigen"** (im Karten-Config heißt er
+> `show_approvals`); erst wenn du ihn einschaltest, erscheint die Liste. Eine
+> Kinderkarte bleibt damit genau so, wie sie vorher war.
+
 ### Das Privileg freischalten
 
 Hat das Kind die Aufgabe richtig gelöst, meldet die Karte **„Privileg
@@ -198,7 +217,10 @@ gibt es „du hast eine offene Aufgabe" oder — für Eltern — „gesperrt" un
 | **Sperre zurücksetzen** | Aktionen → LernTausch | Eine Sperre aufheben. |
 | **Kind mit HA-Benutzer verknüpfen** | Aktionen → LernTausch | Ein Kind einem eigenen Home Assistant-Konto zuordnen, ohne das Kind neu anzulegen. |
 | **Zustand reparieren** | Aktionen → LernTausch | Die gespeicherten Daten prüfen und reparieren, falls etwas kaputt ist. |
+| **Konfiguration exportieren** | Aktionen → LernTausch | Die Konfiguration des Eintrags als Dokument (JSON oder CSV) holen. |
+| **Konfiguration importieren** | Aktionen → LernTausch | Ein solches Dokument wieder einlesen. |
 | **Globale Einstellungen** | Konfigurieren → Einstellungen | Gültigkeit der Aufgaben, Versuche, Sperre und Aufbewahrung der Ergebnisse — **Vorgaben**; eine Regel mit eigenen Werten gewinnt. |
+| **Die Konfigurationsseite** | Einstellungen → Geräte & Dienste → LernTausch | Kinder, Aufgaben und Regeln auf einen Blick — nur lesend (siehe unten). |
 
 ### Prämie anfordern
 
@@ -228,6 +250,54 @@ kennt.
 > Antwort schaltet das Privileg frei und löst die Prämie aus (Schritt 6,
 > „Das Privileg freischalten"). Ohne Regel gibt es keine Aufgabe.
 
+### Die Konfigurationsseite
+
+*Einstellungen → Geräte & Dienste → LernTausch*
+
+Dort gibt es eine eigene Seite für LernTausch. Sie zeigt **Kinder, Aufgaben
+und Regeln auf einen Blick** — alles, was der Eintrag konfiguriert hat,
+ohne dass du jedes einzelne Formular öffnen musst.
+
+Die Seite ist **nur lesend**. Geändert wird weiterhin über die Formulare der
+Unterpunkte (*Konfigurieren → Kind hinzufügen*, *Aufgabe hinzufügen*,
+*Regel hinzufügen*) — dort liegen auch die ganzen Einstellungen. Die Seite
+zeigt dir nur, **was** konfiguriert ist.
+
+> **Wichtig:** Die Seite gehört einem Elternteil. Ein Kind sieht dort nichts.
+> Fehlt in deinem Home Assistant die Integration `panel_custom`, gibt es die
+> Seite nicht — LernTausch läuft trotzdem.
+
+### Exportieren und importieren
+
+*Aktionen → LernTausch → Konfiguration exportieren* (und → *Konfiguration
+importieren*)
+
+Der Export holt die **Konfiguration** des Eintrags als **Dokument**: die
+Kinder, die Aufgaben und die Regeln. Zwei Formen stehen zur Wahl:
+
+| Format | Wofür |
+|--------|-------|
+| **JSON** | Die kanonische Form — zum Weitergeben und zum Einlesen. |
+| **CSV** | Eine flache Tabelle (ein Satz pro Zeile) — zum Anschauen in einem Tabellenprogramm. |
+
+Der Import liest ein solches Dokument wieder ein. Was das Dokument nennt, wird
+angelegt oder aktualisiert; was es **nicht** nennt, bleibt stehen — ein
+Import löscht nichts. Eine Regel, die eine unbekannte Aufgabe nennt, wird
+abgelehnt.
+
+**Was das Dokument nicht mitnimmt:**
+
+| Nicht im Dokument | Warum |
+|-------------------|-------|
+| **Den Fortschritt der Kinder** | Keine offenen Aufgaben, keine Ergebnisse, keine freigeschalteten Privilegien. Das gehört einem frischen Eintrag nicht. |
+| **Die Klassenstufe** | Sie wird aus dem Geburtsjahr berechnet und folgt dem Schuljahr — ein eingefrorener Wert wäre bald falsch. |
+| **Eltern-, Prämien- und ChoreOps-Einträge** | Sie nennen Konten, Geräte und Dienste *dieser* Installation. |
+
+> **Wichtig:** Ein umgezogenes Setup muss seine **Konten neu verknüpfen** (die
+> Konto-IDs gehören zur alten Installation) und die **ChoreOps-Zuordnung neu
+> anlegen** (Schritt 10). Die Aufgaben und Regeln dagegen kannst du
+> unverändert mitnehmen.
+
 ---
 
 ## 8. Was die Rechte bedeuten
@@ -251,11 +321,34 @@ die Aufgabe eines Geschwisters beantworten — auch nicht über die Aktionen.
 | Eine Aufgabe lässt sich nicht speichern | Der Name ist schon vergeben. Nimm einen anderen Namen oder ändere das Kind. |
 | Eine Regel lässt sich nicht speichern | Mindestens eine Aufgabe muss ausgewählt sein (lege zuerst Aufgaben an), und das Privileg darf nicht schon durch eine andere Regel vergeben sein. |
 | Das Privileg wird nie freigeschaltet | Die Regel nennt Aufgaben, die das Kind nie bekommt. Lege die Aufgaben **als Aufgaben-Subentry** an (nicht nur in der Regel) oder prüfe, ob die Aufgabe in der Klassenstufe des Kindes liegt. |
+| LernTausch meldet `kidschores_detected` | Es ist noch ein **KidsChores**-Eintrag geladen. LernTausch spricht nur mit ChoreOps. Richte **ChoreOps** ein — beim Einrichten importiert ChoreOps die alten Speicherschlüssel von KidsChores. Den alten KidsChores-Eintrag kannst du danach in Home Assistant entfernen. |
+| LernTausch meldet `choreops_version_unsupported` | Dein ChoreOps ist **älter als 1.6.0**. Aktualisiere ChoreOps auf **1.6.0 oder neuer** — das ist die Version, gegen die die Brücke gebaut ist. Lade danach den LernTausch-Eintrag neu. |
 | Nach einem Update passt etwas nicht | Nach einem Update lädt Home Assistant den Python-Code neu — **starte Home Assistant neu** (ein „Konfiguration neu laden" reicht nicht, weil der Code der Integration sonst im Speicher bleibt). |
 
 ---
 
 ## 10. ChoreOps-Zuordnung anlegen (optional)
+
+### Die drei Schritte
+
+Die ChoreOps-Anbindung besteht aus drei Schritten:
+
+1. **ChoreOps installieren und einrichten** — du brauchst **ChoreOps ab Version
+   1.6.0**. Das ist die Version, gegen die die Brücke gebaut und geprüft ist.
+2. **Zuordnung anlegen** (dieser Schritt) — damit weiß LernTausch, welches Kind
+   in ChoreOps welches ist, welche ChoreOps-Belohnung zu welchem Privileg
+   gehört und welcher ChoreOps-Approver bestätigt.
+3. **Die Brücke läuft** (Schritt 11) — das Kind fordert die Belohnung in
+   ChoreOps an, LernTausch stellt die Aufgabe, und deine Bestätigung geht
+   zurück an ChoreOps.
+
+> **Wichtig:** **KidsChores wird nicht mehr angebunden.** LernTausch spricht
+> nur noch mit ChoreOps. ChoreOps ist der offizielle Nachfolger von
+> KidsChores und bringt eine eigene Migration mit: beim Einrichten importiert
+> ChoreOps die alten Speicherschlüssel von KidsChores. Richte deshalb zuerst
+> ChoreOps ein, lass die Migration laufen und lege danach die Zuordnung an.
+
+### Die Zuordnung anlegen
 
 *Einstellungen → Geräte & Dienste → LernTausch → Konfigurieren → ChoreOps-Zuordnung hinzufügen*
 

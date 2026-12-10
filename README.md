@@ -8,9 +8,10 @@
 Home Assistant custom integration and Lovelace card. Kids solve learning tasks to
 unlock privileges.
 
-> **Status:** v0.5.0. Setup, options, child/task/rule/parent/reward subentries,
-> per-child entities, the task catalog, the parent approval and the entity
-> rewards are usable. See [docs/STATUS.md](docs/STATUS.md) and
+> **Status:** v0.6.0. Setup, options, child/task/rule/parent/reward subentries,
+> per-child entities, the task catalog, the parent approval, the entity
+> rewards, the parent's approvals on the card, the config panel and the
+> configuration export/import are usable. See [docs/STATUS.md](docs/STATUS.md) and
 > [docs/marketplace.md](docs/marketplace.md).
 
 <!-- ha-marketplace:exclude-start -->
@@ -52,6 +53,44 @@ form.
 
 Parents are Home Assistant users with admin rights; they see every child and can
 offer challenges, change grades and clear lockouts.
+
+## For parents
+
+- **Approvals on the card** -- a parent's card can list the answers that wait
+  for a confirmation, grouped per child, with an **approve** and a **deny**
+  button each. Switch it on in the card's editor (`show_approvals`); it is
+  **off** by default, so a child's card stays as it was.
+- **The config panel** -- under **Settings > Devices & services > LernTausch**
+  there is a page that shows the children, the tasks and the rules at once.
+  It is **read-only**: the subentry forms stay the way the configuration is
+  changed.
+- **Export and import** -- two parent-only actions write the entry's
+  configuration to a document (JSON or CSV) and read such a document back.
+  The document carries the configuration only -- no progress, no class and no
+  parent, reward or ChoreOps settings.
+
+Details: [docs/elternanleitung.md](docs/elternanleitung.md).
+
+## ChoreOps (optional)
+
+LernTausch can be linked to [ChoreOps](https://github.com/ccpk1/ChoreOps), the
+reward system whose rewards become learning tasks. Three steps:
+
+1. Install and set up **ChoreOps 1.6.0 or newer** -- that is the release the
+   bridge is built and tested against.
+2. Add the **ChoreOps mapping** for the child: the LernTausch child becomes a
+   ChoreOps user, a privilege becomes a ChoreOps reward, and a parent becomes
+   the ChoreOps approver. The mapping is what links the two -- without it,
+   LernTausch never calls ChoreOps.
+3. The bridge runs: a reward the child claims in ChoreOps becomes a learning
+   task, and the parent's approval is reported back to ChoreOps.
+
+**KidsChores is not connected any more.** LernTausch speaks only to the
+`choreops` domain. ChoreOps is the official successor of KidsChores and
+imports the old storage keys itself when it is set up.
+
+Details: [docs/choreops_api.md](docs/choreops_api.md) and
+[docs/elternanleitung.md](docs/elternanleitung.md).
 
 ## Documentation
 

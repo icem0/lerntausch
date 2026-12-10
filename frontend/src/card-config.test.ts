@@ -50,7 +50,13 @@ describe("the editor form (AP48)", () => {
     // The slug of a child is not something a user can know (Q12).
     const names = schemaOf(configForm(false)).map((field) => field.name);
     expect(names).not.toContain("child_id");
-    expect(names).toEqual(["child_entity", "pin", "title"]);
+    expect(names).toEqual(["child_entity", "pin", "title", "show_approvals"]);
+  });
+
+  it("offers the approvals of the parent as a switch (AP62)", () => {
+    const field = schemaOf(configForm(false))[3];
+    expect(field.name).toBe("show_approvals");
+    expect(field.selector).toEqual({ boolean: {} });
   });
 
   it("labels the field in both languages", () => {
@@ -58,6 +64,8 @@ describe("the editor form (AP48)", () => {
     const english = configForm(false).computeLabel as (schema: { name: string }) => string;
     expect(german({ name: "child_entity" })).toBe("Kind");
     expect(english({ name: "child_entity" })).toBe("Child");
+    expect(german({ name: "show_approvals" })).toBe("Freigaben anzeigen");
+    expect(english({ name: "show_approvals" })).toBe("Show approvals");
   });
 });
 
@@ -89,6 +97,7 @@ describe("the normalisation of a configuration (AP49)", () => {
       child_id: undefined,
       pin: undefined,
       title: undefined,
+      show_approvals: false,
     });
   });
 
@@ -116,6 +125,30 @@ describe("the normalisation of a configuration (AP49)", () => {
     expect(
       normalizeCardConfig({ config: { child_entity: "sensor.anna_status" } }).child_entity,
     ).toBe("sensor.anna_status");
+  });
+});
+
+describe("the switch of the approvals (AP62)", () => {
+  it("is off when the configuration does not name it", () => {
+    // The card is the child's card today: the approvals are the parent's
+    // opt-in, so a card that says nothing about them keeps the child's view.
+    expect(normalizeCardConfig({}).show_approvals).toBe(false);
+    expect(normalizeCardConfig({ show_approvals: undefined }).show_approvals).toBe(false);
+  });
+
+  it("round-trips through the normalisation", () => {
+    expect(normalizeCardConfig({ show_approvals: true }).show_approvals).toBe(true);
+    expect(normalizeCardConfig({ show_approvals: false }).show_approvals).toBe(false);
+    expect(
+      normalizeCardConfig({ config: { show_approvals: true } }).show_approvals,
+    ).toBe(true);
+  });
+
+  it("refuses a value that is not a boolean", () => {
+    // A broken configuration is an error card of Home Assistant -- a switch
+    // that is quietly read as "off" would hide the approvals.
+    expect(() => normalizeCardConfig({ show_approvals: "yes" })).toThrow();
+    expect(() => normalizeCardConfig({ show_approvals: 1 })).toThrow();
   });
 });
 
