@@ -67,6 +67,7 @@ __all__ = [
     "MathDifficulty",
     "generate_math_batch",
     "generate_math_task",
+    "math_capacity",
     "math_difficulty",
     "seeded_random",
 ]
@@ -133,6 +134,18 @@ def _capacity(difficulty: MathDifficulty) -> int:
     multiplications = tables if "*" in difficulty.operators else 0
     divisions = tables if "/" in difficulty.operators else 0
     return additions + subtractions + multiplications + divisions
+
+
+def math_capacity(grade: int) -> int:
+    """
+    Return how many distinct questions the grade can produce.
+
+    It is the ceiling of :func:`generate_math_batch`: a batch that asks for
+    more questions than this does not exist, so a caller that wants "as many as
+    the class can offer" asks here first -- the selector (AP05) does exactly
+    that when it draws the tasks of one class.
+    """
+    return _capacity(math_difficulty(grade))
 
 
 def _expression(

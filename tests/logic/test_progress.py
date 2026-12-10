@@ -53,8 +53,24 @@ T5 = "2026-12-03T16:21:00"
 #: After the expiry window of the default budget (30 minutes).
 T_MISS = "2026-12-03T17:00:00"
 
+
+def _configured(task: Task) -> Task:
+    """
+    Return the task as the **entry configures** it: with its class in the payload.
+
+    A generated task (one whose class is encoded in its id) belongs to exactly
+    the class it was generated for; a task the entry configures keeps the
+    tolerance of one class, so the streak never locks a child out of it
+    (AP38/AP78).
+    """
+    return Task(task_id=task.task_id, kind=task.kind, payload={**task.payload, "grade": 3})
+
+
 #: A math task of class 3 -- it carries a class, so it steers the streak.
-MATH_TASK = generate_math_task(3, seed=17)
+#: It is a task the **entry configures**: it names its class in the payload,
+#: like a task a parent writes by hand. A generated task (one whose class is
+#: encoded in its id) belongs to exactly its class instead (AP78).
+MATH_TASK = _configured(generate_math_task(3, seed=17))
 #: A multiple-choice task without a class: its difficulty is unknown (AP33).
 NEUTRAL_TASK = Task(task_id="mc-1", kind=TaskKind.MC, payload={"options": ["a", "b"]})
 
