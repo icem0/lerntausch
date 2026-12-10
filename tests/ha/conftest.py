@@ -94,6 +94,17 @@ exception core reports as ``invalid_format`` -- instead of reaching the
 handler. Before AP32 the shim only checked that the required keys were
 present, so the whole suite ran a protocol that real Home Assistant rejects
 (shim honesty, WORKINGPLAN §5 rule 3).
+
+The shim also knows **what a service answers with**. Core keeps a flag on every
+registered service (``Service.supports_response``, ``core.py``:2650) and reads
+it before the handler runs (``core.py``:2964-2987): a caller may only ask for
+the response of a service that supports one, and a service that supports
+nothing but the response refuses a call that does not ask for it. The
+``homeassistant.core`` module of the shim therefore exports core's
+``SupportsResponse``, the registry carries the flag, and ``async_call`` refuses
+what core refuses. Without it the export of **AP22** -- the document is the
+response of the service call -- looked like it worked while real Home
+Assistant never handed the document to the caller.
 """
 
 from __future__ import annotations
@@ -910,6 +921,23 @@ class ServiceCall(Mapping[str, Any]):
         return len(self.data)
 
 
+class SupportsResponse(StrEnum):
+    """
+    Core's ``homeassistant.core.SupportsResponse``: what a service may answer with.
+
+    Core keeps the flag on the registered service (``Service.supports_response``,
+    ``core.py``:2650) and ``ServiceRegistry.async_call`` reads it before the
+    handler runs (``core.py``:2964): ``NONE`` is the default and means the
+    service has no response at all, ``OPTIONAL`` means the service answers when
+    the caller asks for the response, and ``ONLY`` means the service is
+    read-only -- the caller has to ask for the response.
+    """
+
+    NONE = "none"
+    OPTIONAL = "optional"
+    ONLY = "only"
+
+
 class _FakeService:
     """
     One registered service, the shape core's ``Service`` hands around (``core.py``:2554).
@@ -918,20 +946,29 @@ class _FakeService:
     about to call, exactly as core validates a call against the schema the service
     was registered with (``ServiceRegistry.async_call``, ``core.py``:2994), so the
     shim has to expose the schema next to the handler, not hide it behind the call.
+    The ``supports_response`` flag is core's next to it (``Service.supports_response``,
+    ``core.py``:2650): it decides whether a caller may ask the service for a response
+    at all, so the shim has to carry it too.
     """
 
-    def __init__(self, handler: object, schema: object | None) -> None:
-        """Bind the handler to the schema core would validate the call data with."""
+    def __init__(
+        self,
+        handler: object,
+        schema: object | None,
+        supports_response: SupportsResponse = SupportsResponse.NONE,
+    ) -> None:
+        """Bind the handler to the schema and the response flag core registered it with."""
         self.handler = handler
         self.schema = schema
+        self.supports_response = supports_response
 
 
 class _FakeServices:
     """
     Minimal ``hass.services`` stand-in: register handlers and call them.
 
-    ``async_register`` records one :class:`_FakeService` (handler plus schema) under
-    ``domain.name``;
+    ``async_register`` records one :class:`_FakeService` (handler, schema and the
+    response flag) under ``domain.name``;
     ``async_call`` keeps core's full signature (``core.py``:2923) -- ``blocking=True``
     is what makes a caller wait, and a ``target`` mapping, the ``target:`` of an
     action in ``services.yaml``, is merged over the data the user filled in
@@ -941,6 +978,14 @@ class _FakeServices:
     with which data. ``has_service`` and ``async_services_for_domain`` are core's
     registration-discovery API, which is what ``notify_helper`` discovers the
     ``notify.*`` targets through.
+
+    The **response** of a call follows core's rules (``core.py``:2964-2987): a
+    caller that asks for a response (``return_response=True``) may only do so for a
+    service that supports one, and a service that supports nothing but the response
+    (``SupportsResponse.ONLY``) refuses a call that does not ask for it. A response
+    that is not a JSON object is refused as well (``core.py``:3029-3040) -- that is
+    the rule that catches an action whose handler answers with something core cannot
+    hand to a caller.
     """
 
     def __init__(self, hass: HomeAssistant) -> None:
@@ -955,9 +1000,10 @@ class _FakeServices:
         name: str,
         handler: object,
         schema: object | None = None,
+        supports_response: SupportsResponse = SupportsResponse.NONE,
     ) -> str:
-        """Remember a service handler and its schema, return the service id."""
-        self._registry[(domain, name)] = _FakeService(handler, schema)
+        """Remember a service handler, its schema and its response flag."""
+        self._registry[(domain, name)] = _FakeService(handler, schema, supports_response)
         return f"{domain}.{name}"
 
     async def async_call(
@@ -987,26 +1033,74 @@ class _FakeServices:
         exercised the way core exercises it. The ``context`` argument is the
         context of the call: core builds one with the id of the account the call
         was made for, and an automation calls without one (the system context).
+
+        The **response** follows core's rules (``core.py``:2964-2987): asking for
+        the response of a service that supports none is refused with
+        ``service_does_not_support_response``, and calling a service that supports
+        nothing but the response without asking for it is refused with
+        ``service_lacks_response_request``. A response that is not a JSON object is
+        refused as well (``core.py``:3029-3040), the way core refuses it.
+
+        Two deviations from core are left: the shim does not insist on
+        ``blocking=True`` for a response -- it has no event loop to schedule a
+        task on -- and a service that supports no response at all still hands the
+        value of its handler to the caller, which core would answer with ``None``.
+        The older actions of this repo are read that way by their tests.
         """
         if (domain, name) not in self._registry:
             msg = f"no service registered for {domain}.{name}"
             raise KeyError(msg)
         service = self._registry[(domain, name)]
         handler, schema = service.handler, service.schema
+        supports_response = service.supports_response
+        if return_response:
+            if supports_response is SupportsResponse.NONE:
+                msg = f"service_does_not_support_response: {domain}.{name} has no response"
+                raise ServiceValidationError(msg)
+        elif supports_response is SupportsResponse.ONLY:
+            msg = f"service_lacks_response_request: {domain}.{name} answers only with a response"
+            raise ServiceValidationError(msg)
         data = dict(call_data or {})
         if target is not None:
             data.update(target)
         self._calls.append((domain, name, data))
         data = schema(data) if schema is not None else data
-        service_call = ServiceCall(self.hass, domain, name, data, context)
+        service_call = ServiceCall(self.hass, domain, name, data, context, return_response)
         result = handler(service_call)  # type: ignore[call-arg]
         if isawaitable(result):
             result = await result
+        if return_response:
+            if not isinstance(result, dict):
+                msg = (
+                    f"service_reponse_invalid: {domain}.{name} answered with a "
+                    f"{type(result).__name__}, not a JSON object"
+                )
+                raise HomeAssistantError(msg)
+            return result
+        if supports_response is not SupportsResponse.NONE:
+            # Core answers ``None`` when the caller did not ask for a response
+            # (``core.py``:3030) -- and a service that supports a response hands
+            # it to the caller who asked for it and to nobody else.
+            return None
         return result
 
     def calls(self) -> list[tuple[str, str, dict[str, object]]]:
         """Return the calls made so far as ``(domain, name, data)``."""
         return list(self._calls)
+
+    def supports_response(self, domain: str, service: str) -> SupportsResponse:
+        """
+        Return what a service supports as a response (core's own API).
+
+        Core's ``ServiceRegistry.supports_response`` (``core.py``:2744) tells a
+        caller what to expect from a service before it calls it, so the shim
+        offers the same method. A service that is not registered supports no
+        response at all.
+        """
+        registered = self._registry.get((domain, service))
+        if registered is None:
+            return SupportsResponse.NONE
+        return registered.supports_response
 
     def has_service(self, domain: str, name: str) -> bool:
         """Say whether one service is registered (core API, async friendly)."""
@@ -2512,6 +2606,10 @@ def config_entry_only_config_schema(
 # wraps and ``hass.data`` looks the same up.
 DATA_EXTRA_MODULE_URL = "frontend_extra_module_url"
 DATA_EXTRA_JS_URL_ES5 = "frontend_extra_js_url_es5"
+# The key of the registered panels (``components/frontend/__init__.py``).
+DATA_PANELS = "frontend_panels"
+# Core's event the frontend fires when a panel came or went.
+EVENT_PANELS_UPDATED = "panel_updated"
 
 
 class StaticPathConfig:
@@ -2606,6 +2704,157 @@ def async_setup_frontend(
     return True
 
 
+class Panel:
+    """
+    Core's panel record (``components/frontend/__init__.py``).
+
+    The fields are the ones the frontend reads back over the
+    ``get_panels`` command: the component that owns the panel, its title and
+    icon, the url path it is served under, the config it hands to the web
+    component, and the two flags that decide who may see it.
+    """
+
+    def __init__(
+        self,
+        component_name: str,
+        sidebar_title: str | None,
+        sidebar_icon: str | None,
+        sidebar_default_visible: bool,
+        frontend_url_path: str | None,
+        config: dict[str, Any] | None,
+        require_admin: bool,
+        config_panel_domain: str | None,
+        show_in_sidebar: bool,
+    ) -> None:
+        """Bind the panel to its fields, the way core's constructor does."""
+        self.component_name = component_name
+        self.sidebar_title = sidebar_title
+        self.sidebar_icon = sidebar_icon
+        self.sidebar_default_visible = sidebar_default_visible
+        self.frontend_url_path = frontend_url_path or component_name
+        self.config = config
+        self.require_admin = require_admin
+        self.config_panel_domain = config_panel_domain
+        self.show_in_sidebar = show_in_sidebar
+
+
+def async_register_built_in_panel(
+    hass: HomeAssistant,
+    component_name: str,
+    sidebar_title: str | None = None,
+    sidebar_icon: str | None = None,
+    sidebar_default_visible: bool = True,
+    frontend_url_path: str | None = None,
+    config: dict[str, Any] | None = None,
+    require_admin: bool = False,
+    *,
+    update: bool = False,
+    config_panel_domain: str | None = None,
+    show_in_sidebar: bool = True,
+) -> None:
+    """
+    Register a built-in panel (core's ``components/frontend``).
+
+    Core refuses to overwrite a panel of another owner unless ``update`` is
+    asked for -- the ``ValueError`` is what the integration's registration has
+    to live with.
+    """
+    panel = Panel(
+        component_name,
+        sidebar_title,
+        sidebar_icon,
+        sidebar_default_visible,
+        frontend_url_path,
+        config,
+        require_admin,
+        config_panel_domain,
+        show_in_sidebar,
+    )
+    panels = hass.data.setdefault(DATA_PANELS, {})
+    if not update and (existing := panels.get(panel.frontend_url_path)) is not None:
+        msg = (
+            f"Overwriting panel {panel.frontend_url_path} owned by"
+            f" {existing.component_name}"
+        )
+        raise ValueError(msg)
+    panels[panel.frontend_url_path] = panel
+    hass.bus.async_fire(EVENT_PANELS_UPDATED)
+
+
+def async_remove_panel(
+    hass: HomeAssistant,
+    frontend_url_path: str,
+    *,
+    warn_if_unknown: bool = True,
+) -> None:
+    """Remove a built-in panel (core's ``components/frontend``)."""
+    panel = hass.data.get(DATA_PANELS, {}).pop(frontend_url_path, None)
+    if panel is None:
+        if warn_if_unknown:
+            hass.frontend_changes.append(("removed unknown", frontend_url_path))
+        return
+    hass.bus.async_fire(EVENT_PANELS_UPDATED)
+
+
+def async_panel_exists(hass: HomeAssistant, frontend_url_path: str) -> bool:
+    """Return whether a panel is registered for the url path."""
+    return frontend_url_path in hass.data.get(DATA_PANELS, {})
+
+
+async def async_register_custom_panel(
+    hass: HomeAssistant,
+    frontend_url_path: str,
+    webcomponent_name: str,
+    sidebar_title: str | None = None,
+    sidebar_icon: str | None = None,
+    js_url: str | None = None,
+    module_url: str | None = None,
+    embed_iframe: bool = False,
+    trust_external: bool = False,
+    config: dict[str, Any] | None = None,
+    require_admin: bool = False,
+    config_panel_domain: str | None = None,
+    handle_safe_area: bool = False,
+) -> None:
+    """
+    Register a custom panel (core's ``components/panel_custom``).
+
+    Core's own function builds the ``_panel_custom`` block of the panel config
+    -- the name of the web component, the iframe flags and the url of the
+    module -- and hands the whole thing to the frontend integration. It is a
+    coroutine in core, and it refuses a panel without a script and a config
+    that is not a mapping.
+    """
+    if js_url is None and module_url is None:
+        msg = "Either js_url, module_url or html_url is required."
+        raise ValueError(msg)
+    if config is not None and not isinstance(config, dict):
+        msg = "Config needs to be a dictionary."
+        raise ValueError(msg)
+    custom_panel_config: dict[str, Any] = {
+        "name": webcomponent_name,
+        "embed_iframe": embed_iframe,
+        "trust_external": trust_external,
+        "handle_safe_area": handle_safe_area,
+    }
+    if js_url is not None:
+        custom_panel_config["js_url"] = js_url
+    if module_url is not None:
+        custom_panel_config["module_url"] = module_url
+    panel_config = dict(config) if config is not None else {}
+    panel_config["_panel_custom"] = custom_panel_config
+    async_register_built_in_panel(
+        hass,
+        component_name="custom",
+        sidebar_title=sidebar_title,
+        sidebar_icon=sidebar_icon,
+        frontend_url_path=frontend_url_path,
+        config=panel_config,
+        require_admin=require_admin,
+        config_panel_domain=config_panel_domain,
+    )
+
+
 # --- Module injection --------------------------------------------------------
 
 
@@ -2666,6 +2915,7 @@ def _install_homeassistant_shim() -> None:
         "homeassistant.components.frontend",
         "homeassistant.components.http",
         "homeassistant.components.number",
+        "homeassistant.components.panel_custom",
         "homeassistant.components.persistent_notification",
         "homeassistant.components.sensor",
         "homeassistant.components.websocket_api",
@@ -2701,6 +2951,7 @@ def _install_homeassistant_shim() -> None:
     core = modules["homeassistant.core"]
     core.Context = Context
     core.ServiceCall = ServiceCall
+    core.SupportsResponse = SupportsResponse
 
     data_entry_flow = modules["homeassistant.data_entry_flow"]
     data_entry_flow.Required = FlowRequired
@@ -2800,6 +3051,9 @@ def _install_homeassistant_shim() -> None:
     const = modules["homeassistant.const"]
     const.EntityCategory = EntityCategory
     const.EVENT_HOMEASSISTANT_STOP = "homeassistant_stop"
+    # Core's ``homeassistant/const.py``: the event the frontend fires when a
+    # panel came or went (``components/frontend/__init__.py``).
+    const.EVENT_PANELS_UPDATED = EVENT_PANELS_UPDATED
 
     http = modules["homeassistant.components.http"]
     http.StaticPathConfig = StaticPathConfig
@@ -2807,9 +3061,18 @@ def _install_homeassistant_shim() -> None:
     frontend = modules["homeassistant.components.frontend"]
     frontend.async_setup = async_setup_frontend
     frontend.DATA_EXTRA_MODULE_URL = DATA_EXTRA_MODULE_URL
+    frontend.DATA_PANELS = DATA_PANELS
     frontend.UrlManager = UrlManager
     frontend.add_extra_js_url = add_extra_js_url
     frontend.remove_extra_js_url = remove_extra_js_url
+    frontend.async_register_built_in_panel = async_register_built_in_panel
+    frontend.async_remove_panel = async_remove_panel
+    frontend.async_panel_exists = async_panel_exists
+
+    # Core's ``components/panel_custom``: the documented way to get an
+    # integration-owned page out of the settings (AP21).
+    panel_custom = modules["homeassistant.components.panel_custom"]
+    panel_custom.async_register_panel = async_register_custom_panel
 
     notifications = modules["homeassistant.components.persistent_notification"]
     notifications.DOMAIN = PERSISTENT_NOTIFICATION_DOMAIN

@@ -19,13 +19,16 @@ What they pin:
   the coordinator sees them after the reload,
 * a document that names a task nobody knows is **refused**, and nothing is
   written,
-* a failing reload rolls the writes back: the entry stays as it was.
+* a failing reload rolls the writes back: the entry stays as it was,
+* the **response** of the two actions is pinned in
+  ``tests/ha/test_service_response.py``.
 """
 
 from __future__ import annotations
 
 import asyncio
 import json
+from typing import Any
 
 import pytest
 from conftest import User
@@ -132,11 +135,32 @@ def _call(
     name: str,
     payload: dict[str, object],
     user_id: str | None = "u-admin",
+    response: bool = False,
 ) -> object:
-    """Run an action as the account ``user_id`` (the system context without one)."""
+    """
+    Run an action as the account ``user_id`` (the system context without one).
+
+    ``response=True`` asks the action for its response, the way a caller does:
+    core hands a response only to a caller that asks for it, and only when the
+    call waits for the handler (``blocking=True``).
+    """
     return asyncio.run(
-        hass.services.async_call(DOMAIN, name, payload, context=Context(user_id=user_id))
+        hass.services.async_call(
+            DOMAIN,
+            name,
+            payload,
+            blocking=True,
+            context=Context(user_id=user_id),
+            return_response=response,
+        )
     )
+
+
+def _export(hass: HomeAssistant, payload: dict[str, object] | None = None) -> dict[str, Any]:
+    """Ask the export for its response and return the document it answers with."""
+    answer = _call(hass, SERVICE_EXPORT_CONFIG, payload or {}, response=True)
+    expect(isinstance(answer, dict), "the export answers with the document")
+    return dict(answer)
 
 
 def _document_text(document: dict[str, object]) -> str:
@@ -156,9 +180,7 @@ def test_a_parent_may_export_the_configuration() -> None:
         entry,
         ConfigSubentry(RULE_DATA, RULE_SUBENTRY_TYPE, "garden", unique_id="garden"),
     )
-    text = _call(hass, SERVICE_EXPORT_CONFIG, {})
-    expect(isinstance(text, str), "the export answers with the document")
-    exported = json.loads(str(text))
+    exported = _export(hass)
     expect(exported["format"] == "lerntausch.config", "the document names its format")
     expect(exported["version"] == 1, "the document names its version")
     expect(len(exported["children"]) == 1, "the child is in the document")
@@ -172,8 +194,7 @@ def test_the_export_carries_no_runtime_data() -> None:
     """The progress of a child is not part of the configuration."""
     hass = HomeAssistant()
     _setup(hass)
-    text = _call(hass, SERVICE_EXPORT_CONFIG, {})
-    exported = json.loads(str(text))
+    exported = _export(hass)
     expect(set(exported) == {"format", "version", "children", "tasks", "rules"}, "no runtime half")
     expect("grade" not in exported["children"][0], "the class is derived, not exported")
 
@@ -182,9 +203,8 @@ def test_the_export_may_be_the_flat_csv() -> None:
     """The CSV form is the same content in one table."""
     hass = HomeAssistant()
     _setup(hass)
-    text = _call(hass, SERVICE_EXPORT_CONFIG, {"format": "csv"})
-    expect(isinstance(text, str), "the export answers with the document")
-    lines = str(text).splitlines()
+    exported = _export(hass, {"format": "csv"})
+    lines = str(exported["csv"]).splitlines()
     expect(lines[0].startswith("record,id,name"), "the CSV form starts with its header row")
     expect(lines[1].startswith("child,c1,Ada"), "the child is the first row")
 
@@ -193,12 +213,12 @@ def test_a_child_may_neither_export_nor_import() -> None:
     """The configuration of a family is the parents' business."""
     hass = HomeAssistant()
     entry, _coordinator = _setup(hass)
-    for name, payload in (
-        (SERVICE_EXPORT_CONFIG, {}),
-        (SERVICE_IMPORT_CONFIG, {"document": _document_text(DOCUMENT)}),
+    for name, payload, response in (
+        (SERVICE_EXPORT_CONFIG, {}, True),
+        (SERVICE_IMPORT_CONFIG, {"document": _document_text(DOCUMENT)}, False),
     ):
         with pytest.raises(ServiceValidationError, match="requires the parent"):
-            _call(hass, name, payload, "u-c1")
+            _call(hass, name, payload, "u-c1", response=response)
     expect(
         not entry.get_subentries_of_type(TASK_SUBENTRY_TYPE),
         "the refused import left the entry alone",
@@ -209,9 +229,10 @@ def test_an_automation_may_export_and_import() -> None:
     """A system context is let through, like every other action."""
     hass = HomeAssistant()
     _setup(hass)
-    text = _call(hass, SERVICE_EXPORT_CONFIG, {}, None)
-    expect(isinstance(text, str), "the system context may export")
-    summary = _call(hass, SERVICE_IMPORT_CONFIG, {"document": _document_text(DOCUMENT)}, None)
+    document = _call(hass, SERVICE_EXPORT_CONFIG, {}, None, response=True)
+    expect(isinstance(document, dict), "the system context may export")
+    text = _document_text(DOCUMENT)
+    summary = _call(hass, SERVICE_IMPORT_CONFIG, {"document": text}, None, response=True)
     expect(isinstance(summary, dict), "the system context may import")
 
 
@@ -219,7 +240,8 @@ def test_the_import_creates_real_subentries() -> None:
     """The import writes the config subentries of the entry, not a state."""
     hass = HomeAssistant()
     entry, _coordinator = _setup(hass)
-    summary = _call(hass, SERVICE_IMPORT_CONFIG, {"document": _document_text(DOCUMENT)})
+    text = _document_text(DOCUMENT)
+    summary = _call(hass, SERVICE_IMPORT_CONFIG, {"document": text}, response=True)
     expect(isinstance(summary, dict), "the import answers with a summary")
     tasks = entry.get_subentries_of_type(TASK_SUBENTRY_TYPE)
     rules = entry.get_subentries_of_type(RULE_SUBENTRY_TYPE)
@@ -327,16 +349,14 @@ def test_the_export_and_the_import_round_trip() -> None:
         entry,
         ConfigSubentry(RULE_DATA, RULE_SUBENTRY_TYPE, "garden", unique_id="garden"),
     )
-    exported = str(_call(hass, SERVICE_EXPORT_CONFIG, {}))
+    exported = json.dumps(_export(hass))
 
     other = ConfigEntry("eid2", {"title": "Familie 2"})
     asyncio.run(hass.config_entries.async_add(other))
     hass.data[DOMAIN]["eid2"] = hass.data[DOMAIN]["eid"]
     _call(hass, SERVICE_IMPORT_CONFIG, {"document": exported, "config_entry_id": "eid2"})
-    again = str(
-        _call(hass, SERVICE_EXPORT_CONFIG, {"config_entry_id": "eid2"}),
-    )
-    expect(json.loads(again) == json.loads(exported), "the second export is the same document")
+    again = _export(hass, {"config_entry_id": "eid2"})
+    expect(again == json.loads(exported), "the second export is the same document")
 
 
 def test_the_csv_form_travels_through_the_same_import() -> None:
@@ -351,7 +371,7 @@ def test_the_csv_form_travels_through_the_same_import() -> None:
         entry,
         ConfigSubentry(RULE_DATA, RULE_SUBENTRY_TYPE, "garden", unique_id="garden"),
     )
-    exported = str(_call(hass, SERVICE_EXPORT_CONFIG, {"format": "csv"}))
+    exported = str(_export(hass, {"format": "csv"})["csv"])
     expect(exported.splitlines()[0].startswith("record,id,name"), "the flat form")
 
     other = ConfigEntry("eid2", {"title": "Familie 2"})
@@ -372,5 +392,5 @@ def test_the_notify_target_of_a_child_is_not_exported() -> None:
         entry.get_subentries_of_type(CHILD_SUBENTRY_TYPE)[0],
         data={**CHILD_DATA, "notify_service": "mobile_app_ada_tablet"},
     )
-    exported = json.loads(str(_call(hass, SERVICE_EXPORT_CONFIG, {})))
+    exported = _export(hass)
     expect("notify_service" not in exported["children"][0], "the target stays at home")

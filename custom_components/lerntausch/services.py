@@ -44,6 +44,16 @@ WebSocket path uses and refuses what the role does not allow -- as a
 system-context exception and the treatment of ``now``/``seed`` are documented
 in :mod:`custom_components.lerntausch.services_rights`.
 
+**The registration carries the response flag of an action.** Core hands a
+response to a caller only for a service that was registered with
+``supports_response`` (``ServiceRegistry.async_register``, ``core.py``:2782),
+and such a response is a JSON object (``ServiceResponse``). The export of the
+configuration (**AP22**) is read-only and its output is the document, so it is
+registered with ``SupportsResponse.ONLY``: the caller has to ask for the
+response. The import writes the configuration and answers with a summary, so it
+is registered with ``SupportsResponse.OPTIONAL``. The other actions change the
+state of the entry and answer with nothing.
+
 Handlers are ``async`` functions of ``(hass, call_data)`` bound to a specific
 ``hass`` with :func:`functools.partial` at registration time, mirroring how a
 component closes over ``hass`` for its per-entry services. The WebSocket path
@@ -72,6 +82,7 @@ from dataclasses import replace
 from functools import partial
 from typing import TYPE_CHECKING
 
+from homeassistant.core import SupportsResponse
 from homeassistant.exceptions import ServiceValidationError
 
 from .choreops_adapter import repair_state
@@ -178,6 +189,21 @@ SERVICE_NAMES = (
     SERVICE_EXPORT_CONFIG,
     SERVICE_IMPORT_CONFIG,
 )
+
+#: The actions that answer with a **response**, and what a caller may ask for.
+#: Core hands a response only to a caller that asks for it (``return_response``)
+#: and only for a service that was registered with the matching flag
+#: (``ServiceRegistry.async_register``, ``core.py``:2782): ``ONLY`` is for a
+#: read-only action whose output is the result, ``OPTIONAL`` for an action that
+#: changes something and answers with a summary besides. The other actions of
+#: this integration answer with nothing: they change the state of the entry.
+RESPONSE_FLAGS: dict[str, SupportsResponse] = {
+    # **AP22**: the export is read-only -- the document is its output -- so the
+    # caller has to ask for the response; the import writes the configuration
+    # and answers with a summary a caller may ask for.
+    SERVICE_EXPORT_CONFIG: SupportsResponse.ONLY,
+    SERVICE_IMPORT_CONFIG: SupportsResponse.OPTIONAL,
+}
 
 
 # --- handlers -----------------------------------------------------------------
@@ -352,6 +378,7 @@ def register_services(hass: HomeAssistant) -> None:
             name,
             partial(guard_service_call, hass, handler, name),
             schema=schema,
+            supports_response=RESPONSE_FLAGS.get(name, SupportsResponse.NONE),
         )
 
 

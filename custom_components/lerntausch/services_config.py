@@ -18,6 +18,14 @@ The export returns the document as the **response of the service call**, so an
 automation or the REST API can write it down. It is deliberately not fired as an
 event: an event is read by every account of the Home Assistant, and the whole
 configuration of a family must not reach a child's browser that way.
+
+Core hands a response to a caller only for a service that is registered with
+``supports_response`` (``ServiceRegistry.async_register``), and such a response
+is a JSON object (``ServiceResponse``). The export is therefore registered with
+``SupportsResponse.ONLY`` -- it is read-only and its output is the result, so a
+caller has to ask for the response -- and the import with
+``SupportsResponse.OPTIONAL``: it writes the configuration and answers with a
+summary, which a caller may ask for. The document leaves as a JSON object.
 """
 
 from __future__ import annotations
@@ -85,13 +93,18 @@ def schema_import_config(call_data: Mapping[str, object]) -> dict[str, object]:
 async def svc_export_config(
     hass: HomeAssistant,
     call_data: Mapping[str, object],
-) -> str:
+) -> dict[str, object]:
     """
     Return the configuration of the entry as a document (parent-only).
 
     The document carries the children, the tasks and the rules the entry
     configures -- not the runtime data of the children. It is returned as the
     response of the call, so a parent (or an automation) can write it down.
+
+    The response is a **JSON object**: core hands a response to a caller as one
+    (``ServiceResponse``), and a document that is not plain JSON data would
+    break the JSON encoder of the caller. The flat CSV form adds the table
+    under :data:`~custom_components.lerntausch.config_export.CSV_KEY`.
     """
     entry_id, coordinator = resolve_entry(hass, call_data)
     entry = hass.config_entries.async_get_entry(entry_id)

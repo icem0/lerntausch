@@ -2173,12 +2173,14 @@ and subentry for subentry. AP22 gives the entry a way out and a way in: two
   menu shape of both actions.
 - **Cannot be verified locally:** Home Assistant itself and hassfest (the menu
   of the two actions, the new translations) cannot be checked in this
-  workspace. One gap is open and named here: the document is the **return
-  value** of the service handler, and core hands a response to a caller only
-  for a service that is registered with `supports_response`
-  (`docs/config_ui.md` §2.3) -- the registration does not set it yet, so
-  whether real core delivers the document has to be checked on an instance
-  before the release.
+  workspace. The document is the **return value** of the service handler, and
+  core hands a response to a caller only for a service registered with
+  `supports_response` (`docs/config_ui.md` §2.3) -- the export is registered
+  with `SupportsResponse.ONLY` (read-only: the document *is* the result, so the
+  caller has to ask for it) and the import with `SupportsResponse.OPTIONAL`
+  (it writes and answers with a summary besides). Whether real core delivers
+  the document over REST and over the WebSocket still has to be checked on an
+  instance before the release.
 
 ## Next AP
 

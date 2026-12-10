@@ -24,6 +24,8 @@ What they pin:
 
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from custom_components.lerntausch.logic.children import child_from_subentry
@@ -38,6 +40,7 @@ from custom_components.lerntausch.logic.config_document import (
     document_from_config,
     document_from_json,
     document_to_json,
+    document_to_json_object,
 )
 from custom_components.lerntausch.logic.config_document_csv import (
     CSV_COLUMNS,
@@ -290,3 +293,22 @@ def test_a_rule_without_a_known_task_is_left_out() -> None:
     doc = document_from_config(STATE.children, STATE.tasks, (RULE, dangling))
     expect(len(doc[RULES_KEY]) == 1, "the rule without a known task is left out")
     expect(doc[RULES_KEY][0]["rule_id"] == "garden", "the rule with a known task stays")
+
+
+def test_the_document_is_plain_json_data() -> None:
+    """The document is a JSON object, the way a response of a service call is."""
+    data = document_to_json_object(document())
+    expect(isinstance(data, dict), "the document is a JSON object")
+    expect(json.loads(json.dumps(data)) == data, "the document survives a JSON round trip")
+
+
+def test_a_document_that_is_no_plain_json_is_refused() -> None:
+    """A payload JSON cannot carry is refused instead of quietly changed."""
+    task = Task(
+        task_id="math-7-4",
+        kind=TaskKind.MATH,
+        payload={"question": "7 + 4 = ?", "operands": (7, 4)},
+    )
+    doc = document_from_config(STATE.children, (task,), STATE.rules)
+    with pytest.raises(ValueError, match="plain JSON"):
+        document_to_json_object(doc)

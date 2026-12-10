@@ -167,6 +167,7 @@ __all__ = [
     "document_from_config",
     "document_from_json",
     "document_to_json",
+    "document_to_json_object",
 ]
 
 
@@ -259,6 +260,45 @@ def document_to_json(document: Mapping[str, object]) -> str:
     except (TypeError, ValueError) as err:
         msg = f"config document: the document holds data that is not plain JSON: {err}"
         raise ValueError(msg) from err
+
+
+def _plain_json(value: object, label: str) -> None:
+    """
+    Refuse a value that plain JSON cannot carry (a tuple, a set, a timestamp).
+
+    The check is stricter than ``json.dumps``, which would turn a tuple into an
+    array and would refuse a set: the document that leaves the integration is
+    the document the entry configures, so a value that is not plain JSON data
+    is refused instead of quietly changed.
+    """
+    if value is None or isinstance(value, (bool, int, float, str)):
+        return
+    if isinstance(value, list):
+        for index, item in enumerate(value):
+            _plain_json(item, f"{label}[{index}]")
+        return
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if not isinstance(key, str):
+                msg = f"{label}: expected a string key, got {type(key).__name__}"
+                raise ValueError(msg)
+            _plain_json(item, f"{label}[{key!r}]")
+        return
+    msg = f"{label}: only plain JSON data is allowed, got {type(value).__name__}"
+    raise ValueError(msg)
+
+
+def document_to_json_object(document: Mapping[str, object]) -> dict[str, object]:
+    """
+    Return the document as plain JSON data: a JSON object with plain values.
+
+    The response of a service call is JSON (core's ``ServiceResponse`` is a
+    JSON object), so a document holding a tuple, a set or a timestamp would
+    break the JSON encoder of the caller. Such a document is refused here with
+    a ``ValueError``.
+    """
+    _plain_json(document, "config document")
+    return dict(document)
 
 
 def document_from_json(text: str) -> dict[str, object]:
