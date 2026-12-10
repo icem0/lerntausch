@@ -150,6 +150,25 @@ ist **kein Recht**: sie steht im Karten-Config im Klartext und schützt nicht
 gegen ein Kind, das in den Entwicklerwerkzeugen nachschaut. Sie hält nur
 verhindert, dass am gemeinsamen Tablet versehentlich mitgelesen wird.
 
+### Die wartenden Antworten
+
+Hat das Kind eine Aufgabe richtig beantwortet und verlangt die Regel eine
+Bestätigung, wartet die Antwort auf dich. Die Karte eines Elternteils zeigt
+diese Antworten — **je Kind gruppiert** — mit der Frage, der Antwort, den
+Versuchen und dem Zeitpunkt.
+
+Bei jeder Antwort stehen zwei Knöpfe:
+
+| Knopf | Was passiert |
+|-------|--------------|
+| **Freigeben** | Die Antwort gilt als bestätigt: das Privileg wird freigeschaltet, und eine Prämie dahinter läuft. |
+| **Ablehnen** | Die Antwort bleibt als Ergebnis erhalten, aber das Privileg wird **nicht** freigeschaltet. |
+
+> **Wichtig:** Die Liste ist **aus** (Vorgabe). Im Editor der Karte findest du
+> den Schalter **„Freigaben anzeigen"** (im Karten-Config heißt er
+> `show_approvals`); erst wenn du ihn einschaltest, erscheint die Liste. Eine
+> Kinderkarte bleibt damit genau so, wie sie vorher war.
+
 ### Das Privileg freischalten
 
 Hat das Kind die Aufgabe richtig gelöst, meldet die Karte **„Privileg
@@ -198,7 +217,10 @@ gibt es „du hast eine offene Aufgabe" oder — für Eltern — „gesperrt" un
 | **Sperre zurücksetzen** | Aktionen → LernTausch | Eine Sperre aufheben. |
 | **Kind mit HA-Benutzer verknüpfen** | Aktionen → LernTausch | Ein Kind einem eigenen Home Assistant-Konto zuordnen, ohne das Kind neu anzulegen. |
 | **Zustand reparieren** | Aktionen → LernTausch | Die gespeicherten Daten prüfen und reparieren, falls etwas kaputt ist. |
+| **Konfiguration exportieren** | Aktionen → LernTausch | Die Konfiguration des Eintrags als Dokument (JSON oder CSV) holen. |
+| **Konfiguration importieren** | Aktionen → LernTausch | Ein solches Dokument wieder einlesen. |
 | **Globale Einstellungen** | Konfigurieren → Einstellungen | Gültigkeit der Aufgaben, Versuche, Sperre und Aufbewahrung der Ergebnisse — **Vorgaben**; eine Regel mit eigenen Werten gewinnt. |
+| **Die Konfigurationsseite** | Einstellungen → Geräte & Dienste → LernTausch | Kinder, Aufgaben und Regeln auf einen Blick — nur lesend (siehe unten). |
 
 ### Prämie anfordern
 
@@ -227,6 +249,54 @@ kennt.
 > **Wichtig:** Eine Anfrage ist keine Freigabe. Erst deine Bestätigung der
 > Antwort schaltet das Privileg frei und löst die Prämie aus (Schritt 6,
 > „Das Privileg freischalten"). Ohne Regel gibt es keine Aufgabe.
+
+### Die Konfigurationsseite
+
+*Einstellungen → Geräte & Dienste → LernTausch*
+
+Dort gibt es eine eigene Seite für LernTausch. Sie zeigt **Kinder, Aufgaben
+und Regeln auf einen Blick** — alles, was der Eintrag konfiguriert hat,
+ohne dass du jedes einzelne Formular öffnen musst.
+
+Die Seite ist **nur lesend**. Geändert wird weiterhin über die Formulare der
+Unterpunkte (*Konfigurieren → Kind hinzufügen*, *Aufgabe hinzufügen*,
+*Regel hinzufügen*) — dort liegen auch die ganzen Einstellungen. Die Seite
+zeigt dir nur, **was** konfiguriert ist.
+
+> **Wichtig:** Die Seite gehört einem Elternteil. Ein Kind sieht dort nichts.
+> Fehlt in deinem Home Assistant die Integration `panel_custom`, gibt es die
+> Seite nicht — LernTausch läuft trotzdem.
+
+### Exportieren und importieren
+
+*Aktionen → LernTausch → Konfiguration exportieren* (und → *Konfiguration
+importieren*)
+
+Der Export holt die **Konfiguration** des Eintrags als **Dokument**: die
+Kinder, die Aufgaben und die Regeln. Zwei Formen stehen zur Wahl:
+
+| Format | Wofür |
+|--------|-------|
+| **JSON** | Die kanonische Form — zum Weitergeben und zum Einlesen. |
+| **CSV** | Eine flache Tabelle (ein Satz pro Zeile) — zum Anschauen in einem Tabellenprogramm. |
+
+Der Import liest ein solches Dokument wieder ein. Was das Dokument nennt, wird
+angelegt oder aktualisiert; was es **nicht** nennt, bleibt stehen — ein
+Import löscht nichts. Eine Regel, die eine unbekannte Aufgabe nennt, wird
+abgelehnt.
+
+**Was das Dokument nicht mitnimmt:**
+
+| Nicht im Dokument | Warum |
+|-------------------|-------|
+| **Den Fortschritt der Kinder** | Keine offenen Aufgaben, keine Ergebnisse, keine freigeschalteten Privilegien. Das gehört einem frischen Eintrag nicht. |
+| **Die Klassenstufe** | Sie wird aus dem Geburtsjahr berechnet und folgt dem Schuljahr — ein eingefrorener Wert wäre bald falsch. |
+| **Eltern-, Prämien- und ChoreOps-Einträge** | Sie nennen Konten, Geräte und Dienste *dieser* Installation. |
+
+> **Wichtig:** Ein umgezogenes Setup muss seine **Konten neu verknüpfen** (die
+> Konto-IDs gehören zur alten Installation) und die **ChoreOps-Zuordnung neu
+> anlegen** (Schritt 10). Die Aufgaben und Regeln dagegen kannst du
+> unverändert mitnehmen.
 
 ---
 

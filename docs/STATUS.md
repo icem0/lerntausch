@@ -33,16 +33,17 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 | AP18 | Frontend build (Lit/TS) + resource registration (static path + `add_extra_js_url`) (old AP13) | done |
 | AP19 | Child dashboard card (picker entry, `getConfigForm`) (old AP14) | done (v0.2.0) |
 | AP20 | Parent dashboard card (approvals + statistics) (old AP15) -- the approvals came with AP62, the statistics are still open | done (via AP62) |
-| AP21 | Config panel (`config_panel_domain`) task/rule editor + CSV + card features (old AP16) | pending |
+| AP21 | Config panel (`config_panel_domain`) task/rule editor + CSV + card features (old AP16) -- the **read-only panel** came with AP21; the **card features** (`window.customCardFeatures`) and the **CSV surface in the panel** are still open | done (the panel; the card features are still open) |
 | AP22 | Import/export JSON + CSV backend (old AP17) | done |
-| AP23 | Docs, README, samples, release `v0.1.0` (old AP18) -- the release is at v0.5.0, the docs part is what is left | pending |
+| AP23 | Docs, README, samples, release `v0.1.0` (old AP18) -- the release is at v0.6.0, the docs came with AP63; the samples and the catalog PR checklist are still open | pending |
 | AP62 | Parents see the waiting answers and decide them (approve/deny) | done |
+| AP63 | The documentation and the release of v0.6.0 (docs + the version bump in all eight markers) | done |
 | AP77 | KidsChores retirement + ChoreOps version floor (two repair notes) | done |
 | AP78 | selector_pool.py (one batch per class, one question per child) | done |
 
 ## Decisions
 
-- Repo is a Marketplace/custom integration repository (integration + bundled card), version `0.5.0`; see `docs/marketplace.md`.
+- Repo is a Marketplace/custom integration repository (integration + bundled card), version `0.6.0`; see `docs/marketplace.md`.
 - Domain `lerntausch`; issue tracker key `lerntausch`.
 - Storage key `lerntausch.data`, version `1`, migration hook reserved.
 - Storage `Store` call fixed in AP09 to the HA core argument order `Store(hass, version, key)` (was swapped in AP07); the key/version semantics are unchanged, only the binding.
@@ -2182,25 +2183,81 @@ and subentry for subentry. AP22 gives the entry a way out and a way in: two
   the document over REST and over the WebSocket still has to be checked on an
   instance before the release.
 
+## AP63 -- The documentation and the release of v0.6.0 (done)
+
+The release of **v0.6.0** is the documentation half of this round: the docs
+that describe what the parents can now do, the **release notes** as a file,
+and the **version bump in all eight markers**. The code of the round is
+AP21, AP22, AP62, AP77 and AP78; this section is the paperwork around it.
+
+- **The version moved to 0.6.0 in all eight places**
+  (`scripts/check_version.py` is the definition of what a bump touches):
+  `manifest.json`, `const.FRONTEND_VERSION`, `pyproject.toml`,
+  `frontend/package.json`, `MODULE_VERSION`, the tsup banner, the README and
+  this file. **0.6.0 and not 0.5.1**: the parent's document gains the key
+  `pending_approvals` (AP62), the actions menu gains two actions (AP22) and
+  the config panel is a new surface (AP21) -- but the **stored state document
+  does not change shape**, so an old document keeps loading unchanged. That is
+  a minor version, not a major one.
+- **The banner carried a stale cache handle.** `frontend/tsup.config.ts`
+  hard-coded the query as `?v=0.3.2` while the version was 0.5.0. The query
+  the integration registers (`const.FRONTEND_VERSION`) **is** the cache handle,
+  so the banner has to name the **current** version; it says `?v=0.6.0` now.
+  The frontend module was rebuilt from the committed sources, because CI
+  fails when the committed module is not the build of the committed sources.
+- **The docs grew with the features.** `docs/elternanleitung.md` (German)
+  describes the **waiting answers** of the card, the **config panel** under
+  **Settings > Devices & services** and the **export and the import** --
+  including what the document does *not* carry (the progress of the children,
+  the class, the parent/reward/ChoreOps subentries). The README (English)
+  names the three new surfaces in a short section and points at the docs.
+- **The release notes are a file, not a tag.**
+  `docs/RELEASE-v0.6.0.md` holds the text the supervisor publishes: the
+  "Warum 0.6.0 und nicht 0.5.1" paragraph, the **Neu** list per AP, the
+  **Behoben** list, the **Technisch** list and the installation line.
+  The tag, the GitHub release and `lerntausch.zip` are the supervisor's step.
+- **The work plan follows.** `docs/WORKINGPLAN.md` §13.2 carries the finished
+  rows for AP21 and AP63 next to the ones of AP62, AP77 and AP78, and §13.3's
+  ordering block ends with AP21 and AP63.
+- **Tests:** the version chain is pinned by `tests/test_version_chain.py`
+  (every marker agrees, a broken one is named) and by
+  `scripts/check_version.py` itself. The suite is green: **746 passed, 1
+  skipped** (pytest) and **147 tests in 13 files** (vitest).
+- **Cannot be verified locally:** Home Assistant itself, hassfest and the real
+  browser rendering cannot be checked in this workspace. The **release** is
+  not verifiable here either: the tag, the GitHub release and the Marketplace
+  listing happen outside this repository, and whether real core delivers the
+  export document over REST and over the WebSocket (AP22's
+  `SupportsResponse.ONLY`/`OPTIONAL`) still has to be seen on an instance
+  before the release is announced.
+
 ## Next AP
 
-Two packages are left.
+**No package of `docs/WORKINGPLAN.md` §13 is open any more.** AP54-AP61,
+AP62, AP63, AP75-AP78 are done, and the two legacy packages AP21 and AP22
+are delivered as far as they go (see the Progress table above). What is left
+is not a package but a list of ends -- none of them has an AP number yet:
 
-- **AP21 -- the config panel.** The integration gets its own page under
-  **Settings > Devices & services** (`config_panel_domain=DOMAIN`): the
-  children, the tasks and the rules at once, a **read-only** overview -- the
-  config subentries stay the way things are *changed*. The panel's JS is the
-  same bundled module the card uses; it is registered with
-  `homeassistant.components.panel_custom.async_register_panel` and removed
-  again when the entry is unloaded.
-- **AP63 -- the documentation and the release.** The docs of the next version
-  (Elternanleitung, README, STATUS, the release notes) and the release itself:
-  the version bump in all eight markers, the release notes, the tag and the
-  GitHub release with `lerntausch.zip`.
+- **The two questions `docs/WORKINGPLAN.md` §6 still carries.** **Q8** (may
+  `hacs.json` stay at `2026.11.0`?) and **Q9** (`icons.json` in AP16 or in
+  AP23?). Both carry their recorded default there, and both defaults are
+  what the repository does -- `icons.json` came with AP16, and `hacs.json`
+  still says `2026.11.0`. They are not blocking anything; they are the
+  questions a future change has to answer.
+- **The halves of the legacy rows that are still open.** The **card features**
+  (`window.customCardFeatures`, the Mushroom-compatible features of the
+  original AP21 row) and the **CSV surface in the panel** -- the export and
+  the import of AP22 live in the actions menu, not in the panel. And the
+  **statistics** of the old AP20 row (the parent card shows the approvals,
+  not the statistics).
+- **The open ends the sections above name.** The **ChoreOps source in the
+  parent's view** (the mapping of AP75 is read by the coordinator, but the
+  parent's document does not show which ChoreOps reward a waiting answer
+  comes from). The **approver per parent** in the mapping form
+  (`parent_approvers` is read, but the ChoreOps instance names no approvers,
+  so the form does not offer the field yet). The **card features** again.
+- **The checks that need a real instance.** Home Assistant itself, hassfest,
+  the real browser rendering of the card and the panel, the real ChoreOps
+  release and its entities, and whether core really hands the export
+  document to a caller over REST and over the WebSocket.
 
-Of the packages of `docs/WORKINGPLAN.md` §13, **AP63 is the only one still
-open** -- AP54-AP61, AP62, AP75-AP78 are done. What §6 still carries are two
-**questions**, and no package of their own: **Q8** (may `hacs.json` stay at
-`2026.11.0`?) and **Q9** (`icons.json` in AP16 or in AP23?). Both carry their
-recorded default there, and both defaults are what the repository does --
-`icons.json` came with AP16, and `hacs.json` still says `2026.11.0`.
