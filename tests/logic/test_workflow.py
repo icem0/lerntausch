@@ -54,7 +54,7 @@ def expect(condition: object, message: str) -> None:
 
 
 def test_phase_enum_complete() -> None:
-    """The enum names exactly the seven lifecycle phases of a challenge."""
+    """The enum names exactly the nine lifecycle phases of a challenge."""
     expect(ChallengePhase.IDLE == "idle", "IDLE string value")
     expect(ChallengePhase.OFFERED == "offered", "OFFERED string value")
     expect(ChallengePhase.ANSWERED == "answered", "ANSWERED string value")
@@ -62,8 +62,14 @@ def test_phase_enum_complete() -> None:
     expect(ChallengePhase.UNLOCKED == "unlocked", "UNLOCKED string value")
     expect(ChallengePhase.LOCKED_OUT == "locked_out", "LOCKED_OUT string value")
     expect(ChallengePhase.EXPIRED == "expired", "EXPIRED string value")
-    expect(len(tuple(ChallengePhase)) == 7, "seven distinct phases")
-    expect(len({phase.value for phase in ChallengePhase}) == 7, "distinct values")
+    # **AP59** (**Q18**): the parent's decision is a phase of its own.
+    expect(
+        ChallengePhase.AWAITING_APPROVAL == "awaiting_approval",
+        "AWAITING_APPROVAL string value",
+    )
+    expect(ChallengePhase.DENIED == "denied", "DENIED string value")
+    expect(len(tuple(ChallengePhase)) == 9, "nine distinct phases")
+    expect(len({phase.value for phase in ChallengePhase}) == 9, "distinct values")
 
 
 def test_idle_before_any_challenge() -> None:

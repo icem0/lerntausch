@@ -48,6 +48,7 @@ from custom_components.lerntausch.coordinator import LernTauschCoordinator
 from custom_components.lerntausch.logic import (
     CHILD_SUBENTRY_TYPE,
     PARENT_SUBENTRY_TYPE,
+    REWARD_SUBENTRY_TYPE,
     RULE_SUBENTRY_TYPE,
     TASK_SUBENTRY_TYPE,
     Child,
@@ -113,6 +114,13 @@ REQUIRED_FIELDS: dict[str, set[str]] = {
     # **AP57**: every filter is optional -- an import without one is the whole
     # catalog -- and only the entry picker is hidden as an expert knob.
     "lerntausch_import_catalog_tasks": set(),
+    # **AP59**: the parent names the waiting challenge; the entry picker is the
+    # only expert knob.
+    "lerntausch_approve_answer": {"challenge_id"},
+    "lerntausch_deny_answer": {"challenge_id"},
+    # **AP61**: the request names the child and the privilege; the reason is
+    # the only free text of the contract and is optional.
+    "request_reward": {"child_id", "privilege"},
 }
 ADVANCED_FIELDS: dict[str, set[str]] = {
     "lerntausch_offer_challenge": {"config_entry_id", "now", "seed"},
@@ -122,6 +130,9 @@ ADVANCED_FIELDS: dict[str, set[str]] = {
     "lerntausch_repair_state": {"config_entry_id"},
     "lerntausch_link_child": {"config_entry_id"},
     "lerntausch_import_catalog_tasks": {"config_entry_id"},
+    "lerntausch_approve_answer": {"config_entry_id"},
+    "lerntausch_deny_answer": {"config_entry_id"},
+    "request_reward": {"config_entry_id"},
 }
 
 
@@ -219,7 +230,13 @@ def test_target_uses_entity_filters_only() -> None:
     expect(
         targeted
         == set(SERVICE_NAMES)
-        - {"lerntausch_repair_state", "lerntausch_link_child", "lerntausch_import_catalog_tasks"},
+        - {
+            "lerntausch_repair_state",
+            "lerntausch_link_child",
+            "lerntausch_import_catalog_tasks",
+            "lerntausch_approve_answer",
+            "lerntausch_deny_answer",
+        },
         "the child-addressing services are targeted, the others are not",
     )
     for name, service in menu().items():
@@ -348,11 +365,17 @@ def test_names_and_descriptions_live_in_the_language_files() -> None:
 
 
 def test_every_subentry_type_is_translated() -> None:
-    """Every subentry flow -- AP15/AP16's three and AP55's parent -- has a block."""
-    supported = {CHILD_SUBENTRY_TYPE, PARENT_SUBENTRY_TYPE, TASK_SUBENTRY_TYPE, RULE_SUBENTRY_TYPE}
+    """Every subentry flow -- AP15/AP16's three, AP55's parent, AP60's reward -- has a block."""
+    supported = {
+        CHILD_SUBENTRY_TYPE,
+        PARENT_SUBENTRY_TYPE,
+        REWARD_SUBENTRY_TYPE,
+        TASK_SUBENTRY_TYPE,
+        RULE_SUBENTRY_TYPE,
+    }
     for name in ("en", "de"):
         subentries = language(name)["config_subentries"]
-        expect(set(subentries) == supported, "child, parent, task and rule")
+        expect(set(subentries) == supported, "child, parent, reward, task and rule")
         for kind in supported:
             block = subentries[kind]
             expect(isinstance(block.get("entry_type"), str), f"{kind} has an entry type")
@@ -375,6 +398,11 @@ def test_every_subentry_type_is_translated() -> None:
         )
         rule_data = subentries["rule"]["step"]["user"]["data"]
         expect({"privilege", "task_ids"} <= set(rule_data), "a rule names its privilege and tasks")
+        reward_data = subentries["reward"]["step"]["user"]["data"]
+        expect(
+            {"privilege", "entity_id", "action"} <= set(reward_data),
+            "a reward names its privilege, entity and action",
+        )
 
 
 # --- the target core merges into call data -----------------------------------

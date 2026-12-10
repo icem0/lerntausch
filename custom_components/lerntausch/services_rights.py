@@ -62,10 +62,13 @@ from typing import TYPE_CHECKING
 from homeassistant.exceptions import ServiceValidationError
 
 from .const import (
+    SERVICE_APPROVE_ANSWER,
+    SERVICE_DENY_ANSWER,
     SERVICE_IMPORT_CATALOG_TASKS,
     SERVICE_LINK_CHILD,
     SERVICE_OFFER_CHALLENGE,
     SERVICE_REPAIR_STATE,
+    SERVICE_REQUEST_REWARD,
     SERVICE_RESET_LOCKOUT,
     SERVICE_SET_CHILD_GRADE,
     SERVICE_SUBMIT_ANSWER,
@@ -105,10 +108,16 @@ __all__ = [
 # configuration, not one child's runtime.
 PARENT_ONLY_SERVICES: frozenset[str] = frozenset(
     {
+        # **AP59**: an approval is the parent's word, never the child's.
+        SERVICE_APPROVE_ANSWER,
+        SERVICE_DENY_ANSWER,
         SERVICE_IMPORT_CATALOG_TASKS,
         SERVICE_LINK_CHILD,
         SERVICE_OFFER_CHALLENGE,
         SERVICE_REPAIR_STATE,
+        # **AP61** (**Q20**): a reward is the parent's to give -- a child may
+        # not ask for one for themselves.
+        SERVICE_REQUEST_REWARD,
         SERVICE_RESET_LOCKOUT,
         SERVICE_SET_CHILD_GRADE,
     }

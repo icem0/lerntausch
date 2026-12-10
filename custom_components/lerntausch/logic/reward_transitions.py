@@ -1,0 +1,119 @@
+"""
+Which reward a transition concerns (**AP60**, **Q19** of §13).
+
+A reward belongs to a **privilege**, and a privilege changes hands in three
+ways. This module names the privileges of each of them, purely and without
+Home Assistant:
+
+* **granted** -- the child's privilege list grew: an approval (**Q18**) or a
+  correct answer of a rule that asks for no approval unlocked it. The reward's
+  ``action`` runs then (:func:`unlocked_privileges`);
+* **denied** -- the parent refused the answer, so the privilege of the rule it
+  belonged to stays locked. The reward's optional ``revert_action`` runs then
+  (:func:`denied_privileges`);
+* **expired** -- the window closed, the task is dead, and the same holds: the
+  optional ``revert_action`` runs (:func:`expired_privileges`).
+
+Every helper compares the state **before** a transition with the state
+**after** it, so a transition that changes nothing runs nothing -- a reward is
+never fired twice.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from .approval import Approval
+from .workflow_phases import is_expiry_miss
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from .models import State
+
+__all__ = [
+    "denied_privileges",
+    "expired_privileges",
+    "privileges_for_task",
+    "unlocked_privileges",
+]
+
+
+def privileges_for_task(state: State, task_id: str) -> tuple[str, ...]:
+    """Return the privileges of the rules that name ``task_id``, in state order."""
+    return tuple(rule.privilege for rule in state.rules if task_id in rule.task_ids)
+
+
+def _privileges(state: State, task_ids: Sequence[str]) -> tuple[str, ...]:
+    """Return the privileges of the rules naming any of ``task_ids``, in order."""
+    privileges: list[str] = []
+    for task_id in task_ids:
+        for privilege in privileges_for_task(state, task_id):
+            if privilege not in privileges:
+                privileges.append(privilege)
+    return tuple(privileges)
+
+
+def unlocked_privileges(before_state: State, after_state: State) -> tuple[str, ...]:
+    """
+    Return the privileges any child gained between two states, in new order.
+
+    An approval adds a privilege through :func:`workflow_phases.apply_unlocks`;
+    comparing the children's own lists before and after is what tells the
+    reward runner which privilege the parent's word actually granted (**Q19**).
+    A privilege a child already held is not new, so the reward does not run a
+    second time.
+    """
+    before = {child.child_id: set(child.privileges) for child in before_state.children}
+    gained: list[str] = []
+    for child in after_state.children:
+        known = before.get(child.child_id, set())
+        for privilege in child.privileges:
+            if privilege not in known and privilege not in gained:
+                gained.append(privilege)
+    return tuple(gained)
+
+
+def denied_privileges(before_state: State, after_state: State) -> tuple[str, ...]:
+    """
+    Return the privileges of the rules whose answer the parent refused.
+
+    A denial changes the **approval** of an existing result, not the result
+    itself, so the results are compared by their challenge id: only a result
+    that was waiting (``pending``) and became ``denied`` counts.
+    """
+    before = {result.challenge_id: result.approval for result in before_state.results}
+    task_ids: list[str] = []
+    for result in after_state.results:
+        if result.approval is not Approval.DENIED:
+            continue
+        previous = before.get(result.challenge_id)
+        if previous is None or previous is Approval.DENIED:
+            # A result that was not there before or was already refused: this
+            # transition did not refuse it.
+            continue
+        if result.task_id not in task_ids:
+            task_ids.append(result.task_id)
+    return _privileges(after_state, task_ids)
+
+
+def expired_privileges(before_state: State, after_state: State) -> tuple[str, ...]:
+    """
+    Return the privileges of the tasks that expired between two states.
+
+    ``advance_expiry`` records an auto-miss without a lockout; the challenge is
+    still in the document, so :func:`workflow_phases.is_expiry_miss` can tell
+    the closed window from an exhausted attempt budget.
+    """
+    known = {result.challenge_id for result in before_state.results}
+    challenges = {challenge.challenge_id: challenge for challenge in after_state.challenges}
+    task_ids: list[str] = []
+    for result in after_state.results:
+        if result.challenge_id in known or result.correct:
+            continue
+        challenge = challenges.get(result.challenge_id)
+        if challenge is None or not is_expiry_miss(challenge, result):
+            continue
+        if result.task_id not in task_ids:
+            task_ids.append(result.task_id)
+    return _privileges(after_state, task_ids)

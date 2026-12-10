@@ -2,7 +2,7 @@
 
 Technical report on the open-source Home Assistant integration **ChoreOps**, written in
 AP08 as the research base for AP09 (`choreops_adapter.py` + repair issue).
-All facts below were read from the repository sources listed in §7; code snippets are
+All facts below were read from the repository sources listed in §8; code snippets are
 copied faithfully from `main` at the commit serving release `1.6.0`.
 
 ## 1. Repo identity
@@ -611,7 +611,98 @@ the UX half of the same "repair impossible state, keep history, log it" pattern.
   Adapter targets this schema-160 shape and ignores older payloads except by accepting
   missing `meta`.
 
-## 7. Citations (pages actually read)
+## 7. The AP61 contract (LernTausch → Home Assistant)
+
+AP61 is the **contract** of Q20: the general way to ask LernTausch for a reward
+and to hear how the request was decided. It is what AP75–AP77 use internally and
+what an automation of the house can use without knowing anything about
+ChoreOps.
+
+### 7.1 The request
+
+```yaml
+service: lerntausch.request_reward
+data:
+  child_id: sensor.anna_status   # the child's own status entity (or the plain child_id)
+  privilege: garden               # a privilege a rule of the entry unlocks
+  reason: "because the flowers bloom"   # optional, the only free text of the contract
+  config_entry_id: <entry>        # optional, when several entries are set up
+```
+
+| Field | Meaning |
+|-------|---------|
+| `child_id` | The child the task is offered to. The action menu offers the child's own status sensor, so the user picks a name instead of typing an id; an automation may pass the plain `child_id`. |
+| `privilege` | The privilege that is asked for. It must be a privilege one of the entry's rules unlocks -- otherwise the call is refused with the privileges the entry knows. |
+| `reason` | Optional free text. It travels into the event, so the caller can tell *why* the reward was asked for. |
+| `config_entry_id` | Optional target, as with every other LernTausch action. |
+
+The action is **parent-only**: a reward is the parent's to give. A **system
+context** (an automation, a script -- no `user_id` in the context) is let
+through, like every other LernTausch action.
+
+The action does **not** take the task, the source or the child id as free text:
+
+* the **task** follows from the privilege (the rule's own task, chosen
+  deterministically -- never at random), and
+* the **source** is a fixed selection: `service` for this action and
+  `choreops` for the internal path of the bridge of AP76. A caller cannot
+  name a third source (**Q12** of §13.4).
+
+### 7.2 The two events
+
+```
+event_type: lerntausch_reward_granted      (or lerntausch_reward_denied)
+event_data:
+  challenge_id: ch-c1-…      # the challenge the request created
+  child_id: c1               # the child the reward was for
+  privilege: garden          # the privilege that was asked for
+  source: service            # or choreops
+  reason: "because the flowers bloom"   # only when the parent gave one
+```
+
+The events fire on the **decision** -- `lerntausch_approve_answer` and
+`lerntausch_deny_answer`, which the service path and the WebSocket path share.
+Three rules shape them:
+
+* they **answer a request**: a decision about a challenge that nobody requested
+  fires no event, and
+* they fire only when the decision **really concerns a reward**: the requested
+  privilege has to have been really unlocked (grant) or really refused
+  (denial). A rule of several tasks whose other tasks are still open unlocks
+  nothing -- and then nothing is granted, so no event is fired, and
+* they carry **handles only**: no answer, no task payload, no operands. A task
+  id is a slug of its operands and would therefore *be* the answer.
+
+The reason of a request reaches exactly one event: the request is taken off
+the coordinator by the decision that answers it.
+
+### 7.3 Why ChoreOps needs no events of its own
+
+ChoreOps fires **no** Home Assistant bus events for its rewards -- its
+reward signals are internal dispatcher signals (§2) -- and it has no WebSocket
+API. The **reward-status sensor** per child and reward
+(`unique_id = {entry_id}_{assignee_id}_{reward_id}_reward_status`, state
+`locked|available|requested|approved`) is therefore the reliable channel, and
+AP76 watches it with `async_track_state_change_event`:
+
+| Step | What happens |
+|------|--------------|
+| ChoreOps reward goes to `requested` | the bridge asks LernTausch for the task (`source: choreops`, one open challenge per child and reward) |
+| the parent approves the answer | the bridge calls `choreops.approve_reward` and the entity action of AP60 runs |
+| the parent refuses / the window closes | the bridge calls `choreops.disapprove_reward` |
+
+The bridge listens for `lerntausch_reward_granted` / `lerntausch_reward_denied`
+and reads the `source` of the payload -- `choreops` is the only request it
+answers. A request of the source `service` is none of its business.
+
+Every call to ChoreOps carries the `config_entry_id` and the context of the
+parent who decided, so ChoreOps' own rights check
+(`is_user_authorized_for_action`) sees a real person. A failure -- a name that
+was renamed, a deleted reward, an unloaded ChoreOps -- is a repair note
+(`choreops_link_broken`), never a silent error: the LernTausch approval stays
+as it is.
+
+## 8. Citations (pages actually read)
 
 Search / identity:
 

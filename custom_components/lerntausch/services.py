@@ -5,7 +5,8 @@ LernTausch reuses the ChoreOps service pattern documented in
 ``docs/choreops_api.md`` (section 4: ``hass.services.async_register(DOMAIN, name, handler, ...)``)
 but exposes only the surface the ``coordinator`` public API can drive: offering
 a challenge, grading an answer, changing a child's grade, clearing a lockout,
-running the invariant repair and linking a child to a Home Assistant account.
+running the invariant repair, linking a child to a Home Assistant account and
+asking for a reward (**AP61**).
 Handlers resolve the coordinator for a call from ``hass.data[DOMAIN]`` -- either
 an explicit ``config_entry_id`` target or, when a single entry is set up, the
 implicit singleton.
@@ -55,9 +56,12 @@ is the core hook that wraps it and is called from the integration's
 **The module was split for the line budget** (AP31): the call-data contract
 (:mod:`custom_components.lerntausch.services_schemas`), the rights model
 (:mod:`custom_components.lerntausch.services_rights`), what a call addresses
-(:mod:`custom_components.lerntausch.services_target`) and the atomic account
-link (:mod:`custom_components.lerntausch.services_link`) are modules of their
-own; this file holds the handlers and the registration.
+(:mod:`custom_components.lerntausch.services_target`), the atomic account link
+(:mod:`custom_components.lerntausch.services_link`), the two challenge actions
+(:mod:`custom_components.lerntausch.services_challenges`), the two approval
+actions (:mod:`custom_components.lerntausch.services_answers`) and the reward
+request of **AP61** (:mod:`custom_components.lerntausch.services_reward`) are
+modules of their own; this file holds the handlers and the registration.
 """
 
 from __future__ import annotations
@@ -71,26 +75,35 @@ from homeassistant.exceptions import ServiceValidationError
 from .choreops_adapter import repair_state
 from .const import (
     DOMAIN,
+    SERVICE_APPROVE_ANSWER,
+    SERVICE_DENY_ANSWER,
     SERVICE_IMPORT_CATALOG_TASKS,
     SERVICE_LINK_CHILD,
     SERVICE_OFFER_CHALLENGE,
     SERVICE_REPAIR_STATE,
+    SERVICE_REQUEST_REWARD,
     SERVICE_RESET_LOCKOUT,
     SERVICE_SET_CHILD_GRADE,
     SERVICE_SUBMIT_ANSWER,
 )
 from .flow_catalog import import_catalog_tasks
-from .logic import Child, Workflow, reset_lockout
+from .logic import Child, reset_lockout
+from .services_answers import svc_approve_answer, svc_deny_answer
+from .services_challenges import svc_offer_challenge, svc_submit_answer
 from .services_link import link_child_account
+from .services_reward import svc_request_reward
 from .services_rights import guard_service_call
 from .services_schemas import (
     ACTION_FIELDS,
     TARGET_KEYS,
     grade_value,
+    schema_approve_answer,
+    schema_deny_answer,
     schema_import_catalog_tasks,
     schema_link_child,
     schema_offer_challenge,
     schema_repair_state,
+    schema_request_reward,
     schema_reset_lockout,
     schema_set_child_grade,
     schema_submit_answer,
@@ -103,13 +116,15 @@ if TYPE_CHECKING:
 
     from homeassistant import ConfigEntry, HomeAssistant
 
-    from .coordinator import LernTauschCoordinator
 
 __all__ = [
     "ACTION_FIELDS",
+    "SERVICE_APPROVE_ANSWER",
+    "SERVICE_DENY_ANSWER",
     "SERVICE_IMPORT_CATALOG_TASKS",
     "SERVICE_LINK_CHILD",
     "SERVICE_NAMES",
+    "SERVICE_REQUEST_REWARD",
     "TARGET_KEYS",
     "async_setup_services",
     "register_services",
@@ -117,6 +132,7 @@ __all__ = [
     "schema_link_child",
     "schema_offer_challenge",
     "schema_repair_state",
+    "schema_request_reward",
     "schema_reset_lockout",
     "schema_set_child_grade",
     "schema_submit_answer",
@@ -124,14 +140,14 @@ __all__ = [
     "svc_link_child",
     "svc_offer_challenge",
     "svc_repair_state",
+    "svc_request_reward",
     "svc_reset_lockout",
     "svc_set_child_grade",
     "svc_submit_answer",
 ]
 
-# The service names are the constants of :mod:`custom_components.lerntausch.const`;
-# this tuple is the order AP12 registered them in, which the tests of the
-# ``services.yaml`` menu read back (:data:`custom_components.lerntausch.services.SERVICE_NAMES`).
+# The constants of :mod:`custom_components.lerntausch.const`, in the order AP12
+# registered them; the ``services.yaml`` menu tests read this tuple back.
 SERVICE_NAMES = (
     SERVICE_OFFER_CHALLENGE,
     SERVICE_SUBMIT_ANSWER,
@@ -140,84 +156,14 @@ SERVICE_NAMES = (
     SERVICE_REPAIR_STATE,
     SERVICE_LINK_CHILD,
     SERVICE_IMPORT_CATALOG_TASKS,
+    SERVICE_APPROVE_ANSWER,
+    SERVICE_DENY_ANSWER,
+    # **AP61** (**Q20**): the request for a reward.
+    SERVICE_REQUEST_REWARD,
 )
 
 
 # --- handlers -----------------------------------------------------------------
-
-
-def _now_of(call_data: Mapping[str, object], coordinator: LernTauschCoordinator) -> str:
-    """Return the timestamp a call runs with (the coordinator's clock by default)."""
-    now = call_data.get("now")
-    return str(now) if now else coordinator.clock()
-
-
-def _seed_of(call_data: Mapping[str, object]) -> int | None:
-    """Return the seed a call picks its task with, if it names one."""
-    seed = call_data.get("seed")
-    if isinstance(seed, int) and not isinstance(seed, bool):
-        return seed
-    return None
-
-
-async def svc_offer_challenge(
-    hass: HomeAssistant,
-    call_data: Mapping[str, object],
-) -> str:
-    """
-    Offer ``child_id`` a fresh challenge (idle -> offered) and return its id.
-
-    A bare offer only *opens* the challenge; grading happens later through
-    ``submit_answer``. This intentionally does **not** reuse
-    ``coordinator.async_request_challenge`` because that couples the offer with
-    a first graded attempt (see the module docstring's deviation note).
-
-    The action is **parent-only** (AP31): offering a challenge is the parent's
-    decision -- a child may not hand themselves a task, least of all a chosen
-    one. The rights gate is in front of this handler; the WebSocket path has
-    its own gate on the connection's user.
-    """
-    coordinator = resolve_coordinator(hass, call_data)
-    now = _now_of(call_data, coordinator)
-    child_id = resolve_child_id(hass, str(call_data["child_id"]))
-    before_ids = {challenge.challenge_id for challenge in coordinator.state.challenges}
-    offered = Workflow().start_challenge(
-        coordinator.state,
-        child_id,
-        now,
-        seed=_seed_of(call_data),
-        # The entry's own budgets and its history window (AP34): without them
-        # the action ignored both the rule's values and the Options dialog.
-        budgets=coordinator.budgets(),
-        history_days=coordinator.history_days(),
-    )
-    fresh = [c for c in offered.challenges if c.challenge_id not in before_ids]
-    if not fresh:
-        msg = f"offer_challenge: child {child_id!r} produced no new challenge"
-        raise ValueError(msg)
-    coordinator.state = offered
-    await coordinator.async_save()
-    return fresh[-1].challenge_id
-
-
-async def svc_submit_answer(
-    hass: HomeAssistant,
-    call_data: Mapping[str, object],
-) -> None:
-    """
-    Grade ``answer`` against an already-open challenge and persist.
-
-    This is the one action a **child** may call -- for their own open
-    challenge; the owner check is in front of this handler (AP31), the
-    WebSocket path has the same one on the connection's user.
-    """
-    coordinator = resolve_coordinator(hass, call_data)
-    now = _now_of(call_data, coordinator)
-    await coordinator.async_submit_answer(
-        str(call_data["challenge_id"]),
-        call_data["answer"],
-        now,
-    )
 
 
 async def svc_set_child_grade(
@@ -374,6 +320,11 @@ def register_services(hass: HomeAssistant) -> None:
         (SERVICE_REPAIR_STATE, svc_repair_state, schema_repair_state),
         (SERVICE_LINK_CHILD, svc_link_child, schema_link_child),
         (SERVICE_IMPORT_CATALOG_TASKS, svc_import_catalog_tasks, schema_import_catalog_tasks),
+        # **AP59** (**Q18**): the parent's decision about a waiting answer.
+        (SERVICE_APPROVE_ANSWER, svc_approve_answer, schema_approve_answer),
+        (SERVICE_DENY_ANSWER, svc_deny_answer, schema_deny_answer),
+        # **AP61** (**Q20**): the request for a reward -- child, privilege, reason.
+        (SERVICE_REQUEST_REWARD, svc_request_reward, schema_request_reward),
     )
     for name, handler, schema in registrations:
         hass.services.async_register(

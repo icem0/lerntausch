@@ -92,6 +92,23 @@ SERVICE_LINK_CHILD = "lerntausch_link_child"
 # parent seeds tasks instead of typing them in; the filters are the categories of
 # ``logic/catalog.py``, never a task id.
 SERVICE_IMPORT_CATALOG_TASKS = "lerntausch_import_catalog_tasks"
+# **AP59** (Q18 of §13): the parent's decision about an answer that waits in
+# ``awaiting_approval``. Both are parent-only; the challenge id comes from the
+# parent's card, never from configuration.
+SERVICE_APPROVE_ANSWER = "lerntausch_approve_answer"
+SERVICE_DENY_ANSWER = "lerntausch_deny_answer"
+# **AP61** (Q20 of §13): the **request** for a reward. The service name is the
+# short one -- ``lerntausch.request_reward`` -- so the qualified name an
+# automation calls is exactly the name the contract names. It asks the entry to
+# assign the child the task of a privilege; the two events below report the
+# decision about it (Q20).
+SERVICE_REQUEST_REWARD = "request_reward"
+# The two events of the AP61 contract. They are fired by the integration when a
+# reward request is granted or refused; the payload carries the handles only
+# (challenge, child, privilege, source, reason) -- never an answer or a task
+# payload (see ``ws_payload_filter.ANSWER_FIELDS``).
+EVENT_REWARD_GRANTED = "lerntausch_reward_granted"
+EVENT_REWARD_DENIED = "lerntausch_reward_denied"
 
 # The frontend layer (AP18): one bundled JS module built out of the Lit/TS
 # sources in the repo's ``frontend/`` and shipped **inside** the integration
@@ -110,7 +127,7 @@ FRONTEND_ASSET_URL_PATHS: tuple[str, ...] = (FRONTEND_MODULE_URL_PATH,)
 # asset is served with long-lived cache headers, so a new build only reaches a
 # browser once this version changes. It is the release version ``manifest.json``
 # ``manifest.json`` carries.
-FRONTEND_VERSION = "0.4.0"
+FRONTEND_VERSION = "0.5.0"
 
 COLORS: list[str] = [
     "#e63946",

@@ -73,6 +73,7 @@ from homeassistant.config_entries import (
 from .const import DOMAIN
 from .flow_options import LernTauschOptionsFlow
 from .flow_parents import LernTauschParentSubentryFlow
+from .flow_rewards import LernTauschRewardSubentryFlow
 from .flow_schemas import ENTRY_SCHEMA
 from .flow_subentries import LernTauschChildSubentryFlow
 from .flow_task_rule import (
@@ -82,6 +83,7 @@ from .flow_task_rule import (
 from .logic import (
     CHILD_SUBENTRY_TYPE,
     PARENT_SUBENTRY_TYPE,
+    REWARD_SUBENTRY_TYPE,
     RULE_SUBENTRY_TYPE,
     TASK_SUBENTRY_TYPE,
 )
@@ -131,6 +133,9 @@ class LernTauschConfigFlow(ConfigFlow, domain=DOMAIN):
             PARENT_SUBENTRY_TYPE: LernTauschParentSubentryFlow,
             TASK_SUBENTRY_TYPE: LernTauschTaskSubentryFlow,
             RULE_SUBENTRY_TYPE: LernTauschRuleSubentryFlow,
+            # **AP60** (**Q19**): the reward of a privilege -- the entity
+            # action that runs once the privilege is unlocked.
+            REWARD_SUBENTRY_TYPE: LernTauschRewardSubentryFlow,
         }
 
     def _entry_form(

@@ -39,12 +39,14 @@ from dataclasses import dataclass, fields, is_dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
+from .approval import Approval, approval_of
 from .json_helpers import (
     _as_bool,
     _as_int,
     _as_json_value,
     _as_list,
     _as_mapping,
+    _as_optional_bool,
     _as_optional_int,
     _as_optional_str,
     _as_optional_str_tuple,
@@ -127,6 +129,18 @@ class TaskResult:
     attempts: int
     given_answer: object = None
     resolved_at: str = ""
+    # **AP59** (**Q18** of ``docs/WORKINGPLAN.md`` §13): whether the answer was
+    # approved. ``auto`` is the value of every result written before AP59 and of
+    # a rule that asks for no confirmation, so those documents load and behave
+    # unchanged; ``pending``/``granted``/``denied`` are the parent's decision.
+    approval: Approval = Approval.AUTO
+
+    @property
+    def approved(self) -> bool | None:
+        """Return ``True``/``False`` for a decision, ``None`` while it waits."""
+        if self.approval is Approval.PENDING:
+            return None
+        return self.approval is not Approval.DENIED
 
 
 @dataclass(frozen=True)
@@ -152,6 +166,10 @@ class Rule:
     max_attempts: int
     expiry_minutes: int
     lockout_minutes: int
+    # **AP59** (**Q18**): a correct answer to one of the rule's tasks waits for
+    # a parent before the privilege is unlocked. Absent in a rule from before
+    # AP59 -- such a rule never asked, so it keeps unlocking on its own.
+    require_approval: bool = False
 
 
 @dataclass(frozen=True)
@@ -280,7 +298,7 @@ def task_from_json(data: object) -> Task:
 def task_result_from_json(data: object) -> TaskResult:
     """Build a validated ``TaskResult`` from a plain dict or raise ``ValueError``."""
     mapping = _as_mapping(data, "result")
-    _expect_keys(mapping, TaskResult, "result")
+    _expect_keys(mapping, TaskResult, "result", optional=("approval",))
     result = TaskResult(
         challenge_id=_as_str(mapping, "challenge_id"),
         child_id=_as_str(mapping, "child_id"),
@@ -289,6 +307,7 @@ def task_result_from_json(data: object) -> TaskResult:
         attempts=_as_int(mapping, "attempts"),
         given_answer=_as_json_value(mapping, "given_answer"),
         resolved_at=_as_str(mapping, "resolved_at"),
+        approval=approval_of(mapping.get("approval")),
     )
     validate_task_result(result)
     return result
@@ -314,7 +333,7 @@ def challenge_from_json(data: object) -> Challenge:
 def rule_from_json(data: object) -> Rule:
     """Build a validated ``Rule`` from a plain dict or raise ``ValueError``."""
     mapping = _as_mapping(data, "rule")
-    _expect_keys(mapping, Rule, "rule")
+    _expect_keys(mapping, Rule, "rule", optional=("require_approval",))
     rule = Rule(
         rule_id=_as_str(mapping, "rule_id"),
         privilege=_as_str(mapping, "privilege"),
@@ -322,6 +341,7 @@ def rule_from_json(data: object) -> Rule:
         max_attempts=_as_int(mapping, "max_attempts"),
         expiry_minutes=_as_int(mapping, "expiry_minutes"),
         lockout_minutes=_as_int(mapping, "lockout_minutes"),
+        require_approval=_as_optional_bool(mapping, "require_approval"),
     )
     validate_rule(rule)
     return rule
@@ -344,6 +364,7 @@ def state_from_json(data: object) -> State:
 
 
 __all__ = [
+    "Approval",
     "Challenge",
     "Child",
     "Rule",

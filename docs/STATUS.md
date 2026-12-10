@@ -39,7 +39,7 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 
 ## Decisions
 
-- Repo is a Marketplace/custom integration repository (integration + bundled card), version `0.4.0`; see `docs/marketplace.md`.
+- Repo is a Marketplace/custom integration repository (integration + bundled card), version `0.5.0`; see `docs/marketplace.md`.
 - Domain `lerntausch`; issue tracker key `lerntausch`.
 - Storage key `lerntausch.data`, version `1`, migration hook reserved.
 - Storage `Store` call fixed in AP09 to the HA core argument order `Store(hass, version, key)` (was swapped in AP07); the key/version semantics are unchanged, only the binding.
@@ -650,6 +650,59 @@ Der Plan fuer die verbleibenden Produktluecken steht in
 `docs/WORKINGPLAN.md` §13 (AP55-AP63: Eltern, Benachrichtigungs-Matrix,
 Aufgabenkatalog, Whitelist/Blacklist, Freigabe, Reward-Entitaeten,
 KidsChores-Trigger).
+
+## v0.5.0 feature release (2026-12-09)
+
+Die dritte Ausbaustufe: die **Produktluecken** aus §13 des Arbeitsplans, die
+der Nutzer nach v0.4.0 benannt hat -- Eltern, Benachrichtigungen, Katalog,
+Whitelist/Blacklist, Eltern-Freigabe und Entitaets-Praemien.
+
+**Warum 0.5.0 und nicht 0.4.1:** die Arbeitspakete aendern die Bedienung
+(Es kommen Subentry-Typen und Formularfelder dazu) und das Zustandsdokument
+(der Freigabe-Marker `approval` kommt dazu, optional, damit alte Dokumente
+weiter laden). Das ist eine Minor-Version.
+
+- **AP54 -- das Notify-Ziel ist ein Dropdown.** Das Freitextfeld im
+  Kind-Formular ist ersetzt: die Optionen sind die real registrierten
+  Notify-Dienste, `persistent_notification` und der Entity-Dienst
+  `send_message` werden nicht angeboten. Ein gespeichertes Ziel bleibt
+  waehlbar, auch wenn sein Dienst verschwunden ist.
+- **AP55 -- der Eltern-Subentry.** Ein `parent`-Subentry (Konto + eigenes
+  Notify-Ziel + die Schalter `notify_enabled`/`own_view`) macht einen Elternteil
+  sichtbar und erreichbar. Der **Approver-Listen** bleibt die einzige
+  Rechtsquelle -- der Subentry gewaehrt nichts.
+- **AP56 -- Benachrichtigungs-Matrix und Ruhezeiten.** Zwoelf Boolean-Schalter
+  (`notify_offer_child` bis `notify_lockout_parent`) plus zwei Ruhefenster in
+  `entry.options`; sie unterdruecken nur die Notiz, nie den Ablauf. Alle
+  Schalter sind **an**, beide Fenster leer (= keine Unterdrueckung), damit ein
+  frischer Eintrag sich wie vorher verhaelt.
+- **AP57 -- der Aufgabenkatalog.** 23 Katalogaufgaben (Mathematik, Vokabeln,
+  Erd- und Naturkunde, Grammatik, Geschichte) nach Fach, Thema, Klassenstufe
+  und Schulart. Der Import ist eine **Action** (`lerntausch_import_catalog_tasks`,
+  eltern-only) und legt gewoehnliche `task`-Subentries an -- die Subentry bleibt
+  die Quelle der Wahrheit. Keine IDs werden getippt: die Filter sind
+  Dropdowns.
+- **AP58 -- Whitelist/Blacklist je Kind.** Vier optionale Felder
+  (`allowed_task_ids`/`allowed_topics`/`blocked_task_ids`/`blocked_topics`) als
+  Mehrfach-Dropdowns. **Whitelist zuerst**, Blacklist entfernt danach. Der
+  Filter greift im Selektor, bevor die Aufgabe gewaehlt wird.
+- **AP59 -- die Eltern-Freigabe.** `answered -> awaiting_approval -> granted|denied`:
+  eine richtige Antwort einer Regel mit `require_approval` wartet auf die
+  Freigabe und schaltet nichts frei. Der Marker ist ein Vier-Wert-Feld
+  (`auto`/`pending`/`granted`/`denied`), damit "nicht gefragt" von "gefragt,
+  noch nicht beantwortet" unterscheidbar bleibt. Zwei eltern-only Actions
+  (`lerntausch_approve_answer`/`lerntausch_deny_answer`) und die
+  WebSocket-Kommandos `lerntausch/approve_answer`/`lerntausch/deny_answer`
+  entscheiden.
+- **AP60 -- Entitaets-Praemien.** Eine Praemie ist eine **Entitaets-Aktion**
+  (`Reward`-Subentry: Privileg, Entitaet, Aktion aus einer Allowlist von
+  sechs, optionaler Wert und Gegenaktion). Die Aktion laeuft **erst nach der
+  Freigabe**; `deny` und `expired` fuehren nur die Gegenaktion aus. Eine
+  fehlende Entitaet ist ein Reparatur-Hinweis, kein stiller Fehler.
+
+**Noch nicht drin (AP61-AP63):** der externe Ausloeser
+(`lerntausch.request_reward`) mit den KidsChores-Events, die Eltern-Bedienung
+der Karte (Freigabe-Buttons) und die restliche Doku.
 
 ## v0.4.0 feature release (2026-12-08)
 
@@ -1534,13 +1587,194 @@ Pakete, die **kaputt** oder **blockierend** waren.
   multiple dropdown (core requires the submitted value to be a **list**, which the
   form schema and `flow_schemas.py` now agree on) are checked only in HA.
 
+## AP59 -- Freigabe-Lebenszyklus (done)
+
+- A correct answer to a rule with `require_approval` no longer unlocks its
+  privilege at once: `Workflow.submit_answer` records the result with
+  `approval = pending`, `completed_privileges` counts only approved results and
+  `child_phase`/`challenge_phase` report the new phases `awaiting_approval` and
+  `denied`. `start_challenge` refuses a child whose answer still waits, so the
+  same rule cannot be farmed for a second pending privilege.
+- `Approval` is one marker with four values -- `auto` (every result written
+  before AP59 and every rule without the switch), `pending`, `granted`,
+  `denied` -- instead of a boolean, because a boolean cannot tell "not asked"
+  from "asked, not answered yet" (`logic/approval.py`). `TaskResult.approved`
+  derives `True`/`False` for a decision and `None` while it waits.
+- `approve_result`/`deny_result` (`logic/approvals.py`) are the only way out of
+  `pending`: grant adds the rule's privileges exactly as a plain answer did
+  before AP59, refuse keeps the answer in the history without a privilege and
+  nothing is reverted. A decided or wrong answer is a precise `ValueError`;
+  `Workflow.approve`/`deny` prune the history window like every transition.
+- The rule subentry carries `require_approval` (`RULE_DATA_KEYS` and the
+  `require_approval` field of `rule_to_subentry`); an absent key keeps the
+  stored rule's switch, a new rule without it never asks. The form
+  (`flow_rule_schema.py`, split out of `flow_selectors.py` at the 400-line
+  budget) suggests the switch **on** for a new rule and an existing rule's
+  value when editing (`flow_schemas.rule_form_values`).
+- Two parent-only actions `lerntausch_approve_answer` / `lerntausch_deny_answer`
+  (`services_answers.py`, listed in `PARENT_ONLY_SERVICES`) and the WebSocket
+  commands `lerntausch/approve_answer` / `lerntausch/deny_answer`
+  (`websocket_answers.py`) decide about one `challenge_id` from the parent's
+  card. A child's connection and a child's account are refused; the child sees
+  the outcome as the new `approval` lifecycle event.
+- **Still open:** the `Reward` model and the entity action of Q19 move to AP60
+  (they run **after** the approval this AP introduced); `lerntausch.request_reward`
+  and the KidsChores events stay AP61.
+- **Tests:** 22 new tests -- `tests/logic/test_approvals.py` (markers,
+  pending/granted/denied, a pending answer blocking the next challenge, the
+  history window, old documents without the new keys, JSON roundtrip),
+  `tests/logic/test_rules.py` three (switch roundtrip, fallback to the stored
+  rule, non-boolean rejection), `tests/ha/test_flow_selectors.py` one (the
+  boolean switch suggested on), `tests/ha/test_service_rights.py` two (a parent
+  approves over the service, a child is refused), `tests/ha/test_websocket_api.py`
+  two (parent-only decision with the unlocked privilege, the child's `approval`
+  event). `tests/ha/test_services_yaml.py` pins the menu shape of both actions
+  and `tests/logic/test_workflow.py` the nine phases.
+- **Cannot be verified locally:** Hassfest and the real card's rendering of the
+  new switch and the decision buttons are checked only in HA.
+
+## AP60 -- Entitaets-Aktionen nach der Freigabe (done)
+
+- A reward is an **entity action** (**Q19** of §13): the new model `Reward`
+  (`privilege`, `entity_id`, `action`, optional `value` and `revert_action`) is a
+  **config subentry** of its own, and its `unique_id` **is** the privilege --
+  the same rule the `rule` subentry follows, so a reward is addressed by the
+  name a rule unlocks and nothing is typed twice (**Q12**).
+- The **allowlist** has exactly six actions (`turn_on`, `turn_off`, `set_value`,
+  `select_option`, `scene_turn_on`, `script_turn_on`). Their values are
+  **dot-free** on purpose: an option's value becomes a part of the translation
+  path the frontend resolves (`selector.<key>.options.<value>`), and a dot would
+  both fail Home Assistant's `hassfest` validator (a translation key may only
+  hold `[a-z0-9-_]+`) and make the label unreachable. The **service** the action
+  becomes keeps its own name (`scene.turn_on`), which `reward_service` resolves.
+  `logic/rewards.py::reward_service` resolves them to the `(domain, service)`
+  pair core documents and **refuses** an action the entity's domain cannot
+  carry -- a `set_value` on a `switch` is a `ValueError`, never a silently wrong
+  call. The value travels under the key the service expects (`value` for
+  `set_value`, `option` for `select_option`).
+- The **form** (`flow_rewards.py`) offers the privilege as a dropdown of the
+  entry's rules, the entity as an **`EntitySelector`** whose domain filter is
+  exactly the allowlisted domains (`switch`, `light`, `input_boolean`, `fan`,
+  `input_number`, `number`, `input_select`, `select`, `scene`, `script`), the
+  action as a dropdown of the six, the value as a text field and the counter
+  action as a dropdown of the actions plus "none". A rejection is a form error
+  with a stable key (`flow_errors.py` + `translations/{de,en}.json`).
+- The dropdowns carry their **labels** through `translation_key`
+  (`selector.reward_action` and `selector.reward_revert_action`), so the form
+  itself holds no user-visible string (**Q9**) and the German names live only
+  in `translations/{de,en}.json`. The option **values** are dot-free on
+  purpose: an option's value becomes a part of the path the frontend resolves
+  (`selector.<key>.options.<value>`), and a dot would both fail Home
+  Assistant's `hassfest` validator (a translation key may only hold
+  `[a-z0-9-_]+`) and make the label unreachable. The **service** the action
+  becomes keeps its own name (`scene.turn_on`), which `reward_service` resolves.
+  `tests/ha/test_translations.py` watches both rules, so the next translation
+  cannot fail the same way.
+- The action runs **after** the parent's approval (**Q19**): `svc_approve_answer`
+  grants the answer first and only then runs the entity action; a `deny` and an
+  `expired` challenge run the reward's optional `revert_action` and nothing
+  else. The reward of a privilege the child already held runs **once** -- the
+  transition is compared before and after, so a second approval cannot fire it
+  twice.
+- A **missing target** is a repair note (`reward_entity_missing`), never a
+  silent error and never a crash; a reward whose privilege no rule unlocks is
+  reported as `reward_privilege_unknown`, and an unreadable subentry as
+  `reward_subentry_unreadable`. The entry always loads.
+- The 400-line budget forced the split: `logic/rewards.py` (the model and the
+  allowlist), `logic/reward_subentry.py` (the subentry data and its roundtrip),
+  `logic/reward_transitions.py` (which reward a transition concerns),
+  `reward_runner.py` (the execution), `coordinator_rewards.py` (reading the
+  subentries), `flow_rewards.py` (the form) and `services_challenges.py` (the
+  two challenge actions, which left `services.py`).
+- **Still open:** the reward runs only on the **service and WebSocket** path of
+  the approval -- the parent's **card** has no buttons for it yet (AP62), and
+  `lerntausch.request_reward` with the KidsChores events is AP61.
+- **Tests:** 22 new tests -- `tests/logic/test_rewards.py` pins the model, the
+  allowlist, the service resolution, the payload, the subentry roundtrip and the
+  "which reward does this transition concern" question; `tests/ha/test_flow_rewards.py`
+  drives the real flow (the dropdowns, the entity selector, the stable error
+  keys, the handle); `tests/ha/test_reward_execution.py` drives the real
+  coordinator and the real service handlers (the action runs only after the
+  approval, only once, the counter-action on a denial, the missing entity as a
+  note).
+- **Cannot be verified locally:** Hassfest and the real frontend's rendering of
+  the entity picker and the action dropdown are checked only in HA.
+
+## AP61 -- Externer Ausloeser und Vertrag (done)
+
+- The new **action** is `lerntausch.request_reward` (`SERVICE_REQUEST_REWARD`):
+  it names the **child** (the child's own status entity, or the plain
+  `child_id` an automation passes), the **privilege** and -- as the only free
+  text of the contract -- the **reason**. The action is **parent-only**
+  (`services_rights.PARENT_ONLY_SERVICES`); a **system** context (an
+  automation, no `user_id`) is let through, like every other action.
+- The **source** of a request is a *fixed selection* -- `service` for the
+  public action, `choreops` for the internal path the ChoreOps bridge of AP76
+  uses (`logic/reward_requests.REWARD_SOURCES`). It is no field of the call:
+  a caller cannot name a third source (**Q12**). The internal entry point is
+  `services_reward.async_request_reward`, which both callers share.
+- The **task** is no field either: it follows from the privilege, and the
+  choice is **deterministic** -- the rule's own order, skipping the tasks the
+  child already solved, the ones their own filters forbid (**AP58**/**Q17**)
+  and the ones whose class does not fit them (`logic/reward_requests.request_task`,
+  with the selector's own `grade_matches`). The workflow got one optional
+  parameter (`Workflow.start_challenge(task=...)`), so the challenge is still
+  built by the ordinary path -- same checks, same budgets, same window -- and
+  there is no special path for a reward and no randomness.
+- The **request** lives on the coordinator (`RewardRequests`, keyed by the
+  challenge id). The **decision** -- `svc_approve_answer`/`svc_deny_answer`,
+  the service path and the WebSocket path share them -- takes it, so the reason
+  of one request reaches exactly one event and never the decision about another
+  challenge.
+- The two **events** are `lerntausch_reward_granted` and
+  `lerntausch_reward_denied` (`const.EVENT_REWARD_*`). They fire **only** for a
+  decision that really concerns a reward: the challenge has to carry a request
+  **and** the requested privilege has to have been really unlocked (grant) or
+  really refused (denial) -- `logic/reward_transitions.unlocked_privileges` /
+  `denied_privileges` decide that. The payload names **handles only**:
+  `challenge_id`, `child_id`, `privilege`, `source` and -- when the parent gave
+  one -- `reason`. No answer and no task payload travel with it (the same rule
+  as `ws_payload_filter.ANSWER_FIELDS`).
+- The child gets **exactly one** note about the offer: the request creates the
+  challenge and pushes through the ordinary notification seam, which builds
+  the notes from the state -- the request raises no note of its own, which would
+  be a second one.
+- The 400-line budget forced the split: `logic/reward_requests.py` (the pure
+  logic), `services_reward.py` (the action and the internal path),
+  `reward_events.py` (the event), and the reward execution moved from
+  `coordinator.py` to `coordinator_rewards.run_rewards`.
+- **Still open:** the events answer a *decision* -- a rule that asks for no
+  confirmation (`require_approval: false`) unlocks its privilege with the
+  answer itself, and that path fires no event (the request stays open until
+  the entry reloads). The **privilege** is a text field, because a static
+  `services.yaml` cannot know the rules of an entry (Home Assistant's select
+  selector needs its options in the file); the value is checked against the
+  entry's own rules when the call runs, the way `link_child` checks the typed
+  account against the real user list. The **ChoreOps bridge** itself is AP76.
+  *Observed while AP61 was written (not part of it):* the allocation of AP05 can
+  hand the same generated task to two children of the same class, and the
+  second one then gets no task -- a rare flake in `tests/ha/test_sibling_leak.py`,
+  in the untouched selector path.
+- **Tests:** 29 new tests -- `tests/logic/test_reward_requests.py` (the
+  privilege-to-rule lookup, the deterministic task choice, the solved/refused/
+  filtered/other-class cases, the registry and the event payload),
+  `tests/ha/test_request_reward.py` (the parent's right and the child's refusal,
+  the automation, the deterministic offer, the three refusals, the single note,
+  the granted and the denied event, the handles-only payload, the removed
+  request, the WebSocket decision, the bridge's source). The bus of the test
+  shim now has core's shape (`async_fire` is a `@callback` that runs the
+  listeners right away), so the event is fired the way core fires it.
+- **Cannot be verified locally:** Hassfest (the service name of the menu, the
+  `text` selector of the privilege, the new icon and the translations), the
+  real Home Assistant event bus and the actions UI are checked only in HA.
+
 ## Next AP
 
-AP59: **Freigabe-Lebenszyklus und Reward-Modell** (`docs/WORKINGPLAN.md` §13.2,
-Q18/Q19). `answered -> awaiting_approval -> granted|denied` with a per-rule
-`require_approval`, the `Reward` model, the parent approving over a service and
-the card/panel, and `lerntausch.request_reward` as the trigger of an entity
-action (Q20). Reads `logic/workflow.py`, `logic/models.py`, `logic/rules.py`,
-`services.py`, `services_schemas.py`, `services_rights.py`, `ws_*`, `services.yaml`
-and `translations/*`. Then AP60 (entity actions), AP61 (KidsChores bridge),
-AP62 (parent UI), AP63 (docs + normal Release v0.5.0).
+AP75: **ChoreOps-Zuordnung** (`docs/WORKINGPLAN.md` §13.2, Q20): a new
+`choreops_link` subentry that maps a LernTausch child to a ChoreOps user, a
+privilege to a ChoreOps reward and a parent to a ChoreOps approver -- all three
+as dropdowns fed by the entities of the chosen ChoreOps entry, never free text
+(**Q12**). Reads `flow_choreops.py` (new), `logic/choreops_link.py` (new),
+`flow_subentries.py`, `config_flow.py`, `coordinator_config.py`, `translations/*`,
+Tests. Then AP76 (the bridge that uses the AP61 contract), AP77 (the KidsChores
+handover), AP62 (parent UI), AP63 (docs + normal Release v0.5.0).

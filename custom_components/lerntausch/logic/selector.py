@@ -78,6 +78,7 @@ __all__ = [
     "allocate",
     "eligible_children",
     "generate_allocation",
+    "grade_matches",
     "next_grade",
     "results_for_child",
     "task_grade",
@@ -191,6 +192,19 @@ def next_grade(child: Child) -> int:
 def _effective_grade(child: Child) -> int:
     """Return the grade this child should be served at."""
     return next_grade(child)
+
+
+def grade_matches(child: Child, task: Task) -> bool:
+    """
+    Report whether the task fits the child's class -- the selector's own rule.
+
+    This is the question :func:`_grade_ok` answers for the allocation, in the
+    shape a caller **outside** the selector needs: the **reward request** of
+    **AP61** offers a task a rule names, and it may only offer one the child
+    could work on -- the same rule the allocation follows, so a requested task
+    is never a task the rotation would have refused.
+    """
+    return _grade_ok(_effective_grade(child), task)
 
 
 def _eligible_lists(

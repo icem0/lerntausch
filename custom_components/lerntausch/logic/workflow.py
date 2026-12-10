@@ -32,20 +32,22 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
+from .approval import Approval
+from .approvals import approve_result, deny_result
 from .checkers import check
 from .history import prune_history
-from .models import Challenge, Child, State, TaskResult
+from .models import Challenge, Child, State, Task, TaskResult
 from .progress import apply_lockout, fold_answer, lockout_minutes_for
 from .selector import Assignment, generate_allocation
 from .workflow_phases import (
     ChallengePhase,
     advance_expiry,
+    apply_unlocks,
     budgets_for,
     build_challenge,
     challenge_phase,
     child_locked,
     child_phase,
-    completed_privileges,
     deadline_of,
     is_expiry_miss,
     lockout_until,
@@ -94,6 +96,7 @@ class Workflow:
         seed: int | None = None,
         budgets: tuple[int, int, int] | None = None,
         history_days: int | None = None,
+        task: Task | None = None,
     ) -> State:
         """
         Offer ``child_id`` a fresh challenge (idle -> offered).
@@ -102,10 +105,16 @@ class Workflow:
         the selector (``generate_allocation``) picks the task. ``budgets`` are the
         entry's own knobs -- the fallback for a task no rule names (**Q4**);
         ``history_days`` is the window the result history is pruned to (AP34).
+
+        **AP61**: ``task`` names the task to offer instead of letting the
+        selector pick one -- the *reward request* offers the task of a
+        privilege, and that choice must not be a random one. Everything else
+        stays the same: the same checks, the same budgets, the same window and
+        the same challenge id.
         """
         advanced = advance_expiry(state, now)
         _require_open_child(advanced, child_id, now)
-        assignment = _pick_assignment(advanced, child_id, now, rng=rng, seed=seed)
+        assignment = _pick_assignment(advanced, child_id, now, rng=rng, seed=seed, task=task)
         challenge = build_challenge(advanced, child_id, assignment.task, now, budgets)
         tasks = list(advanced.tasks)
         if not any(existing.task_id == assignment.task.task_id for existing in tasks):
@@ -165,6 +174,12 @@ class Workflow:
             for existing in advanced.challenges
         )
         if graded.correct:
+            # **AP59** (**Q18**): a rule that asks for a parent's confirmation
+            # records the answer as ``pending`` and unlocks nothing yet -- the
+            # privilege follows the approval (``approve_result``), not the
+            # answer. A rule without the switch records ``auto`` and unlocks
+            # right away, exactly as before AP59.
+            needs_approval = _task_needs_approval(advanced, challenge.task)
             result = TaskResult(
                 challenge_id=challenge.challenge_id,
                 child_id=challenge.child_id,
@@ -173,6 +188,7 @@ class Workflow:
                 attempts=used,
                 given_answer=stable_answer(graded.normalized),
                 resolved_at=now,
+                approval=Approval.PENDING if needs_approval else Approval.AUTO,
             )
             folded = fold_answer(advanced, challenge.child_id, challenge.task, True)
             with_result = replace(
@@ -180,11 +196,9 @@ class Workflow:
                 challenges=challenges,
                 results=folded.results + (result,),
             )
-            return prune_history(
-                _apply_unlocks(with_result, challenge.child_id),
-                now,
-                history_days,
-            )
+            if not needs_approval:
+                with_result = apply_unlocks(with_result, challenge.child_id)
+            return prune_history(with_result, now, history_days)
         if used >= challenge.max_attempts:
             _budget, _window, lockout_minutes = budgets_for(
                 advanced, challenge.task, budgets
@@ -216,6 +230,34 @@ class Workflow:
         open_state = replace(advanced, challenges=challenges)
         return prune_history(open_state, now, history_days)
 
+    def approve(
+        self,
+        state: State,
+        challenge_id: str,
+        now: str,
+        *,
+        history_days: int | None = None,
+    ) -> State:
+        """
+        Grant the correct answer of ``challenge_id`` (AP59, **Q18**).
+
+        The answer must still be waiting -- :mod:`approvals` owns the check and
+        the unlock; ``now`` and ``history_days`` are the caller's clock and
+        window, so the same pruning rule applies as to every other transition.
+        """
+        return prune_history(approve_result(state, challenge_id), now, history_days)
+
+    def deny(
+        self,
+        state: State,
+        challenge_id: str,
+        now: str,
+        *,
+        history_days: int | None = None,
+    ) -> State:
+        """Refuse the waiting answer of ``challenge_id`` (AP59, **Q18**)."""
+        return prune_history(deny_result(state, challenge_id), now, history_days)
+
     def phase_of_challenge(self, state: State, challenge: Challenge, now: str) -> ChallengePhase:
         """Return the lifecycle phase of a single challenge at ``now``."""
         return challenge_phase(state, challenge, now)
@@ -241,6 +283,17 @@ def _require_open_child(state: State, child_id: str, now: str) -> None:
     )
     if open_here:
         msg = f"start_challenge: child {child_id!r} already has an open challenge"
+        raise ValueError(msg)
+    # **AP59**: while a parent has not decided about the last answer, the child
+    # gets no new task -- otherwise the same rule could be farmed for a second
+    # pending privilege before the first one is answered.
+    if any(
+        result.child_id == child_id
+        and result.correct
+        and result.approval is Approval.PENDING
+        for result in state.results
+    ):
+        msg = f"start_challenge: child {child_id!r} is waiting for an approval"
         raise ValueError(msg)
 
 
@@ -298,8 +351,18 @@ def _pick_assignment(
     now: str,
     rng: Random | None,
     seed: int | None,
+    task: Task | None = None,
 ) -> Assignment:
-    """Ask the selector for the child's next task; raise if none is available."""
+    """
+    Ask the selector for the child's next task; raise if none is available.
+
+    **AP61**: a named ``task`` is the reward request's own choice -- the task
+    of the privilege the request named -- and it is used as it is: the selector
+    would have picked a random one, which is exactly what a request must not
+    do.
+    """
+    if task is not None:
+        return Assignment(child_id=child_id, task=task)
     assignments = generate_allocation(state, rng, seed=seed, now=now, per_child=1)
     for assignment in assignments:
         if assignment.child_id == child_id:
@@ -308,19 +371,21 @@ def _pick_assignment(
     raise ValueError(msg)
 
 
-def _apply_unlocks(state: State, child_id: str) -> State:
-    """Add privileges of newly-completed rules to the child (no duplicates)."""
-    privileges = completed_privileges(state, child_id)
-    if not privileges:
-        return state
-    children: list[Child] = []
-    for child in state.children:
-        if child.child_id == child_id:
-            extras = tuple(p for p in privileges if p not in child.privileges)
-            if extras:
-                child = replace(child, privileges=child.privileges + extras)
-        children.append(child)
-    return replace(state, children=tuple(children))
+def _task_needs_approval(state: State, task: Task) -> bool:
+    """
+    Return whether the rule of ``task`` asks for a parent's confirmation.
+
+    A task inherits the configuration of the **first** rule that names it, the
+    same rule :func:`workflow_phases.rule_config_for` reads its budgets from --
+    so budgets and the approval switch can never come from different rules. A
+    task **no** rule names unlocks no privilege at all, so there is nothing to
+    confirm: it needs no approval (and asking for one would block a child on a
+    reward that cannot exist).
+    """
+    for rule in state.rules:
+        if task.task_id in rule.task_ids:
+            return rule.require_approval
+    return False
 
 
 def _strikes_of(state: State, child_id: str) -> int:

@@ -240,14 +240,16 @@
             "task_ids": "Aufgaben (auswählen)",
             "max_attempts": "Maximale Versuche (optional)",
             "expiry_minutes": "Ablauf der Herausforderung (Minuten, optional)",
-            "lockout_minutes": "Sperre (Minuten, optional)"
+            "lockout_minutes": "Sperre (Minuten, optional)",
+            "require_approval": "Elternfreigabe (optional, Standard: an)"
           },
           "data_description": {
             "privilege": "Der Name dessen, was das Kind gewinnt, z. B. „Tablet“.",
             "task_ids": "Die Aufgaben, deren Lösung das Privileg freischaltet. Lege zuerst Aufgaben an.",
             "expiry_minutes": "Wie lange die Aufgabe offen bleibt. Danach verfällt sie.",
             "lockout_minutes": "Wie lange das Kind nach zu vielen Fehlversuchen gesperrt wird. 0 schaltet die Sperre ab.",
-            "max_attempts": "Wie viele Versuche das Kind bekommt, bevor die Sperre greift."
+            "max_attempts": "Wie viele Versuche das Kind bekommt, bevor die Sperre greift.",
+            "require_approval": "Wenn an, wartet eine richtige Antwort auf die Bestätigung eines Elternteils, bevor das Privileg freigeschaltet wird."
           }
         },
         "reconfigure": {
@@ -258,14 +260,16 @@
             "task_ids": "Aufgaben (auswählen)",
             "max_attempts": "Maximale Versuche",
             "expiry_minutes": "Ablauf der Herausforderung (Minuten)",
-            "lockout_minutes": "Sperre (Minuten)"
+            "lockout_minutes": "Sperre (Minuten)",
+            "require_approval": "Elternfreigabe"
           },
           "data_description": {
             "privilege": "Der Name dessen, was das Kind gewinnt, z. B. „Tablet“.",
             "task_ids": "Die Aufgaben, deren Lösung das Privileg freischaltet. Lege zuerst Aufgaben an.",
             "expiry_minutes": "Wie lange die Aufgabe offen bleibt. Danach verfällt sie.",
             "lockout_minutes": "Wie lange das Kind nach zu vielen Fehlversuchen gesperrt wird. 0 schaltet die Sperre ab.",
-            "max_attempts": "Wie viele Versuche das Kind bekommt, bevor die Sperre greift."
+            "max_attempts": "Wie viele Versuche das Kind bekommt, bevor die Sperre greift.",
+            "require_approval": "Wenn an, wartet eine richtige Antwort auf die Bestätigung eines Elternteils, bevor das Privileg freigeschaltet wird."
           }
         }
       },
@@ -279,6 +283,62 @@
       },
       "abort": {
         "reconfigure_successful": "Das Kind wurde gespeichert."
+      }
+    },
+    "reward": {
+      "entry_type": "Prämie",
+      "initiate_flow": {
+        "user": "Prämie hinzufügen",
+        "reconfigure": "Prämie ändern"
+      },
+      "step": {
+        "user": {
+          "title": "Prämie hinzufügen",
+          "description": "Eine Prämie festlegen: welches Privileg freigeschaltet wird, welche Entität damit geschaltet wird und welche Aktion läuft.",
+          "data": {
+            "privilege": "Privileg (auswählen)",
+            "entity_id": "Entität (auswählen)",
+            "action": "Aktion (auswählen)",
+            "value": "Wert (optional)",
+            "revert_action": "Gegenaktion (auswählen, optional)"
+          },
+          "data_description": {
+            "privilege": "Das Privileg, dessen Freischaltung die Prämie auslöst. Es muss zu einer Regel des Eintrags gehören.",
+            "entity_id": "Die Entität, die die Aktion auslöst. Angeboten werden nur Schalter, Lampen, Zahlen, Auswahlfelder, Szenen und Skripte.",
+            "action": "Die Aktion, die beim Freischalten des Privilegs läuft: einschalten, ausschalten, Wert setzen, Option wählen, Szene oder Skript starten.",
+            "value": "Der Wert der Aktion – etwa die Minuten, die ein Zahlenhelfer bekommt. Nur bei „Wert setzen“ und „Option wählen“ nötig.",
+            "revert_action": "Die Gegenaktion, die läuft, wenn die Aufgabe abgelehnt oder abgelaufen ist. Ohne Auswahl läuft keine Gegenaktion."
+          }
+        },
+        "reconfigure": {
+          "title": "Prämie ändern",
+          "description": "Eine konfigurierte Prämie anpassen; ihr Privileg bleibt bestehen.",
+          "data": {
+            "privilege": "Privileg (auswählen)",
+            "entity_id": "Entität (auswählen)",
+            "action": "Aktion (auswählen)",
+            "value": "Wert (optional)",
+            "revert_action": "Gegenaktion (auswählen, optional)"
+          },
+          "data_description": {
+            "privilege": "Das Privileg, dessen Freischaltung die Prämie auslöst. Es muss zu einer Regel des Eintrags gehören.",
+            "entity_id": "Die Entität, die die Aktion auslöst. Angeboten werden nur Schalter, Lampen, Zahlen, Auswahlfelder, Szenen und Skripte.",
+            "action": "Die Aktion, die beim Freischalten des Privilegs läuft: einschalten, ausschalten, Wert setzen, Option wählen, Szene oder Skript starten.",
+            "value": "Der Wert der Aktion – etwa die Minuten, die ein Zahlenhelfer bekommt. Nur bei „Wert setzen“ und „Option wählen“ nötig.",
+            "revert_action": "Die Gegenaktion, die läuft, wenn die Aufgabe abgelehnt oder abgelaufen ist. Ohne Auswahl läuft keine Gegenaktion."
+          }
+        }
+      },
+      "error": {
+        "invalid_reward": "Die Angaben zu dieser Prämie sind ungültig. Bitte prüfe deine Eingaben.",
+        "privilege_required": "Bitte wähle ein Privileg aus. Lege zuerst eine Regel an, die es freischaltet.",
+        "invalid_entity": "Bitte wähle eine Entität aus der Liste aus.",
+        "invalid_action": "Bitte wähle eine der angebotenen Aktionen aus.",
+        "invalid_value": "Bitte gib einen gültigen Wert an (bei „Wert setzen“ eine Zahl).",
+        "already_configured": "Für dieses Privileg ist schon eine Prämie angelegt."
+      },
+      "abort": {
+        "reconfigure_successful": "Die Prämie wurde gespeichert."
       }
     }
   },
@@ -501,6 +561,56 @@
           "description": "How many Aufgaben get importiert at once."
         }
       }
+    },
+    "lerntausch_approve_answer": {
+      "name": "Antwort freigeben",
+      "description": "Bestätigt die Antwort eines Kindes, die auf die Freigabe wartet. Erst danach wird die Regel freigeschaltet.",
+      "fields": {
+        "challenge_id": {
+          "name": "Aufgabe",
+          "description": "Die Aufgabe, deren Antwort freigegeben wird (aus der Karte des Kindes)."
+        },
+        "config_entry_id": {
+          "name": "Eintrag",
+          "description": "Der LernTausch-Eintrag (nur nötig, wenn mehrere eingerichtet sind)."
+        }
+      }
+    },
+    "lerntausch_deny_answer": {
+      "name": "Antwort ablehnen",
+      "description": "Lehnt die Antwort eines Kindes ab, die auf die Freigabe wartet. Die Antwort bleibt gespeichert, die Regel wird nicht freigeschaltet.",
+      "fields": {
+        "challenge_id": {
+          "name": "Aufgabe",
+          "description": "Die Aufgabe, deren Antwort abgelehnt wird (aus der Karte des Kindes)."
+        },
+        "config_entry_id": {
+          "name": "Eintrag",
+          "description": "Der LernTausch-Eintrag (nur nötig, wenn mehrere eingerichtet sind)."
+        }
+      }
+    },
+    "request_reward": {
+      "name": "Prämie anfordern",
+      "description": "Stellt dem Kind die Aufgabe des Privilegs, um das gebeten wird. Nach der Freigabe der Antwort meldet LernTausch das Ergebnis als Ereignis (lerntausch_reward_granted oder lerntausch_reward_denied).",
+      "fields": {
+        "child_id": {
+          "name": "Kind",
+          "description": "Das Kind, dem die Aufgabe gestellt wird."
+        },
+        "privilege": {
+          "name": "Privileg",
+          "description": "Das Privileg aus der Regel — es muss eine Regel des Eintrags geben, die dieses Privileg freischaltet."
+        },
+        "reason": {
+          "name": "Grund",
+          "description": "Optional: der Grund der Anfrage. Er steht im Ereignis, das die Antwort meldet."
+        },
+        "config_entry_id": {
+          "name": "Eintrag",
+          "description": "Der LernTausch-Eintrag (nur nötig, wenn mehrere eingerichtet sind)."
+        }
+      }
     }
   },
   "selector": {
@@ -567,6 +677,27 @@
         "mittelschule": "Mittelschule",
         "realschule": "Realschule",
         "gymnasium": "Gymnasium"
+      }
+    },
+    "reward_action": {
+      "options": {
+        "turn_on": "Einschalten",
+        "turn_off": "Ausschalten",
+        "set_value": "Wert setzen",
+        "select_option": "Option wählen",
+        "scene_turn_on": "Szene starten",
+        "script_turn_on": "Skript starten"
+      }
+    },
+    "reward_revert_action": {
+      "options": {
+        "none": "Keine Gegenaktion",
+        "turn_on": "Einschalten",
+        "turn_off": "Ausschalten",
+        "set_value": "Wert setzen",
+        "select_option": "Option wählen",
+        "scene_turn_on": "Szene starten",
+        "script_turn_on": "Skript starten"
       }
     }
   }

@@ -240,14 +240,16 @@
             "task_ids": "Tasks (choose)",
             "max_attempts": "Maximum attempts (optional)",
             "expiry_minutes": "Challenge expiry (minutes, optional)",
-            "lockout_minutes": "Lockout (minutes, optional)"
+            "lockout_minutes": "Lockout (minutes, optional)",
+            "require_approval": "Parent approval (optional, default: on)"
           },
           "data_description": {
             "privilege": "The name of what the child wins, e.g. \"tablet\".",
             "task_ids": "The tasks whose solution unlocks the privilege. Create tasks first.",
             "expiry_minutes": "How long the task stays open. After that it expires.",
             "lockout_minutes": "How long the child is locked out after too many wrong answers. 0 disables the lockout.",
-            "max_attempts": "How many attempts the child gets before the lockout falls."
+            "max_attempts": "How many attempts the child gets before the lockout falls.",
+            "require_approval": "When on, a correct answer waits for a parent's confirmation before the privilege is unlocked."
           }
         },
         "reconfigure": {
@@ -258,14 +260,16 @@
             "task_ids": "Tasks (choose)",
             "max_attempts": "Maximum attempts",
             "expiry_minutes": "Challenge expiry (minutes)",
-            "lockout_minutes": "Lockout (minutes)"
+            "lockout_minutes": "Lockout (minutes)",
+            "require_approval": "Parent approval"
           },
           "data_description": {
             "privilege": "The name of what the child wins, e.g. \"tablet\".",
             "task_ids": "The tasks whose solution unlocks the privilege. Create tasks first.",
             "expiry_minutes": "How long the task stays open. After that it expires.",
             "lockout_minutes": "How long the child is locked out after too many wrong answers. 0 disables the lockout.",
-            "max_attempts": "How many attempts the child gets before the lockout falls."
+            "max_attempts": "How many attempts the child gets before the lockout falls.",
+            "require_approval": "When on, a correct answer waits for a parent's confirmation before the privilege is unlocked."
           }
         }
       },
@@ -279,6 +283,62 @@
       },
       "abort": {
         "reconfigure_successful": "The child was saved."
+      }
+    },
+    "reward": {
+      "entry_type": "Reward",
+      "initiate_flow": {
+        "user": "Add a reward",
+        "reconfigure": "Change a reward"
+      },
+      "step": {
+        "user": {
+          "title": "Add a reward",
+          "description": "Configure a reward: which privilege is unlocked, which entity is addressed and which action runs.",
+          "data": {
+            "privilege": "Privilege (choose)",
+            "entity_id": "Entity (choose)",
+            "action": "Action (choose)",
+            "value": "Value (optional)",
+            "revert_action": "Counter-action (choose, optional)"
+          },
+          "data_description": {
+            "privilege": "The privilege whose unlocking triggers the reward. It must belong to one of the entry's rules.",
+            "entity_id": "The entity the action addresses. Only switches, lights, numbers, selects, scenes and scripts are offered.",
+            "action": "The action that runs when the privilege is unlocked: turn on, turn off, set a value, choose an option, run a scene or a script.",
+            "value": "The value of the action – such as the minutes a number helper gets. Needed for “set value” and “choose option” only.",
+            "revert_action": "The counter-action that runs when the task was denied or expired. Without a choice, no counter-action runs."
+          }
+        },
+        "reconfigure": {
+          "title": "Change a reward",
+          "description": "Change a configured reward; its privilege stays the same.",
+          "data": {
+            "privilege": "Privilege (choose)",
+            "entity_id": "Entity (choose)",
+            "action": "Action (choose)",
+            "value": "Value (optional)",
+            "revert_action": "Counter-action (choose, optional)"
+          },
+          "data_description": {
+            "privilege": "The privilege whose unlocking triggers the reward. It must belong to one of the entry's rules.",
+            "entity_id": "The entity the action addresses. Only switches, lights, numbers, selects, scenes and scripts are offered.",
+            "action": "The action that runs when the privilege is unlocked: turn on, turn off, set a value, choose an option, run a scene or a script.",
+            "value": "The value of the action – such as the minutes a number helper gets. Needed for “set value” and “choose option” only.",
+            "revert_action": "The counter-action that runs when the task was denied or expired. Without a choice, no counter-action runs."
+          }
+        }
+      },
+      "error": {
+        "invalid_reward": "The details of this reward are invalid. Please check your entries.",
+        "privilege_required": "Please choose a privilege. Add a rule that unlocks it first.",
+        "invalid_entity": "Please choose an entity from the list.",
+        "invalid_action": "Please choose one of the offered actions.",
+        "invalid_value": "Please give a valid value (a number for “set value”).",
+        "already_configured": "This privilege already has a reward."
+      },
+      "abort": {
+        "reconfigure_successful": "The reward was saved."
       }
     }
   },
@@ -501,6 +561,56 @@
           "description": "Caps how many tasks are imported at once."
         }
       }
+    },
+    "lerntausch_approve_answer": {
+      "name": "Approve answer",
+      "description": "Confirms a child's answer that waits for approval. Only then is the rule unlocked.",
+      "fields": {
+        "challenge_id": {
+          "name": "Challenge",
+          "description": "The task whose answer is approved (from the child's card)."
+        },
+        "config_entry_id": {
+          "name": "Config entry",
+          "description": "The LernTausch entry (only needed when several are set up)."
+        }
+      }
+    },
+    "lerntausch_deny_answer": {
+      "name": "Deny answer",
+      "description": "Refuses a child's answer that waits for approval. The answer stays recorded, the rule is not unlocked.",
+      "fields": {
+        "challenge_id": {
+          "name": "Challenge",
+          "description": "The task whose answer is denied (from the child's card)."
+        },
+        "config_entry_id": {
+          "name": "Config entry",
+          "description": "The LernTausch entry (only needed when several are set up)."
+        }
+      }
+    },
+    "request_reward": {
+      "name": "Request a reward",
+      "description": "Offers the child the task of the privilege that is asked for. After the answer is approved, LernTausch reports the outcome as an event (lerntausch_reward_granted or lerntausch_reward_denied).",
+      "fields": {
+        "child_id": {
+          "name": "Child",
+          "description": "The child the task is offered to."
+        },
+        "privilege": {
+          "name": "Privilege",
+          "description": "The privilege of the rule — a rule of the entry has to unlock it."
+        },
+        "reason": {
+          "name": "Reason",
+          "description": "Optional: why the reward is asked for. It travels in the event that reports the answer."
+        },
+        "config_entry_id": {
+          "name": "Config entry",
+          "description": "Target LernTausch entry (when several are set up)."
+        }
+      }
     }
   },
   "selector": {
@@ -567,6 +677,27 @@
         "mittelschule": "Mittelschule",
         "realschule": "Realschule",
         "gymnasium": "Gymnasium"
+      }
+    },
+    "reward_action": {
+      "options": {
+        "turn_on": "Turn on",
+        "turn_off": "Turn off",
+        "set_value": "Set value",
+        "select_option": "Choose option",
+        "scene_turn_on": "Run scene",
+        "script_turn_on": "Run script"
+      }
+    },
+    "reward_revert_action": {
+      "options": {
+        "none": "No counter-action",
+        "turn_on": "Turn on",
+        "turn_off": "Turn off",
+        "set_value": "Set value",
+        "select_option": "Choose option",
+        "scene_turn_on": "Run scene",
+        "script_turn_on": "Run script"
       }
     }
   }

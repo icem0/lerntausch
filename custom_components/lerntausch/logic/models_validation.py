@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from .approval import Approval
 from .json_helpers import _require_iso, _require_unique
 from .task_kinds import TaskKind
 from .validation import (
@@ -158,6 +159,11 @@ def validate_task_result(result: TaskResult) -> TaskResult:
     if result.correct and result.given_answer is None:
         msg = "result: a correct result must record the given answer"
         raise ValueError(msg)
+    # **AP59**: only a **correct** answer can wait for or carry an approval --
+    # a wrong answer has no privilege to confirm.
+    if not result.correct and result.approval is not Approval.AUTO:
+        msg = f"result: a wrong answer cannot carry the approval {result.approval.value!r}"
+        raise ValueError(msg)
     return result
 
 
@@ -187,6 +193,9 @@ def validate_rule(rule: Rule) -> Rule:
     validate_max_attempts(rule.max_attempts, "rule.max_attempts")
     validate_expiry_minutes(rule.expiry_minutes, "rule.expiry_minutes")
     validate_lockout_minutes(rule.lockout_minutes, "rule.lockout_minutes")
+    if not isinstance(rule.require_approval, bool):
+        msg = "rule: require_approval must be a boolean"
+        raise ValueError(msg)
     return rule
 
 

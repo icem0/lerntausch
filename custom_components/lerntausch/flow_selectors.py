@@ -74,23 +74,15 @@ from .flow_tasks import (
 )
 from .logic import (
     BIRTH_YEAR_KEY,
-    EXPIRY_MINUTES_KEY,
     GRADE_KEY,
     HA_USER_ID_KEY,
     KIND_KEY,
-    LOCKOUT_MINUTES_KEY,
-    MAX_ATTEMPTS_KEY,
     MAX_GRADE,
     MIN_BIRTH_YEAR,
-    MIN_EXPIRY_MINUTES,
     MIN_GRADE,
-    MIN_LOCKOUT_MINUTES,
-    MIN_MAX_ATTEMPTS,
-    PRIVILEGE_KEY,
     QUESTION_KEY,
     SCHOOL_TYPE_KEY,
     SCHOOL_TYPES,
-    TASK_IDS_KEY,
     school_year_start,
 )
 
@@ -106,7 +98,6 @@ __all__ = [
     "birth_year_bounds",
     "child_schema",
     "number_selector",
-    "rule_schema",
     "task_schema",
     "text_selector",
 ]
@@ -346,54 +337,5 @@ def task_schema() -> probatio.Schema:
                 default="",
                 visible={"field": "kind", "operator": "eq", "value": VOCAB_KEY},
             ): text_selector(),
-        }
-    )
-
-
-def rule_schema(
-    privileges: Sequence[tuple[str, str]] = (),
-    tasks: Sequence[tuple[str, str]] = (),
-    current_privilege: str | None = None,
-) -> probatio.Schema:
-    """
-    Return the form of one rule, with the privileges and the tasks as dropdowns.
-
-    ``privileges`` are the ``(privilege id, label)`` pairs the entry's rules
-    already use, ``tasks`` the ``(task id, question)`` pairs of its task
-    subentries -- the question is what the user recognises a task by, not its
-    id. ``current_privilege`` keeps the stored value selectable.
-
-    The tasks are a **multiple** selection: core's ``SelectSelector`` wants a
-    *list* for that (``helpers/selector.py``:2020-2027), and the mode is the
-    plain ``DROPDOWN`` -- the frontend draws the chips.
-    """
-    return probatio.Schema(
-        {
-            probatio.Required(PRIVILEGE_KEY, default=""): selector.SelectSelector(
-                selector.SelectSelectorConfig(
-                    options=_options(privileges, current_privilege),
-                    custom_value=True,
-                    mode=selector.SelectSelectorMode.DROPDOWN,
-                )
-            ),
-            probatio.Required(TASK_IDS_KEY, default=list): selector.SelectSelector(
-                selector.SelectSelectorConfig(
-                    options=[
-                        {"value": task_id, "label": label} for task_id, label in tasks
-                    ],
-                    custom_value=True,
-                    multiple=True,
-                    mode=selector.SelectSelectorMode.DROPDOWN,
-                )
-            ),
-            probatio.Optional(MAX_ATTEMPTS_KEY): number_selector(
-                MIN_MAX_ATTEMPTS, MAX_MAX_ATTEMPTS
-            ),
-            probatio.Optional(EXPIRY_MINUTES_KEY): number_selector(
-                MIN_EXPIRY_MINUTES, MAX_EXPIRY_MINUTES
-            ),
-            probatio.Optional(LOCKOUT_MINUTES_KEY): number_selector(
-                MIN_LOCKOUT_MINUTES, MAX_LOCKOUT_MINUTES
-            ),
         }
     )

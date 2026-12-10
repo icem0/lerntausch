@@ -16,7 +16,8 @@ aufbaut:
 1. Kind anlegen        (mit eigenem HA-Konto)
 2. Aufgabe anlegen      (die Frage, die das Kind beantwortet)
 3. Regel anlegen        (welche Aufgabe schaltet welches Privileg frei)
-4. Karte ins Dashboard  (das Kind sieht seine Karte)
+4. Prämie anlegen       (optional: was mit dem Privileg passiert)
+5. Karte ins Dashboard  (das Kind sieht seine Karte)
 ```
 
 **Ohne Regel wird kein Privileg freigeschaltet.** Die Aufgabe nennt die Frage,
@@ -97,7 +98,35 @@ im Formular sind sie auswählbar.
 
 ---
 
-## 5. Im Alltag
+## 5. Prämie anlegen (optional)
+
+*Einstellungen → Geräte & Dienste → LernTausch → Konfigurieren → Prämie hinzufügen*
+
+Eine Prämie sagt, **was** mit dem Privileg passiert: welches Gerät geschaltet
+wird und welche Aktion läuft. Ohne Prämie passiert nichts am Gerät — das
+Privileg wird nur freigeschaltet.
+
+| Feld | Was du einträgst |
+|------|------------------|
+| **Privileg** | Das Privileg aus Schritt 4 (auswählbar). |
+| **Entität** | Das Gerät, das geschaltet wird (auswählbar, nur Schalter, Lampen, Zahlen, Auswahlfelder, Szenen und Skripte). |
+| **Aktion** | Einschalten, Ausschalten, Wert setzen, Option wählen, Szene oder Skript starten. |
+| **Wert** | Nur bei „Wert setzen" und „Option wählen": etwa die Minuten für einen Zahlenhelfer. |
+| **Gegenaktion** | Optional: die Aktion, die läuft, wenn die Aufgabe abgelehnt oder abgelaufen ist (z. B. wieder ausschalten). |
+
+**Die Aktion läuft erst nach deiner Freigabe.** Beantwortet das Kind eine
+Aufgabe richtig, wartet die Antwort auf deine Bestätigung; erst dann läuft die
+Aktion der Prämie. Lehnt du ab oder läuft die Aufgabe ab, läuft nur die
+Gegenaktion, falls du eine angegeben hast.
+
+> **Wichtig:** Eine Prämie gehört zu genau einem Privileg — für dasselbe
+> Privileg gibt es nur eine Prämie. Und sie braucht eine Regel, die dieses
+> Privileg freischaltet; steht sie ohne Regel da, meldet LernTausch das als
+> Hinweis und führt sie nicht aus.
+
+---
+
+## 6. Im Alltag
 
 ### Die Karte
 
@@ -158,20 +187,49 @@ gibt es „du hast eine offene Aufgabe" oder — für Eltern — „gesperrt" un
 
 ---
 
-## 6. Werkzeuge für Eltern
+## 7. Werkzeuge für Eltern
 
 | Aktion | Wo | Wofür |
 |--------|-----|--------|
 | **Herausforderung anbieten** | Aktionen → LernTausch | Eine Aufgabe stellen, auch wenn das Kind sie sich selbst holen kann. |
+| **Prämie anfordern** | Aktionen → LernTausch | Eine Prämie anfordern: das Kind bekommt die Aufgabe des Privilegs (siehe unten). |
 | **Klassenstufe setzen** | Aktionen → LernTausch | Die Klasse korrigieren, wenn dein Kind den Jahrgang gewechselt hat. |
 | **Sperre zurücksetzen** | Aktionen → LernTausch | Eine Sperre aufheben. |
 | **Kind mit HA-Benutzer verknüpfen** | Aktionen → LernTausch | Ein Kind einem eigenen Home Assistant-Konto zuordnen, ohne das Kind neu anzulegen. |
 | **Zustand reparieren** | Aktionen → LernTausch | Die gespeicherten Daten prüfen und reparieren, falls etwas kaputt ist. |
 | **Globale Einstellungen** | Konfigurieren → Einstellungen | Gültigkeit der Aufgaben, Versuche, Sperre und Aufbewahrung der Ergebnisse — **Vorgaben**; eine Regel mit eigenen Werten gewinnt. |
 
+### Prämie anfordern
+
+*Aktionen → LernTausch → Prämie anfordern*
+
+Manchmal soll eine Prämie **jetzt** laufen: das Kind hat etwas fertig, es
+steht eine Belohnung an, oder eine Automatisierung soll etwas anstoßen. Dann
+forderst du sie an:
+
+| Feld | Was du einträgst |
+|------|------------------|
+| **Kind** | Das Kind, dem die Aufgabe gestellt wird (auswählbar). |
+| **Privileg** | Das Privileg aus Schritt 4. |
+| **Grund** | Optional: warum. Der Grund steht in der Meldung, die LernTausch danach abgibt. |
+
+LernTausch stellt dem Kind **genau eine** Aufgabe — die Aufgabe, die zu diesem
+Privileg gehört. Das Kind löst sie, du bestätigst die Antwort, und danach meldet
+LernTausch das Ergebnis als **Ereignis** auf dem Home Assistant-Bus:
+`lerntausch_reward_granted` (freigegeben) oder `lerntausch_reward_denied`
+(abgelehnt). Eine Automatisierung kann darauf reagieren.
+
+Das Privileg muss zu einer **Regel** des Eintrags gehören; gibt es keine
+Regel dafür, lehnt LernTausch die Anfrage ab und nennt die Privilegien, die es
+kennt.
+
+> **Wichtig:** Eine Anfrage ist keine Freigabe. Erst deine Bestätigung der
+> Antwort schaltet das Privileg frei und löst die Prämie aus (Schritt 6,
+> „Das Privileg freischalten"). Ohne Regel gibt es keine Aufgabe.
+
 ---
 
-## 7. Was die Rechte bedeuten
+## 8. Was die Rechte bedeuten
 
 | Rolle | Wer ist das | Was er darf |
 |-------|-------------|-------------|
@@ -183,7 +241,7 @@ die Aufgabe eines Geschwisters beantworten — auch nicht über die Aktionen.
 
 ---
 
-## 8. Wenn etwas nicht geht
+## 9. Wenn etwas nicht geht
 
 | Symptom | Ursache und Abhilfe |
 |----------|---------------------|
@@ -196,7 +254,7 @@ die Aufgabe eines Geschwisters beantworten — auch nicht über die Aktionen.
 
 ---
 
-## 9. Mehr
+## 10. Mehr
 
 - [Projektstatus und Roadmap](STATUS.md)
 - [Home Assistant Marketplace / Installation](marketplace.md)

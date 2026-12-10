@@ -51,6 +51,7 @@ from typing import Final
 from .logic import (
     CHILD_SUBENTRY_TYPE,
     PARENT_SUBENTRY_TYPE,
+    REWARD_SUBENTRY_TYPE,
     RULE_SUBENTRY_TYPE,
     TASK_SUBENTRY_TYPE,
 )
@@ -67,6 +68,7 @@ __all__ = [
     "CONFIG_SCOPE",
     "OPTIONS_SCOPE",
     "PARENT_SCOPE",
+    "REWARD_SCOPE",
     "RULE_SCOPE",
     "TASK_SCOPE",
     "FormError",
@@ -81,6 +83,7 @@ CHILD_SCOPE: Final = CHILD_SUBENTRY_TYPE
 PARENT_SCOPE: Final = PARENT_SUBENTRY_TYPE
 TASK_SCOPE: Final = TASK_SUBENTRY_TYPE
 RULE_SCOPE: Final = RULE_SUBENTRY_TYPE
+REWARD_SCOPE: Final = REWARD_SUBENTRY_TYPE
 OPTIONS_SCOPE: Final = "options"
 
 #: The label of the rejected value -> the stable key. The empty label is the
@@ -137,10 +140,22 @@ _KEYS: Final[dict[str, dict[str, str]]] = {
         "lockout_minutes": "invalid_budget",
         "max_attempts": "invalid_budget",
         "privilege": "privilege_required",
+        # **AP59**: a switch that is not a boolean is a bad rule, not a budget.
+        "require_approval": "invalid_rule",
         "rule subentry": "invalid_rule",
         "rule subentry unique_id": "invalid_rule",
         "task_ids": "task_ids_required",
         "task_ids[0]": "invalid_task_id",
+    },
+    REWARD_SCOPE: {
+        "": "invalid_reward",
+        "action": "invalid_action",
+        "entity_id": "invalid_entity",
+        "privilege": "privilege_required",
+        "revert_action": "invalid_action",
+        "reward subentry": "invalid_reward",
+        "reward subentry unique_id": "invalid_reward",
+        "value": "invalid_value",
     },
     OPTIONS_SCOPE: {
         "": "invalid_options",
@@ -168,6 +183,7 @@ _FALLBACK: Final[dict[str, str]] = {
     PARENT_SCOPE: "invalid_parent",
     TASK_SCOPE: "invalid_task",
     RULE_SCOPE: "invalid_rule",
+    REWARD_SCOPE: "invalid_reward",
     OPTIONS_SCOPE: "invalid_options",
 }
 
