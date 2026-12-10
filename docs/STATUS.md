@@ -1799,15 +1799,23 @@ Pakete, die **kaputt** oder **blockierend** waren.
 - **Ein Name, den die gewaehlte Instanz nicht kennt, wird abgelehnt** -- mit
   einem **stabilen Formfehler-Key** (`unknown_choreops_user`,
   `unknown_choreops_reward`, `unknown_choreops_approver`,
-  `unknown_choreops_entry`), nicht stillschweigend gespeichert. Die Namen
-  stammen aus den **Labels** der ChoreOps-Entitaeten (`original_name`, dann der
-  aufgeloeste `friendly_name`, dann `RegistryEntry.name`); ein Label mit
-  unaufgeloestem Platzhalter (`{reward_name}`) ist kein Name und wird
-  uebersprungen. Die Labels der Dropdowns sind die ChoreOps-Namen selbst --
-  der Nutzer sieht in ChoreOps genau diese Namen („Anna" neben „30 Min
-  Bildschirmzeit"); die Dropdowns tragen **kein** `translation_key`, weil ein
-  Options-Wert dann Teil eines Translation-Pfads waere und ein Name mit einem
-  Punkt darin den Pfad zerbrechen wuerde.
+  `unknown_choreops_entry`), nicht stillschweigend gespeichert. Die Labels der
+  Dropdowns sind die ChoreOps-Namen selbst -- der Nutzer sieht in ChoreOps
+  genau diese Namen („Anna" neben „30 Min Bildschirmzeit"); die Dropdowns
+  tragen **kein** `translation_key`, weil ein Options-Wert dann Teil eines
+  Translation-Pfads waere und ein Name mit einem Punkt darin den Pfad
+  zerbrechen wuerde.
+- **Die Namen kommen aus dem Paar-Sensor, nicht aus dem Entity-Namen des
+  Sensors**: ChoreOps hat **keine** eigene Entitaet fuer eine Belohnung --
+  der Reward-Status-Sensor des Paares traegt sie. Sein **Zustandsattribut**
+  `reward_name` (und `user_name`) ist die Quelle; der Name des Sensors selbst
+  ist nur der uebersetzte Text („Reward status - {reward_name}", resolves to
+  „Reward status - Bildschirmzeit"), und **nur der Teil hinter dem
+  Trennzeichen** ist der Reward-Name -- der ganze Text waere ein Name, den
+  `choreops.approve_reward` nicht annimmt. Der Nutzername kommt aus dem
+  Attribut `user_name` bzw. aus dem **Geraetenamen** des Sensors (ChoreOps
+  gruppiert die Entitaeten eines Nutzers in einem Geraet, das nach ihm
+  benannt ist). Bleibt alles leer, wird der Name **nicht angeboten** (Q12).
 - **Ohne ChoreOps ist der Menuepunkt ausgeblendet**:
   `async_get_supported_subentry_types` liefert `choreops_link` nur, wenn
   `hass.config_entries.async_entries("choreops")` einen Eintrag findet -- core's
@@ -1824,13 +1832,15 @@ Pakete, die **kaputt** oder **blockierend** waren.
   `flow_choreops_schema.py` (das Formular) und `flow_choreops.py` (der Flow).
   `coordinator.py` (399 Zeilen) gab `_apply_parents` an `coordinator_config.py`
   ab, damit die Zuordnung Platz hat.
-- **Tests:** 31 neue Tests -- `tests/logic/test_choreops_mapping.py` (die Daten,
+- **Tests:** 35 neue Tests -- `tests/logic/test_choreops_mapping.py` (die Daten,
   der Roundtrip, ein Kind/eine Zuordnung, das Lesen der Entitaets-Ids) und
   `tests/ha/test_choreops_link.py` (der Menuepunkt nur mit ChoreOps, die
   Dropdowns ohne Freitext, der Instanz-Dropdown und die Listen, die der Wahl
   folgen, die stabilen Fehler-Keys, der Roundtrip, die eine Zuordnung pro Kind,
   "kein State, keine Rechte", die dot-freien Options-Werte, das Neu-
-  konfigurieren).
+  konfigurieren) -- und der **Paar-Sensor-Pfad**, der den echten Namen liefert
+  (Attribut `reward_name`/`user_name`, sonst der Teil hinter dem Trennzeichen
+  des uebersetzten Sensornamens; der Geraetename fuer den Nutzer).
 - **Die Karte braucht die Zuordnung noch nicht**: sie zeigt den Stand des
   Kindes, nicht den von ChoreOps. Die Elternansicht, die den ChoreOps-Stand
   zeigt (offene Belohnungen, wartende Aufgaben), ist **AP62** -- und die

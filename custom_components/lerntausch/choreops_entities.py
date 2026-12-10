@@ -22,31 +22,47 @@ How the name of an object is found
 ChoreOps namespaces its entities by its config entry: every ``unique_id``
 starts with ``f"{entry_id}_"``, and what follows says what the entity stands
 for (see :func:`custom_components.lerntausch.logic.choreops_link.parse_choreops_entity`).
-The **name** of an object is the **label** of its entity, and a label is
-resolved in this order:
 
-1. the registry's ``original_name`` -- the name the entity was registered
-   with,
-2. the state's ``friendly_name`` -- the name Home Assistant resolved (the
-   translation placeholders of ChoreOps are filled in there),
-3. the registry's ``name`` -- which adds the device the entity belongs to.
+The names of the **user** and of the **reward** come from the **reward-status
+sensor** of the pair -- ChoreOps has no entity of its own for either of them.
+That sensor is named after its *reward* and carries both names:
 
-A label that still carries an unresolved placeholder (``{reward_name}``) is no
-name and is skipped: a dropdown must not offer a template as a value.
+* its **state attributes** hold them: ``reward_name`` is the reward's display
+  name and ``user_name`` the assignee's (``const.ATTR_REWARD_NAME`` /
+  ``const.ATTR_USER_NAME`` of ChoreOps, and the ``state_attributes`` of its
+  ``entity.sensor.assignee_reward_status_sensor`` translation). These are the
+  names the services take, so they are the first source.
+* its **translated name** is a template: ``"Reward status - {reward_name}"``
+  (German: ``"Belohnungsstatus - {reward_name}"``). Home Assistant resolves the
+  placeholder, so the friendly name is ``"Reward status - Bildschirmzeit"``
+  (with the device name in front of it) -- the **name** is the part behind the
+  separator, never the whole text. This is the fallback for a sensor whose
+  state carries no attribute.
 
-Where ChoreOps has no entity of its own for an object -- it groups the
-entities of a user in a device named after the user, for instance -- the name
-is taken from there: the **device name** for a user, the name of the
-reward-status sensor for a reward. An object whose name stays unknown is not
-offered at all: a name ChoreOps would not accept is worse than no option
-(**Q12**).
+The name of an **entity of its own** -- the label of the entity -- is the
+fallback of the fallback: the registry's ``original_name``, then the state's
+``friendly_name``, then the registry's ``name``. A label that still carries an
+unresolved placeholder (``{reward_name}``) is no name and is skipped: a
+dropdown must not offer a template as a value.
+
+Two more rules keep the lists free of names no service would accept:
+
+* only the **sensors** are read -- ChoreOps' buttons carry *actions* ("Approve
+  reward"), and such a text is not a name,
+* the **device** of an entity carries the name of its user (ChoreOps groups
+  the entities of an assignee in a device named after them), so the name of a
+  user is the device name before it is the label of an entity.
+
+An object whose name stays unknown is not offered at all: a name ChoreOps
+would not accept is worse than no option (**Q12**).
 
 **This is the one place of AP75 that cannot be checked against the real
 ChoreOps here**: the shapes above come from the ChoreOps sources of release
-1.6.0 (``docs/choreops_api.md`` §2 and §7.3), but a Home Assistant with
-ChoreOps installed is not available in this workspace. The reading is
-therefore written to be tolerant -- an entity of an unknown shape is skipped,
-never guessed -- and the fallback order is documented above.
+1.6.0 (``docs/choreops_api.md`` §2 and §7.3, and the ``sensor.py`` of the
+release), but a Home Assistant with ChoreOps installed is not available in this
+workspace. The reading is therefore written to be tolerant -- an entity of an
+unknown shape is skipped, never guessed -- and the fallback order is documented
+above.
 """
 
 from __future__ import annotations
@@ -63,11 +79,32 @@ from .logic.choreops_link import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from homeassistant import HomeAssistant
     from homeassistant.helpers.entity_registry import RegistryEntry
 
 #: The domain of the ChoreOps integration (the only one LernTausch speaks to).
 CHOREOPS_DOMAIN = "choreops"
+
+#: The domain of the ChoreOps entities the names are read from: the
+#: **sensors**. ChoreOps' buttons carry *actions* ("Approve reward"), and such
+#: a text is no name -- a service would not accept it.
+CHOREOPS_NAME_DOMAIN = "sensor"
+
+#: The state attribute of the reward-status sensor that holds the **reward's**
+#: display name (ChoreOps' ``const.ATTR_REWARD_NAME``).
+ATTR_REWARD_NAME = "reward_name"
+
+#: The state attribute of the reward-status sensor that holds the **user's**
+#: display name (ChoreOps' ``const.ATTR_USER_NAME``).
+ATTR_USER_NAME = "user_name"
+
+#: The separator in the translated name of the reward-status sensor:
+#: ``"Reward status - {reward_name}"`` (English) and
+#: ``"Belohnungsstatus - {reward_name}"`` (German). Only a fallback -- the
+#: attribute above is the exact source.
+REWARD_STATUS_SEPARATOR = " - "
 
 __all__ = [
     "CHOREOPS_DOMAIN",
@@ -143,9 +180,13 @@ def _label(hass: HomeAssistant, entry: RegistryEntry) -> str | None:
     Return the readable name of a ChoreOps entity, ``None`` when it has none.
 
     A label that still carries an unresolved translation placeholder is no name:
-    ChoreOps fills its placeholders (``assignee_name``, ``reward_name``) when
-    Home Assistant writes the state, so the resolved ``friendly_name`` is the
-    one that carries the real names.
+    ChoreOps fills its placeholders when Home Assistant writes the state, so
+    the resolved ``friendly_name`` is the one that carries no template any more.
+
+    The label is the name of the **entity** -- for the reward-status sensor
+    that is the name of the sensor ("Reward status - Bildschirmzeit"), not the
+    name of the reward; :func:`_name_part` cuts the name of the reward out of
+    it.
     """
     candidates: list[str] = []
     original = getattr(entry, "original_name", None)
@@ -168,6 +209,47 @@ def _label(hass: HomeAssistant, entry: RegistryEntry) -> str | None:
     return None
 
 
+def _state_attributes(hass: HomeAssistant, entry: RegistryEntry) -> dict[str, object]:
+    """Return the attributes of the entity's state, empty when it has no state."""
+    entity_id = getattr(entry, "entity_id", "")
+    if not entity_id:
+        return {}
+    state = hass.states.get(entity_id)
+    if state is None:
+        return {}
+    return dict(state.attributes)
+
+
+def _attribute_text(attributes: Mapping[str, object], key: str) -> str | None:
+    """Return the text of one state attribute, ``None`` when it carries none."""
+    value = attributes.get(key)
+    if value is None:
+        return None
+    text = str(value).strip()
+    return text or None
+
+
+def _name_part(text: str | None) -> str | None:
+    """
+    Return the name behind the translated name of the reward-status sensor.
+
+    ChoreOps names that sensor ``"Reward status - {reward_name}"`` and Home
+    Assistant resolves the placeholder, so its friendly name reads
+    ``"Reward status - Bildschirmzeit"`` (with the device name in front of
+    it). The **name** is the part behind the separator -- the whole text is the
+    name of the *sensor*, and no ChoreOps service accepts it.
+
+    A text that still carries a placeholder is no name at all.
+    """
+    if not text or "{" in text:
+        return None
+    _, separator, part = text.partition(REWARD_STATUS_SEPARATOR)
+    if not separator:
+        return None
+    cleaned = part.strip()
+    return cleaned or None
+
+
 def _named_objects(
     hass: HomeAssistant,
     entry_id: str,
@@ -175,8 +257,13 @@ def _named_objects(
     """
     Return the users, rewards and approvers of one ChoreOps entry, by id.
 
-    Every object is named by the label of the entity that stands for it; an
-    entity of an unknown shape is skipped, never guessed.
+    Only the **sensors** are read: ChoreOps' buttons carry *actions* ("Approve
+    reward"), and such a text is no name -- a service would not accept it.
+
+    The name of a **user** is the name of the **device** its entities belong
+    to (ChoreOps groups the entities of an assignee in a device named after
+    them); the label of the entity itself is the fallback of the fallback.
+    An entity of an unknown shape is skipped, never guessed.
     """
     from homeassistant.helpers import entity_registry
 
@@ -185,13 +272,17 @@ def _named_objects(
     rewards: dict[str, str] = {}
     approvers: dict[str, str] = {}
     for entry in registry.async_entries_for_config_entry(entry_id):
+        if getattr(entry, "domain", "") != CHOREOPS_NAME_DOMAIN:
+            continue
         unique_id = getattr(entry, "unique_id", "") or ""
         entity = parse_choreops_entity(entry_id, unique_id)
         if entity is None:
             continue
         label = _label(hass, entry)
-        if entity.kind == CHOREOPS_USER and label:
-            users.setdefault(entity.object_id, label)
+        if entity.kind == CHOREOPS_USER:
+            name = _device_name(hass, entry) or label
+            if name:
+                users.setdefault(entity.object_id, name)
         elif entity.kind == CHOREOPS_REWARD and label:
             rewards.setdefault(entity.object_id, label)
         elif entity.kind == CHOREOPS_APPROVER and label:
@@ -202,31 +293,43 @@ def _named_objects(
 def _named_pairs(
     hass: HomeAssistant,
     entry_id: str,
-) -> tuple[dict[str, str | None], dict[str, str | None]]:
+) -> tuple[dict[str, str], dict[str, str]]:
     """
     Return the users and rewards the reward-status sensors name.
 
-    A reward-status sensor stands for a **pair** (user, reward). The names of
-    the pair come from the entities of the two objects themselves; where
-    ChoreOps has none, the device of the sensor carries the name of the user
-    and the name of the sensor carries the name of the reward.
+    ChoreOps has no entity of its own for a reward: the **reward-status
+    sensor** of the pair carries the name of the reward -- as the state
+    attribute ``reward_name``, and, as a fallback, as the part behind the
+    separator of its translated name (``"Reward status - {reward_name}"``).
+    The name of the user comes from the attribute ``user_name`` and from the
+    device of the sensor.
+
+    A name that stays unknown is not offered at all: a name ChoreOps would
+    not accept is worse than no option (**Q12**).
     """
     from homeassistant.helpers import entity_registry
 
     registry = entity_registry.async_get(hass)
-    users: dict[str, str | None] = {}
-    rewards: dict[str, str | None] = {}
+    users: dict[str, str] = {}
+    rewards: dict[str, str] = {}
     for entry in registry.async_entries_for_config_entry(entry_id):
         unique_id = getattr(entry, "unique_id", "") or ""
         entity = parse_choreops_entity(entry_id, unique_id)
         if entity is None or entity.kind != CHOREOPS_REWARD_STATUS:
             continue
+        attributes = _state_attributes(hass, entry)
         user_id = entity.user_id or ""
         reward_id = entity.reward_id or ""
         if user_id:
-            users.setdefault(user_id, _device_name(hass, entry))
+            name = _attribute_text(attributes, ATTR_USER_NAME) or _device_name(hass, entry)
+            if name:
+                users.setdefault(user_id, name)
         if reward_id:
-            rewards.setdefault(reward_id, _label(hass, entry))
+            name = _attribute_text(attributes, ATTR_REWARD_NAME) or _name_part(
+                _label(hass, entry)
+            )
+            if name:
+                rewards.setdefault(reward_id, name)
     return users, rewards
 
 
@@ -239,17 +342,17 @@ def choreops_catalog(hass: HomeAssistant, entry_id: str) -> ChoreOpsCatalog:
     is the public way to learn what ChoreOps exposes -- its services, its
     entities and their states (**§13.4**).
 
+    The names of the **reward-status sensors** win: they carry the exact
+    display names in their state attributes, while the label of an entity is
+    only the name of that entity.
+
     A name that stays unknown is not offered: a name ChoreOps would not
     accept is worse than no option (**Q12**).
     """
     users, rewards, approvers = _named_objects(hass, entry_id)
     pair_users, pair_rewards = _named_pairs(hass, entry_id)
-    for user_id, device in pair_users.items():
-        if user_id not in users and device:
-            users[user_id] = device
-    for reward_id, label in pair_rewards.items():
-        if reward_id not in rewards and label:
-            rewards[reward_id] = label
+    users.update(pair_users)
+    rewards.update(pair_rewards)
     return ChoreOpsCatalog(
         users=tuple(dict.fromkeys(users.values())),
         rewards=tuple(dict.fromkeys(rewards.values())),

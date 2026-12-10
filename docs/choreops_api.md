@@ -736,14 +736,29 @@ at runtime (GPL-3.0, internal schema):
 * the `unique_id` of every entity, which starts with `f"{entry_id}_"` and
   names the object: `{user_id}`, `{reward_id}_reward`, `{approver_id}_approver`
   and `{user_id}_{reward_id}_reward_status` (the pair of the status sensor of
-  §7.3);
-* the **label** of the entity: its `original_name`, then the `friendly_name`
-  Home Assistant resolved (that is where ChoreOps' translation placeholders
-  `assignee_name` and `reward_name` end up), then `RegistryEntry.name`.
+  §7.3).
 
-A label that still carries an unresolved placeholder is no name and is skipped;
-an object whose name stays unknown is not offered at all -- a name ChoreOps
-would not accept is worse than no option.
+**The names of the user and of the reward come from the reward-status sensor
+of the pair** -- ChoreOps has **no entity of its own for a reward**. That
+sensor carries both names:
+
+| Where | What | Beleg |
+|-------|------|-------|
+| state attribute `reward_name` | the **reward's** display name | `sensor.py`, `AssigneeRewardStatusSensor.extra_state_attributes`: `const.ATTR_REWARD_NAME: self._reward_name` (`const.ATTR_REWARD_NAME = "reward_name"`) |
+| state attribute `user_name` | the **assignee's** display name | same method: `const.ATTR_USER_NAME: self._assignee_name` (`const.ATTR_USER_NAME = "user_name"`) |
+| the device of the sensor | the assignee's display name | `create_assignee_device_info_from_coordinator(coordinator, assignee_id, assignee_name, entry)` -- the entities of an assignee live in a device named after them |
+| the translated name, **behind the separator** | the reward's display name | the sensor's name is the template `"Reward status - {reward_name}"` (`en`) / `"Belohnungsstatus - {reward_name}"` (`de`), so the friendly name reads `Reward status - Bildschirmzeit` |
+
+The **whole** friendly name is the name of the *sensor*, not of the reward:
+`choreops.approve_reward` wants exactly `Bildschirmzeit`. Only the part
+behind the separator (`" - "`) is the name -- and only as a fallback, when the
+state carries no attribute.
+
+What is **not** a name: the label of an entity of another kind. ChoreOps'
+buttons carry *actions* ("Approve reward"), so only the **sensors** are read.
+A label that still carries an unresolved placeholder is no name and is
+skipped; an object whose name stays unknown is not offered at all -- a name
+ChoreOps would not accept is worse than no option.
 
 **This is the one part of AP75 that cannot be checked against the real ChoreOps
 here**: a Home Assistant with ChoreOps 1.6.0 installed is not available in this

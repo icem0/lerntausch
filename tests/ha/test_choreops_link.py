@@ -25,7 +25,7 @@ from pathlib import Path
 
 from homeassistant import ConfigEntry, HomeAssistant
 from homeassistant.config_entries import ConfigSubentry, ConfigSubentryFlow
-from homeassistant.helpers import entity_registry, selector
+from homeassistant.helpers import device_registry, entity_registry, selector
 
 from custom_components.lerntausch.config_flow import LernTauschConfigFlow
 from custom_components.lerntausch.coordinator import LernTauschCoordinator
@@ -193,6 +193,130 @@ def test_the_entry_loads_normally_without_choreops() -> None:
     expect(
         not any(issue.startswith("choreops") for issue in coordinator.repair_issues),
         "and nothing about ChoreOps to report",
+    )
+
+
+def choreops_pair_sensor(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    unique_id: str,
+    friendly_name: str,
+    attributes: dict[str, object] | None = None,
+) -> object:
+    """
+    Register one reward-status sensor the way ChoreOps creates it.
+
+    ChoreOps names it ``"Reward status - {reward_name}"`` (its translation),
+    Home Assistant resolves the placeholder, and the state carries the two
+    names as the attributes ``reward_name`` and ``user_name``.
+    """
+    sensor = entity_registry.async_get(hass).async_get_or_create(
+        "sensor",
+        "choreops",
+        unique_id,
+        config_entry=entry,
+        original_name="Reward status - {reward_name}",
+    )
+    state_attributes: dict[str, object] = {"friendly_name": friendly_name}
+    state_attributes.update(attributes or {})
+    hass.states.async_set(sensor.entity_id, "available", state_attributes)
+    return sensor
+
+
+def test_the_pair_sensor_gives_the_real_names() -> None:
+    """
+    The names come from the reward-status sensor of the pair.
+
+    ChoreOps has no entity of its own for a reward: the sensor of the pair
+    carries the names -- as the attributes ``reward_name`` and ``user_name``.
+    Its own name is the name of the *sensor* ("Reward status - Bildschirmzeit")
+    and no ChoreOps service accepts it: the dropdown must offer
+    "Bildschirmzeit".
+    """
+    hass = HomeAssistant()
+    entry = family_entry(hass)
+    choreops = choreops_entry(hass, "choreops-1", "ChoreOps")
+    choreops_pair_sensor(
+        hass,
+        choreops,
+        "choreops-1_anna_screen_reward_status",
+        "Anna Reward status - Bildschirmzeit",
+        {"user_name": "Anna", "reward_name": "Bildschirmzeit"},
+    )
+    step = asyncio.run(link_flow(hass, entry).async_step_user(None))
+    schema = step["data_schema"]
+    expect(
+        _dropdown_values(_selector_of(schema, REWARD_NAME_KEY)) == ["Bildschirmzeit"],
+        "the reward is the name of the reward, not the name of the sensor",
+    )
+    expect(
+        _dropdown_values(_selector_of(schema, USER_NAME_KEY)) == ["Anna"],
+        "the user is the name of the assignee",
+    )
+
+
+def test_the_name_falls_back_to_the_part_behind_the_separator() -> None:
+    """A sensor whose state carries no attribute: the name is behind the separator."""
+    hass = HomeAssistant()
+    entry = family_entry(hass)
+    choreops = choreops_entry(hass, "choreops-1", "ChoreOps")
+    choreops_pair_sensor(
+        hass,
+        choreops,
+        "choreops-1_anna_screen_reward_status",
+        "Anna Belohnungsstatus - Bildschirmzeit",
+    )
+    step = asyncio.run(link_flow(hass, entry).async_step_user(None))
+    schema = step["data_schema"]
+    expect(
+        _dropdown_values(_selector_of(schema, REWARD_NAME_KEY)) == ["Bildschirmzeit"],
+        "the part behind the separator is the name of the reward",
+    )
+
+
+def test_a_reward_without_a_usable_name_is_not_offered() -> None:
+    """No name, no option: a name ChoreOps would not accept is worse than none."""
+    hass = HomeAssistant()
+    entry = family_entry(hass)
+    choreops = choreops_entry(hass, "choreops-1", "ChoreOps")
+    entity_registry.async_get(hass).async_get_or_create(
+        "sensor",
+        "choreops",
+        "choreops-1_anna_screen_reward_status",
+        config_entry=choreops,
+        original_name="Reward status - {reward_name}",
+    )
+    step = asyncio.run(link_flow(hass, entry).async_step_user(None))
+    schema = step["data_schema"]
+    expect(
+        _dropdown_values(_selector_of(schema, REWARD_NAME_KEY)) == [],
+        "an unresolved name is no name",
+    )
+
+
+def test_the_user_name_comes_from_the_device_of_its_entities() -> None:
+    """ChoreOps groups the entities of an assignee in a device named after them."""
+    hass = HomeAssistant()
+    entry = family_entry(hass)
+    choreops = choreops_entry(hass, "choreops-1", "ChoreOps")
+    device = device_registry.async_get(hass).async_get_or_create(
+        config_entry_id="choreops-1",
+        identifiers={("choreops", "anna")},
+        name="Anna",
+    )
+    entity_registry.async_get(hass).async_get_or_create(
+        "sensor",
+        "choreops",
+        "choreops-1_anna_assignee_points",
+        config_entry=choreops,
+        device_id=device.id,
+        original_name="Assignee points",
+    )
+    step = asyncio.run(link_flow(hass, entry).async_step_user(None))
+    schema = step["data_schema"]
+    expect(
+        _dropdown_values(_selector_of(schema, USER_NAME_KEY)) == ["Anna"],
+        "the user is the name of the device of its entities",
     )
 
 
