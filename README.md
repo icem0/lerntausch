@@ -53,6 +53,27 @@ form.
 Parents are Home Assistant users with admin rights; they see every child and can
 offer challenges, change grades and clear lockouts.
 
+## ChoreOps (optional)
+
+LernTausch can be linked to [ChoreOps](https://github.com/ccpk1/ChoreOps), the
+reward system whose rewards become learning tasks. Three steps:
+
+1. Install and set up **ChoreOps 1.6.0 or newer** -- older versions have
+   neither the reward-status sensor nor the services LernTausch calls.
+2. Add the **ChoreOps mapping** for the child: the LernTausch child becomes a
+   ChoreOps user, a privilege becomes a ChoreOps reward, and a parent becomes
+   the ChoreOps approver. The mapping is what links the two -- without it,
+   LernTausch never calls ChoreOps.
+3. The bridge runs: a reward the child claims in ChoreOps becomes a learning
+   task, and the parent's approval is reported back to ChoreOps.
+
+**KidsChores is not connected any more.** LernTausch speaks only to the
+`choreops` domain. ChoreOps is the official successor of KidsChores and
+imports the old storage keys itself when it is set up.
+
+Details: [docs/choreops_api.md](docs/choreops_api.md) and
+[docs/elternanleitung.md](docs/elternanleitung.md).
+
 ## Documentation
 
 - **[Anleitung für Eltern](docs/elternanleitung.md)** — wie du ein Kind anlegst, Aufgaben

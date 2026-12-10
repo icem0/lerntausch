@@ -251,11 +251,35 @@ die Aufgabe eines Geschwisters beantworten — auch nicht über die Aktionen.
 | Eine Aufgabe lässt sich nicht speichern | Der Name ist schon vergeben. Nimm einen anderen Namen oder ändere das Kind. |
 | Eine Regel lässt sich nicht speichern | Mindestens eine Aufgabe muss ausgewählt sein (lege zuerst Aufgaben an), und das Privileg darf nicht schon durch eine andere Regel vergeben sein. |
 | Das Privileg wird nie freigeschaltet | Die Regel nennt Aufgaben, die das Kind nie bekommt. Lege die Aufgaben **als Aufgaben-Subentry** an (nicht nur in der Regel) oder prüfe, ob die Aufgabe in der Klassenstufe des Kindes liegt. |
+| LernTausch meldet `kidschores_detected` | Es ist noch ein **KidsChores**-Eintrag geladen. LernTausch spricht nur mit ChoreOps. Richte **ChoreOps** ein — beim Einrichten importiert ChoreOps die alten Speicherschlüssel von KidsChores. Den alten KidsChores-Eintrag kannst du danach in Home Assistant entfernen. |
+| LernTausch meldet `choreops_version_unsupported` | Dein ChoreOps ist **älter als 1.6.0**. Aktualisiere ChoreOps auf **1.6.0 oder neuer** — erst ab dieser Version gibt es den Belohnungs-Status-Sensor und die Dienste, die LernTausch aufruft. Lade danach den LernTausch-Eintrag neu. |
 | Nach einem Update passt etwas nicht | Nach einem Update lädt Home Assistant den Python-Code neu — **starte Home Assistant neu** (ein „Konfiguration neu laden" reicht nicht, weil der Code der Integration sonst im Speicher bleibt). |
 
 ---
 
 ## 10. ChoreOps-Zuordnung anlegen (optional)
+
+### Die drei Schritte
+
+Die ChoreOps-Anbindung besteht aus drei Schritten:
+
+1. **ChoreOps installieren und einrichten** — du brauchst **ChoreOps ab Version
+   1.6.0**. Ältere Versionen haben den Belohnungs-Status-Sensor und die drei
+   Dienste nicht, die LernTausch braucht.
+2. **Zuordnung anlegen** (dieser Schritt) — damit weiß LernTausch, welches Kind
+   in ChoreOps welches ist, welche ChoreOps-Belohnung zu welchem Privileg
+   gehört und welcher ChoreOps-Approver bestätigt.
+3. **Die Brücke läuft** (Schritt 11) — das Kind fordert die Belohnung in
+   ChoreOps an, LernTausch stellt die Aufgabe, und deine Bestätigung geht
+   zurück an ChoreOps.
+
+> **Wichtig:** **KidsChores wird nicht mehr angebunden.** LernTausch spricht
+> nur noch mit ChoreOps. ChoreOps ist der offizielle Nachfolger von
+> KidsChores und bringt eine eigene Migration mit: beim Einrichten importiert
+> ChoreOps die alten Speicherschlüssel von KidsChores. Richte deshalb zuerst
+> ChoreOps ein, lass die Migration laufen und lege danach die Zuordnung an.
+
+### Die Zuordnung anlegen
 
 *Einstellungen → Geräte & Dienste → LernTausch → Konfigurieren → ChoreOps-Zuordnung hinzufügen*
 
