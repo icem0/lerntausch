@@ -18,8 +18,21 @@ the parent's decision, and they are the only way out of that phase:
 **AP61** (**Q20**) hangs the two reward events on these two handlers: the
 decision that answers a *reward request* is reported on the bus as
 ``lerntausch_reward_granted`` or ``lerntausch_reward_denied``. The request
-itself is read from the coordinator and removed in the same moment, so the
-reason of one request reaches exactly one event and never the next one.
+itself lives on the coordinator (see the note below on when it is consumed), so
+the reason of one request reaches exactly one event and never the next one.
+
+**The request is consumed only by a decision that happened.** The workflow
+transition *is* the decision, and it can fail: the child has not answered yet,
+the answer was wrong, or it was already decided. Nothing was decided then, so
+nothing may be consumed either -- the request stays open, the parent can
+decide again as soon as the child has answered, and the reason the parent
+typed is not thrown away with a call that never came to a decision. The
+request is therefore taken **after** the transition and not before it, and the
+take stands right behind it -- without an ``await`` in between -- so a
+decision that happened consumes the request exactly once and its reason
+reaches exactly one event. A request whose challenge does not exist (any more)
+is never delivered, and it blocks no other request: every request has its own
+entry, keyed by its challenge id.
 
 They live beside the other handlers, not in :mod:`custom_components.lerntausch.services`,
 because that module is at the repository's 400-line budget (AP59 split); the
@@ -66,11 +79,13 @@ async def svc_approve_answer(
     action of **Q19** happens after the parent's word and never before it.
 
     **AP61**: a challenge that carries a **reward request** reports its grant
-    as ``lerntausch_reward_granted``.
+    as ``lerntausch_reward_granted``. The request is taken out of the
+    coordinator **after** this transition succeeded -- a transition that fails
+    (the child has not answered yet) leaves the request and its reason open,
+    so the parent can decide again later.
     """
     coordinator = resolve_coordinator(hass, call_data)
     challenge_id = str(call_data["challenge_id"])
-    request = coordinator.reward_requests.take(challenge_id)
     before = coordinator.state
     coordinator.state = Workflow().approve(
         before,
@@ -78,6 +93,9 @@ async def svc_approve_answer(
         coordinator.clock(),
         history_days=coordinator.history_days(),
     )
+    # The decision happened: now -- and only now -- the request it answers is
+    # consumed, so its reason reaches exactly one event.
+    request = coordinator.reward_requests.take(challenge_id)
     await coordinator.async_save()
     await coordinator.async_apply_rewards(before)
     fire_reward_decision(
@@ -105,11 +123,13 @@ async def svc_deny_answer(
     it has one -- the counter-action of a reward that did not happen.
 
     **AP61**: a challenge that carries a **reward request** reports its refusal
-    as ``lerntausch_reward_denied``.
+    as ``lerntausch_reward_denied``. The request is taken out of the coordinator
+    **after** this transition succeeded -- a transition that fails (the child has
+    not answered yet) leaves the request and its reason open, so the parent can
+    decide again later.
     """
     coordinator = resolve_coordinator(hass, call_data)
     challenge_id = str(call_data["challenge_id"])
-    request = coordinator.reward_requests.take(challenge_id)
     before = coordinator.state
     coordinator.state = Workflow().deny(
         before,
@@ -117,6 +137,9 @@ async def svc_deny_answer(
         coordinator.clock(),
         history_days=coordinator.history_days(),
     )
+    # The decision happened: now -- and only now -- the request it answers is
+    # consumed, so its reason reaches exactly one event.
+    request = coordinator.reward_requests.take(challenge_id)
     await coordinator.async_save()
     await coordinator.async_apply_rewards(before)
     fire_reward_decision(

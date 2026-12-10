@@ -1725,7 +1725,10 @@ Pakete, die **kaputt** oder **blockierend** waren.
   challenge id). The **decision** -- `svc_approve_answer`/`svc_deny_answer`,
   the service path and the WebSocket path share them -- takes it, so the reason
   of one request reaches exactly one event and never the decision about another
-  challenge.
+  challenge. A decision that **failed** takes nothing: the request and its
+  reason stay open, so the parent can decide again once the child has answered
+  -- the contract names the source and the reason, and a call that never came
+  to a decision may not throw them away.
 - The two **events** are `lerntausch_reward_granted` and
   `lerntausch_reward_denied` (`const.EVENT_REWARD_*`). They fire **only** for a
   decision that really concerns a reward: the challenge has to carry a request

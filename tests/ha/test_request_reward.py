@@ -382,6 +382,55 @@ def test_the_request_is_removed_by_the_decision() -> None:
     expect(events[1][1]["reason"] == "zweit", "the second event carries its own reason")
 
 
+def test_a_failed_approval_keeps_the_request() -> None:
+    """A decision that never happened does not throw the request away (**Q20**)."""
+    hass = HomeAssistant()
+    coordinator = _setup(hass)
+    events = _listen(hass, [])
+    challenge_id = _request(hass, reason="weil die Blumen erblühen")
+    # The parent decides before the child has answered: the workflow refuses.
+    with pytest.raises(ValueError, match="has no recorded answer"):
+        _call(hass, "lerntausch_approve_answer", {"challenge_id": challenge_id})
+    request = coordinator.reward_requests.get(challenge_id)
+    expect(request is not None, "the request is still open")
+    expect(request.reason == "weil die Blumen erblühen", "it still carries its reason")
+    expect(events == [], "and no event was fired")
+    # The child answers, the parent decides again -- now the request is
+    # delivered, with its reason.
+    _answer(hass, challenge_id)
+    _call(hass, "lerntausch_approve_answer", {"challenge_id": challenge_id})
+    expect(len(events) == 1, "exactly one event")
+    expect(events[0][0] == "granted", "the reward was granted")
+    expect(events[0][1]["reason"] == "weil die Blumen erblühen", "the event carries the reason")
+    expect(
+        coordinator.reward_requests.get(challenge_id) is None,
+        "the request is gone after the decision",
+    )
+
+
+def test_a_failed_refusal_keeps_the_request() -> None:
+    """The same holds for a refusal that never came to a decision."""
+    hass = HomeAssistant()
+    coordinator = _setup(hass)
+    events = _listen(hass, [])
+    challenge_id = _request(hass, reason="nicht heute")
+    with pytest.raises(ValueError, match="has no recorded answer"):
+        _call(hass, "lerntausch_deny_answer", {"challenge_id": challenge_id})
+    request = coordinator.reward_requests.get(challenge_id)
+    expect(request is not None, "the request is still open")
+    expect(request.reason == "nicht heute", "it still carries its reason")
+    expect(events == [], "and no event was fired")
+    _answer(hass, challenge_id)
+    _call(hass, "lerntausch_deny_answer", {"challenge_id": challenge_id})
+    expect(len(events) == 1, "exactly one event")
+    expect(events[0][0] == "denied", "the reward was denied")
+    expect(events[0][1]["reason"] == "nicht heute", "the event carries the reason")
+    expect(
+        coordinator.reward_requests.get(challenge_id) is None,
+        "the request is gone after the decision",
+    )
+
+
 def test_the_websocket_approval_fires_the_same_event() -> None:
     """The card's approval is the same decision -- and the same event."""
     from homeassistant.components.websocket_api import Connection
