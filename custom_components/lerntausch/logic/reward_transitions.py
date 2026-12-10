@@ -34,6 +34,7 @@ if TYPE_CHECKING:
 __all__ = [
     "denied_privileges",
     "expired_privileges",
+    "granted_pairs",
     "privileges_for_task",
     "unlocked_privileges",
 ]
@@ -71,6 +72,24 @@ def unlocked_privileges(before_state: State, after_state: State) -> tuple[str, .
         for privilege in child.privileges:
             if privilege not in known and privilege not in gained:
                 gained.append(privilege)
+    return tuple(gained)
+
+
+def granted_pairs(before_state: State, after_state: State) -> tuple[tuple[str, str], ...]:
+    """
+    Return the ``(child id, privilege)`` pairs the transition granted.
+
+    :func:`unlocked_privileges` names the privileges without the child they
+    belong to; the bridge of **AP76** needs the child as well -- the bonus of
+    a granted task goes to the ChoreOps user **of that child**.
+    """
+    before = {child.child_id: set(child.privileges) for child in before_state.children}
+    gained: list[tuple[str, str]] = []
+    for child in after_state.children:
+        known = before.get(child.child_id, set())
+        for privilege in child.privileges:
+            if privilege not in known:
+                gained.append((child.child_id, privilege))
     return tuple(gained)
 
 

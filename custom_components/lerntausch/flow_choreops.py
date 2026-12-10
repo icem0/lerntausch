@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING
 from homeassistant.config_entries import ConfigSubentryFlow
 
 from .choreops_entities import ChoreOpsCatalog, choreops_catalog, choreops_entries
+from .choreops_pairs import choreops_bonus_names
 from .flow_choreops_schema import (
     child_options,
     choreops_link_data_from_form,
@@ -37,6 +38,7 @@ from .flow_choreops_schema import (
 from .flow_errors import CHOREOPS_SCOPE, FormError, form_errors
 from .logic import (
     APPROVER_NAME_KEY,
+    BONUS_NAME_KEY,
     CHILD_ID_KEY,
     CHILD_SUBENTRY_TYPE,
     CHOREOPS_ENTRY_ID_KEY,
@@ -74,6 +76,7 @@ class LernTauschChoreOpsSubentryFlow(ConfigSubentryFlow):
         entry: ConfigEntry,
         entries: Sequence[Any],
         catalog: ChoreOpsCatalog,
+        bonuses: Sequence[str] = (),
         **current: str | None,
     ) -> probatio.Schema:
         """Return the form of the mapping, drawn for one ChoreOps entry."""
@@ -82,6 +85,7 @@ class LernTauschChoreOpsSubentryFlow(ConfigSubentryFlow):
             privileges=privilege_options(entry),
             entries=entry_options(entries),
             catalog=catalog,
+            bonuses=bonuses,
             **current,
         )
 
@@ -112,6 +116,7 @@ class LernTauschChoreOpsSubentryFlow(ConfigSubentryFlow):
         self,
         user_input: Mapping[str, Any],
         catalog: ChoreOpsCatalog,
+        bonuses: Sequence[str] = (),
         stored: Mapping[str, Any] | None = None,
     ) -> None:
         """
@@ -131,6 +136,7 @@ class LernTauschChoreOpsSubentryFlow(ConfigSubentryFlow):
                 str((stored or {}).get(USER_NAME_KEY) or ""),
                 str((stored or {}).get(REWARD_NAME_KEY) or ""),
                 str((stored or {}).get(APPROVER_NAME_KEY) or ""),
+                str((stored or {}).get(BONUS_NAME_KEY) or ""),
             }
             if same_entry
             else set()
@@ -139,6 +145,7 @@ class LernTauschChoreOpsSubentryFlow(ConfigSubentryFlow):
             (USER_NAME_KEY, catalog.users, "unknown_choreops_user"),
             (REWARD_NAME_KEY, catalog.rewards, "unknown_choreops_reward"),
             (APPROVER_NAME_KEY, catalog.approvers, "unknown_choreops_approver"),
+            (BONUS_NAME_KEY, tuple(bonuses), "unknown_choreops_bonus"),
         ):
             value = str(user_input.get(key) or "").strip()
             if not value or value in offered or value in allowed_stored:
@@ -174,7 +181,8 @@ class LernTauschChoreOpsSubentryFlow(ConfigSubentryFlow):
         known = {str(item.entry_id) for item in entries}
         chosen = self._chosen_entry(entries, self.context)
         catalog = choreops_catalog(self.hass, chosen)
-        schema = self._schema(entry, entries, catalog)
+        bonuses = choreops_bonus_names(self.hass, chosen)
+        schema = self._schema(entry, entries, catalog, bonuses)
         if user_input is None:
             return self.async_show_form(step_id="user", data_schema=schema)
 
@@ -193,9 +201,10 @@ class LernTauschChoreOpsSubentryFlow(ConfigSubentryFlow):
             # mapping that could never work.
             self.context[CHOREOPS_ENTRY_ID_KEY] = picked
             other_catalog = choreops_catalog(self.hass, picked)
-            other = self._schema(entry, entries, other_catalog)
+            other_bonuses = choreops_bonus_names(self.hass, picked)
+            other = self._schema(entry, entries, other_catalog, other_bonuses)
             try:
-                self._check_names(user_input, other_catalog)
+                self._check_names(user_input, other_catalog, other_bonuses)
             except ValueError as err:
                 return self.async_show_form(
                     step_id="user",
@@ -219,7 +228,7 @@ class LernTauschChoreOpsSubentryFlow(ConfigSubentryFlow):
             )
             child_id = str(user_input.get(CHILD_ID_KEY) or "").strip()
             self._check_child(child_id, entry)
-            self._check_names(user_input, catalog)
+            self._check_names(user_input, catalog, bonuses)
             choreops_link_from_subentry(child_id, data)
         except ValueError as err:
             return self.async_show_form(
@@ -261,6 +270,7 @@ class LernTauschChoreOpsSubentryFlow(ConfigSubentryFlow):
             self.context,
         )
         catalog = choreops_catalog(self.hass, chosen)
+        bonuses = choreops_bonus_names(self.hass, chosen)
         current_child = str(subentry.unique_id or "") or None
         current = {
             "current_child": current_child,
@@ -268,8 +278,9 @@ class LernTauschChoreOpsSubentryFlow(ConfigSubentryFlow):
             "current_user": str(subentry.data.get(USER_NAME_KEY) or "") or None,
             "current_reward": str(subentry.data.get(REWARD_NAME_KEY) or "") or None,
             "current_approver": str(subentry.data.get(APPROVER_NAME_KEY) or "") or None,
+            "current_bonus": str(subentry.data.get(BONUS_NAME_KEY) or "") or None,
         }
-        schema = self._schema(entry, entries, catalog, **current)
+        schema = self._schema(entry, entries, catalog, bonuses, **current)
         suggestions = {
             **choreops_link_form_values(subentry.data),
             CHILD_ID_KEY: current_child or "",
@@ -290,10 +301,12 @@ class LernTauschChoreOpsSubentryFlow(ConfigSubentryFlow):
         if picked and picked != chosen:
             self.context[CHOREOPS_ENTRY_ID_KEY] = picked
             other_catalog = choreops_catalog(self.hass, picked)
+            other_bonuses = choreops_bonus_names(self.hass, picked)
             other = self._schema(
                 entry,
                 entries,
                 other_catalog,
+                other_bonuses,
                 **current,
             )
             other_values = {
@@ -301,7 +314,7 @@ class LernTauschChoreOpsSubentryFlow(ConfigSubentryFlow):
                 CHILD_ID_KEY: current_child or "",
             }
             try:
-                self._check_names(user_input, other_catalog)
+                self._check_names(user_input, other_catalog, other_bonuses)
             except ValueError as err:
                 return self.async_show_form(
                     step_id="reconfigure",
@@ -322,6 +335,7 @@ class LernTauschChoreOpsSubentryFlow(ConfigSubentryFlow):
             self._check_names(
                 {**user_input, CHOREOPS_ENTRY_ID_KEY: chosen},
                 catalog,
+                bonuses,
                 subentry.data,
             )
             choreops_link_from_subentry(child_id, data)

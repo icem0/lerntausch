@@ -132,7 +132,7 @@ from selector_shim import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Coroutine
 
 __all__: list[str] = []
 
@@ -275,6 +275,8 @@ class HomeAssistant:
         self.states = StateMachine(self)
         self._components: dict[str, EntityComponent] = {}
         self.auth = _FakeAuth(self)
+        # **AP76**: the listeners of ``async_track_state_change_event``.
+        self._state_listeners: list[tuple[set[str], object]] = []
 
     async def async_add_executor_job(
         self,
@@ -292,6 +294,71 @@ class HomeAssistant:
         in.
         """
         return target(*args)
+
+    def async_create_task(
+        self,
+        target: Coroutine[Any, Any, object],
+        name: str | None = None,
+        eager_start: bool = True,
+    ) -> asyncio.Task[object]:
+        """
+        Run a coroutine as a task, the way core's method does (``core.py``).
+
+        Core's ``HomeAssistant.async_create_task`` schedules the coroutine on the
+        run's loop and returns the task; the shim does the same, so the code
+        that fires a task from a callback (**AP76**'s state-change listener) is
+        exercised the way core exercises it. A coroutine that returns a value
+        instead of awaiting is run straight away.
+        """
+        return asyncio.get_running_loop().create_task(target, name=name)
+
+    def async_track_state_change_event(
+        self,
+        entity_ids: str | list[str],
+        action: object,
+    ) -> Callable[[], None]:
+        """
+        Listen for state changes of the given entities (core API).
+
+        Core's helper (``helpers/event.py``) subscribes to the ``state_changed``
+        event and hands the action the **old** and the **new** state; it returns
+        the callback that removes the listener again. The shim keeps the
+        listeners next to the state machine and calls them on a write -- which is
+        what **AP76**'s bridge needs to see the ``requested`` of a reward.
+        """
+        wanted = {entity_ids} if isinstance(entity_ids, str) else set(entity_ids)
+        entry = (wanted, action)
+        self._state_listeners.append(entry)
+
+        def remove() -> None:
+            """Stop listening to the state changes of these entities."""
+            if entry in self._state_listeners:
+                self._state_listeners.remove(entry)
+
+        return remove
+
+    def _fire_state_change(
+        self,
+        entity_id: str,
+        old_state: State | None,
+        new_state: State | None,
+    ) -> None:
+        """Hand one state change to the listeners of that entity."""
+        for wanted, action in list(self._state_listeners):
+            if entity_id not in wanted:
+                continue
+            result = action(old_state, new_state)  # type: ignore[operator]
+            if isawaitable(result):
+                asyncio.get_running_loop().create_task(result)
+
+    def tracked_state_changes(self) -> int:
+        """
+        Return how many state-change listeners this run holds (shim helper).
+
+        Core has no such counter, but a test that watches the **AP76** bridge
+        needs to see that its listener is gone again after the unload.
+        """
+        return len(self._state_listeners)
 
     def entity_components(self) -> dict[str, EntityComponent]:
         """
@@ -324,6 +391,26 @@ class ConfigEntry:
         self.update_listeners: list[object] = []
         self.runtime_data: object = None
         self.subentries: dict[str, ConfigSubentry] = {}
+        self._on_unload: list[object] = []
+
+    def async_on_unload(self, func: object) -> None:
+        """
+        Remember a function to call when the entry is unloaded (core API).
+
+        Core's ``ConfigEntry.async_on_unload`` collects the callbacks and runs
+        them after the integration unloaded -- awaiting a coroutine function.
+        The shim does the same, so the **AP76** bridge really stops watching
+        when the entry goes away.
+        """
+        self._on_unload.append(func)
+
+    async def _async_process_on_unload(self) -> None:
+        """Run the unload callbacks, awaiting the coroutine ones."""
+        while self._on_unload:
+            job = self._on_unload.pop()
+            result = job()  # type: ignore[operator]
+            if isawaitable(result):
+                await result
 
     def get_subentries_of_type(self, subentry_type: str) -> list[ConfigSubentry]:
         """Return the subentries of one subentry type, in insertion order (core API)."""
@@ -357,6 +444,7 @@ class ConfigEntry:
         component = await integration.async_get_component()
         if not await component.async_unload_entry(self):
             return False
+        await self._async_process_on_unload()
         async_get_entity_registry(hass).async_clear_config_entry(self.entry_id)
         return True
 
@@ -1572,8 +1660,16 @@ class StateMachine:
         state: str,
         attributes: dict[str, object] | None = None,
     ) -> None:
-        """Store one state write, replacing that entity id's record (core API)."""
+        """
+        Store one state write, replacing that entity id's record (core API).
+
+        Since **AP76** the write also reaches the listeners of
+        ``hass.async_track_state_change_event``: core fires the
+        ``state_changed`` event here, and the helper of the core listens to it.
+        """
+        old_state = self._states.get(entity_id)
         self._states[entity_id] = State(entity_id, state, dict(attributes or {}))
+        self.hass._fire_state_change(entity_id, old_state, self._states[entity_id])
 
     def async_remove(self, entity_id: str, context: object = None) -> bool:
         """Drop one state record, saying whether it was there (core API)."""

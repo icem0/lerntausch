@@ -22,6 +22,9 @@ What the form offers:
   (**Q12**).
 * **the cost override** -- an optional number, for a reward that should cost
   something else in ChoreOps (``0`` for a gifted reward).
+* the **bonus** -- an optional dropdown of the ChoreOps bonuses ("Lernen
+  bringt Punkte", **AP76**): a granted task without a reward relation awards
+  it. Without a choice the bridge awards no bonus.
 
 None of the dropdowns carries a ``translation_key``: their values are the
 **names ChoreOps owns**, not translation keys. A translation path built from a
@@ -41,6 +44,7 @@ from .flow_selectors import number_selector
 from .flow_values import optional_text
 from .logic import (
     APPROVER_NAME_KEY,
+    BONUS_NAME_KEY,
     CHILD_ID_KEY,
     CHILD_SUBENTRY_TYPE,
     CHOREOPS_ENTRY_ID_KEY,
@@ -133,6 +137,8 @@ def choreops_link_schema(
     current_user: str | None = None,
     current_reward: str | None = None,
     current_approver: str | None = None,
+    current_bonus: str | None = None,
+    bonuses: Sequence[str] = (),
 ) -> probatio.Schema:
     """
     Return the form of one mapping: child, privilege, entry, names, cost.
@@ -141,6 +147,7 @@ def choreops_link_schema(
     users, rewards and approvers. The dropdown of the ChoreOps entry itself
     appears only when this Home Assistant has more than one instance: with a
     single one there is nothing to choose, and the flow fills its id in.
+    ``bonuses`` are the bonuses the chosen instance offers (**AP76**).
     """
     names = catalog if catalog is not None else ChoreOpsCatalog()
     schema: dict[object, object] = {
@@ -164,6 +171,11 @@ def choreops_link_schema(
         current_approver,
     )
     schema[probatio.Optional(COST_OVERRIDE_KEY)] = number_selector(0, MAX_COST_OVERRIDE)
+    # The bonus is optional too: without it "Lernen bringt Punkte" stays off.
+    schema[probatio.Optional(BONUS_NAME_KEY)] = _dropdown(
+        [(name, name) for name in bonuses],
+        current_bonus,
+    )
     return probatio.Schema(schema)
 
 
@@ -188,6 +200,8 @@ def choreops_link_data_from_form(
             continue
         if key == APPROVER_NAME_KEY:
             data[key] = optional_text(value)
+        elif key == BONUS_NAME_KEY:
+            data[key] = optional_text(value)
         elif key == COST_OVERRIDE_KEY:
             data[key] = None if value in ("", None) else value
         else:
@@ -199,6 +213,7 @@ def choreops_link_form_values(data: Mapping[str, Any]) -> dict[str, object]:
     """Return the form values that suggest one stored mapping subentry."""
     approver = data.get(APPROVER_NAME_KEY)
     cost = data.get(COST_OVERRIDE_KEY)
+    bonus = data.get(BONUS_NAME_KEY)
     return {
         CHOREOPS_ENTRY_ID_KEY: str(data.get(CHOREOPS_ENTRY_ID_KEY) or ""),
         PRIVILEGE_KEY: str(data.get(PRIVILEGE_KEY) or ""),
@@ -206,4 +221,5 @@ def choreops_link_form_values(data: Mapping[str, Any]) -> dict[str, object]:
         REWARD_NAME_KEY: str(data.get(REWARD_NAME_KEY) or ""),
         APPROVER_NAME_KEY: str(approver) if approver else "",
         COST_OVERRIDE_KEY: cost if isinstance(cost, (int, float)) else "",
+        BONUS_NAME_KEY: str(bonus) if bonus else "",
     }

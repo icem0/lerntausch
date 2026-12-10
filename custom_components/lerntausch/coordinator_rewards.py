@@ -21,6 +21,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from .choreops_report import report_choreops_transition
 from .coordinator_config import configured_rewards
 from .logic import REWARD_SUBENTRY_TYPE, Reward
 from .reward_runner import run_reward_actions
@@ -72,12 +73,18 @@ async def run_rewards(
     and the counter-action of every reward whose privilege was refused or whose
     task expired.
 
+    Since **AP76** the **ChoreOps bridge** runs first: the expiry of a
+    claimed reward is reported to ChoreOps before the entity action runs
+    (ChoreOps first, the entity action behind it -- see
+    :mod:`custom_components.lerntausch.choreops_bridge`).
+
     What could not be run (an entity that does not exist, a service that
     refuses the call) is returned as a note and recorded on the coordinator, so
     the caller can report it instead of swallowing it. The work lives here so
     that ``coordinator.py`` stays under the repository's 400-line budget.
     """
-    notes = await run_reward_actions(
+    notes = await report_choreops_transition(coordinator, before)
+    notes += await run_reward_actions(
         coordinator.hass,
         coordinator.rewards,
         before,

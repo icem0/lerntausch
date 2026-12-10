@@ -358,7 +358,8 @@
             "user_name": "ChoreOps-Nutzer (auswählen)",
             "reward_name": "ChoreOps-Belohnung (auswählen)",
             "approver_name": "ChoreOps-Approver (auswählen, optional)",
-            "cost_override": "Kosten (optional)"
+            "cost_override": "Kosten (optional)",
+            "bonus_name": "ChoreOps-Bonus (auswählen, optional)"
           },
           "data_description": {
             "child_id": "Das Kind, das in ChoreOps eingetragen wird. Ein Kind kann höchstens eine Zuordnung haben.",
@@ -367,7 +368,8 @@
             "user_name": "Der ChoreOps-Nutzer, dem das Kind entspricht.",
             "reward_name": "Die ChoreOps-Belohnung, die das Privileg freischaltet.",
             "approver_name": "Der ChoreOps-Approver, der die Belohnung bestätigt. Ohne Auswahl nutzt die Zuordnung den Standard-Approver.",
-            "cost_override": "Die Punkte, die die Belohnung in ChoreOps kostet – etwa 0 für eine geschenkte Belohnung. Ohne Angabe zählt der Preis der ChoreOps-Belohnung."
+            "cost_override": "Die Punkte, die die Belohnung in ChoreOps kostet – etwa 0 für eine geschenkte Belohnung. Ohne Angabe zählt der Preis der ChoreOps-Belohnung.",
+            "bonus_name": "Der ChoreOps-Bonus, den eine richtige, freigegebene Aufgabe ohne Belohnungsbezug bringt (“Lernen bringt Punkte”). Ohne Auswahl gibt es keinen Bonus."
           }
         },
         "reconfigure": {
@@ -380,7 +382,8 @@
             "user_name": "ChoreOps-Nutzer (auswählen)",
             "reward_name": "ChoreOps-Belohnung (auswählen)",
             "approver_name": "ChoreOps-Approver (auswählen, optional)",
-            "cost_override": "Kosten (optional)"
+            "cost_override": "Kosten (optional)",
+            "bonus_name": "ChoreOps-Bonus (auswählen, optional)"
           },
           "data_description": {
             "child_id": "Das Kind, das in ChoreOps eingetragen wird. Ein Kind kann höchstens eine Zuordnung haben.",
@@ -389,7 +392,8 @@
             "user_name": "Der ChoreOps-Nutzer, dem das Kind entspricht.",
             "reward_name": "Die ChoreOps-Belohnung, die das Privileg freischaltet.",
             "approver_name": "Der ChoreOps-Approver, der die Belohnung bestätigt. Ohne Auswahl nutzt die Zuordnung den Standard-Approver.",
-            "cost_override": "Die Punkte, die die Belohnung in ChoreOps kostet – etwa 0 für eine geschenkte Belohnung. Ohne Angabe zählt der Preis der ChoreOps-Belohnung."
+            "cost_override": "Die Punkte, die die Belohnung in ChoreOps kostet – etwa 0 für eine geschenkte Belohnung. Ohne Angabe zählt der Preis der ChoreOps-Belohnung.",
+            "bonus_name": "Der ChoreOps-Bonus, den eine richtige, freigegebene Aufgabe ohne Belohnungsbezug bringt (“Lernen bringt Punkte”). Ohne Auswahl gibt es keinen Bonus."
           }
         }
       },
@@ -403,7 +407,8 @@
         "unknown_choreops_approver": "Bitte wähle einen der angebotenen ChoreOps-Approver aus.",
         "privilege_required": "Bitte wähle ein Privileg aus. Lege zuerst eine Regel an, die es freischaltet.",
         "invalid_cost_override": "Bitte gib eine Zahl an – 0 bedeutet, dass die Belohnung nichts kostet.",
-        "already_configured": "Für dieses Kind ist schon eine ChoreOps-Zuordnung angelegt."
+        "already_configured": "Für dieses Kind ist schon eine ChoreOps-Zuordnung angelegt.",
+        "unknown_choreops_bonus": "Bitte wähle einen der angebotenen ChoreOps-Boni aus."
       },
       "abort": {
         "reconfigure_successful": "Die ChoreOps-Zuordnung wurde gespeichert.",

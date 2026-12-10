@@ -50,8 +50,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from .choreops_report import report_choreops_decision
 from .logic import Workflow
 from .reward_events import fire_reward_decision
+from .services_rights import CALLER_USER_ID_KEY
 from .services_target import resolve_coordinator
 
 if TYPE_CHECKING:
@@ -62,9 +64,26 @@ if TYPE_CHECKING:
 __all__ = ["svc_approve_answer", "svc_deny_answer"]
 
 
+def _caller(call_data: Mapping[str, object]) -> str | None:
+    """
+    Return the account the call was made for, if there is one.
+
+    The rights gate writes it into the validated call data
+    (:data:`custom_components.lerntausch.services_rights.CALLER_USER_ID_KEY`),
+    and the WebSocket path writes the account of its connection there. A call
+    of an automation has none -- the system context.
+    """
+    value = call_data.get(CALLER_USER_ID_KEY)
+    if isinstance(value, str) and value:
+        return value
+    return None
+
+
 async def svc_approve_answer(
     hass: HomeAssistant,
     call_data: Mapping[str, object],
+    *,
+    user_id: str | None = None,
 ) -> str:
     """
     Grant the waiting answer of ``challenge_id`` (parent-only) and persist it.
@@ -83,9 +102,15 @@ async def svc_approve_answer(
     coordinator **after** this transition succeeded -- a transition that fails
     (the child has not answered yet) leaves the request and its reason open,
     so the parent can decide again later.
+
+    **AP76**: the decision is reported to ChoreOps **before** the entity
+    action runs (ChoreOps first, the entity action behind it). ``user_id`` is
+    the account that decided -- it travels into the context of the ChoreOps
+    call, so ChoreOps' own rights check sees a real person.
     """
     coordinator = resolve_coordinator(hass, call_data)
     challenge_id = str(call_data["challenge_id"])
+    user_id = user_id or _caller(call_data)
     before = coordinator.state
     coordinator.state = Workflow().approve(
         before,
@@ -97,6 +122,13 @@ async def svc_approve_answer(
     # consumed, so its reason reaches exactly one event.
     request = coordinator.reward_requests.take(challenge_id)
     await coordinator.async_save()
+    await report_choreops_decision(
+        coordinator,
+        challenge_id,
+        request,
+        granted=True,
+        user_id=user_id,
+    )
     await coordinator.async_apply_rewards(before)
     fire_reward_decision(
         hass,
@@ -112,6 +144,8 @@ async def svc_approve_answer(
 async def svc_deny_answer(
     hass: HomeAssistant,
     call_data: Mapping[str, object],
+    *,
+    user_id: str | None = None,
 ) -> str:
     """
     Refuse the waiting answer of ``challenge_id`` (parent-only) and persist it.
@@ -127,9 +161,13 @@ async def svc_deny_answer(
     **after** this transition succeeded -- a transition that fails (the child has
     not answered yet) leaves the request and its reason open, so the parent can
     decide again later.
+
+    **AP76**: the refusal is reported to ChoreOps (``choreops.disapprove_reward``)
+    before the entity action runs.
     """
     coordinator = resolve_coordinator(hass, call_data)
     challenge_id = str(call_data["challenge_id"])
+    user_id = user_id or _caller(call_data)
     before = coordinator.state
     coordinator.state = Workflow().deny(
         before,
@@ -141,6 +179,13 @@ async def svc_deny_answer(
     # consumed, so its reason reaches exactly one event.
     request = coordinator.reward_requests.take(challenge_id)
     await coordinator.async_save()
+    await report_choreops_decision(
+        coordinator,
+        challenge_id,
+        request,
+        granted=False,
+        user_id=user_id,
+    )
     await coordinator.async_apply_rewards(before)
     fire_reward_decision(
         hass,

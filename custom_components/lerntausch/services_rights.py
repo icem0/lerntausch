@@ -124,6 +124,14 @@ PARENT_ONLY_SERVICES: frozenset[str] = frozenset(
 )
 
 
+#: The key under which the gate hands the **caller's account** to a handler.
+#: It is not a menu field: the gate writes it into the validated call data,
+#: so a caller cannot name another account (**Q12**). Since **AP76** the
+#: approval handlers read it -- the account that decided travels into the
+#: context of the ChoreOps call.
+CALLER_USER_ID_KEY = "caller_user_id"
+
+
 def caller_user_id(call: object) -> str | None:
     """
     Return the Home Assistant user id behind a service call, if there is one.
@@ -268,6 +276,13 @@ async def guard_service_call(
 
     A call from a user context also loses its ``now`` and its ``seed``: the
     clock is the coordinator's, not the caller's (see the module docstring).
+
+    The **caller's account** is written into the validated data under
+    :data:`CALLER_USER_ID_KEY` -- the gate knows it and the caller cannot
+    name another one, since the key is written **after** the schema
+    validated the call. Since **AP76** the approval handlers read it: the
+    account that decided travels into the context of the ChoreOps call, so
+    ChoreOps' own rights check sees a real person.
     """
     data = _call_data(call)
     coordinator = resolve_coordinator(hass, data)
@@ -280,4 +295,5 @@ async def guard_service_call(
     now, seed = effective_now_and_seed(data, viewer, coordinator.clock())
     payload["now"] = now
     payload["seed"] = seed
+    payload[CALLER_USER_ID_KEY] = caller_user_id(call)
     return await handler(hass, payload)

@@ -21,7 +21,7 @@ How the name of an object is found
 
 ChoreOps namespaces its entities by its config entry: every ``unique_id``
 starts with ``f"{entry_id}_"``, and what follows says what the entity stands
-for (see :func:`custom_components.lerntausch.logic.choreops_link.parse_choreops_entity`).
+for (see :func:`custom_components.lerntausch.logic.choreops_ids.parse_choreops_entity`).
 
 The names of the **user** and of the **reward** come from the **reward-status
 sensor** of the pair -- ChoreOps has no entity of its own for either of them.
@@ -70,7 +70,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from .logic.choreops_link import (
+from .logic.choreops_ids import (
     CHOREOPS_APPROVER,
     CHOREOPS_REWARD,
     CHOREOPS_REWARD_STATUS,
@@ -110,9 +110,14 @@ __all__ = [
     "CHOREOPS_DOMAIN",
     "ChoreOpsCatalog",
     "ChoreOpsEntry",
+    "attribute_text",
     "choreops_catalog",
     "choreops_entries",
     "choreops_installed",
+    "device_name",
+    "entity_label",
+    "name_part",
+    "state_attributes",
 ]
 
 
@@ -160,7 +165,7 @@ def choreops_entries(hass: HomeAssistant) -> tuple[ChoreOpsEntry, ...]:
     )
 
 
-def _device_name(hass: HomeAssistant, entry: RegistryEntry) -> str | None:
+def device_name(hass: HomeAssistant, entry: RegistryEntry) -> str | None:
     """Return the name of the device the entity belongs to, if it has one."""
     device_id = getattr(entry, "device_id", None)
     if not device_id:
@@ -175,7 +180,7 @@ def _device_name(hass: HomeAssistant, entry: RegistryEntry) -> str | None:
     return text or None
 
 
-def _label(hass: HomeAssistant, entry: RegistryEntry) -> str | None:
+def entity_label(hass: HomeAssistant, entry: RegistryEntry) -> str | None:
     """
     Return the readable name of a ChoreOps entity, ``None`` when it has none.
 
@@ -185,7 +190,7 @@ def _label(hass: HomeAssistant, entry: RegistryEntry) -> str | None:
 
     The label is the name of the **entity** -- for the reward-status sensor
     that is the name of the sensor ("Reward status - Bildschirmzeit"), not the
-    name of the reward; :func:`_name_part` cuts the name of the reward out of
+    name of the reward; :func:`name_part` cuts the name of the reward out of
     it.
     """
     candidates: list[str] = []
@@ -209,7 +214,7 @@ def _label(hass: HomeAssistant, entry: RegistryEntry) -> str | None:
     return None
 
 
-def _state_attributes(hass: HomeAssistant, entry: RegistryEntry) -> dict[str, object]:
+def state_attributes(hass: HomeAssistant, entry: RegistryEntry) -> dict[str, object]:
     """Return the attributes of the entity's state, empty when it has no state."""
     entity_id = getattr(entry, "entity_id", "")
     if not entity_id:
@@ -220,7 +225,7 @@ def _state_attributes(hass: HomeAssistant, entry: RegistryEntry) -> dict[str, ob
     return dict(state.attributes)
 
 
-def _attribute_text(attributes: Mapping[str, object], key: str) -> str | None:
+def attribute_text(attributes: Mapping[str, object], key: str) -> str | None:
     """Return the text of one state attribute, ``None`` when it carries none."""
     value = attributes.get(key)
     if value is None:
@@ -229,7 +234,7 @@ def _attribute_text(attributes: Mapping[str, object], key: str) -> str | None:
     return text or None
 
 
-def _name_part(text: str | None) -> str | None:
+def name_part(text: str | None) -> str | None:
     """
     Return the name behind the translated name of the reward-status sensor.
 
@@ -278,9 +283,9 @@ def _named_objects(
         entity = parse_choreops_entity(entry_id, unique_id)
         if entity is None:
             continue
-        label = _label(hass, entry)
+        label = entity_label(hass, entry)
         if entity.kind == CHOREOPS_USER:
-            name = _device_name(hass, entry) or label
+            name = device_name(hass, entry) or label
             if name:
                 users.setdefault(entity.object_id, name)
         elif entity.kind == CHOREOPS_REWARD and label:
@@ -317,16 +322,16 @@ def _named_pairs(
         entity = parse_choreops_entity(entry_id, unique_id)
         if entity is None or entity.kind != CHOREOPS_REWARD_STATUS:
             continue
-        attributes = _state_attributes(hass, entry)
+        attributes = state_attributes(hass, entry)
         user_id = entity.user_id or ""
         reward_id = entity.reward_id or ""
         if user_id:
-            name = _attribute_text(attributes, ATTR_USER_NAME) or _device_name(hass, entry)
+            name = attribute_text(attributes, ATTR_USER_NAME) or device_name(hass, entry)
             if name:
                 users.setdefault(user_id, name)
         if reward_id:
-            name = _attribute_text(attributes, ATTR_REWARD_NAME) or _name_part(
-                _label(hass, entry)
+            name = attribute_text(attributes, ATTR_REWARD_NAME) or name_part(
+                entity_label(hass, entry)
             )
             if name:
                 rewards.setdefault(reward_id, name)

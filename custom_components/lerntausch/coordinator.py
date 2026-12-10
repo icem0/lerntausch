@@ -107,6 +107,8 @@ if TYPE_CHECKING:
 
     from homeassistant import ConfigEntry, HomeAssistant
 
+    from .choreops_bridge import ChoreOpsBridge
+
 __all__ = [
     "LernTauschCoordinator",
     "configured_children",
@@ -134,6 +136,8 @@ class LernTauschCoordinator:
         self.reward_requests: RewardRequests = RewardRequests()
         # **AP75** (**Q20**): the ChoreOps mappings of the entry -- one per child.
         self.choreops_links: tuple[ChoreOpsLink, ...] = ()
+        # **AP76** (**Q20**): the live bridge to ChoreOps, set up with the entry.
+        self.choreops_bridge: ChoreOpsBridge | None = None
 
     def _state_get(self) -> State:
         """Return the current state (the AP02 document the transitions replace)."""
@@ -269,6 +273,10 @@ class LernTauschCoordinator:
         What could not be run (an entity that does not exist, a service that
         refuses the call) is returned as a note, so the caller can report it
         instead of swallowing it. The work itself lives in ``coordinator_rewards``.
+
+        Since **AP76** the ChoreOps bridge is part of it: the expiry of a
+        claimed reward is reported to ChoreOps **before** the entity action
+        runs -- ChoreOps first, the entity action behind it.
         """
         return await run_rewards(self, before)
 
