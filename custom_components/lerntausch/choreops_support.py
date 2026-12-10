@@ -1,0 +1,238 @@
+"""
+The two guards of the ChoreOps support (**AP77**, **Q20** of §13).
+
+LernTausch speaks **one** domain: ``choreops``. Two things can be wrong
+around that, and both of them are **notes** on the coordinator
+(``repair_issues``) -- never errors and never a reason to keep the entry from
+loading:
+
+* a config entry of the legacy domain ``kidschores`` is still set up.
+  LernTausch does not connect to KidsChores any more; the way out is the
+  migration ChoreOps brings with it (it imports the legacy storage keys when
+  it is set up). The note is ``kidschores_detected``.
+* the installed ChoreOps is older than **1.6.0** -- the release the
+  ChoreOps connection was written and tested against. The note is
+  ``choreops_version_unsupported``.
+
+Both are read through the **public surface** of the running Home Assistant
+(§13.4's last Leitplanke): the config entries core knows about
+(``hass.config_entries.async_entries``) and the manifest of the installed
+ChoreOps, which is public metadata -- the release the Home Assistant UI shows
+next to the integration. Nothing is imported out of
+``custom_components/choreops`` and nothing of its storage is read.
+
+**The version.** The release of the installed ChoreOps is read through core's
+loader (``homeassistant.loader.async_get_integration``), which resolves the
+integration and hands out its manifest. The release is compared as **numbers**:
+``1.10.0`` is newer than ``1.6.0``, which a string comparison gets wrong. A
+version that cannot be read is reported rather than guessed -- the connection
+needs the floor, and an unreadable version does not show that the floor is
+met.
+
+A ChoreOps that is **not installed** is not reported at all: there is no
+connection to it and no release to judge. A broken instance -- one that is
+installed but does not answer -- is not this guard's business either; it
+surfaces as the note ``choreops_link_broken`` when the bridge calls it
+(**AP76**).
+
+The floor is a **policy**, not a capability the public surface can prove: the
+release 1.5.2 already offers ``approve_reward``, ``disapprove_reward`` and
+``apply_bonus`` and the reward-status sensor with the same shape. So the
+**services** of ChoreOps are *not* a version signal -- a missing service is a
+broken instance, not an old one.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from homeassistant.loader import IntegrationNotFound, async_get_integration
+
+from .choreops_report import CHOREOPS_DOMAIN
+from .coordinator_config import apply_choreops_links
+
+if TYPE_CHECKING:
+    from homeassistant import HomeAssistant
+    from homeassistant.config_entries import ConfigEntry
+
+    from .coordinator import LernTauschCoordinator
+    from .logic import ChoreOpsLink
+
+__all__ = [
+    "CHOREOPS_MIN_VERSION",
+    "KIDSCHORES_DOMAIN",
+    "NOTE_KIDSCHORES",
+    "NOTE_VERSION",
+    "apply_choreops",
+    "choreops_version_notes",
+    "kidschores_notes",
+    "parse_version",
+    "support_notes",
+    "version_at_least",
+]
+
+#: The domain of the legacy integration LernTausch does not connect to any more.
+KIDSCHORES_DOMAIN = "kidschores"
+
+#: The oldest ChoreOps release LernTausch can be connected to.
+CHOREOPS_MIN_VERSION: tuple[int, ...] = (1, 6, 0)
+
+#: The repair note of a legacy KidsChores entry that is still set up.
+NOTE_KIDSCHORES = "kidschores_detected"
+
+#: The repair note of a ChoreOps that is older than the version floor.
+NOTE_VERSION = "choreops_version_unsupported"
+
+#: The version floor as it is written in a note.
+MIN_VERSION_TEXT = ".".join(str(part) for part in CHOREOPS_MIN_VERSION)
+
+#: What the floor means, as a note reads it.
+_FLOOR_HINT = (
+    "the release the ChoreOps connection was written and tested against "
+    "(update ChoreOps and reload the LernTausch entry)"
+)
+
+
+def parse_version(text: str) -> tuple[int, ...] | None:
+    """
+    Return the dotted version as numbers, or ``None`` when it is not one.
+
+    ``"1.6.0"`` becomes ``(1, 6, 0)``; ``"unknown"`` and ``""`` are no
+    version at all. Nothing is guessed: a text that does not parse is
+    reported as unreadable rather than read as some version.
+    """
+    parts = text.strip().split(".")
+    if not parts or any(not part.isdigit() for part in parts):
+        return None
+    return tuple(int(part) for part in parts)
+
+
+def version_at_least(
+    version: tuple[int, ...],
+    floor: tuple[int, ...],
+) -> bool:
+    """
+    Say whether the version reaches the floor -- as numbers, not as strings.
+
+    The shorter tuple is padded with zeros, so ``1.6`` and ``1.6.0`` are the
+    same release, and ``1.10.0`` is newer than ``1.6.0`` (a string comparison
+    would say the opposite).
+    """
+    length = max(len(version), len(floor))
+    padded = version + (0,) * (length - len(version))
+    base = floor + (0,) * (length - len(floor))
+    return padded >= base
+
+
+def kidschores_notes(hass: HomeAssistant) -> tuple[str, ...]:
+    """
+    Return the note about a legacy KidsChores entry, if one is set up.
+
+    The entry itself is left alone: LernTausch neither calls it nor reads
+    anything of it. The note only says that the way out is the migration
+    ChoreOps brings with it.
+    """
+    entries = hass.config_entries.async_entries(KIDSCHORES_DOMAIN)
+    if not entries:
+        return ()
+    titles = ", ".join(entry.title or entry.entry_id for entry in entries)
+    return (
+        f"{NOTE_KIDSCHORES}: a config entry of the legacy domain "
+        f"'{KIDSCHORES_DOMAIN}' is set up ({titles}); LernTausch does not "
+        "connect to KidsChores -- ChoreOps imports the legacy storage keys "
+        "when it is set up",
+    )
+
+
+async def choreops_version_notes(hass: HomeAssistant) -> tuple[str, ...]:
+    """
+    Return the note about an installed ChoreOps that is older than the floor.
+
+    The release comes from the manifest of the **installed** integration, the
+    way the Home Assistant UI reads it. An integration that is not installed
+    is not judged -- there is no release to judge and no connection that
+    could need it.
+    """
+    try:
+        integration = await async_get_integration(hass, CHOREOPS_DOMAIN)
+    except IntegrationNotFound:
+        return ()
+    except Exception as err:  # noqa: BLE001 -- a broken loader must not break the entry
+        return (
+            f"{NOTE_VERSION}: the release of the installed ChoreOps cannot "
+            f"be read ({err}) -- LernTausch needs {MIN_VERSION_TEXT} or newer",
+        )
+    release = _release_of(integration)
+    if release is None:
+        return (
+            f"{NOTE_VERSION}: the installed ChoreOps names no version -- "
+            f"LernTausch needs {MIN_VERSION_TEXT} or newer",
+        )
+    parsed = parse_version(release)
+    if parsed is None:
+        return (
+            f"{NOTE_VERSION}: the installed ChoreOps reports the version "
+            f"{release!r}, which cannot be read -- LernTausch needs "
+            f"{MIN_VERSION_TEXT} or newer",
+        )
+    if not version_at_least(parsed, CHOREOPS_MIN_VERSION):
+        return (
+            f"{NOTE_VERSION}: the installed ChoreOps is {release}; LernTausch "
+            f"needs {MIN_VERSION_TEXT} or newer -- {_FLOOR_HINT}",
+        )
+    return ()
+
+
+def _release_of(integration: object) -> str | None:
+    """
+    Return the version the integration's manifest names, if it names one.
+
+    Core's ``Integration.version`` is the manifest's ``version`` key, parsed as
+    an ``AwesomeVersion`` -- which is a ``str``, so the plain text of it is the
+    version to read.
+    """
+    version = getattr(integration, "version", None)
+    if version is None:
+        return None
+    return str(version)
+
+
+async def support_notes(hass: HomeAssistant) -> tuple[str, ...]:
+    """
+    Return the notes of the two guards of the ChoreOps support.
+
+    Both are notes on the entry, not errors: the entry keeps loading and the
+    mapping stays as it is.
+    """
+    notes = list(kidschores_notes(hass))
+    notes.extend(await choreops_version_notes(hass))
+    return tuple(notes)
+
+
+async def apply_choreops(
+    coordinator: LernTauschCoordinator,
+    entry: ConfigEntry,
+) -> tuple[str, ...]:
+    """
+    Take the ChoreOps half of the entry over and return the notes on it.
+
+    **AP75** (**Q20**): the ``choreops_link`` subentries are *config*, like a
+    parent and a reward (**Q3**): they never reach the stored ``State`` and
+    they grant no right (**§13.4**). The reading is in
+    :func:`custom_components.lerntausch.coordinator_config.apply_choreops_links`.
+
+    Since **AP77** the notes also carry the two guards of the support: a legacy
+    ``kidschores`` entry and an installed ChoreOps below the version floor
+    1.6.0.
+
+    The work lives here so that ``coordinator.py`` stays under the
+    repository's 400-line budget.
+    """
+    links: tuple[ChoreOpsLink, ...]
+    links, issues = apply_choreops_links(
+        entry,
+        [child.child_id for child in coordinator.state.children],
+        [rule.privilege for rule in coordinator.state.rules],
+    )
+    coordinator.choreops_links = links
+    return issues + await support_notes(coordinator.hass)

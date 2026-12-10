@@ -274,6 +274,7 @@ class HomeAssistant:
         self.entity_registry: EntityRegistry | None = None
         self.states = StateMachine(self)
         self._components: dict[str, EntityComponent] = {}
+        self._installed_integrations: dict[str, str | None] = {}
         self.auth = _FakeAuth(self)
         # **AP76**: the listeners of ``async_track_state_change_event``.
         self._state_listeners: list[tuple[set[str], object]] = []
@@ -371,9 +372,34 @@ class HomeAssistant:
         """
         return self._components
 
+    def installed_integrations(self) -> dict[str, str | None]:
+        """
+        Return the manifest version per installed domain (the shim's loader).
+
+        Core resolves an integration through its loader, which reads the
+        ``manifest.json`` of the installed custom component and hands out the
+        release it names there (``Integration.version``). The shim cannot read
+        a manifest that is not in this repository, so a test says which release
+        is installed: ``hass.installed_integrations()["choreops"] = "1.5.2"``.
+
+        A domain that is **not** in the map is not installed at all -- core's
+        loader raises ``IntegrationNotFound`` for it. A domain in the map with
+        the value ``None`` is installed but names no version in its manifest.
+        """
+        return self._installed_integrations
+
 
 class ConfigEntry:
-    """Minimal config-entry record: an id, data/options maps and ``runtime_data``."""
+    """
+    Minimal config-entry record: an id, data/options maps and ``runtime_data``.
+
+    Core's own record carries a ``version`` and a ``minor_version`` there, but
+    those are the **config entry's own schema version** (the numbers
+    ``async_migrate`` compares) -- *not* the release of the integration that
+    created the entry. The **AP77** version floor therefore does not read them:
+    it reads the release of the installed ChoreOps out of its manifest, the
+    way core's loader hands it out.
+    """
 
     def __init__(
         self,
@@ -544,6 +570,10 @@ class ServiceValidationError(HomeAssistantError):
 
 class UnauthorizedError(HomeAssistantError):
     """Core's ``homeassistant.exceptions.Unauthorized`` (AP11 rights gate)."""
+
+
+class IntegrationNotFoundError(HomeAssistantError):
+    """Core's ``loader.IntegrationNotFound``, raised for a domain that is not installed."""
 
 
 # Core's base schema for every websocket message
@@ -2297,12 +2327,28 @@ async def _async_prepare_setup_platform(
 
 
 class Integration:
-    """Stand-in for ``loader.Integration``, only what a config entry hands over."""
+    """
+    Stand-in for ``loader.Integration``: the component and the manifest version.
 
-    def __init__(self, domain: str, component: EntityComponent) -> None:
+    Core's own class carries the whole manifest; the shim keeps the two things
+    the tests need: the component a platform setup resolves and the release
+    the manifest names (``Integration.version``, which is ``None`` when the
+    manifest names no version).
+    """
+
+    def __init__(
+        self,
+        domain: str,
+        component: EntityComponent,
+        version: str | None = None,
+    ) -> None:
         """Bind a domain to the component core would resolve for it."""
         self.domain = domain
         self._component = component
+        # The release the manifest of the installed integration names -- what
+        # core's ``Integration.version`` hands out and what the **AP77** floor
+        # compares. ``None`` is a manifest that names no version.
+        self.version = version
 
     async def async_get_component(self) -> EntityComponent:
         """Return this domain's component (core's loader hook)."""
@@ -2327,6 +2373,31 @@ def _async_get_component(hass: HomeAssistant, domain: str) -> EntityComponent:
 def async_get_integration(hass: HomeAssistant, domain: str) -> Integration:
     """Return one entry's platform's integration, component included (core's loader)."""
     return Integration(domain, _async_get_component(hass, domain))
+
+
+async def async_get_installed_integration(hass: HomeAssistant, domain: str) -> Integration:
+    """
+    Return the **installed** integration of a domain, as core's loader does.
+
+    Core's ``loader.async_get_integration`` resolves an installed integration and
+    hands out its manifest; the release is the manifest's ``version`` key. The
+    shim cannot read a manifest that is not in this repository, so a test says
+    which release is installed: ``hass.installed_integrations()["choreops"] =
+    "1.5.2"``. A domain that is in neither the map nor a config entry is not
+    installed, and core's ``loader.IntegrationNotFound`` is raised for it.
+    """
+    installed = hass.installed_integrations()
+    version = installed.get(domain)
+    if version is None and domain not in installed:
+        entries = hass.config_entries.async_entries(domain)
+        if not entries:
+            raise IntegrationNotFoundError(domain)
+        version = getattr(entries[0], "version", "")
+    return Integration(
+        domain,
+        _async_get_component(hass, domain),
+        version=version or "",
+    )
 
 
 class PersistentNotification(TypedDict):
@@ -2594,6 +2665,7 @@ def _install_homeassistant_shim() -> None:
         "homeassistant.helpers.entity_registry",
         "homeassistant.helpers.selector",
         "homeassistant.helpers.storage",
+        "homeassistant.loader",
     ]
     modules = {name: ModuleType(name) for name in names}
 
@@ -2635,6 +2707,13 @@ def _install_homeassistant_shim() -> None:
     exceptions.ConfigEntryAuthFailed = ConfigEntryAuthFailedError
     exceptions.ServiceValidationError = ServiceValidationError
     exceptions.Unauthorized = UnauthorizedError
+
+    # Core's loader: the installed integration of a domain and the release its
+    # manifest names (**AP77** reads the release of the installed ChoreOps).
+    loader = modules["homeassistant.loader"]
+    loader.Integration = Integration
+    loader.IntegrationNotFound = IntegrationNotFoundError
+    loader.async_get_integration = async_get_installed_integration
 
     websocket_api = modules["homeassistant.components.websocket_api"]
     websocket_api.async_register_command = async_register_ws_command
