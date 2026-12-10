@@ -80,6 +80,26 @@ describe("the card strings from Home Assistant (AP52)", () => {
     expect(strings.phases.locked_out).toBe("Gesperrt (HA)");
   });
 
+  it("reads the strings of the waiting answers (AP62)", async () => {
+    const overrides = await loadCardStrings(
+      hassWith({
+        approvals: "Offene Freigaben (HA)",
+        approve: "Freigeben (HA)",
+        deny: "Ablehnen (HA)",
+        no_approvals: "Nichts wartet (HA).",
+        approved: "Freigegeben (HA).",
+        denied: "Abgelehnt (HA).",
+      }),
+    );
+    const strings = stringsFor("de", overrides);
+    expect(strings.approvals).toBe("Offene Freigaben (HA)");
+    expect(strings.approve).toBe("Freigeben (HA)");
+    expect(strings.deny).toBe("Ablehnen (HA)");
+    expect(strings.noApprovals).toBe("Nichts wartet (HA).");
+    expect(strings.approved).toBe("Freigegeben (HA).");
+    expect(strings.denied).toBe("Abgelehnt (HA).");
+  });
+
   it("falls back for every string Home Assistant does not know", async () => {
     const overrides = await loadCardStrings(hassWith({ offer: "Aufgabe stellen!" }));
     const strings = stringsFor("de", overrides);

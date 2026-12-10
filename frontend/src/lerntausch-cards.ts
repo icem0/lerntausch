@@ -1,5 +1,5 @@
 /**
- * LernTausch child card (AP19, AP47-AP50).
+ * LernTausch card (AP19, AP47-AP50, AP62).
  *
  * A dashboard card is a custom element: Home Assistant calls `setConfig` when
  * the card is created or edited, and sets a fresh `hass` object on every change
@@ -25,27 +25,30 @@
  * `card-child.ts`). The resolution never throws: a card whose child is not
  * known *yet* is a valid card that shows an empty state until the first
  * WebSocket document arrives.
+ *
+ * **The parent** (AP62): a parent document carries the answers that wait for a
+ * confirmation (`pending_approvals`), a child document never does. When the
+ * card is configured to show them (`show_approvals`), the card lists them
+ * grouped by child and offers the two decisions -- `approve` and `deny` -- that
+ * the backend commands expect. The child experience does not change: the
+ * switch is off by default and a child never sees a waiting answer.
  */
 
 import {
   CARD_TYPE,
   type CardConfig,
   type ChallengeView,
-  type ChildStatus,
   type Hass,
-  type StatusView,
   type WireEvent,
   type WireState,
   errorMessage,
   stringsFor,
 } from "./card-model";
-import { statusFromEntity, withEntityStatus, withPersonStatus } from "./card-entity";
-import {
-  resolveConfiguredChild,
-  statusEntityOfChild,
-} from "./card-child";
-import { configForm, normalizeCardConfig, pinKey, sameChild, stubConfig } from "./card-config";
+import { type ApprovalView, resolveApprovals } from "./card-approvals";
+import { ChildBinding } from "./card-binding";
+import { configForm, normalizeCardConfig, sameChild, stubConfig } from "./card-config";
 import { CardStrings } from "./card-i18n";
+import { pinUnlocked, rememberUnlock } from "./card-pin";
 import { resolveCardState } from "./card-state";
 import { type CardViewState, renderKey } from "./card-view";
 import { renderInto } from "./card-render";
@@ -70,12 +73,9 @@ export const MODULE_VERSION = "0.5.0";
 export class LernTauschCardsCard extends HTMLElement {
   private _config?: CardConfig;
   private _hass?: Hass;
-  private _childId?: string;
-  private _statusEntity?: string;
+  /** The child the card speaks for, with the status it shows (AP48). */
+  private readonly _child = new ChildBinding();
   private _state?: WireState;
-  private _status?: StatusView;
-  /** The person data of the child, from the rights-filtered view (AP35). */
-  private _person?: ChildStatus;
   private _challenge?: ChallengeView;
   private _verdict?: boolean;
   private _error?: string;
@@ -88,6 +88,10 @@ export class LernTauschCardsCard extends HTMLElement {
   private _refreshing = false;
   private _refreshTimer?: number;
   private _renderKey = "";
+  /** The answers that wait for a confirmation (AP62). */
+  private _approvals?: ApprovalView;
+  /** The announced outcome of the last decision (AP62). */
+  private _decision?: string;
   /**
    * The strings of Home Assistant (AP52).
    *
@@ -122,7 +126,7 @@ export class LernTauschCardsCard extends HTMLElement {
     const normalized = normalizeCardConfig(config);
     const previous = this._config;
     this._config = normalized;
-    this._unlocked = this._pinUnlocked();
+    this._unlocked = pinUnlocked(normalized);
     this._error = undefined;
     // A card that is re-configured for the **same** child keeps its state: the
     // editor writes the resolved child id back into the configuration, and
@@ -154,7 +158,7 @@ export class LernTauschCardsCard extends HTMLElement {
     if (first) {
       void this._start();
     } else {
-      this._updateFromEntities();
+      this._child.updateFromEntities(this._hass);
       this._render();
     }
   }
@@ -192,55 +196,15 @@ export class LernTauschCardsCard extends HTMLElement {
     this._render();
   }
 
-  private _pinUnlocked(): boolean {
-    if (!this._config?.pin) return true;
-    try {
-      return window.sessionStorage.getItem(pinKey(this._config)) === "1";
-    } catch {
-      return false;
-    }
-  }
-
   /**
-   * Find the child the card speaks for.
+   * Find the child the card speaks for and name it in the configuration.
    *
-   * The resolution runs from the configured sensor to the child id (AP48) and
-   * never depends on the registries being loaded already: the view names the
-   * children too, and if neither is known yet the card simply has no child
-   * for the moment (AP49).
+   * The resolution itself lives in `card-binding.ts`; what is left here is the
+   * writing back into the configuration, because that is a DOM event.
    */
   private _resolveChild(): void {
-    if (!this._hass) return;
-    const resolution = resolveConfiguredChild(this._config, this._state, this._hass);
-    // The child view names its own child (AP47): the configuration may not
-    // take that child away from the card -- the viewer is the authority.
-    const viewer = this._state?.viewer;
-    const target = viewer || resolution.childId;
-    if (target && target !== this._childId) {
-      this._adoptChild(target, viewer ? undefined : resolution.entityId);
-    } else if (!viewer && resolution.entityId) {
-      this._statusEntity = resolution.entityId;
-    }
-    // The child id belongs into the configuration: it is what the card needs
-    // internally, and the configuration should name the child and not only
-    // its sensor (AP48).
-    if (resolution.childId && resolution.exact) {
-      this._publishChildId(resolution.childId);
-    }
-  }
-
-  /**
-   * Point the card at another child.
-   *
-   * The status entity and the cached status belong to the child they were
-   * read for, so both are dropped when the child changes -- otherwise the
-   * card would show the previous child's name next to the new child's task.
-   */
-  private _adoptChild(childId: string, entityId?: string): void {
-    this._childId = childId;
-    this._statusEntity = entityId || statusEntityOfChild(this._hass, childId);
-    this._status = undefined;
-    this._person = undefined;
+    const childId = this._child.resolve(this._config, this._state, this._hass);
+    if (childId) this._publishChildId(childId);
   }
 
   /**
@@ -263,38 +227,13 @@ export class LernTauschCardsCard extends HTMLElement {
     );
   }
 
-  /**
-   * Merge the workflow facts of the entity into the status.
-   *
-   * The entity knows the rotation; the person data comes from the view and
-   * stays where it is.
-   */
-  private _updateFromEntities(): void {
-    const status = statusFromEntity(this._hass, this._statusEntity);
-    if (!status) return;
-    this._status = withEntityStatus(this._status, status);
-  }
-
-  /**
-   * Merge the person data of the view into the status.
-   *
-   * The name, the class, the school type and the end of the lockout are facts
-   * about a *person*, so they travel in the rights-filtered WebSocket view
-   * (AP35) and not in the shared entity attribute. They are replaced as a
-   * whole -- a card that changes its child must not keep the old name.
-   */
-  private _applyPersonStatus(person?: ChildStatus): void {
-    this._person = person;
-    this._status = withPersonStatus(this._status, person);
-  }
-
   private async _start(): Promise<void> {
     // The PIN gate is not only a display gate (AP41): while the card is
     // locked, nothing is read at all -- neither the subscription nor the
     // state. Before, the data was fetched anyway and the gate only hid it,
     // so a child with the dashboard open saw everything in the developer
     // tools.
-    if (!this._pinUnlocked()) return;
+    if (!pinUnlocked(this._config)) return;
     await this._subscribe();
     await this._refresh();
   }
@@ -316,7 +255,9 @@ export class LernTauschCardsCard extends HTMLElement {
 
   private _onEvent(message: WireEvent): void {
     if (!message || message.type !== "lerntausch/state") return;
-    if (this._childId && message.child_id && message.child_id !== this._childId) return;
+    if (this._child.childId && message.child_id && message.child_id !== this._child.childId) {
+      return;
+    }
     if (
       message.event === "graded" &&
       message.challenge_id &&
@@ -363,16 +304,19 @@ export class LernTauschCardsCard extends HTMLElement {
     // with several children that guess is arbitrary, and a card that shows an
     // arbitrary child's task is exactly the bug AP49 is about.
     this._resolveChild();
-    const resolved = resolveCardState(state, this._childId);
+    const resolved = resolveCardState(state, this._child.childId);
     this._canOffer = resolved.canOffer;
-    if (resolved.childId && resolved.childId !== this._childId) {
-      this._adoptChild(resolved.childId);
+    if (resolved.childId && resolved.childId !== this._child.childId) {
+      this._child.adopt(resolved.childId, undefined, this._hass);
     }
     // The person data (name, class, school type) belongs to the child the
     // view names -- it comes from the rights-filtered view, not from the
     // shared entity attribute (AP35).
-    this._applyPersonStatus(resolved.status);
-    this._updateFromEntities();
+    this._child.applyPersonStatus(resolved.status);
+    this._child.updateFromEntities(this._hass);
+    // The answers that wait for a confirmation (AP62): the list is the
+    // parent's alone -- a child document carries none.
+    this._approvals = resolveApprovals(state);
     const previous = this._challenge?.id;
     this._challenge = resolved.challenge;
     if (previous && this._challenge?.id !== previous) {
@@ -399,10 +343,10 @@ export class LernTauschCardsCard extends HTMLElement {
     if (!root) return;
     const view: CardViewState = {
       strings: stringsFor(this._language(), this._strings.overrides),
-      status: this._status,
+      status: this._child.status,
       challenge: this._challenge,
       title: this._config?.title,
-      childId: this._childId,
+      childId: this._child.childId,
       unlocked: !this._config?.pin || this._unlocked,
       canOffer: this._canOffer,
       verdict: this._verdict,
@@ -410,6 +354,10 @@ export class LernTauschCardsCard extends HTMLElement {
       busy: this._busy,
       draft: this._draft,
       language: this._language(),
+      // The approvals are the parent's opt-in (AP62): without the switch the
+      // card says nothing about them.
+      approvals: this._config?.show_approvals ? this._approvals : undefined,
+      decision: this._decision,
     };
     const key = renderKey(view);
     if (key === this._renderKey) return;
@@ -420,9 +368,17 @@ export class LernTauschCardsCard extends HTMLElement {
   private _onClick(event: Event): void {
     const target = event.target as HTMLElement | null;
     if (!target) return;
-    const action = target.closest<HTMLElement>("[data-action]")?.dataset.action;
+    const element = target.closest<HTMLElement>("[data-action]");
+    const action = element?.dataset.action;
     if (action === "offer") {
       void this._offer();
+      return;
+    }
+    // The two decisions of a waiting answer (AP62): they address the
+    // challenge they are written on.
+    if (action === "approve" || action === "deny") {
+      const challengeId = element?.dataset.challenge;
+      if (challengeId) void this._decide(challengeId, action === "approve");
       return;
     }
     const answer = target.closest<HTMLElement>("[data-answer]")?.dataset.answer;
@@ -449,25 +405,21 @@ export class LernTauschCardsCard extends HTMLElement {
     }
     this._unlocked = true;
     this._error = undefined;
-    try {
-      window.sessionStorage.setItem(pinKey(this._config), "1");
-    } catch {
-      // Private mode: the gate still unlocks for this element's lifetime.
-    }
+    rememberUnlock(this._config);
     // The data was not read while the card was locked (AP41) -- now it is.
     void this._start();
     this._render();
   }
 
   private async _offer(): Promise<void> {
-    if (!this._hass || !this._childId || this._busy) return;
+    if (!this._hass || !this._child.childId || this._busy) return;
     this._busy = true;
     this._error = undefined;
     this._render();
     try {
       await this._hass.callWS({
         type: "lerntausch/offer_challenge",
-        child_id: this._childId,
+        child_id: this._child.childId,
       });
       this._verdict = undefined;
       this._draft = "";
@@ -494,6 +446,36 @@ export class LernTauschCardsCard extends HTMLElement {
         answer: trimmed,
       });
       this._draft = "";
+    } catch (error) {
+      this._fail(error);
+    } finally {
+      this._busy = false;
+      this._render();
+      this._scheduleRefresh();
+    }
+  }
+
+  /**
+   * Decide about a waiting answer (AP62).
+   *
+   * The two commands are the ones the backend already knows -- the card adds
+   * no state transition of its own. While the decision runs the card is busy
+   * (the buttons are disabled), the outcome is announced, and the state is
+   * read again so the decided answer leaves the list.
+   */
+  private async _decide(challengeId: string, approve: boolean): Promise<void> {
+    if (!this._hass || this._busy) return;
+    this._busy = true;
+    this._error = undefined;
+    this._decision = undefined;
+    this._render();
+    try {
+      await this._hass.callWS({
+        type: approve ? "lerntausch/approve_answer" : "lerntausch/deny_answer",
+        challenge_id: challengeId,
+      });
+      const strings = stringsFor(this._language(), this._strings.overrides);
+      this._decision = approve ? strings.approved : strings.denied;
     } catch (error) {
       this._fail(error);
     } finally {

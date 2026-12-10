@@ -22,9 +22,28 @@ import {
   DOMAIN,
   type CardConfig,
   type HassRegistries,
-  configLabel,
 } from "./card-model";
 import { statusEntities } from "./card-child";
+
+/**
+ * The labels of the editor form, in both languages.
+ *
+ * The labels follow the language of the browser (AP50): the form used to be
+ * hard-wired English sentences, so a German dashboard offered an English card.
+ */
+const FORM_LABELS: Record<string, { de: string; en: string }> = {
+  child_entity: { de: "Kind", en: "Child" },
+  child_id: { de: "Kind-ID", en: "Child id" },
+  pin: { de: "PIN (optional)", en: "PIN (optional)" },
+  title: { de: "Titel (optional)", en: "Title (optional)" },
+  show_approvals: { de: "Freigaben anzeigen", en: "Show approvals" },
+};
+
+/** Return the visual-editor label of one config field. */
+export function configLabel(name: string, german: boolean): string {
+  const label = FORM_LABELS[name];
+  return label ? (german ? label.de : label.en) : name;
+}
 
 /**
  * Normalise a configuration that came from Home Assistant.
@@ -53,6 +72,7 @@ export function normalizeCardConfig(config: unknown): CardConfig {
     child_id: optionalText(source.child_id, "child_id"),
     pin: optionalText(source.pin, "pin"),
     title: optionalText(source.title, "title"),
+    show_approvals: optionalBoolean(source.show_approvals, "show_approvals"),
   };
 }
 
@@ -70,6 +90,21 @@ function optionalText(value: unknown, name: string): string | undefined {
   }
   const trimmed = value.trim();
   return trimmed || undefined;
+}
+
+/**
+ * Return one optional switch of the configuration.
+ *
+ * A switch that is not set is **off**: the card is used by children today, and
+ * the approvals of a parent are an opt-in (AP62). A value that is not a
+ * boolean is a broken configuration and is refused.
+ */
+function optionalBoolean(value: unknown, name: string): boolean {
+  if (value === undefined || value === null) return false;
+  if (typeof value !== "boolean") {
+    throw new Error(`${CARD_TYPE}: ${name} must be a boolean`);
+  }
+  return value;
 }
 
 /**
@@ -92,6 +127,13 @@ export function configForm(german: boolean): Record<string, unknown> {
       },
       { name: "pin", selector: { text: { type: "password" } } },
       { name: "title", selector: { text: {} } },
+      {
+        // The parent's waiting answers (AP62). The switch is off by default:
+        // the card is the child's card, and the approvals are the parent's
+        // opt-in.
+        name: "show_approvals",
+        selector: { boolean: {} },
+      },
     ],
     computeLabel: (schema: { name: string }): string => configLabel(schema.name, german),
   };

@@ -43,6 +43,12 @@ var DE = {
   wrongPin: "Falsche PIN.",
   error: "Fehler",
   loading: "Lade \u2026",
+  approvals: "Offene Freigaben",
+  approve: "Freigeben",
+  deny: "Ablehnen",
+  noApprovals: "Keine offenen Freigaben.",
+  approved: "Antwort freigegeben.",
+  denied: "Antwort abgelehnt.",
   phases: {
     idle: "Bereit",
     offered: "Aufgabe offen",
@@ -71,6 +77,12 @@ var EN = {
   wrongPin: "Wrong PIN.",
   error: "Error",
   loading: "Loading \u2026",
+  approvals: "Open approvals",
+  approve: "Approve",
+  deny: "Deny",
+  noApprovals: "No open approvals.",
+  approved: "Answer approved.",
+  denied: "Answer denied.",
   phases: {
     idle: "Ready",
     offered: "Challenge open",
@@ -80,22 +92,6 @@ var EN = {
     locked_out: "Locked",
     expired: "Challenge expired"
   }
-};
-var SCHOOL_TYPE_LABELS = {
-  mittelschule: { de: "Mittelschule", en: "Secondary school" },
-  realschule: { de: "Realschule", en: "Realschule" },
-  gymnasium: { de: "Gymnasium", en: "Gymnasium" }
-};
-function schoolTypeLabel(key, language) {
-  const label = SCHOOL_TYPE_LABELS[key];
-  if (label === void 0) return key;
-  return (language || "en").toLowerCase().startsWith("de") ? label.de : label.en;
-}
-var FORM_LABELS = {
-  child_entity: { de: "Kind", en: "Child" },
-  child_id: { de: "Kind-ID", en: "Child id" },
-  pin: { de: "PIN (optional)", en: "PIN (optional)" },
-  title: { de: "Titel (optional)", en: "Title (optional)" }
 };
 var PICKER_DESCRIPTION = {
   de: "Status, Klasse, Schulart und die offene Aufgabe eines LernTausch-Kindes",
@@ -126,6 +122,15 @@ var STYLE = `
   button:disabled { opacity: 0.6; cursor: default; }
   .verdict.ok { color: var(--success-color, #2e7d32); font-weight: 600; }
   .verdict.no { color: var(--error-color); font-weight: 600; }
+  .decision { font-weight: 600; }
+  .approvals { display: flex; flex-direction: column; gap: 12px; border-top: 1px solid var(--divider-color); padding-top: 12px; }
+  .approvals-head { font-weight: 600; }
+  .approval-group { display: flex; flex-direction: column; gap: 8px; }
+  .approval-child { font-weight: 600; }
+  .approval { display: flex; flex-direction: column; gap: 6px; }
+  .approval-question { font-size: 1.05rem; }
+  .approval-meta { display: flex; flex-wrap: wrap; gap: 12px; color: var(--secondary-text-color); font-size: 0.9rem; }
+  .approval-actions { display: flex; gap: 8px; }
   .locked, .error { color: var(--error-color); font-size: 0.95rem; }
   .muted { color: var(--secondary-text-color); }
 `;
@@ -142,10 +147,6 @@ function stringsFor(language, overrides) {
     if (value) strings.phases[phase] = value;
   }
   return strings;
-}
-function configLabel(name, german) {
-  const label = FORM_LABELS[name];
-  return label ? german ? label.de : label.en : name;
 }
 function escapeHtml(value) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -168,6 +169,63 @@ function formatTime(value, language) {
   } catch (e) {
     return date.toLocaleString();
   }
+}
+
+// src/card-approvals.ts
+function resolveApprovals(state) {
+  const records = state == null ? void 0 : state.pending_approvals;
+  if (!Array.isArray(records)) return { present: false, groups: [] };
+  const groups = [];
+  const byChild = /* @__PURE__ */ new Map();
+  for (const record of records) {
+    const entry = approvalEntry(record);
+    if (!entry) continue;
+    let group = byChild.get(entry.childId);
+    if (!group) {
+      group = { childId: entry.childId, childName: entry.childName, entries: [] };
+      byChild.set(entry.childId, group);
+      groups.push(group);
+    }
+    group.entries.push(entry);
+  }
+  return { present: true, groups };
+}
+function approvalEntry(record) {
+  var _a, _b, _c;
+  const challengeId = trimmed(record == null ? void 0 : record.challenge_id);
+  if (!challengeId) return void 0;
+  return {
+    challengeId,
+    childId: (_a = trimmed(record == null ? void 0 : record.child_id)) != null ? _a : "",
+    childName: (_b = trimmed(record == null ? void 0 : record.child_name)) != null ? _b : "",
+    question: (_c = trimmed(record == null ? void 0 : record.question)) != null ? _c : "",
+    answer: answerText(record == null ? void 0 : record.given_answer, record == null ? void 0 : record.options),
+    attempts: typeof (record == null ? void 0 : record.attempts) === "number" ? record.attempts : void 0,
+    resolvedAt: trimmed(record == null ? void 0 : record.resolved_at)
+  };
+}
+function answerText(given, options) {
+  if (options && options.length > 0) {
+    const values = Array.isArray(given) ? given : [given];
+    return values.map((value) => optionText(value, options)).join(", ");
+  }
+  return rawText(given);
+}
+function optionText(value, options) {
+  if (typeof value === "number" && Number.isInteger(value) && value >= 0 && value < options.length) {
+    return options[value];
+  }
+  return rawText(value);
+}
+function rawText(value) {
+  var _a;
+  if (value === null || value === void 0) return "";
+  if (typeof value === "string") return value;
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  return (_a = JSON.stringify(value)) != null ? _a : "";
+}
+function trimmed(value) {
+  return typeof value === "string" && value.trim() ? value.trim() : void 0;
 }
 
 // src/card-entity.ts
@@ -288,14 +346,14 @@ function resolveConfiguredChild(config, state, hass) {
   return { exact: false };
 }
 function entityOf(value) {
-  const trimmed2 = value == null ? void 0 : value.trim();
-  if (!trimmed2 || !looksLikeEntityId(trimmed2)) return void 0;
-  return trimmed2;
+  const trimmed3 = value == null ? void 0 : value.trim();
+  if (!trimmed3 || !looksLikeEntityId(trimmed3)) return void 0;
+  return trimmed3;
 }
 function childOf(value) {
-  const trimmed2 = value == null ? void 0 : value.trim();
-  if (!trimmed2 || looksLikeEntityId(trimmed2)) return void 0;
-  return trimmed2;
+  const trimmed3 = value == null ? void 0 : value.trim();
+  if (!trimmed3 || looksLikeEntityId(trimmed3)) return void 0;
+  return trimmed3;
 }
 function nameSlugOfEntity(entityId) {
   const objectId = entityId.split(".")[1];
@@ -307,7 +365,84 @@ function slugify(text) {
   return text.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_+|_+$/g, "").toLowerCase();
 }
 
+// src/card-binding.ts
+var ChildBinding = class {
+  /**
+   * Find the child the card speaks for.
+   *
+   * The resolution runs from the configured sensor to the child id (AP48) and
+   * never depends on the registries being loaded already: the view names the
+   * children too, and if neither is known yet the card simply has no child
+   * for the moment (AP49).
+   *
+   * The **child view** names its own child (AP47): the configuration may not
+   * take that child away from the card -- the viewer is the authority.
+   *
+   * The resolved id is returned when it was determined rather than guessed:
+   * only an exact one may be written back into the configuration.
+   */
+  resolve(config, state, hass) {
+    if (!hass) return void 0;
+    const resolution = resolveConfiguredChild(config, state, hass);
+    const viewer = state == null ? void 0 : state.viewer;
+    const target = viewer || resolution.childId;
+    if (target && target !== this.childId) {
+      this.adopt(target, viewer ? void 0 : resolution.entityId, hass);
+    } else if (!viewer && resolution.entityId) {
+      this.statusEntity = resolution.entityId;
+    }
+    return resolution.childId && resolution.exact ? resolution.childId : void 0;
+  }
+  /**
+   * Point the card at another child.
+   *
+   * The status entity and the cached status belong to the child they were
+   * read for, so both are dropped when the child changes -- otherwise the
+   * card would show the previous child's name next to the new child's task.
+   */
+  adopt(childId, entityId, hass) {
+    this.childId = childId;
+    this.statusEntity = entityId || statusEntityOfChild(hass, childId);
+    this.status = void 0;
+    this.person = void 0;
+  }
+  /**
+   * Merge the workflow facts of the entity into the status.
+   *
+   * The entity knows the rotation; the person data comes from the view and
+   * stays where it is.
+   */
+  updateFromEntities(hass) {
+    const status = statusFromEntity(hass, this.statusEntity);
+    if (!status) return;
+    this.status = withEntityStatus(this.status, status);
+  }
+  /**
+   * Merge the person data of the view into the status.
+   *
+   * The name, the class, the school type and the end of the lockout are facts
+   * about a *person*, so they travel in the rights-filtered WebSocket view
+   * (AP35) and not in the shared entity attribute. They are replaced as a
+   * whole -- a card that changes its child must not keep the old name.
+   */
+  applyPersonStatus(person) {
+    this.person = person;
+    this.status = withPersonStatus(this.status, person);
+  }
+};
+
 // src/card-config.ts
+var FORM_LABELS = {
+  child_entity: { de: "Kind", en: "Child" },
+  child_id: { de: "Kind-ID", en: "Child id" },
+  pin: { de: "PIN (optional)", en: "PIN (optional)" },
+  title: { de: "Titel (optional)", en: "Title (optional)" },
+  show_approvals: { de: "Freigaben anzeigen", en: "Show approvals" }
+};
+function configLabel(name, german) {
+  const label = FORM_LABELS[name];
+  return label ? german ? label.de : label.en : name;
+}
 function normalizeCardConfig(config) {
   if (!config || typeof config !== "object") {
     throw new Error(`${CARD_TYPE}: a configuration object is required`);
@@ -319,7 +454,8 @@ function normalizeCardConfig(config) {
     child_entity: optionalText(source.child_entity, "child_entity"),
     child_id: optionalText(source.child_id, "child_id"),
     pin: optionalText(source.pin, "pin"),
-    title: optionalText(source.title, "title")
+    title: optionalText(source.title, "title"),
+    show_approvals: optionalBoolean(source.show_approvals, "show_approvals")
   };
 }
 function optionalText(value, name) {
@@ -327,8 +463,15 @@ function optionalText(value, name) {
   if (typeof value !== "string") {
     throw new Error(`${CARD_TYPE}: ${name} must be a string`);
   }
-  const trimmed2 = value.trim();
-  return trimmed2 || void 0;
+  const trimmed3 = value.trim();
+  return trimmed3 || void 0;
+}
+function optionalBoolean(value, name) {
+  if (value === void 0 || value === null) return false;
+  if (typeof value !== "boolean") {
+    throw new Error(`${CARD_TYPE}: ${name} must be a boolean`);
+  }
+  return value;
 }
 function configForm(german) {
   return {
@@ -341,7 +484,14 @@ function configForm(german) {
         }
       },
       { name: "pin", selector: { text: { type: "password" } } },
-      { name: "title", selector: { text: {} } }
+      { name: "title", selector: { text: {} } },
+      {
+        // The parent's waiting answers (AP62). The switch is off by default:
+        // the card is the child's card, and the approvals are the parent's
+        // opt-in.
+        name: "show_approvals",
+        selector: { boolean: {} }
+      }
     ],
     computeLabel: (schema) => configLabel(schema.name, german)
   };
@@ -388,7 +538,13 @@ var STRING_NAMES = {
   unlock: "unlock",
   wrongPin: "wrong_pin",
   error: "error",
-  loading: "loading"
+  loading: "loading",
+  approvals: "approvals",
+  approve: "approve",
+  deny: "deny",
+  noApprovals: "no_approvals",
+  approved: "approved",
+  denied: "denied"
 };
 var PHASE_NAMES = {
   idle: "phases_idle",
@@ -440,11 +596,27 @@ var CardStrings = class {
   }
 };
 
+// src/card-pin.ts
+function pinUnlocked(config) {
+  if (!(config == null ? void 0 : config.pin)) return true;
+  try {
+    return window.sessionStorage.getItem(pinKey(config)) === "1";
+  } catch (e) {
+    return false;
+  }
+}
+function rememberUnlock(config) {
+  try {
+    window.sessionStorage.setItem(pinKey(config), "1");
+  } catch (e) {
+  }
+}
+
 // src/card-state.ts
 function resolveCardState(state, configuredChildId) {
   var _a;
-  const viewer = trimmed(state == null ? void 0 : state.viewer);
-  const configured = trimmed(configuredChildId);
+  const viewer = trimmed2(state == null ? void 0 : state.viewer);
+  const configured = trimmed2(configuredChildId);
   const childId = viewer != null ? viewer : configured;
   const role = viewer ? "child" : Array.isArray(state == null ? void 0 : state.children) ? "parent" : "unknown";
   const childExists = childId !== void 0 && ((_a = state == null ? void 0 : state.children) != null ? _a : []).some((child) => (child == null ? void 0 : child.child_id) === childId);
@@ -467,18 +639,18 @@ function childStatusFrom(state, role, childId) {
   const child = ((_a = state == null ? void 0 : state.children) != null ? _a : []).find((one) => (one == null ? void 0 : one.child_id) === childId);
   if (!child) return void 0;
   return {
-    name: trimmed(child.name),
+    name: trimmed2(child.name),
     grade: typeof child.grade === "number" ? child.grade : void 0,
-    schoolType: trimmed(child.school_type),
+    schoolType: trimmed2(child.school_type),
     lockedUntil: typeof child.locked_until === "string" ? child.locked_until : null
   };
 }
 function statusFromChildView(status) {
   if (!status) return void 0;
   return {
-    name: trimmed(status.child_name),
+    name: trimmed2(status.child_name),
     grade: typeof status.grade === "number" ? status.grade : void 0,
-    schoolType: trimmed(status.school_type),
+    schoolType: trimmed2(status.school_type),
     lockedUntil: typeof status.locked_until === "string" ? status.locked_until : null
   };
 }
@@ -519,8 +691,65 @@ function openChallengeFromParentView(state, childId) {
 function isOpenFor(challenge, childId) {
   return (challenge == null ? void 0 : challenge.child_id) === childId && typeof challenge.challenge_id === "string" && challenge.challenge_id.length > 0;
 }
-function trimmed(value) {
+function trimmed2(value) {
   return typeof value === "string" && value.trim() ? value.trim() : void 0;
+}
+
+// src/card-approvals-view.ts
+function renderApprovals(state) {
+  const approvals = state.approvals;
+  if (!approvals || !approvals.present) return "";
+  const groups = approvals.groups.map((group) => renderGroup(group, state)).join("");
+  const empty = groups ? "" : `<div class="muted">${escapeHtml(state.strings.noApprovals)}</div>`;
+  const outcome = state.outcome ? `<div class="decision" role="status" aria-live="polite">${escapeHtml(
+    state.outcome
+  )}</div>` : "";
+  return `<div class="approvals">
+      <div class="approvals-head">${escapeHtml(state.strings.approvals)}</div>
+      ${groups}${empty}${outcome}
+    </div>`;
+}
+function renderGroup(group, state) {
+  const name = group.childName || group.childId;
+  const entries = group.entries.map((entry) => renderEntry(entry, state)).join("");
+  return `<div class="approval-group">
+      <div class="approval-child">${escapeHtml(name)}</div>
+      ${entries}
+    </div>`;
+}
+function renderEntry(entry, state) {
+  const { strings, busy } = state;
+  const meta = [`${strings.answer}: ${entry.answer}`];
+  if (entry.attempts !== void 0) meta.push(`${strings.attempts} ${entry.attempts}`);
+  if (entry.resolvedAt) meta.push(formatTime(entry.resolvedAt, state.language));
+  const disabled = busy ? "disabled" : "";
+  const challenge = escapeHtml(entry.challengeId);
+  const approve = escapeHtml(`${strings.approve}: ${entry.question}`);
+  const deny = escapeHtml(`${strings.deny}: ${entry.question}`);
+  return `<div class="approval">
+      <div class="approval-question">${escapeHtml(entry.question)}</div>
+      <div class="approval-meta">${meta.map((item) => `<span>${escapeHtml(item)}</span>`).join("")}</div>
+      <div class="approval-actions">
+        <button data-action="approve" data-challenge="${challenge}" aria-label="${approve}" ${disabled}>${escapeHtml(
+    strings.approve
+  )}</button>
+        <button class="secondary" data-action="deny" data-challenge="${challenge}" aria-label="${deny}" ${disabled}>${escapeHtml(
+    strings.deny
+  )}</button>
+      </div>
+    </div>`;
+}
+
+// src/card-school.ts
+var SCHOOL_TYPE_LABELS = {
+  mittelschule: { de: "Mittelschule", en: "Secondary school" },
+  realschule: { de: "Realschule", en: "Realschule" },
+  gymnasium: { de: "Gymnasium", en: "Gymnasium" }
+};
+function schoolTypeLabel(key, language) {
+  const label = SCHOOL_TYPE_LABELS[key];
+  if (label === void 0) return key;
+  return (language || "en").toLowerCase().startsWith("de") ? label.de : label.en;
 }
 
 // src/card-view.ts
@@ -568,7 +797,9 @@ function renderKey(view) {
     canOffer: view.canOffer,
     busy: view.busy,
     title: view.title,
-    childId: view.childId
+    childId: view.childId,
+    approvals: view.approvals,
+    decision: view.decision
   });
 }
 function renderCard(view) {
@@ -591,6 +822,13 @@ function renderCard(view) {
   const school = (status == null ? void 0 : status.schoolType) !== void 0 ? `<span class="school">${escapeHtml(strings.schoolType)} ${escapeHtml(
     schoolTypeLabel(status.schoolType, view.language)
   )}</span>` : "";
+  const approvals = view.unlocked ? renderApprovals({
+    approvals: view.approvals,
+    strings,
+    busy: view.busy,
+    outcome: view.decision,
+    language: view.language
+  }) : "";
   return `<style>${STYLE}</style>
     <ha-card>
       <div class="lt">
@@ -605,6 +843,7 @@ function renderCard(view) {
         ${meta.length ? `<div class="meta">${meta.map(escapeHtml).join("")}</div>` : ""}
         ${locked}
         ${renderBody(view)}
+        ${approvals}
         ${verdict}
         ${error}
       </div>
@@ -634,6 +873,8 @@ var MODULE_VERSION = "0.5.0";
 var LernTauschCardsCard = class extends HTMLElement {
   constructor() {
     super();
+    /** The child the card speaks for, with the status it shows (AP48). */
+    this._child = new ChildBinding();
     this._unlocked = true;
     this._canOffer = false;
     this._draft = "";
@@ -668,7 +909,7 @@ var LernTauschCardsCard = class extends HTMLElement {
     const normalized = normalizeCardConfig(config);
     const previous = this._config;
     this._config = normalized;
-    this._unlocked = this._pinUnlocked();
+    this._unlocked = pinUnlocked(normalized);
     this._error = void 0;
     if (previous && !sameChild(previous, normalized)) {
       this._challenge = void 0;
@@ -690,7 +931,7 @@ var LernTauschCardsCard = class extends HTMLElement {
     if (first) {
       void this._start();
     } else {
-      this._updateFromEntities();
+      this._child.updateFromEntities(this._hass);
       this._render();
     }
   }
@@ -725,50 +966,15 @@ var LernTauschCardsCard = class extends HTMLElement {
     this._renderKey = "";
     this._render();
   }
-  _pinUnlocked() {
-    var _a;
-    if (!((_a = this._config) == null ? void 0 : _a.pin)) return true;
-    try {
-      return window.sessionStorage.getItem(pinKey(this._config)) === "1";
-    } catch (e) {
-      return false;
-    }
-  }
   /**
-   * Find the child the card speaks for.
+   * Find the child the card speaks for and name it in the configuration.
    *
-   * The resolution runs from the configured sensor to the child id (AP48) and
-   * never depends on the registries being loaded already: the view names the
-   * children too, and if neither is known yet the card simply has no child
-   * for the moment (AP49).
+   * The resolution itself lives in `card-binding.ts`; what is left here is the
+   * writing back into the configuration, because that is a DOM event.
    */
   _resolveChild() {
-    var _a;
-    if (!this._hass) return;
-    const resolution = resolveConfiguredChild(this._config, this._state, this._hass);
-    const viewer = (_a = this._state) == null ? void 0 : _a.viewer;
-    const target = viewer || resolution.childId;
-    if (target && target !== this._childId) {
-      this._adoptChild(target, viewer ? void 0 : resolution.entityId);
-    } else if (!viewer && resolution.entityId) {
-      this._statusEntity = resolution.entityId;
-    }
-    if (resolution.childId && resolution.exact) {
-      this._publishChildId(resolution.childId);
-    }
-  }
-  /**
-   * Point the card at another child.
-   *
-   * The status entity and the cached status belong to the child they were
-   * read for, so both are dropped when the child changes -- otherwise the
-   * card would show the previous child's name next to the new child's task.
-   */
-  _adoptChild(childId, entityId) {
-    this._childId = childId;
-    this._statusEntity = entityId || statusEntityOfChild(this._hass, childId);
-    this._status = void 0;
-    this._person = void 0;
+    const childId = this._child.resolve(this._config, this._state, this._hass);
+    if (childId) this._publishChildId(childId);
   }
   /**
    * Write the resolved child id back into the configuration.
@@ -789,31 +995,8 @@ var LernTauschCardsCard = class extends HTMLElement {
       })
     );
   }
-  /**
-   * Merge the workflow facts of the entity into the status.
-   *
-   * The entity knows the rotation; the person data comes from the view and
-   * stays where it is.
-   */
-  _updateFromEntities() {
-    const status = statusFromEntity(this._hass, this._statusEntity);
-    if (!status) return;
-    this._status = withEntityStatus(this._status, status);
-  }
-  /**
-   * Merge the person data of the view into the status.
-   *
-   * The name, the class, the school type and the end of the lockout are facts
-   * about a *person*, so they travel in the rights-filtered WebSocket view
-   * (AP35) and not in the shared entity attribute. They are replaced as a
-   * whole -- a card that changes its child must not keep the old name.
-   */
-  _applyPersonStatus(person) {
-    this._person = person;
-    this._status = withPersonStatus(this._status, person);
-  }
   async _start() {
-    if (!this._pinUnlocked()) return;
+    if (!pinUnlocked(this._config)) return;
     await this._subscribe();
     await this._refresh();
   }
@@ -835,7 +1018,9 @@ var LernTauschCardsCard = class extends HTMLElement {
   _onEvent(message) {
     var _a;
     if (!message || message.type !== "lerntausch/state") return;
-    if (this._childId && message.child_id && message.child_id !== this._childId) return;
+    if (this._child.childId && message.child_id && message.child_id !== this._child.childId) {
+      return;
+    }
     if (message.event === "graded" && message.challenge_id && message.challenge_id === ((_a = this._challenge) == null ? void 0 : _a.id)) {
       this._verdict = message.correct === true;
     }
@@ -867,13 +1052,14 @@ var LernTauschCardsCard = class extends HTMLElement {
     if (!state) return;
     this._state = state;
     this._resolveChild();
-    const resolved = resolveCardState(state, this._childId);
+    const resolved = resolveCardState(state, this._child.childId);
     this._canOffer = resolved.canOffer;
-    if (resolved.childId && resolved.childId !== this._childId) {
-      this._adoptChild(resolved.childId);
+    if (resolved.childId && resolved.childId !== this._child.childId) {
+      this._child.adopt(resolved.childId, void 0, this._hass);
     }
-    this._applyPersonStatus(resolved.status);
-    this._updateFromEntities();
+    this._child.applyPersonStatus(resolved.status);
+    this._child.updateFromEntities(this._hass);
+    this._approvals = resolveApprovals(state);
     const previous = (_a = this._challenge) == null ? void 0 : _a.id;
     this._challenge = resolved.challenge;
     if (previous && ((_b = this._challenge) == null ? void 0 : _b.id) !== previous) {
@@ -894,22 +1080,26 @@ var LernTauschCardsCard = class extends HTMLElement {
    * handed its value and its focus back.
    */
   _render() {
-    var _a, _b;
+    var _a, _b, _c;
     const root = this.shadowRoot;
     if (!root) return;
     const view = {
       strings: stringsFor(this._language(), this._strings.overrides),
-      status: this._status,
+      status: this._child.status,
       challenge: this._challenge,
       title: (_a = this._config) == null ? void 0 : _a.title,
-      childId: this._childId,
+      childId: this._child.childId,
       unlocked: !((_b = this._config) == null ? void 0 : _b.pin) || this._unlocked,
       canOffer: this._canOffer,
       verdict: this._verdict,
       error: this._error,
       busy: this._busy,
       draft: this._draft,
-      language: this._language()
+      language: this._language(),
+      // The approvals are the parent's opt-in (AP62): without the switch the
+      // card says nothing about them.
+      approvals: ((_c = this._config) == null ? void 0 : _c.show_approvals) ? this._approvals : void 0,
+      decision: this._decision
     };
     const key = renderKey(view);
     if (key === this._renderKey) return;
@@ -917,15 +1107,21 @@ var LernTauschCardsCard = class extends HTMLElement {
     renderInto(root, view);
   }
   _onClick(event) {
-    var _a, _b;
+    var _a;
     const target = event.target;
     if (!target) return;
-    const action = (_a = target.closest("[data-action]")) == null ? void 0 : _a.dataset.action;
+    const element = target.closest("[data-action]");
+    const action = element == null ? void 0 : element.dataset.action;
     if (action === "offer") {
       void this._offer();
       return;
     }
-    const answer = (_b = target.closest("[data-answer]")) == null ? void 0 : _b.dataset.answer;
+    if (action === "approve" || action === "deny") {
+      const challengeId = element == null ? void 0 : element.dataset.challenge;
+      if (challengeId) void this._decide(challengeId, action === "approve");
+      return;
+    }
+    const answer = (_a = target.closest("[data-answer]")) == null ? void 0 : _a.dataset.answer;
     if (answer !== void 0) void this._submit(answer);
   }
   _onSubmit(event) {
@@ -948,22 +1144,19 @@ var LernTauschCardsCard = class extends HTMLElement {
     }
     this._unlocked = true;
     this._error = void 0;
-    try {
-      window.sessionStorage.setItem(pinKey(this._config), "1");
-    } catch (e) {
-    }
+    rememberUnlock(this._config);
     void this._start();
     this._render();
   }
   async _offer() {
-    if (!this._hass || !this._childId || this._busy) return;
+    if (!this._hass || !this._child.childId || this._busy) return;
     this._busy = true;
     this._error = void 0;
     this._render();
     try {
       await this._hass.callWS({
         type: "lerntausch/offer_challenge",
-        child_id: this._childId
+        child_id: this._child.childId
       });
       this._verdict = void 0;
       this._draft = "";
@@ -977,8 +1170,8 @@ var LernTauschCardsCard = class extends HTMLElement {
   }
   async _submit(answer) {
     if (!this._hass || !this._challenge || this._busy) return;
-    const trimmed2 = answer.trim();
-    if (!trimmed2) return;
+    const trimmed3 = answer.trim();
+    if (!trimmed3) return;
     this._busy = true;
     this._error = void 0;
     this._render();
@@ -986,9 +1179,38 @@ var LernTauschCardsCard = class extends HTMLElement {
       await this._hass.callWS({
         type: "lerntausch/submit_answer",
         challenge_id: this._challenge.id,
-        answer: trimmed2
+        answer: trimmed3
       });
       this._draft = "";
+    } catch (error) {
+      this._fail(error);
+    } finally {
+      this._busy = false;
+      this._render();
+      this._scheduleRefresh();
+    }
+  }
+  /**
+   * Decide about a waiting answer (AP62).
+   *
+   * The two commands are the ones the backend already knows -- the card adds
+   * no state transition of its own. While the decision runs the card is busy
+   * (the buttons are disabled), the outcome is announced, and the state is
+   * read again so the decided answer leaves the list.
+   */
+  async _decide(challengeId, approve) {
+    if (!this._hass || this._busy) return;
+    this._busy = true;
+    this._error = void 0;
+    this._decision = void 0;
+    this._render();
+    try {
+      await this._hass.callWS({
+        type: approve ? "lerntausch/approve_answer" : "lerntausch/deny_answer",
+        challenge_id: challengeId
+      });
+      const strings = stringsFor(this._language(), this._strings.overrides);
+      this._decision = approve ? strings.approved : strings.denied;
     } catch (error) {
       this._fail(error);
     } finally {
