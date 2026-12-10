@@ -326,7 +326,11 @@ def test_stop_event_drops_the_snapshot() -> None:
         hass = HomeAssistant()
         expect(await async_register_frontend(hass) is True, "the module registers")
         snapshot = hass.data[FRONTEND_SNAPSHOT_KEY]
-        await hass.bus.async_fire(EVENT_HOMEASSISTANT_STOP)
+        # Core's ``async_fire`` is a ``@callback``: it runs the listeners right
+        # away and schedules a coroutine one as a task -- the shim does the
+        # same, so the task needs one turn of the loop.
+        hass.bus.async_fire(EVENT_HOMEASSISTANT_STOP)
+        await asyncio.sleep(0)
         expect(
             not Path(snapshot.directory.name).is_dir(),
             "the listener the registration put on the bus removed it",

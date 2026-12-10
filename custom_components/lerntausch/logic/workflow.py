@@ -96,6 +96,7 @@ class Workflow:
         seed: int | None = None,
         budgets: tuple[int, int, int] | None = None,
         history_days: int | None = None,
+        task: Task | None = None,
     ) -> State:
         """
         Offer ``child_id`` a fresh challenge (idle -> offered).
@@ -104,10 +105,16 @@ class Workflow:
         the selector (``generate_allocation``) picks the task. ``budgets`` are the
         entry's own knobs -- the fallback for a task no rule names (**Q4**);
         ``history_days`` is the window the result history is pruned to (AP34).
+
+        **AP61**: ``task`` names the task to offer instead of letting the
+        selector pick one -- the *reward request* offers the task of a
+        privilege, and that choice must not be a random one. Everything else
+        stays the same: the same checks, the same budgets, the same window and
+        the same challenge id.
         """
         advanced = advance_expiry(state, now)
         _require_open_child(advanced, child_id, now)
-        assignment = _pick_assignment(advanced, child_id, now, rng=rng, seed=seed)
+        assignment = _pick_assignment(advanced, child_id, now, rng=rng, seed=seed, task=task)
         challenge = build_challenge(advanced, child_id, assignment.task, now, budgets)
         tasks = list(advanced.tasks)
         if not any(existing.task_id == assignment.task.task_id for existing in tasks):
@@ -344,8 +351,18 @@ def _pick_assignment(
     now: str,
     rng: Random | None,
     seed: int | None,
+    task: Task | None = None,
 ) -> Assignment:
-    """Ask the selector for the child's next task; raise if none is available."""
+    """
+    Ask the selector for the child's next task; raise if none is available.
+
+    **AP61**: a named ``task`` is the reward request's own choice -- the task
+    of the privilege the request named -- and it is used as it is: the selector
+    would have picked a random one, which is exactly what a request must not
+    do.
+    """
+    if task is not None:
+        return Assignment(child_id=child_id, task=task)
     assignments = generate_allocation(state, rng, seed=seed, now=now, per_child=1)
     for assignment in assignments:
         if assignment.child_id == child_id:

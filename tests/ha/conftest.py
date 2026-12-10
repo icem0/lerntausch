@@ -98,6 +98,7 @@ present, so the whole suite ran a protocol that real Home Assistant rejects
 
 from __future__ import annotations
 
+import asyncio
 import importlib
 import sys
 from collections.abc import Iterable, Mapping
@@ -167,9 +168,15 @@ class _FakeEventBus:
 
     ``async_listen_once`` is core's ``@callback`` method, which registers the
     listener straight away and returns the unsubscribe callback -- which is why
-    the shipping precedents call it without awaiting it. ``async_fire`` runs the
-    listeners once and forgets them, like core's one-time listener; it awaits an
-    async listener here instead of scheduling it on a loop the shim does not have.
+    the shipping precedents call it without awaiting it.
+
+    ``async_fire`` is core's shape since **AP61**: a ``@callback`` that runs the
+    listeners right away and returns nothing (``EventBus.async_fire``,
+    ``core.py``:1090). A listener that is a coroutine function becomes a task of
+    the running loop, the way core's ``async_run_hass_job`` schedules it -- so
+    the caller lets it run with one ``await asyncio.sleep(0)``. The data core
+    hands a listener is the mapping it was given plus the ``event_type`` core
+    adds to it.
     """
 
     def __init__(self, hass: HomeAssistant) -> None:
@@ -188,17 +195,18 @@ class _FakeEventBus:
 
         return unsubscribe
 
-    async def async_fire(self, event_name: str, **event_data: object) -> None:
+    def async_fire(
+        self,
+        event_name: str,
+        event_data: Mapping[str, Any] | None = None,
+    ) -> None:
         """Hand the event data to every listener of that event, once."""
-
-        async def async_run(callback: object) -> None:
-            """Call one listener and drive it if it is a coroutine."""
-            result = callback(event_data)  # type: ignore[object]
-            if isawaitable(result):
-                await result
-
+        data: dict[str, Any] = dict(event_data or {})
+        data["event_type"] = event_name
         for callback in self._once.pop(event_name, []):
-            await async_run(callback)
+            result = callback(data)  # type: ignore[operator]
+            if isawaitable(result):
+                asyncio.get_running_loop().create_task(result)
 
 
 class _FakeHTTP:

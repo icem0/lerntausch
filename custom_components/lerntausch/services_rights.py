@@ -68,6 +68,7 @@ from .const import (
     SERVICE_LINK_CHILD,
     SERVICE_OFFER_CHALLENGE,
     SERVICE_REPAIR_STATE,
+    SERVICE_REQUEST_REWARD,
     SERVICE_RESET_LOCKOUT,
     SERVICE_SET_CHILD_GRADE,
     SERVICE_SUBMIT_ANSWER,
@@ -114,6 +115,9 @@ PARENT_ONLY_SERVICES: frozenset[str] = frozenset(
         SERVICE_LINK_CHILD,
         SERVICE_OFFER_CHALLENGE,
         SERVICE_REPAIR_STATE,
+        # **AP61** (**Q20**): a reward is the parent's to give -- a child may
+        # not ask for one for themselves.
+        SERVICE_REQUEST_REWARD,
         SERVICE_RESET_LOCKOUT,
         SERVICE_SET_CHILD_GRADE,
     }

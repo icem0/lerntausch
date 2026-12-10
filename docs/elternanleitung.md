@@ -192,11 +192,40 @@ gibt es „du hast eine offene Aufgabe" oder — für Eltern — „gesperrt" un
 | Aktion | Wo | Wofür |
 |--------|-----|--------|
 | **Herausforderung anbieten** | Aktionen → LernTausch | Eine Aufgabe stellen, auch wenn das Kind sie sich selbst holen kann. |
+| **Prämie anfordern** | Aktionen → LernTausch | Eine Prämie anfordern: das Kind bekommt die Aufgabe des Privilegs (siehe unten). |
 | **Klassenstufe setzen** | Aktionen → LernTausch | Die Klasse korrigieren, wenn dein Kind den Jahrgang gewechselt hat. |
 | **Sperre zurücksetzen** | Aktionen → LernTausch | Eine Sperre aufheben. |
 | **Kind mit HA-Benutzer verknüpfen** | Aktionen → LernTausch | Ein Kind einem eigenen Home Assistant-Konto zuordnen, ohne das Kind neu anzulegen. |
 | **Zustand reparieren** | Aktionen → LernTausch | Die gespeicherten Daten prüfen und reparieren, falls etwas kaputt ist. |
 | **Globale Einstellungen** | Konfigurieren → Einstellungen | Gültigkeit der Aufgaben, Versuche, Sperre und Aufbewahrung der Ergebnisse — **Vorgaben**; eine Regel mit eigenen Werten gewinnt. |
+
+### Prämie anfordern
+
+*Aktionen → LernTausch → Prämie anfordern*
+
+Manchmal soll eine Prämie **jetzt** laufen: das Kind hat etwas fertig, es
+steht eine Belohnung an, oder eine Automatisierung soll etwas anstoßen. Dann
+forderst du sie an:
+
+| Feld | Was du einträgst |
+|------|------------------|
+| **Kind** | Das Kind, dem die Aufgabe gestellt wird (auswählbar). |
+| **Privileg** | Das Privileg aus Schritt 4. |
+| **Grund** | Optional: warum. Der Grund steht in der Meldung, die LernTausch danach abgibt. |
+
+LernTausch stellt dem Kind **genau eine** Aufgabe — die Aufgabe, die zu diesem
+Privileg gehört. Das Kind löst sie, du bestätigst die Antwort, und danach meldet
+LernTausch das Ergebnis als **Ereignis** auf dem Home Assistant-Bus:
+`lerntausch_reward_granted` (freigegeben) oder `lerntausch_reward_denied`
+(abgelehnt). Eine Automatisierung kann darauf reagieren.
+
+Das Privileg muss zu einer **Regel** des Eintrags gehören; gibt es keine
+Regel dafür, lehnt LernTausch die Anfrage ab und nennt die Privilegien, die es
+kennt.
+
+> **Wichtig:** Eine Anfrage ist keine Freigabe. Erst deine Bestätigung der
+> Antwort schaltet das Privileg frei und löst die Prämie aus (Schritt 6,
+> „Das Privileg freischalten"). Ohne Regel gibt es keine Aufgabe.
 
 ---
 

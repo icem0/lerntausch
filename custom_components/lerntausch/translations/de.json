@@ -589,6 +589,28 @@
           "description": "Der LernTausch-Eintrag (nur nötig, wenn mehrere eingerichtet sind)."
         }
       }
+    },
+    "request_reward": {
+      "name": "Prämie anfordern",
+      "description": "Stellt dem Kind die Aufgabe des Privilegs, um das gebeten wird. Nach der Freigabe der Antwort meldet LernTausch das Ergebnis als Ereignis (lerntausch_reward_granted oder lerntausch_reward_denied).",
+      "fields": {
+        "child_id": {
+          "name": "Kind",
+          "description": "Das Kind, dem die Aufgabe gestellt wird."
+        },
+        "privilege": {
+          "name": "Privileg",
+          "description": "Das Privileg aus der Regel — es muss eine Regel des Eintrags geben, die dieses Privileg freischaltet."
+        },
+        "reason": {
+          "name": "Grund",
+          "description": "Optional: der Grund der Anfrage. Er steht im Ereignis, das die Antwort meldet."
+        },
+        "config_entry_id": {
+          "name": "Eintrag",
+          "description": "Der LernTausch-Eintrag (nur nötig, wenn mehrere eingerichtet sind)."
+        }
+      }
     }
   },
   "selector": {

@@ -589,6 +589,28 @@
           "description": "The LernTausch entry (only needed when several are set up)."
         }
       }
+    },
+    "request_reward": {
+      "name": "Request a reward",
+      "description": "Offers the child the task of the privilege that is asked for. After the answer is approved, LernTausch reports the outcome as an event (lerntausch_reward_granted or lerntausch_reward_denied).",
+      "fields": {
+        "child_id": {
+          "name": "Child",
+          "description": "The child the task is offered to."
+        },
+        "privilege": {
+          "name": "Privilege",
+          "description": "The privilege of the rule — a rule of the entry has to unlock it."
+        },
+        "reason": {
+          "name": "Reason",
+          "description": "Optional: why the reward is asked for. It travels in the event that reports the answer."
+        },
+        "config_entry_id": {
+          "name": "Config entry",
+          "description": "Target LernTausch entry (when several are set up)."
+        }
+      }
     }
   },
   "selector": {

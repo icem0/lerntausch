@@ -1700,11 +1700,81 @@ Pakete, die **kaputt** oder **blockierend** waren.
 - **Cannot be verified locally:** Hassfest and the real frontend's rendering of
   the entity picker and the action dropdown are checked only in HA.
 
+## AP61 -- Externer Ausloeser und Vertrag (done)
+
+- The new **action** is `lerntausch.request_reward` (`SERVICE_REQUEST_REWARD`):
+  it names the **child** (the child's own status entity, or the plain
+  `child_id` an automation passes), the **privilege** and -- as the only free
+  text of the contract -- the **reason**. The action is **parent-only**
+  (`services_rights.PARENT_ONLY_SERVICES`); a **system** context (an
+  automation, no `user_id`) is let through, like every other action.
+- The **source** of a request is a *fixed selection* -- `service` for the
+  public action, `choreops` for the internal path the ChoreOps bridge of AP76
+  uses (`logic/reward_requests.REWARD_SOURCES`). It is no field of the call:
+  a caller cannot name a third source (**Q12**). The internal entry point is
+  `services_reward.async_request_reward`, which both callers share.
+- The **task** is no field either: it follows from the privilege, and the
+  choice is **deterministic** -- the rule's own order, skipping the tasks the
+  child already solved, the ones their own filters forbid (**AP58**/**Q17**)
+  and the ones whose class does not fit them (`logic/reward_requests.request_task`,
+  with the selector's own `grade_matches`). The workflow got one optional
+  parameter (`Workflow.start_challenge(task=...)`), so the challenge is still
+  built by the ordinary path -- same checks, same budgets, same window -- and
+  there is no special path for a reward and no randomness.
+- The **request** lives on the coordinator (`RewardRequests`, keyed by the
+  challenge id). The **decision** -- `svc_approve_answer`/`svc_deny_answer`,
+  the service path and the WebSocket path share them -- takes it, so the reason
+  of one request reaches exactly one event and never the decision about another
+  challenge.
+- The two **events** are `lerntausch_reward_granted` and
+  `lerntausch_reward_denied` (`const.EVENT_REWARD_*`). They fire **only** for a
+  decision that really concerns a reward: the challenge has to carry a request
+  **and** the requested privilege has to have been really unlocked (grant) or
+  really refused (denial) -- `logic/reward_transitions.unlocked_privileges` /
+  `denied_privileges` decide that. The payload names **handles only**:
+  `challenge_id`, `child_id`, `privilege`, `source` and -- when the parent gave
+  one -- `reason`. No answer and no task payload travel with it (the same rule
+  as `ws_payload_filter.ANSWER_FIELDS`).
+- The child gets **exactly one** note about the offer: the request creates the
+  challenge and pushes through the ordinary notification seam, which builds
+  the notes from the state -- the request raises no note of its own, which would
+  be a second one.
+- The 400-line budget forced the split: `logic/reward_requests.py` (the pure
+  logic), `services_reward.py` (the action and the internal path),
+  `reward_events.py` (the event), and the reward execution moved from
+  `coordinator.py` to `coordinator_rewards.run_rewards`.
+- **Still open:** the events answer a *decision* -- a rule that asks for no
+  confirmation (`require_approval: false`) unlocks its privilege with the
+  answer itself, and that path fires no event (the request stays open until
+  the entry reloads). The **privilege** is a text field, because a static
+  `services.yaml` cannot know the rules of an entry (Home Assistant's select
+  selector needs its options in the file); the value is checked against the
+  entry's own rules when the call runs, the way `link_child` checks the typed
+  account against the real user list. The **ChoreOps bridge** itself is AP76.
+  *Observed while AP61 was written (not part of it):* the allocation of AP05 can
+  hand the same generated task to two children of the same class, and the
+  second one then gets no task -- a rare flake in `tests/ha/test_sibling_leak.py`,
+  in the untouched selector path.
+- **Tests:** 29 new tests -- `tests/logic/test_reward_requests.py` (the
+  privilege-to-rule lookup, the deterministic task choice, the solved/refused/
+  filtered/other-class cases, the registry and the event payload),
+  `tests/ha/test_request_reward.py` (the parent's right and the child's refusal,
+  the automation, the deterministic offer, the three refusals, the single note,
+  the granted and the denied event, the handles-only payload, the removed
+  request, the WebSocket decision, the bridge's source). The bus of the test
+  shim now has core's shape (`async_fire` is a `@callback` that runs the
+  listeners right away), so the event is fired the way core fires it.
+- **Cannot be verified locally:** Hassfest (the service name of the menu, the
+  `text` selector of the privilege, the new icon and the translations), the
+  real Home Assistant event bus and the actions UI are checked only in HA.
+
 ## Next AP
 
-AP61: **Externer Ausloeser und KidsChores-Bruecke** (`docs/WORKINGPLAN.md` §13.2,
-Q20): the service `lerntausch.request_reward` (child entity, privilege, reason)
-and the events `lerntausch_reward_granted`/`lerntausch_reward_denied`, plus the
-documented contract for KidsChores (or an automation). Reads `services.py`,
-`services_schemas.py`, `services.yaml`, `__init__.py`, `docs/choreops_api.md`.
-Then AP62 (parent UI), AP63 (docs + normal Release v0.5.0).
+AP75: **ChoreOps-Zuordnung** (`docs/WORKINGPLAN.md` §13.2, Q20): a new
+`choreops_link` subentry that maps a LernTausch child to a ChoreOps user, a
+privilege to a ChoreOps reward and a parent to a ChoreOps approver -- all three
+as dropdowns fed by the entities of the chosen ChoreOps entry, never free text
+(**Q12**). Reads `flow_choreops.py` (new), `logic/choreops_link.py` (new),
+`flow_subentries.py`, `config_flow.py`, `coordinator_config.py`, `translations/*`,
+Tests. Then AP76 (the bridge that uses the AP61 contract), AP77 (the KidsChores
+handover), AP62 (parent UI), AP63 (docs + normal Release v0.5.0).

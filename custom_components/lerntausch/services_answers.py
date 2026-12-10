@@ -15,6 +15,12 @@ the parent's decision, and they are the only way out of that phase:
   optional ``revert_action`` -- the counter-action of a reward that did not
   happen (AP60/**Q19**).
 
+**AP61** (**Q20**) hangs the two reward events on these two handlers: the
+decision that answers a *reward request* is reported on the bus as
+``lerntausch_reward_granted`` or ``lerntausch_reward_denied``. The request
+itself is read from the coordinator and removed in the same moment, so the
+reason of one request reaches exactly one event and never the next one.
+
 They live beside the other handlers, not in :mod:`custom_components.lerntausch.services`,
 because that module is at the repository's 400-line budget (AP59 split); the
 registration there imports this module and adds both names to
@@ -32,6 +38,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from .logic import Workflow
+from .reward_events import fire_reward_decision
 from .services_target import resolve_coordinator
 
 if TYPE_CHECKING:
@@ -57,9 +64,13 @@ async def svc_approve_answer(
 
     **AP60**: the reward of the unlocked privilege runs here -- the entity
     action of **Q19** happens after the parent's word and never before it.
+
+    **AP61**: a challenge that carries a **reward request** reports its grant
+    as ``lerntausch_reward_granted``.
     """
     coordinator = resolve_coordinator(hass, call_data)
     challenge_id = str(call_data["challenge_id"])
+    request = coordinator.reward_requests.take(challenge_id)
     before = coordinator.state
     coordinator.state = Workflow().approve(
         before,
@@ -69,6 +80,14 @@ async def svc_approve_answer(
     )
     await coordinator.async_save()
     await coordinator.async_apply_rewards(before)
+    fire_reward_decision(
+        hass,
+        challenge_id,
+        request,
+        before,
+        coordinator.state,
+        granted=True,
+    )
     return "granted"
 
 
@@ -84,9 +103,13 @@ async def svc_deny_answer(
 
     **AP60**: the reward of that privilege runs its ``revert_action`` here, if
     it has one -- the counter-action of a reward that did not happen.
+
+    **AP61**: a challenge that carries a **reward request** reports its refusal
+    as ``lerntausch_reward_denied``.
     """
     coordinator = resolve_coordinator(hass, call_data)
     challenge_id = str(call_data["challenge_id"])
+    request = coordinator.reward_requests.take(challenge_id)
     before = coordinator.state
     coordinator.state = Workflow().deny(
         before,
@@ -96,4 +119,12 @@ async def svc_deny_answer(
     )
     await coordinator.async_save()
     await coordinator.async_apply_rewards(before)
+    fire_reward_decision(
+        hass,
+        challenge_id,
+        request,
+        before,
+        coordinator.state,
+        granted=False,
+    )
     return "denied"

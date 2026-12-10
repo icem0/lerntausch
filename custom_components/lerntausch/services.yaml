@@ -277,3 +277,41 @@ lerntausch_deny_answer:
       selector:
         text:
           multiline: false
+
+# AP61 (Q20 of docs/WORKINGPLAN.md §13): the request for a reward. The key of
+# this block is the *service name inside the domain*, so the action is called
+# `lerntausch.request_reward` -- the name the contract of Q20 names.
+#
+# The child is the child's own entity (the status sensor of the entry), the
+# privilege is checked against the entry's rules when the call runs -- a static
+# menu cannot know which rules an entry has -- and the reason is the only free
+# text of the contract (Q12: no free text for *references*).
+request_reward:
+  target:
+    entity:
+      - integration: lerntausch
+        domain: sensor
+  fields:
+    config_entry_id:
+      required: false
+      advanced: true
+      selector:
+        config_entry:
+          integration: lerntausch
+    child_id:
+      required: true
+      selector:
+        entity:
+          filter:
+            - integration: lerntausch
+              domain: sensor
+    privilege:
+      required: true
+      selector:
+        text:
+          multiline: false
+    reason:
+      required: false
+      selector:
+        text:
+          multiline: true

@@ -155,6 +155,16 @@ from .progress import (
     lockout_minutes_for,
     reset_lockout,
 )
+from .reward_requests import (
+    REWARD_SOURCE_CHOREOPS,
+    REWARD_SOURCE_SERVICE,
+    REWARD_SOURCES,
+    RewardRequest,
+    RewardRequests,
+    request_task,
+    reward_event_data,
+    rule_for_privilege,
+)
 from .reward_subentry import (
     REWARD_DATA_KEYS,
     REWARD_REQUIRED_KEYS,
@@ -219,6 +229,7 @@ from .selector import (
     allocate,
     eligible_children,
     generate_allocation,
+    grade_matches,
     next_grade,
     results_for_child,
     task_grade,
@@ -276,6 +287,9 @@ __all__ = [
     "normalise_reward_data",
     "privileges_for_task", "reward_from_subentry", "reward_payload", "reward_service",
     "unlocked_privileges",
+    "REWARD_SOURCE_CHOREOPS", "REWARD_SOURCE_SERVICE", "REWARD_SOURCES",
+    "RewardRequest", "RewardRequests", "request_task", "reward_event_data",
+    "rule_for_privilege",
     "reward_to_subentry", "rewards_from_subentries", "usable_rewards_from_subentries",
     "validate_reward",
     "Approval", "approval_of", "is_approved", "is_pending", "approve_result", "deny_result",
@@ -294,6 +308,7 @@ __all__ = [
     "generate_math_batch", "generate_math_task", "history_days_from_options", "math_difficulty",
     "prune_history", "seeded_random", "advance_expiry", "allocate", "apply_lockout",
     "counts_for_class", "eligible_children", "fold_answer", "generate_allocation",
+    "grade_matches",
     "lockout_minutes_for", "next_grade", "reset_lockout", "results_for_child", "task_grade",
     "filter_lists", "filters_configured", "parse_filter_list", "task_allowed",
     "normalise_options", "options_defaults", "options_suggestions", "approver_ids_from_options",

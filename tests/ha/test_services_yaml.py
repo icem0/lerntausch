@@ -118,6 +118,9 @@ REQUIRED_FIELDS: dict[str, set[str]] = {
     # only expert knob.
     "lerntausch_approve_answer": {"challenge_id"},
     "lerntausch_deny_answer": {"challenge_id"},
+    # **AP61**: the request names the child and the privilege; the reason is
+    # the only free text of the contract and is optional.
+    "request_reward": {"child_id", "privilege"},
 }
 ADVANCED_FIELDS: dict[str, set[str]] = {
     "lerntausch_offer_challenge": {"config_entry_id", "now", "seed"},
@@ -129,6 +132,7 @@ ADVANCED_FIELDS: dict[str, set[str]] = {
     "lerntausch_import_catalog_tasks": {"config_entry_id"},
     "lerntausch_approve_answer": {"config_entry_id"},
     "lerntausch_deny_answer": {"config_entry_id"},
+    "request_reward": {"config_entry_id"},
 }
 
 

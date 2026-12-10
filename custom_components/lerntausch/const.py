@@ -97,6 +97,18 @@ SERVICE_IMPORT_CATALOG_TASKS = "lerntausch_import_catalog_tasks"
 # parent's card, never from configuration.
 SERVICE_APPROVE_ANSWER = "lerntausch_approve_answer"
 SERVICE_DENY_ANSWER = "lerntausch_deny_answer"
+# **AP61** (Q20 of §13): the **request** for a reward. The service name is the
+# short one -- ``lerntausch.request_reward`` -- so the qualified name an
+# automation calls is exactly the name the contract names. It asks the entry to
+# assign the child the task of a privilege; the two events below report the
+# decision about it (Q20).
+SERVICE_REQUEST_REWARD = "request_reward"
+# The two events of the AP61 contract. They are fired by the integration when a
+# reward request is granted or refused; the payload carries the handles only
+# (challenge, child, privilege, source, reason) -- never an answer or a task
+# payload (see ``ws_payload_filter.ANSWER_FIELDS``).
+EVENT_REWARD_GRANTED = "lerntausch_reward_granted"
+EVENT_REWARD_DENIED = "lerntausch_reward_denied"
 
 # The frontend layer (AP18): one bundled JS module built out of the Lit/TS
 # sources in the repo's ``frontend/`` and shipped **inside** the integration

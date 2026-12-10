@@ -60,6 +60,9 @@ parent role stays the account's. :meth:`_apply_parents` keeps them in ``parents`
 and ``parent_targets``, and the delivery layer reads the latter as **Q15**'s
 parent half -- which since AP56 is gated by the matrix switches and the two
 Ruhefenster that joined the same ``entry.options``.
+
+Since AP61 it also owns the **open reward requests** of the entry: the
+privilege, the source and the reason of a reward somebody asked for (**Q20**).
 """
 
 from __future__ import annotations
@@ -76,12 +79,13 @@ from .coordinator_config import (
     derive_subentries,
     options_from_entry,
 )
-from .coordinator_rewards import apply_rewards
+from .coordinator_rewards import apply_rewards, run_rewards
 from .logic import (
     PARENT_SUBENTRY_TYPE,
     ChallengeExpiredError,
     Parent,
     Reward,
+    RewardRequests,
     State,
     Workflow,
     approver_ids_from_options,
@@ -92,7 +96,6 @@ from .logic import (
     parent_notify_targets,
     parents_without_child_accounts,
 )
-from .reward_runner import run_reward_actions
 from .storage import async_load_state, async_save_state
 from .ws_registry import set_approvers
 
@@ -124,6 +127,8 @@ class LernTauschCoordinator:
         self.parent_targets: dict[str, str] = {}
         # **AP60** (**Q19**): the rewards of the entry -- one per privilege.
         self.rewards: tuple[Reward, ...] = ()
+        # **AP61** (**Q20**): the open reward requests, keyed by their challenge.
+        self.reward_requests: RewardRequests = RewardRequests()
 
     def _state_get(self) -> State:
         """Return the current state (the AP02 document the transitions replace)."""
@@ -254,10 +259,8 @@ class LernTauschCoordinator:
         Take the entry's ``reward`` subentries over and return the notes on them.
 
         **AP60** (**Q19**): a reward names the entity action a **privilege**
-        causes. It is *config*, like a parent (**Q3**): it never reaches the
-        stored ``State`` and it grants no right -- it only says what happens
-        when a rule unlocks that privilege. The reading is in
-        :mod:`custom_components.lerntausch.coordinator_rewards`.
+        causes -- *config*, like a parent (**Q3**), never part of the stored
+        ``State``. The reading is in ``coordinator_rewards``.
         """
         self.rewards, issues = apply_rewards(
             entry,
@@ -275,12 +278,9 @@ class LernTauschCoordinator:
 
         What could not be run (an entity that does not exist, a service that
         refuses the call) is returned as a note, so the caller can report it
-        instead of swallowing it.
+        instead of swallowing it. The work itself lives in ``coordinator_rewards``.
         """
-        notes = await run_reward_actions(self.hass, self.rewards, before, self.state)
-        if notes:
-            self.repair_issues = (*self.repair_issues, *notes)
-        return notes
+        return await run_rewards(self, before)
 
     async def async_new(self, entry: ConfigEntry) -> None:
         """Adopt the stored state and the entry's options, seeding on first setup."""

@@ -43,6 +43,7 @@ from .const import (
     SERVICE_LINK_CHILD,
     SERVICE_OFFER_CHALLENGE,
     SERVICE_REPAIR_STATE,
+    SERVICE_REQUEST_REWARD,
     SERVICE_RESET_LOCKOUT,
     SERVICE_SET_CHILD_GRADE,
     SERVICE_SUBMIT_ANSWER,
@@ -63,6 +64,7 @@ __all__ = [
     "schema_link_child",
     "schema_offer_challenge",
     "schema_repair_state",
+    "schema_request_reward",
     "schema_reset_lockout",
     "schema_set_child_grade",
     "schema_submit_answer",
@@ -107,6 +109,11 @@ ACTION_FIELDS: dict[str, tuple[str, ...]] = {
     # action offers ``now``.
     SERVICE_APPROVE_ANSWER: ("challenge_id", "config_entry_id"),
     SERVICE_DENY_ANSWER: ("challenge_id", "config_entry_id"),
+    # **AP61** (**Q20**): the request names the child, the privilege and -- as
+    # the only free text of the contract -- the reason. The *source* is no
+    # field: it is a fixed selection the handler decides (**Q12**), and the
+    # task follows from the privilege.
+    SERVICE_REQUEST_REWARD: ("child_id", "config_entry_id", "privilege", "reason"),
 }
 
 # The keys core merges into the call data of a service that declares ``target:`` in
@@ -329,3 +336,29 @@ def schema_approve_answer(call_data: Mapping[str, object]) -> dict[str, object]:
 def schema_deny_answer(call_data: Mapping[str, object]) -> dict[str, object]:
     """Validate a ``deny_answer`` call (**AP59**): the challenge to refuse."""
     return _decision_call(call_data)
+
+
+def schema_request_reward(call_data: Mapping[str, object]) -> dict[str, object]:
+    """
+    Validate a ``request_reward`` call (**AP61**): child, privilege, reason.
+
+    The child is the child's own **entity** -- the action menu offers the
+    status sensors of the entry, so the user picks "Anna" instead of typing
+    her id; an automation may pass the plain ``child_id`` as well, and
+    :func:`custom_components.lerntausch.services_target.resolve_child_id` reads
+    both. The privilege is checked against the entry's own rules by the
+    handler, because a static menu cannot know which rules an entry has.
+
+    The reason is the only free text of the contract (**Q12**): it is the
+    parent's own words and it is optional -- a request without one is a
+    request, and the event then carries no reason at all.
+    """
+    out: dict[str, object] = {
+        "child_id": text_value(require_field(call_data, "child_id"), "child_id"),
+        "privilege": text_value(require_field(call_data, "privilege"), "privilege"),
+    }
+    reason = call_data.get("reason")
+    if reason is not None:
+        out["reason"] = text_value(reason, "reason")
+    copy_target(out, call_data)
+    return out

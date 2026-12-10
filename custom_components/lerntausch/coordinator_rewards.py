@@ -12,7 +12,9 @@ read. It lives here so that ``coordinator.py`` stays under the repository's
 
 The **execution** is in :mod:`custom_components.lerntausch.reward_runner`, and
 the pure question "which reward does this transition concern" is in
-:mod:`custom_components.lerntausch.logic.reward_transitions`.
+:mod:`custom_components.lerntausch.logic.reward_transitions`. :func:`run_rewards`
+joins the two for the coordinator: it runs the actions a transition earned and
+records what could not be run as a repair note.
 """
 
 from __future__ import annotations
@@ -21,11 +23,15 @@ from typing import TYPE_CHECKING
 
 from .coordinator_config import configured_rewards
 from .logic import REWARD_SUBENTRY_TYPE, Reward
+from .reward_runner import run_reward_actions
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
 
-__all__ = ["apply_rewards"]
+    from .coordinator import LernTauschCoordinator
+    from .logic import State
+
+__all__ = ["apply_rewards", "run_rewards"]
 
 
 def apply_rewards(
@@ -52,3 +58,31 @@ def apply_rewards(
     if unreadable:
         issues.append(f"reward_subentry_unreadable: {unreadable} subentries")
     return configured, tuple(issues)
+
+
+async def run_rewards(
+    coordinator: LernTauschCoordinator,
+    before: State,
+) -> tuple[str, ...]:
+    """
+    Run the entity actions the transition from ``before`` earned (**AP60**).
+
+    The rewards of the entry are read already, so the work is the execution
+    itself: the action of every reward whose privilege the transition unlocked
+    and the counter-action of every reward whose privilege was refused or whose
+    task expired.
+
+    What could not be run (an entity that does not exist, a service that
+    refuses the call) is returned as a note and recorded on the coordinator, so
+    the caller can report it instead of swallowing it. The work lives here so
+    that ``coordinator.py`` stays under the repository's 400-line budget.
+    """
+    notes = await run_reward_actions(
+        coordinator.hass,
+        coordinator.rewards,
+        before,
+        coordinator.state,
+    )
+    if notes:
+        coordinator.repair_issues = (*coordinator.repair_issues, *notes)
+    return notes
