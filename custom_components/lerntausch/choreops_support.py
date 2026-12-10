@@ -29,11 +29,11 @@ version that cannot be read is reported rather than guessed -- the connection
 needs the floor, and an unreadable version does not show that the floor is
 met.
 
-A ChoreOps that is **not installed** is not reported at all: there is no
-connection to it and no release to judge. A broken instance -- one that is
-installed but does not answer -- is not this guard's business either; it
-surfaces as the note ``choreops_link_broken`` when the bridge calls it
-(**AP76**).
+A ChoreOps that is **not set up** is not reported at all: nobody configured
+it, so there is no release to judge and no connection that could need one.
+A broken instance -- set up, but not answering -- is not this guard's business
+either; it surfaces as the note ``choreops_link_broken`` when the bridge calls
+it (**AP76**).
 
 The floor is a **policy**, not a capability the public surface can prove: the
 release 1.5.2 already offers ``approve_reward``, ``disapprove_reward`` and
@@ -148,15 +148,31 @@ async def choreops_version_notes(hass: HomeAssistant) -> tuple[str, ...]:
     """
     Return the note about an installed ChoreOps that is older than the floor.
 
-    The release comes from the manifest of the **installed** integration, the
-    way the Home Assistant UI reads it. An integration that is not installed
-    is not judged -- there is no release to judge and no connection that
-    could need it.
+    Two things have to hold before the release is judged at all:
+
+    * a ChoreOps **instance** exists -- the same notion the rest of the
+      integration uses (:func:`custom_components.lerntausch.choreops_entities.choreops_installed`):
+      without a ChoreOps there is nothing to connect to, and a user who does
+      not want ChoreOps must not be nagged about a version;
+    * the release is read from the **manifest of the installed integration**,
+      the way the Home Assistant UI reads it -- *not* from the config entry,
+      which carries the schema version of the entry and not the release of
+      the integration that created it. An update of ChoreOps keeps the entry
+      and changes the manifest, and only the manifest tells the truth.
     """
+    if not hass.config_entries.async_entries(CHOREOPS_DOMAIN):
+        return ()
     try:
         integration = await async_get_integration(hass, CHOREOPS_DOMAIN)
     except IntegrationNotFound:
-        return ()
+        # The instance is set up, but the integration behind it is gone: its
+        # release cannot be read, and an unreadable release is reported
+        # rather than guessed.
+        return (
+            f"{NOTE_VERSION}: the ChoreOps entry is set up, but its "
+            f"integration cannot be found, so its release cannot be read -- "
+            f"LernTausch needs {MIN_VERSION_TEXT} or newer",
+        )
     except Exception as err:  # noqa: BLE001 -- a broken loader must not break the entry
         return (
             f"{NOTE_VERSION}: the release of the installed ChoreOps cannot "

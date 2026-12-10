@@ -572,8 +572,22 @@ class UnauthorizedError(HomeAssistantError):
     """Core's ``homeassistant.exceptions.Unauthorized`` (AP11 rights gate)."""
 
 
-class IntegrationNotFoundError(HomeAssistantError):
-    """Core's ``loader.IntegrationNotFound``, raised for a domain that is not installed."""
+class LoaderError(Exception):
+    """Core's ``loader.LoaderError``: the base of the loader's failures."""
+
+
+class IntegrationNotFoundError(LoaderError):
+    """
+    Core's ``loader.IntegrationNotFound``: the domain is not installed.
+
+    Core's own class derives from ``LoaderError`` (not from ``HomeAssistantError``)
+    and carries the domain it did not find.
+    """
+
+    def __init__(self, domain: str) -> None:
+        """Bind the domain that was not found, as core's message does."""
+        super().__init__(f"Integration '{domain}' not found.")
+        self.domain = domain
 
 
 # Core's base schema for every websocket message
@@ -1351,7 +1365,7 @@ class _FakeConfigEntries:
         for platform in platforms:
             await entry.async_setup(
                 self.hass,
-                integration=async_get_integration(self.hass, platform),
+                integration=platform_integration(self.hass, platform),
             )
 
     async def async_unload_platforms_or_raise(
@@ -1369,7 +1383,7 @@ class _FakeConfigEntries:
         for platform in platforms:
             if await entry.async_unload(
                 self.hass,
-                integration=async_get_integration(self.hass, platform),
+                integration=platform_integration(self.hass, platform),
             ):
                 continue
             msg = f"Platforms failed to unload for entry {entry.entry_id}"
@@ -2370,8 +2384,15 @@ def _async_get_component(hass: HomeAssistant, domain: str) -> EntityComponent:
     return component
 
 
-def async_get_integration(hass: HomeAssistant, domain: str) -> Integration:
-    """Return one entry's platform's integration, component included (core's loader)."""
+def platform_integration(hass: HomeAssistant, domain: str) -> Integration:
+    """
+    Return one entry's platform's integration, component included (core's loader).
+
+    This is the **platform** half of core's loader: the component a forward
+    sets up. The **manifest** half -- the release the installed integration
+    names -- is :func:`async_get_installed_integration`, which core's
+    ``loader.async_get_integration`` offers.
+    """
     return Integration(domain, _async_get_component(hass, domain))
 
 
@@ -2379,24 +2400,21 @@ async def async_get_installed_integration(hass: HomeAssistant, domain: str) -> I
     """
     Return the **installed** integration of a domain, as core's loader does.
 
-    Core's ``loader.async_get_integration`` resolves an installed integration and
-    hands out its manifest; the release is the manifest's ``version`` key. The
-    shim cannot read a manifest that is not in this repository, so a test says
+    Core's ``loader.async_get_integration`` resolves an installed integration
+    and hands out its manifest; the release is the manifest's ``version`` key
+    (``Integration.version``, ``None`` when the manifest names none). The shim
+    cannot read a manifest that is not in this repository, so a test says
     which release is installed: ``hass.installed_integrations()["choreops"] =
-    "1.5.2"``. A domain that is in neither the map nor a config entry is not
-    installed, and core's ``loader.IntegrationNotFound`` is raised for it.
+    "1.5.2"``. A domain that is not in the map is not installed at all, and
+    core's ``loader.IntegrationNotFound`` is raised for it.
     """
     installed = hass.installed_integrations()
-    version = installed.get(domain)
-    if version is None and domain not in installed:
-        entries = hass.config_entries.async_entries(domain)
-        if not entries:
-            raise IntegrationNotFoundError(domain)
-        version = getattr(entries[0], "version", "")
+    if domain not in installed:
+        raise IntegrationNotFoundError(domain)
     return Integration(
         domain,
         _async_get_component(hass, domain),
-        version=version or "",
+        version=installed[domain],
     )
 
 
