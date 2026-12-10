@@ -32,10 +32,12 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 | AP17 | Entities per child (sensor/number/button) + actionable notifications (old AP12) | done |
 | AP18 | Frontend build (Lit/TS) + resource registration (static path + `add_extra_js_url`) (old AP13) | done |
 | AP19 | Child dashboard card (picker entry, `getConfigForm`) (old AP14) | done (v0.2.0) |
-| AP20 | Parent dashboard card (approvals + statistics) (old AP15) | pending |
+| AP20 | Parent dashboard card (approvals + statistics) (old AP15) -- the approvals came with AP62, the statistics are still open | done (via AP62) |
 | AP21 | Config panel (`config_panel_domain`) task/rule editor + CSV + card features (old AP16) | pending |
-| AP22 | Import/export JSON + CSV backend (old AP17) | pending |
-| AP23 | Docs, README, samples, release `v0.1.0` (old AP18) | pending |
+| AP22 | Import/export JSON + CSV backend (old AP17) | done |
+| AP23 | Docs, README, samples, release `v0.1.0` (old AP18) -- the release is at v0.5.0, the docs part is what is left | pending |
+| AP62 | Parents see the waiting answers and decide them (approve/deny) | done |
+| AP77 | KidsChores retirement + ChoreOps version floor (two repair notes) | done |
 | AP78 | selector_pool.py (one batch per class, one question per child) | done |
 
 ## Decisions
@@ -1996,19 +1998,207 @@ challenge". It surfaced as a rare flake in `tests/ha/test_sibling_leak.py`.
   pure logic layer, so what stays unverified is the flake's appearance in a
   real Home Assistant instance and the card's rendering of the question.
 
+## AP77 -- The KidsChores retirement and the version floor (done)
+
+LernTausch speaks **one** domain: `choreops`. Two things can be wrong around
+that, and both of them are **notes** on the coordinator (`repair_issues`) --
+never errors and never a reason to keep the entry from loading: a config entry
+of the legacy domain `kidschores` that is still set up
+(`kidschores_detected`), and an installed ChoreOps below the version floor
+1.6.0 (`choreops_version_unsupported`).
+
+- **The version comes from the manifest of the *installed* integration**, read
+  through core's loader (`homeassistant.loader.async_get_integration` ->
+  `Integration.version`) -- the release the Home Assistant UI shows next to the
+  integration. It is **not** read from `ConfigEntry.version`: in core that is
+  an `int` and it is the **schema version of the entry**, not the release of
+  the integration that created it, so a guard that read it would never fire
+  in a real Home Assistant. The comparison is **by numbers** (`1.10.0` is
+  newer than `1.6.0`; as text it would be the other way round), and a release
+  that cannot be read is **reported**, never guessed.
+- **The services cannot serve as the version signal.** Release **1.5.2**
+  already offers `approve_reward`, `disapprove_reward` and `apply_bonus` **and**
+  the same `_reward_status` sensor (verified against the real ChoreOps sources
+  on 2026-12-10), so the public surface cannot tell 1.5.2 from 1.6.0. The
+  floor of 1.6.0 is therefore a **policy** -- "the release the bridge was
+  written and tested against" -- and the note says exactly that.
+- **Both notes are notes.** The entry keeps loading and the mapping stays as
+  it is. LernTausch neither calls KidsChores nor reads nor unloads it; the way
+  out is ChoreOps' own migration, which imports the legacy storage keys when
+  it is set up.
+- **No ChoreOps, no note.** A Home Assistant without ChoreOps and without
+  KidsChores gets nothing at all, and a ChoreOps that is installed but **not
+  set up** is not judged either -- there is no link that could need a version.
+- **Where the work lives:** the new `choreops_support.py` holds the two guards
+  and the reading of the `choreops_link` subentries, so `coordinator.py` stays
+  under its 400-line budget; the coordinator calls it in `_apply_choreops` and
+  the notes land in `repair_issues` -- the path the other repair issues take,
+  so they reach the parent's WebSocket document.
+- **The docs half came with it:** `docs/choreops_api.md` carries the section
+  "Live-Anbindung" (§9.6 the version floor, §9.7 the KidsChores retirement),
+  and `docs/elternanleitung.md` and `README.md` explain the setup in three
+  steps.
+- **Tests:** 12 tests in `tests/ha/test_choreops_support.py` pin the guards:
+  the KidsChores note appears and the entry keeps loading; a release below the
+  floor is reported (1.5.3/1.0.0/0.9.0) and one at or above it is not
+  (1.6.0/1.7.2/2.0.0); the regression **1.5.2** -- the release that offers the
+  very services and the very sensor, and therefore cannot be told apart by the
+  public surface -- is reported as well; the comparison is by numbers (1.10.0
+  is newer than 1.6.0); a release that is unreadable, missing or gone is
+  reported instead of crashing; a Home Assistant without ChoreOps and without
+  KidsChores gets no note; a ChoreOps that is not set up is not judged; and
+  the notes reach the parent's document. The shim grew core's `loader`
+  (`LoaderError` and `IntegrationNotFound` -- suffixed with `Error`, as ruff
+  asks -- plus `Integration.version`) and the map
+  `hass.installed_integrations()`, in which a test states the release that is
+  installed.
+- **Cannot be verified locally:** Home Assistant itself, hassfest and the real
+  frontend rendering cannot be checked in this workspace, and there is **no**
+  Home Assistant with ChoreOps here -- so the release of a really installed
+  ChoreOps, the manifest it ships and the real ChoreOps services and sensors
+  are not readable here. The claim about 1.5.2 was verified against the real
+  ChoreOps sources on 2026-12-10, outside this workspace.
+
+## AP62 -- The parent's surface for the waiting answers (done)
+
+AP59 gave a correct answer a lifecycle (`answered -> awaiting_approval ->
+granted|denied`) and the two commands that decide about it. What was missing
+was the **view** of the parents on those answers: the WebSocket document
+carried the whole state, and a frontend had to dig through it to find the
+answers that wait for a confirmation.
+
+- **The parent's document gained the key `pending_approvals`** -- one record
+  per waiting answer: `challenge_id` (the id the decision commands take),
+  `child_id`, `child_name`, `kind`, `question`, `options` (only for a
+  multiple-choice task, and **without** the key that names the right one),
+  `given_answer`, `attempts` and `resolved_at`, oldest first. The records are
+  built by construction -- a fresh mapping from a fixed set of fields -- so
+  nothing else can travel with them.
+- **The rights boundary is explicit:** the **child** document never carries
+  the key. A child sees neither a sibling's waiting answer nor its own; its
+  own fact is the lifecycle phase `awaiting_approval`. The new
+  `ws_parent_view.py` holds the view, and `ws_payload_filter.py` adds the key
+  on the parent branch only.
+- **The card lists them, grouped per child** -- the question, the answer the
+  child gave, the attempts and the moment -- and offers per answer an
+  **approve** and a **deny** button. The buttons call the commands that exist
+  already (`lerntausch/approve_answer` / `lerntausch/deny_answer`); the card
+  adds no state transition of its own.
+- **The frontend opt-in is off by default.** The new boolean `show_approvals`
+  in the visual editor is **off**, so a child's card stays exactly as it was
+  until a parent switches it on. Without the list the card renders nothing,
+  so a child document and a card without the switch stay empty.
+- **Accessibility:** the buttons are ordinary `<button>`s and inherit the
+  shared 44-px rule of the card (WCAG 2.5.8); the outcome of a decision is
+  announced in an element with `role="status"` and `aria-live="polite"`;
+  while the decision runs the buttons are disabled; afterwards the card reads
+  the state again, so the decided answer leaves the list.
+- **The line budget forced the split** (500 lines per TS file):
+  `card-approvals.ts` (the logic), `card-approvals-view.ts` (the markup),
+  `card-binding.ts`, `card-pin.ts`, `card-school.ts` and `card-test-dom.ts`
+  carry one concern each; `lerntausch-cards.ts` shrank from 505 to 487 lines.
+- **Tests:** 9 tests in `tests/ha/test_parent_view.py` pin the backend: the
+  parent sees the waiting answer, the record carries nothing but its fields, a
+  multiple-choice record carries the options without the right one, a task of
+  another kind has no options, only a waiting answer is listed, the records
+  are ordered oldest first, the child document carries no `pending_approvals`
+  at all (the string does not appear anywhere in it), the listed challenge id
+  is the one the approve command accepts, and a parent without a waiting
+  answer gets an empty list. 34 new vitest tests (115 in 9 files) pin the
+  card: `card-approvals.test.ts` (the grouping per child, the wording of a
+  multiple-choice option, the wording of a typed answer), the new
+  `card-approvals-element.test.ts` (the two commands with the right challenge
+  id, the re-read after the decision, the error display),
+  `card-config.test.ts` (the switch in the visual editor, off by default) and
+  `card-translations.test.ts` (the six new strings in both languages).
+- **Cannot be verified locally:** Hassfest and the real card in a real Home
+  Assistant cannot be checked here -- the frontend is tested with vitest
+  against a stub DOM, not in a browser, so the rendering of the section, the
+  44-px buttons and the announcement are unverified.
+
+## AP22 -- The import and the export of the entry's configuration (done)
+
+The configuration of an entry lives in **config subentries** (**Q3**: the
+subentry is the source of truth), so it is portable -- but so far only by hand
+and subentry for subentry. AP22 gives the entry a way out and a way in: two
+**parent-only** actions, `lerntausch_export_config` and
+`lerntausch_import_config`.
+
+- **The document carries the configuration and nothing else.** The children
+  (id, name, account, birth year, school type and the four filter lists of
+  **AP58**), the tasks (id, kind, payload) and the rules (id, privilege, the
+  task ids, the three budgets and `require_approval` of **AP59**) -- as the
+  canonical **JSON** (`format: lerntausch.config`, `version: 1`) and as the
+  flat **CSV** (one table, a `record` column that says child, task or rule).
+  Both forms travel through the same import.
+- **What the document does *not* carry:** the runtime data -- the open
+  challenges, the recorded results, the unlocked privileges, the streaks and
+  the lockouts. That is the child's progress, and a fresh entry must not
+  inherit another family's progress. The **class** is not in it either: it is
+  derived from the birth year, so exporting it would freeze a value that has
+  to follow the calendar. The **parent**, **reward** and **ChoreOps**
+  subentries and the **notify target** stay out as well -- they name
+  accounts, entities and services of *this* installation.
+- **The import goes through core's public subentry API**
+  (`async_add_subentry` / `async_update_subentry`) and **merges**: a subentry
+  the document names is updated, one it does not name stays as it is -- an
+  import never deletes a configuration the document says nothing about. A
+  rule that names an unknown task id is refused with a precise error, and so
+  is a document that would let two children share an account or two rules
+  unlock the same privilege: the merged configuration has to stay loadable.
+- **The write and the reload are one step.** A failing reload takes the
+  written subentries back off -- the added ones are removed, the changed ones
+  get their old data back -- and reports the failure. An entry whose
+  configuration and whose runtime disagree is worse than a refused import.
+- **The export comes back as the response of the service call**, not as an
+  event: an event is read by every account of the installation, and the whole
+  configuration of a family must not reach a child's browser that way.
+- **Tests:** 16 tests in `tests/logic/test_config_document.py` pin the
+  document: it names its format and its version, it carries the three
+  collections, it carries no runtime half, the class is derived, it round
+  trips through the import, the JSON and the CSV form both round trip, a rule
+  naming an unknown task is refused, a rule may name a task the entry already
+  has, a malformed document is refused as a whole (a child without a name, a
+  task with a broken payload), two children may not share an account, two
+  rules may not unlock the same privilege, the import merges with what the
+  entry has, and a rule without a known task is left out. 14 tests in
+  `tests/ha/test_config_transfer.py` pin the HA layer: a parent may export,
+  the export carries no runtime, the flat CSV is the same content, a child may
+  neither export nor import, an automation may do both, the import creates
+  real subentries, the coordinator sees them after the reload, a subentry that
+  is already there is updated, an unknown task id and a malformed document
+  are refused, a failing reload rolls the import back, the export and the
+  import round trip, the CSV travels through the same import, and the notify
+  target of a child is not exported. `tests/ha/test_services_yaml.py` pins the
+  menu shape of both actions.
+- **Cannot be verified locally:** Home Assistant itself and hassfest (the menu
+  of the two actions, the new translations) cannot be checked in this
+  workspace. One gap is open and named here: the document is the **return
+  value** of the service handler, and core hands a response to a caller only
+  for a service that is registered with `supports_response`
+  (`docs/config_ui.md` §2.3) -- the registration does not set it yet, so
+  whether real core delivers the document has to be checked on an instance
+  before the release.
+
 ## Next AP
 
-AP77: **KidsChores-Ablösung und Versions-Leitplanke**
-(`docs/WORKINGPLAN.md` §13.2, Q20): LernTausch spricht nur noch die Domain
-`choreops` an; ein noch geladener Eintrag der Alt-Domain `kidschores` meldet
-der Reparatur-Hinweis `kidschores_detected` (mit Verweis auf die eingebaute
-Migration von ChoreOps), ein ChoreOps unter 1.6.0 den Hinweis
-`choreops_version_unsupported`. Der Doku-Teil ist in diesem Durchgang
-geschrieben: `docs/choreops_api.md` traegt den Abschnitt "Live-Anbindung"
-(Sensoren, Services, Namensbindung, Rechte, Versions-Leitplanke,
-KidsChores-Ablösung), Elternanleitung und README erklaeren die Einrichtung in
-drei Schritten. Der Code-Teil sind die beiden Reparatur-Hinweise
-(`coordinator.py`, `repair_issues`) und ihre Tests. Reads `choreops_bridge.py`,
-`coordinator.py` (`repair_issues`), `translations/*`, `docs/choreops_api.md`,
-`docs/elternanleitung.md`, `README.md`, Tests. Danach AP62 (Eltern-UI) und
-AP63 (Doku + Release v0.5.0).
+Two packages are left.
+
+- **AP21 -- the config panel.** The integration gets its own page under
+  **Settings > Devices & services** (`config_panel_domain=DOMAIN`): the
+  children, the tasks and the rules at once, a **read-only** overview -- the
+  config subentries stay the way things are *changed*. The panel's JS is the
+  same bundled module the card uses; it is registered with
+  `homeassistant.components.panel_custom.async_register_panel` and removed
+  again when the entry is unloaded.
+- **AP63 -- the documentation and the release.** The docs of the next version
+  (Elternanleitung, README, STATUS, the release notes) and the release itself:
+  the version bump in all eight markers, the release notes, the tag and the
+  GitHub release with `lerntausch.zip`.
+
+Of the packages of `docs/WORKINGPLAN.md` §13, **AP63 is the only one still
+open** -- AP54-AP61, AP62, AP75-AP78 are done. What §6 still carries are two
+**questions**, and no package of their own: **Q8** (may `hacs.json` stay at
+`2026.11.0`?) and **Q9** (`icons.json` in AP16 or in AP23?). Both carry their
+recorded default there, and both defaults are what the repository does --
+`icons.json` came with AP16, and `hacs.json` still says `2026.11.0`.
