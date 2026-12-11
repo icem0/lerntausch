@@ -16,6 +16,7 @@ own modules, the plumbing here.
 
 from __future__ import annotations
 
+import functools
 from typing import TYPE_CHECKING, Any
 
 from .services_target import resolve_entry
@@ -29,12 +30,44 @@ from .ws_registry import approver_ids
 from .ws_subscriptions import prune, subscriptions
 
 if TYPE_CHECKING:
-    from homeassistant import HomeAssistant
+    from collections.abc import Awaitable, Callable
+
+    from homeassistant.core import HomeAssistant
 
     from .coordinator import LernTauschCoordinator
     from .logic import State
 
-__all__ = ["broadcast", "call_data", "target", "viewer"]
+__all__ = ["broadcast", "call_data", "sends_result", "target", "viewer"]
+
+
+#: The shape of a LernTausch command handler: it answers with its result.
+type Handler = Callable[[HomeAssistant, Any, dict[str, Any]], Awaitable[Any]]
+#: The same handler once it answers through the connection.
+type Responder = Callable[[HomeAssistant, Any, dict[str, Any]], Awaitable[None]]
+
+
+def sends_result(handler: Handler) -> Responder:
+    """
+    Send what a command handler returns as the command's result.
+
+    Core's ``websocket_api.async_response`` **discards** the value a handler
+    returns (``components/websocket_api/decorators.py``: ``await func(hass,
+    connection, msg)``) -- the answer has to be sent with
+    ``connection.send_result(msg["id"], ...)``. Without that the caller never
+    hears back: the config panel waited for ``lerntausch/get_config`` until its
+    deadline and showed "Die Antwort hat zu lange gedauert." (0.7.0).
+
+    The handlers keep returning their document (that is what they are tested
+    on); this decorator sends it. An exception is left alone -- core turns it
+    into the error answer (``connection.async_handle_exception``).
+    """
+
+    @functools.wraps(handler)
+    async def answer(hass: HomeAssistant, connection: Any, msg: dict[str, Any]) -> None:
+        result = await handler(hass, connection, msg)
+        connection.send_result(msg["id"], result)
+
+    return answer
 
 
 def call_data(msg: dict[str, Any], **fields: Any) -> dict[str, Any]:
