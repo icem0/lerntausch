@@ -67,6 +67,11 @@ def _normalize_text(value: str) -> str:
     return "".join(char for char in folded if not unicodedata.combining(char))
 
 
+def normalize_answer_text(value: str) -> str:
+    """Return a text the way every text checker compares it (trim, casefold, no accents)."""
+    return _normalize_text(value)
+
+
 def _number(value: object, label: str) -> float:
     """Return ``value`` as a float, rejecting booleans and other types."""
     if isinstance(value, bool) or not isinstance(value, (int, float)):
@@ -372,4 +377,5 @@ __all__ = [
     "check_math",
     "check_mc",
     "check_vocab",
+    "normalize_answer_text",
 ]

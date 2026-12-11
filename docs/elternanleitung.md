@@ -317,6 +317,18 @@ abgelehnt.
 > anlegen** (Schritt 10). Die Aufgaben und Regeln dagegen kannst du
 > unverändert mitnehmen.
 
+### Aufgaben austauschen (wie bei Anki)
+
+*Aktionen → LernTausch → Aufgaben exportieren* (und → *Aufgaben importieren*)
+
+Hier geht es **nur um Aufgaben**. Du kannst einen Aufgabenstapel in einer
+Tabelle schreiben (Zahl, Auswahl, Kurzantwort oder Lückentext wie
+`{{c1::Berlin}} ist die Hauptstadt von Deutschland.`) und ihn einlesen. Jede
+Aufgabe braucht **genau eine eindeutig prüfbare Lösung**. Ein Stapel mit einer
+mehrdeutigen Aufgabe wird ganz abgelehnt, und die Meldung nennt alle Probleme.
+Mit **Nur prüfen** testest du eine Datei, ohne etwas zu schreiben. Das Format
+und Beispiele stehen in [aufgaben_austausch.md](aufgaben_austausch.md).
+
 ---
 
 ## 8. Was die Rechte bedeuten

@@ -40,8 +40,10 @@ from .const import (
     SERVICE_APPROVE_ANSWER,
     SERVICE_DENY_ANSWER,
     SERVICE_EXPORT_CONFIG,
+    SERVICE_EXPORT_TASKS,
     SERVICE_IMPORT_CATALOG_TASKS,
     SERVICE_IMPORT_CONFIG,
+    SERVICE_IMPORT_TASKS,
     SERVICE_LINK_CHILD,
     SERVICE_OFFER_CHALLENGE,
     SERVICE_REPAIR_STATE,
@@ -122,6 +124,9 @@ ACTION_FIELDS: dict[str, tuple[str, ...]] = {
     # to an object of the entry (**Q12**).
     SERVICE_EXPORT_CONFIG: ("config_entry_id", "format"),
     SERVICE_IMPORT_CONFIG: ("config_entry_id", "document", "format"),
+    # **AP81**: tasks only; ``dry_run`` checks a document without writing.
+    SERVICE_EXPORT_TASKS: ("config_entry_id", "deck", "format"),
+    SERVICE_IMPORT_TASKS: ("config_entry_id", "document", "dry_run", "format"),
 }
 
 # The keys core merges into the call data of a service that declares ``target:`` in

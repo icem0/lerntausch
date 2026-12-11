@@ -108,6 +108,11 @@ SERVICE_REQUEST_REWARD = "request_reward"
 # a child may neither read the whole of it nor rewrite it.
 SERVICE_EXPORT_CONFIG = "lerntausch_export_config"
 SERVICE_IMPORT_CONFIG = "lerntausch_import_config"
+# **AP81**: the **task exchange format** (``lerntausch.tasks``) -- tasks only,
+# every one with an unambiguous, machine-checkable solution. Parent-only: the
+# tasks carry their solutions.
+SERVICE_EXPORT_TASKS = "lerntausch_export_tasks"
+SERVICE_IMPORT_TASKS = "lerntausch_import_tasks"
 # The two events of the AP61 contract. They are fired by the integration when a
 # reward request is granted or refused; the payload carries the handles only
 # (challenge, child, privilege, source, reason) -- never an answer or a task

@@ -43,6 +43,7 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 | AP78 | selector_pool.py (one batch per class, one question per child) | done |
 | AP79 | A reward defined in ChoreOps fulfils a privilege (`choreops_reward` subentry, redeem + approve) | done |
 | AP80 | The config panel shows the whole configuration (`lerntausch/get_config`) and a read that cannot get stuck | done |
+| AP81 | Task exchange format `lerntausch.tasks` (Anki-style notes incl. cloze, JSON + CSV with Anki headers), strict unambiguity rules, `lerntausch_export_tasks`/`lerntausch_import_tasks` (parent-only, `dry_run`) | done |
 
 ## Decisions
 

@@ -69,6 +69,12 @@ offer challenges, change grades and clear lockouts.
   configuration to a document (JSON or CSV) and read such a document back.
   The document carries the configuration only -- no progress, no class and no
   parent, reward or ChoreOps settings.
+- **Task exchange** -- two parent-only actions export and import *tasks only*
+  in the `lerntausch.tasks` format (JSON, or a CSV with Anki-style
+  `#separator:` headers): number, choice, short answer and Anki-style cloze
+  (`{{c1::Berlin}}`). Every task must have exactly one machine-checkable
+  solution; an ambiguous task refuses the whole document. See
+  [docs/aufgaben_austausch.md](docs/aufgaben_austausch.md).
 
 Details: [docs/elternanleitung.md](docs/elternanleitung.md).
 
