@@ -41,5 +41,5 @@ Vorher blieb die Seite bei „Lade …“ hängen.
 
 ## Update
 
-Über HACS auf **0.7.1** aktualisieren und Home Assistant neu starten.
+Im Marketplace auf **0.7.1** aktualisieren und Home Assistant neu starten.
 Gespeicherte Daten und Konfiguration bleiben unverändert.
