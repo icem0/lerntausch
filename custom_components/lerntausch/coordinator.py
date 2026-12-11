@@ -84,10 +84,11 @@ from .coordinator_config import (
     derive_subentries,
     options_from_entry,
 )
-from .coordinator_rewards import apply_rewards, run_rewards
+from .coordinator_rewards import apply_choreops_rewards, apply_rewards, run_rewards
 from .logic import (
     ChallengeExpiredError,
     ChoreOpsLink,
+    ChoreOpsReward,
     Parent,
     Reward,
     RewardRequests,
@@ -131,6 +132,8 @@ class LernTauschCoordinator:
         self.parent_targets: dict[str, str] = {}
         # **AP60** (**Q19**): the rewards of the entry -- one per privilege.
         self.rewards: tuple[Reward, ...] = ()
+        # **AP79** (**Q20**): the rewards defined in ChoreOps -- one per privilege.
+        self.choreops_rewards: tuple[ChoreOpsReward, ...] = ()
         # **AP61** (**Q20**): the open reward requests, keyed by their challenge.
         self.reward_requests: RewardRequests = RewardRequests()
         # **AP75** (**Q20**): the ChoreOps mappings of the entry -- one per child.
@@ -248,13 +251,21 @@ class LernTauschCoordinator:
         causes -- *config*, like a parent (**Q3**), never part of the stored
         ``State``. The reading is in ``coordinator_rewards``.
         """
-        self.rewards, issues = apply_rewards(
+        privileges = {rule.privilege for rule in self.state.rules}
+        self.rewards, issues = apply_rewards(entry, privileges)
+        self.choreops_rewards, choreops_issues = apply_choreops_rewards(
             entry,
-            {rule.privilege for rule in self.state.rules},
+            privileges,
         )
-        return issues
+        return issues + choreops_issues
 
-    async def async_apply_rewards(self, before: State) -> tuple[str, ...]:
+    async def async_apply_rewards(
+        self,
+        before: State,
+        *,
+        user_id: str | None = None,
+        skip_choreops: tuple[tuple[str, str], ...] = (),
+    ) -> tuple[str, ...]:
         """
         Run the entity actions the transition from ``before`` earned (**AP60**).
 
@@ -270,7 +281,12 @@ class LernTauschCoordinator:
         claimed reward is reported to ChoreOps **before** the entity action
         runs -- ChoreOps first, the entity action behind it.
         """
-        return await run_rewards(self, before)
+        return await run_rewards(
+            self,
+            before,
+            user_id=user_id,
+            skip_choreops=skip_choreops,
+        )
 
     async def async_new(self, entry: ConfigEntry) -> None:
         """Adopt the stored state and the entry's options, seeding on first setup."""

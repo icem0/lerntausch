@@ -1,5 +1,5 @@
 /**
- * The tests of the config panel element (AP21).
+ * The tests of the config panel element (AP21, **AP80**).
  *
  * The element is a custom element, so it needs a DOM. There is no DOM in this
  * environment (``jsdom`` is not a dependency), so the tests put the **small
@@ -9,13 +9,17 @@
  *
  *  * the panel reads the document **once** -- a new ``hass`` on every change
  *    in the home must not turn into a read per render;
- *  * the panel shows the empty state to a viewer without the parent's rights;
- *  * the panel names the entry it belongs to in the command it sends.
+ *  * the panel shows the configuration of the entry and names the entry it
+ *    belongs to in the command it sends;
+ *  * a viewer without the parent's rights is told so in words;
+ *  * **a read that is never answered does not block the page** (**AP80**):
+ *    the panel waits for the connection, gives the read a deadline and lets
+ *    the read be repeated.
  *
  * Run them with ``npm test`` (vitest).
  */
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { PanelDocument } from "./panel-model";
 import {
@@ -31,16 +35,25 @@ import {
 
 const { LernTauschPanel } = await import("./panel");
 
-/** The document of a parent with one child. */
-const parentDocument = {
+/** The configuration of an entry with one child. */
+const configDocument = {
   children: [{ child_id: "anna", name: "Anna", grade: 5, ha_user_id: "u-anna" }],
   tasks: [],
   rules: [],
+  rewards: [],
+  choreops_links: [],
+  choreops_rewards: [],
+  parents: [],
+  approvers: [],
 };
 
-describe("the config panel element (AP21)", () => {
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("the config panel element (AP21, AP80)", () => {
   it("reads the document once", async () => {
-    const { hass, reads } = hassWithDocument(parentDocument);
+    const { hass, reads } = hassWithDocument(configDocument);
     const panel = new LernTauschPanel();
     panel.hass = hass;
     await settle();
@@ -52,7 +65,7 @@ describe("the config panel element (AP21)", () => {
   });
 
   it("shows the configuration of the entry", async () => {
-    const { hass } = hassWithDocument(parentDocument);
+    const { hass } = hassWithDocument(configDocument);
     const panel = new LernTauschPanel();
     panel.hass = hass;
     await settle();
@@ -61,30 +74,44 @@ describe("the config panel element (AP21)", () => {
     expect(markup).toContain("u-anna");
   });
 
-  it("shows the empty state without the parent's rights", async () => {
-    const { hass } = hassWithDocument({ viewer: "anna" } as unknown as PanelDocument);
+  it("reads the configuration, not the runtime document", async () => {
+    const { hass, messages } = hassWithDocument(configDocument);
     const panel = new LernTauschPanel();
     panel.hass = hass;
     await settle();
+    expect(messages()[0].type).toBe("lerntausch/get_config");
+  });
+
+  it("tells a viewer without the parent's rights what the page is for", async () => {
+    const panel = new LernTauschPanel();
+    panel.hass = {
+      language: "en",
+      callWS: async <T>(_message: Record<string, unknown>): Promise<T> => {
+        const error = new Error("Unauthorized") as Error & { code: string };
+        error.code = "unauthorized";
+        throw error;
+      },
+    };
+    await settle();
     const markup = markupOf(panel);
-    expect(markup).toContain("Nothing to show");
+    expect(markup).toContain("parent account");
     expect(markup).not.toContain("u-anna");
   });
 
   it("names the entry it belongs to in the command", async () => {
-    const { hass, messages } = hassWithDocument(parentDocument);
+    const { hass, messages } = hassWithDocument(configDocument);
     const panel = new LernTauschPanel();
     panel.panel = { config: { config_entry_id: "eid1" } };
     panel.hass = hass;
     await settle();
-    expect(messages()[0].type).toBe("lerntausch/get_state");
+    expect(messages()[0].type).toBe("lerntausch/get_config");
     expect(messages()[0].config_entry_id).toBe("eid1");
   });
 
   it("reads the entry's document when the panel arrives after the hass", async () => {
     // The frontend sets the panel before the ``hass``; the other order has to
     // read the document of the entry the panel names.
-    const { hass, messages } = hassWithDocument(parentDocument);
+    const { hass, messages } = hassWithDocument(configDocument);
     const panel = new LernTauschPanel();
     panel.hass = hass;
     await settle();
@@ -95,7 +122,7 @@ describe("the config panel element (AP21)", () => {
   });
 
   it("reads the document again when the reload is clicked", async () => {
-    const { hass, reads } = hassWithDocument(parentDocument);
+    const { hass, reads } = hassWithDocument(configDocument);
     const panel = new LernTauschPanel();
     panel.hass = hass;
     await settle();
@@ -105,22 +132,113 @@ describe("the config panel element (AP21)", () => {
     expect(reads()).toBe(2);
   });
 
+  it("waits for the connection before it reads", async () => {
+    // A read that starts before the websocket is up is never answered -- so
+    // the panel waits for the connection instead of asking into the void.
+    const { hass, reads } = hassWithDocument(configDocument);
+    const panel = new LernTauschPanel();
+    panel.hass = { ...hass, connected: false };
+    await settle();
+    expect(reads()).toBe(0);
+    // The frontend hands out a new ``hass`` when the connection changes.
+    panel.hass = { ...hass, connected: true };
+    await settle();
+    expect(reads()).toBe(1);
+  });
+
+  it("reads again when the connection comes up after a failure", async () => {
+    let calls = 0;
+    const panel = new LernTauschPanel();
+    const hass = {
+      language: "en",
+      connected: false,
+      callWS: async <T>(_message: Record<string, unknown>): Promise<T> => {
+        calls += 1;
+        throw new Error("unknown_command");
+      },
+    };
+    panel.hass = hass;
+    await settle();
+    expect(calls).toBe(0);
+    panel.hass = { ...hass, connected: true };
+    await settle();
+    expect(calls).toBe(1);
+  });
+
+  it("gives up a read that is never answered", async () => {
+    vi.useFakeTimers();
+    const panel = new LernTauschPanel();
+    panel.hass = {
+      language: "en",
+      connected: true,
+      callWS: () => new Promise(() => undefined),
+    };
+    await vi.advanceTimersByTimeAsync(11000);
+    const markup = markupOf(panel);
+    expect(markup).toContain("The answer took too long.");
+    expect(markup).not.toContain("Loading");
+  });
+
+  it("reads again while a read is pending", async () => {
+    // The button used to be disabled while a read was pending, so a read that
+    // was never answered could not be repeated.
+    let calls = 0;
+    const panel = new LernTauschPanel();
+    panel.hass = {
+      language: "en",
+      connected: true,
+      callWS: async <T>(_message: Record<string, unknown>): Promise<T> => {
+        calls += 1;
+        return configDocument as unknown as T;
+      },
+    };
+    await settle();
+    expect(calls).toBe(1);
+    clickAction(panel, "reload");
+    await settle();
+    expect(calls).toBe(2);
+  });
+
   it("shows the error of a refused command", async () => {
     const panel = new LernTauschPanel();
     panel.hass = {
       language: "en",
       callWS: async <T>(_message: Record<string, unknown>): Promise<T> => {
-        throw new Error("unauthorized");
+        throw new Error("unknown_command");
       },
     };
     await settle();
     const markup = markupOf(panel);
     expect(markup).toContain("Error");
-    expect(markup).toContain("unauthorized");
+    expect(markup).toContain("unknown_command");
+  });
+
+  it("does not repeat a failed read on every change in the home", async () => {
+    // The frontend hands out a new ``hass`` with every change in the home --
+    // a failed read must not turn into a read per heartbeat.
+    let calls = 0;
+    const hass = {
+      language: "en",
+      callWS: async <T>(_message: Record<string, unknown>): Promise<T> => {
+        calls += 1;
+        throw new Error("unknown_command");
+      },
+    };
+    const panel = new LernTauschPanel();
+    panel.hass = hass;
+    await settle();
+    expect(calls).toBe(1);
+    panel.hass = { ...hass };
+    await settle();
+    expect(calls).toBe(1);
+    // The reload button reads it again.
+    clickAction(panel, "reload");
+    await settle();
+    expect(calls).toBe(2);
   });
 
   it("shows the strings of Home Assistant once they have arrived", async () => {
-    const { hass } = hassWithDocument(parentDocument);
+    const { hass } = hassWithDocument(configDocument);
     const panel = new LernTauschPanel();
     panel.hass = {
       ...hass,

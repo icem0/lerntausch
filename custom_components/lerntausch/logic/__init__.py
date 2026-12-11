@@ -101,6 +101,17 @@ from .choreops_link import (
     normalise_choreops_link_data,
     usable_choreops_links_from_subentries,
 )
+from .choreops_reward import (
+    CHOREOPS_REWARD_DATA_KEYS,
+    CHOREOPS_REWARD_REQUIRED_KEYS,
+    CHOREOPS_REWARD_SUBENTRY_TYPE,
+    ChoreOpsReward,
+    choreops_reward_from_subentry,
+    choreops_reward_to_subentry,
+    choreops_rewards_from_subentries,
+    normalise_choreops_reward_data,
+    usable_choreops_rewards_from_subentries,
+)
 from .generators import (
     MAX_TABLE,
     MIN_TABLE,
@@ -217,6 +228,7 @@ from .reward_subentry import (
 from .reward_transitions import (
     denied_privileges,
     expired_privileges,
+    granted_pairs,
     privileges_for_task,
     unlocked_privileges,
 )
@@ -327,6 +339,10 @@ __all__ = [
     "CHOREOPS_REQUIRED_KEYS", "CHOREOPS_SUBENTRY_TYPE", "CHOREOPS_USER",
     "COST_OVERRIDE_KEY", "ChoreOpsEntity", "ChoreOpsLink", "REWARD_NAME_KEY",
     "REWARD_STATUS_SUFFIX", "PARENT_APPROVERS_KEY",
+    "CHOREOPS_REWARD_DATA_KEYS", "CHOREOPS_REWARD_REQUIRED_KEYS",
+    "CHOREOPS_REWARD_SUBENTRY_TYPE", "ChoreOpsReward", "choreops_reward_from_subentry",
+    "choreops_reward_to_subentry", "choreops_rewards_from_subentries",
+    "normalise_choreops_reward_data", "usable_choreops_rewards_from_subentries",
     "USER_NAME_KEY", "approver_for_decision", "choreops_link_from_subentry",
     "choreops_link_to_subentry",
     "choreops_links_from_subentries", "normalise_choreops_link_data",
@@ -334,7 +350,7 @@ __all__ = [
     "denied_privileges", "entity_domain", "entity_parts", "expired_privileges",
     "normalise_reward_data",
     "privileges_for_task", "reward_from_subentry", "reward_payload", "reward_service",
-    "unlocked_privileges", "is_expiry_miss",
+    "unlocked_privileges", "granted_pairs", "is_expiry_miss",
     "REWARD_SOURCE_CHOREOPS", "REWARD_SOURCE_SERVICE", "REWARD_SOURCES",
     "RewardRequest", "RewardRequests", "request_task", "reward_event_data",
     "rule_for_privilege",

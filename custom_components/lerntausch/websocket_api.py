@@ -81,6 +81,7 @@ from .websocket_answers import (
 from .ws_commands import broadcast, target
 from .ws_commands import call_data as message_data
 from .ws_commands import viewer as target_viewer
+from .ws_config import CMD_GET_CONFIG, handle_get_config
 from .ws_payload_filter import (
     filter_payload,
     is_parent,
@@ -106,6 +107,7 @@ if TYPE_CHECKING:
 __all__ = [
     "CMD_APPROVE_ANSWER",
     "CMD_DENY_ANSWER",
+    "CMD_GET_CONFIG",
     "CMD_GET_STATE",
     "CMD_OFFER_CHALLENGE",
     "CMD_RESET_LOCKOUT",
@@ -137,6 +139,8 @@ COMMANDS: tuple[str, ...] = (
     # **AP59** (**Q18**): the parent's decision about a waiting answer.
     CMD_APPROVE_ANSWER,
     CMD_DENY_ANSWER,
+    # **AP80**: the configuration document the config panel reads.
+    CMD_GET_CONFIG,
 )
 
 
@@ -319,5 +323,6 @@ def register_commands(hass: HomeAssistant) -> None:
         _handle_reset_lockout,
         handle_approve_answer,
         handle_deny_answer,
+        handle_get_config,
     ):
         websocket_api.async_register_command(hass, command)

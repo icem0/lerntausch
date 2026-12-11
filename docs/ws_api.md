@@ -66,6 +66,7 @@ the caller's to make anyway (see "The clock").
 | `lerntausch/offer_challenge`    | parent            | `child_id` (req), `config_entry_id` (opt)                    | `{"challenge_id": "<id>"}`                          |
 | `lerntausch/submit_answer`      | parent, own-child | `challenge_id` (req), `answer` (req), `config_entry_id` (opt) | `{"ack":"submitted","challenge_id":"<id>"}`          |
 | `lerntausch/get_state`          | parent, child     | `config_entry_id` (opt)                                      | the rights-filtered state view (see below)          |
+| `lerntausch/get_config`         | parent            | `config_entry_id` (opt)                                      | the configuration document of the entry (see below)  |
 | `lerntausch/set_child_grade`    | parent            | `child_id` (req), `grade` (req), `config_entry_id` (opt)     | `{"child_id":"<id>","grade":<int>}`                 |
 | `lerntausch/reset_lockout`      | parent            | `child_id` (req), `config_entry_id` (opt)                    | `{"child_id":"<id>","locked_until":<str|null>}`     |
 
@@ -163,6 +164,9 @@ list", which is why the gate here reads the resolved viewer instead.
 | parent | every command                                                     | whole state (answers, targets, history, rules, all children)  |
 | child  | `subscribe_state`, `get_state`, `submit_answer` (own challenge)   | their own **status** and their own **open** challenge         |
 
+`lerntausch/get_config` is a **parent** command: it hands out the
+configuration of the entry, which is what the config panel reads (**AP80**).
+
 A child calling a parent-only command (offer, grade, reset) is rejected, and so
 is a child submitting to a challenge they do not own (`challenge_id` owner check).
 A `user` key inside `msg` is never read: rights come from the connection only.
@@ -241,6 +245,44 @@ The **options** of a multiple-choice task are part of the child view, because
 without them the task cannot be answered at all (`logic/checkers.check_mc`
 wants an option index or an option text). The key that names the right option
 (`correct`) is not part of the view.
+
+## `get_config` payload (**AP80**)
+
+The **config panel** (`/lerntausch`, under *Settings > Devices & services*)
+reads the **configuration** of the entry, not its runtime state. The command
+answers with the document of `ws_config_view.py` -- one whitelist record per
+configured object:
+
+```json
+{ "children":   [ {"child_id": "c1", "name": "Ada", "ha_user_id": "u-c1",
+                   "grade": 3, "birth_year": 2017, "school_type": "mittelschule"} ],
+  "tasks":      [ {"task_id": "math:g3:11-6-0", "kind": "math",
+                   "question": "11 - 6 = ?", "grade": 3} ],
+  "rules":      [ {"rule_id": "r1", "privilege": "garden", "task_ids": ["math:g3:11-6-0"],
+                   "max_attempts": 2, "expiry_minutes": 30, "lockout_minutes": 15,
+                   "require_approval": true} ],
+  "rewards":    [ {"privilege": "garden", "entity_id": "switch.greenhouse",
+                   "action": "turn_on", "value": null, "revert_action": "turn_off"} ],
+  "choreops_links":   [ {"child_id": "c1", "choreops_entry_id": "choreops-1",
+                          "privilege": "garden", "user_name": "Ada",
+                          "reward_name": "Bildschirmzeit", "approver_name": "Mama",
+                          "cost_override": 0, "bonus_name": null} ],
+  "choreops_rewards": [ {"privilege": "garden", "choreops_entry_id": "choreops-1",
+                          "reward_name": "Garten", "cost_override": 10} ],
+  "parents":    [ {"parent_id": "u-mama", "ha_user_id": "u-mama",
+                   "notify_service": "notify.mobile_app_mama",
+                   "notify_enabled": true, "own_view": false} ],
+  "approvers":  ["u-papa"],
+  "repair_issues": ["choreops_link_broken: Ada"] }
+```
+
+The command is **parent-only**: a viewer without the parent's rights is
+refused with `unauthorized`, and the panel says so in words instead of showing
+an empty page. The **task payload** does not travel -- only the **question**
+(and the class it is meant for), through the same whitelist the other frontend
+surfaces use, so the key that names the right answer cannot leak. The
+**runtime data** (open challenges, results, unlocked privileges) is not part of
+the document either: the panel is a picture of what the entry is set up to do.
 
 ## Why child payloads cannot leak answers
 

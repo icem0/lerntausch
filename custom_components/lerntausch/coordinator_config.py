@@ -32,6 +32,7 @@ from .const import MIN_GRADE, STORAGE_VERSION
 from .flow_approvers import child_account_ids
 from .logic import (
     CHILD_SUBENTRY_TYPE,
+    CHOREOPS_REWARD_SUBENTRY_TYPE,
     CHOREOPS_SUBENTRY_TYPE,
     PARENT_SUBENTRY_TYPE,
     REWARD_SUBENTRY_TYPE,
@@ -39,6 +40,7 @@ from .logic import (
     TASK_SUBENTRY_TYPE,
     Child,
     ChoreOpsLink,
+    ChoreOpsReward,
     Parent,
     Reward,
     Rule,
@@ -55,6 +57,7 @@ from .logic import (
     rules_from_subentries,
     tasks_from_subentries,
     usable_choreops_links_from_subentries,
+    usable_choreops_rewards_from_subentries,
     usable_parents_from_subentries,
     usable_rewards_from_subentries,
 )
@@ -207,6 +210,29 @@ def configured_rewards(entry: ConfigEntry) -> tuple[Reward, ...] | None:
         return None
     pairs = tuple((subentry.unique_id, subentry.data) for subentry in subentries)
     return usable_rewards_from_subentries(pairs)
+
+
+def configured_choreops_rewards(
+    entry: ConfigEntry,
+) -> tuple[ChoreOpsReward, ...] | None:
+    """
+    Return the rewards an entry's ``choreops_reward`` subentries configure.
+
+    ``None`` means "this entry names no such subentry at all" -- nothing is
+    invented. Every subentry is read through core's public ``ConfigSubentry``
+    attributes and handed to the logic layer, which validates the shape. A
+    subentry the entry cannot make sense of is dropped rather than raising: the
+    entry has to load, and the coordinator reports how many it could not read.
+
+    A ChoreOps reward is **config**, like a parent, a reward and a mapping
+    (**Q3**): it names a reward defined in ChoreOps and never reaches the stored
+    ``State``.
+    """
+    subentries = entry.get_subentries_of_type(CHOREOPS_REWARD_SUBENTRY_TYPE)
+    if not subentries:
+        return None
+    pairs = tuple((subentry.unique_id, subentry.data) for subentry in subentries)
+    return usable_choreops_rewards_from_subentries(pairs)
 
 
 def configured_choreops_links(entry: ConfigEntry) -> tuple[ChoreOpsLink, ...] | None:

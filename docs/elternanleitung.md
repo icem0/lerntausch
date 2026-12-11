@@ -18,7 +18,8 @@ aufbaut:
 3. Regel anlegen        (welche Aufgabe schaltet welches Privileg frei)
 4. Prämie anlegen       (optional: was mit dem Privileg passiert)
 5. ChoreOps-Zuordnung    (optional: nur mit ChoreOps — Schritt 10)
-6. Karte ins Dashboard  (das Kind sieht seine Karte)
+6. ChoreOps-Prämie       (optional: nur mit ChoreOps — Schritt 10.1)
+7. Karte ins Dashboard  (das Kind sieht seine Karte)
 ```
 
 **Ohne Regel wird kein Privileg freigeschaltet.** Die Aufgabe nennt die Frage,
@@ -254,18 +255,36 @@ kennt.
 
 *Einstellungen → Geräte & Dienste → LernTausch*
 
-Dort gibt es eine eigene Seite für LernTausch. Sie zeigt **Kinder, Aufgaben
-und Regeln auf einen Blick** — alles, was der Eintrag konfiguriert hat,
-ohne dass du jedes einzelne Formular öffnen musst.
+Dort gibt es eine eigene Seite für LernTausch. Sie zeigt **auf einen Blick, was
+der Eintrag eingerichtet hat** — ohne dass du jedes einzelne Formular öffnen
+musst:
+
+| Abschnitt | Was drinsteht |
+|-----------|---------------|
+| **Kinder** | Name, Konto, Klasse, Geburtsjahr, Schulart |
+| **Aufgaben** | Die Frage, die Art, die Klasse |
+| **Regeln** | Das Privileg, die Aufgaben, die Versuche, die Gültigkeit, die Sperre, ob ein Elternteil bestätigen muss |
+| **Prämien** | Welche Entität zu welchem Privileg gehört und was mit ihr passiert |
+| **ChoreOps-Zuordnungen** | Welches Kind zu welchem ChoreOps-Nutzer gehört, welche Belohnung und welcher Approver |
+| **ChoreOps-Prämien** | Welche ChoreOps-Belohnung welches Privileg erfüllt (und was sie kostet) |
+| **Elternteile** | Das Konto, sein Benachrichtigungsziel und seine Schalter |
+| **Freigabeberechtigte Konten** | Die Konten, die ohne Administratorrechte freigeben dürfen |
+| **Hinweise** | Was beim letzten Laden repariert oder bemängelt wurde |
 
 Die Seite ist **nur lesend**. Geändert wird weiterhin über die Formulare der
 Unterpunkte (*Konfigurieren → Kind hinzufügen*, *Aufgabe hinzufügen*,
-*Regel hinzufügen*) — dort liegen auch die ganzen Einstellungen. Die Seite
-zeigt dir nur, **was** konfiguriert ist.
+*Regel hinzufügen*, *Prämie hinzufügen*, *ChoreOps-Zuordnung hinzufügen*,
+*ChoreOps-Prämie hinzufügen*, *Elternteil hinzufügen*) — dort liegen auch die
+ganzen Einstellungen. Die Seite zeigt dir nur, **was** konfiguriert ist.
 
 > **Wichtig:** Die Seite gehört einem Elternteil. Ein Kind sieht dort nichts.
 > Fehlt in deinem Home Assistant die Integration `panel_custom`, gibt es die
 > Seite nicht — LernTausch läuft trotzdem.
+
+> **Neu laden** liest die Seite frisch ein. Läuft das Lesen einmal fest (zum
+> Beispiel, weil die Verbindung gerade steht), endet es nach zehn Sekunden mit
+> einem Hinweis — und der Knopf bleibt bedienbar, sodass du es einfach noch
+> einmal versuchen kannst.
 
 ### Exportieren und importieren
 
@@ -374,6 +393,37 @@ wird abgelehnt — du kannst also nichts falsch eintippen.
 > **Wichtig:** Die Zuordnung ist eine **Einstellung**, keine Freigabe: sie gibt
 > niemandem Rechte und sie steht nicht in den gespeicherten Daten des Kindes.
 > Was mit der Belohnung passiert, entscheidet die ChoreOps-Brücke (Schritt 11).
+
+### 10.1 Eine ChoreOps-Prämie anlegen (optional)
+
+*Einstellungen → Geräte & Dienste → LernTausch → Konfigurieren → ChoreOps-Prämie hinzufügen*
+
+**Nur sichtbar, wenn ChoreOps installiert ist.** Die ChoreOps-Prämie sagt:
+*welche Belohnung aus ChoreOps* das Privileg erfüllt. Damit bekommt das Kind
+die Belohnung dort, wo du sie ohnehin verwaltest — statt sie in LernTausch
+selbst zu vergeben.
+
+| Feld | Was du auswählst |
+|------|------------------|
+| **Privileg** | Das Privileg aus Schritt 4 (auswählbar). Ein Privileg hat höchstens **eine** ChoreOps-Prämie. |
+| **ChoreOps-Instanz** | Nur wenn mehrere ChoreOps-Instanzen eingerichtet sind: die, aus der die Belohnung kommt. |
+| **ChoreOps-Belohnung** | Die Belohnung, die das Privileg erfüllt. |
+| **Kosten** | Optional: die Punkte, die die Belohnung kostet — etwa **0** für eine geschenkte Belohnung. |
+
+**Wann passiert was?** Wird das Privileg freigeschaltet, ruft LernTausch in
+ChoreOps `redeem_reward` und danach `approve_reward` — erst das Einlösen, dann
+die Bestätigung. Nutzer und Approver nimmt LernTausch aus der Zuordnung
+(Schritt 10); steht das Privileg in einer **anderen** ChoreOps-Instanz als die
+Zuordnung, findet ChoreOps die Namen dort nicht — LernTausch meldet das als
+Hinweis (`choreops_reward_entry_mismatch`) und ruft ChoreOps nicht an.
+
+> **Wichtig:** Deine Freigabe in LernTausch bleibt immer bestehen — auch wenn
+> ChoreOps nicht antwortet. Du bekommst stattdessen einen **Reparatur-Hinweis**
+> (`choreops_link_broken`).
+
+> **Nicht doppelt einlösen:** Eine Belohnung, die das Kind **in ChoreOps**
+> angefordert hat, ist über die Brücke schon genehmigt. Sie wird deshalb **nicht**
+> noch einmal eingelöst, sonst zahlte das Kind zweimal.
 
 ---
 
