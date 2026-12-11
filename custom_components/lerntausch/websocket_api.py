@@ -78,7 +78,7 @@ from .websocket_answers import (
     handle_approve_answer,
     handle_deny_answer,
 )
-from .ws_commands import broadcast, target
+from .ws_commands import broadcast, sends_result, target
 from .ws_commands import call_data as message_data
 from .ws_commands import viewer as target_viewer
 from .ws_config import CMD_GET_CONFIG, handle_get_config
@@ -151,6 +151,7 @@ COMMANDS: tuple[str, ...] = (
     }
 )
 @websocket_api.async_response
+@sends_result
 async def _handle_subscribe_state(
     hass: HomeAssistant,
     connection: Any,
@@ -180,6 +181,7 @@ async def _handle_subscribe_state(
     }
 )
 @websocket_api.async_response
+@sends_result
 async def _handle_offer_challenge(
     hass: HomeAssistant,
     connection: Any,
@@ -205,6 +207,7 @@ async def _handle_offer_challenge(
     }
 )
 @websocket_api.async_response
+@sends_result
 async def _handle_submit_answer(
     hass: HomeAssistant,
     connection: Any,
@@ -231,6 +234,7 @@ async def _handle_submit_answer(
     }
 )
 @websocket_api.async_response
+@sends_result
 async def _handle_get_state(
     hass: HomeAssistant,
     connection: Any,
@@ -270,6 +274,7 @@ async def _handle_get_state(
     }
 )
 @websocket_api.async_response
+@sends_result
 async def _handle_set_child_grade(
     hass: HomeAssistant,
     connection: Any,
@@ -296,6 +301,7 @@ async def _handle_set_child_grade(
     }
 )
 @websocket_api.async_response
+@sends_result
 async def _handle_reset_lockout(
     hass: HomeAssistant,
     connection: Any,

@@ -110,6 +110,7 @@ Assistant never handed the document to the caller.
 from __future__ import annotations
 
 import asyncio
+import functools
 import importlib
 import sys
 from collections.abc import Iterable, Mapping
@@ -662,7 +663,14 @@ class _FakeWebSocket:
         for command in self._commands:
             if command.command_type == message_type:
                 validated = command.schema(msg)
-                return await command(hass, connection, validated)
+                await command(hass, connection, validated)
+                if validated.get("id") not in connection.answered_ids:
+                    error = (
+                        f"websocket: {message_type!r} never answered -- core would "
+                        "leave the caller waiting (no connection.send_result)"
+                    )
+                    raise AssertionError(error)
+                return connection.result
         msg = f"websocket: no command registered for {message_type!r}"
         raise KeyError(msg)
 
@@ -757,6 +765,8 @@ class Connection:
         self.user = user
         self.result: object = None
         self.events: list[object] = []
+        # The ids of the commands answered with ``send_result``.
+        self.answered_ids: list[object] = []
         # A connection that subscribed counts as open: core's map holds its
         # subscriptions, and an empty map means the browser hung up. The shim
         # starts with one entry, so a fresh connection behaves like a browser
@@ -770,6 +780,18 @@ class Connection:
     def send_result_message(self, payload: object) -> None:
         """Record the command acknowledgement on the connection."""
         self.result = payload
+
+    def send_result(self, msg_id: object, result: object = None) -> None:
+        """
+        Answer the command ``msg_id`` with ``result`` (core's method).
+
+        This is the **only** way a command answers in core: the value a handler
+        returns is discarded by ``async_response``. The shim records the answer
+        so the dispatcher can hand it to the test -- and can tell when a handler
+        never answered (the caller would wait for ever).
+        """
+        self.result = result
+        self.answered_ids.append(msg_id)
 
 
 def async_register_ws_command(hass: HomeAssistant, handler: object) -> None:
@@ -786,8 +808,24 @@ def async_register_ws_command(hass: HomeAssistant, handler: object) -> None:
 
 
 def async_response(handler: object) -> object:
-    """Core's ``async_response`` decorator: the shim's dispatcher awaits already."""
-    return handler
+    """
+    Core's ``async_response`` decorator: await the handler, **drop its value**.
+
+    Core runs ``await func(hass, connection, msg)`` and throws the return value
+    away (``components/websocket_api/decorators.py``); a command answers only
+    through ``connection.send_result``. The shim drops the value too -- before
+    0.7.1 it passed it through, so a handler that never answered looked fine
+    here while the panel waited for ever in real Home Assistant. Exceptions
+    still reach the test (core would turn them into the error answer).
+    """
+
+    @functools.wraps(handler)  # type: ignore[arg-type]
+    async def schedule_handler(
+        hass: object, connection: object, msg: dict[str, object]
+    ) -> None:
+        await handler(hass, connection, msg)  # type: ignore[operator]
+
+    return schedule_handler
 
 
 def cmd(*schema_args: dict[object, object]) -> object:
