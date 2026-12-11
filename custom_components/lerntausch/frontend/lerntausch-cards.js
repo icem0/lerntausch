@@ -1,6 +1,6 @@
 /*! LernTausch dashboard module -- built from frontend/src by tsup.
- * Version 0.6.1: the integration registers it as
- * /lerntausch/frontend/lerntausch-cards.js?v=0.6.1, and that query is the
+ * Version 0.7.0: the integration registers it as
+ * /lerntausch/frontend/lerntausch-cards.js?v=0.7.0, and that query is the
  * cache handle, since the file is served with long-lived cache headers. */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -869,7 +869,7 @@ function renderInto(root, view) {
 }
 
 // src/lerntausch-cards.ts
-var MODULE_VERSION = "0.6.1";
+var MODULE_VERSION = "0.7.0";
 var LernTauschCardsCard = class extends HTMLElement {
   constructor() {
     super();
@@ -1231,11 +1231,8 @@ function optionalNumber(value) {
   if (typeof value !== "number" || Number.isNaN(value)) return void 0;
   return value;
 }
-function questionOf(task) {
-  var _a;
-  const question = text((_a = task.payload) == null ? void 0 : _a.question);
-  if (question) return question;
-  return text(task.task_id);
+function list(value) {
+  return Array.isArray(value) ? value : [];
 }
 function childRow(child) {
   const id = text(child.child_id);
@@ -1249,13 +1246,11 @@ function childRow(child) {
   };
 }
 function taskRow(task) {
-  var _a;
-  const id = text(task.task_id);
   return {
-    id,
-    question: questionOf(task),
+    id: text(task.task_id),
+    question: text(task.question),
     kind: text(task.kind),
-    grade: optionalNumber((_a = task.payload) == null ? void 0 : _a.grade)
+    grade: optionalNumber(task.grade)
   };
 }
 function ruleRow(rule, questions) {
@@ -1273,94 +1268,69 @@ function ruleRow(rule, questions) {
     requiresApproval: rule.require_approval === true
   };
 }
+function rewardRow(reward) {
+  return {
+    privilege: text(reward.privilege),
+    entity: text(reward.entity_id),
+    action: text(reward.action),
+    value: text(reward.value),
+    revert: text(reward.revert_action)
+  };
+}
+function linkRow(link) {
+  const cost = optionalNumber(link.cost_override);
+  return {
+    child: text(link.child_id),
+    privilege: text(link.privilege),
+    user: text(link.user_name),
+    reward: text(link.reward_name),
+    approver: text(link.approver_name),
+    cost: cost === void 0 ? "" : String(cost),
+    bonus: text(link.bonus_name)
+  };
+}
+function choreopsRewardRow(reward) {
+  const cost = optionalNumber(reward.cost_override);
+  return {
+    privilege: text(reward.privilege),
+    reward: text(reward.reward_name),
+    cost: cost === void 0 ? "" : String(cost)
+  };
+}
+function parentRow(parent) {
+  return {
+    account: text(parent.ha_user_id),
+    notify: text(parent.notify_service),
+    notifyEnabled: parent.notify_enabled === true,
+    ownView: parent.own_view === true
+  };
+}
 function resolvePanel(document) {
-  const children = Array.isArray(document == null ? void 0 : document.children) ? document.children : [];
-  const tasks = Array.isArray(document == null ? void 0 : document.tasks) ? document.tasks : [];
-  const rules = Array.isArray(document == null ? void 0 : document.rules) ? document.rules : [];
+  const children = list(document == null ? void 0 : document.children);
+  const tasks = list(document == null ? void 0 : document.tasks);
+  const rules = list(document == null ? void 0 : document.rules);
   const questions = /* @__PURE__ */ new Map();
   for (const task of tasks) {
     const id = text(task.task_id);
-    if (id) questions.set(id, questionOf(task));
+    if (id) questions.set(id, text(task.question));
   }
-  const issues = Array.isArray(document == null ? void 0 : document.repair_issues) ? document.repair_issues : [];
+  const issues = list(document == null ? void 0 : document.repair_issues);
   return {
-    isParent: Array.isArray(document == null ? void 0 : document.children),
+    // The command is parent-only, so a document that carries no key at all is
+    // not a parent's document: the panel says so instead of showing nothing.
+    isParent: document !== void 0 && document !== null,
     children: children.map(childRow),
     tasks: tasks.map(taskRow),
     rules: rules.map((rule) => ruleRow(rule, questions)),
+    rewards: list(document == null ? void 0 : document.rewards).map(rewardRow),
+    choreopsLinks: list(document == null ? void 0 : document.choreops_links).map(linkRow),
+    choreopsRewards: list(document == null ? void 0 : document.choreops_rewards).map(
+      choreopsRewardRow
+    ),
+    parents: list(document == null ? void 0 : document.parents).map(parentRow),
+    approvers: list(document == null ? void 0 : document.approvers).map((id) => text(id)).filter((id) => id !== ""),
     repairIssues: issues.map((issue) => text(issue)).filter((issue) => issue !== "")
   };
-}
-var DE2 = {
-  heading: "LernTausch",
-  reload: "Neu laden",
-  hint: "Diese Seite zeigt nur, was konfiguriert ist. Ge\xE4ndert wird unter \u201EKonfigurieren\u201C \xFCber die Kind-, Aufgaben- und Regel-Untereintr\xE4ge.",
-  loading: "Lade \u2026",
-  error: "Fehler",
-  empty: "Nichts zu zeigen: diese Seite zeigt die Konfiguration eines Elternteils.",
-  children: "Kinder",
-  tasks: "Aufgaben",
-  rules: "Regeln",
-  name: "Name",
-  account: "Konto",
-  noAccount: "nicht verkn\xFCpft",
-  grade: "Klasse",
-  birthYear: "Geburtsjahr",
-  schoolType: "Schulart",
-  question: "Frage",
-  kind: "Art",
-  privilege: "Privileg",
-  ruleTasks: "Aufgaben",
-  attempts: "Versuche",
-  expiry: "G\xFCltigkeit",
-  lockout: "Sperre",
-  approval: "Best\xE4tigung durch ein Elternteil",
-  noApproval: "ohne Best\xE4tigung",
-  noChildren: "Keine Kinder eingerichtet.",
-  noTasks: "Keine Aufgaben eingerichtet.",
-  noRules: "Keine Regeln eingerichtet.",
-  repairIssues: "Hinweise"
-};
-var EN2 = {
-  heading: "LernTausch",
-  reload: "Reload",
-  hint: "This page only shows what is configured. Change it under \u201CConfigure\u201D with the child, task and rule subentries.",
-  loading: "Loading \u2026",
-  error: "Error",
-  empty: "Nothing to show: this page shows the configuration of a parent.",
-  children: "Children",
-  tasks: "Tasks",
-  rules: "Rules",
-  name: "Name",
-  account: "Account",
-  noAccount: "not linked",
-  grade: "Class",
-  birthYear: "Birth year",
-  schoolType: "School type",
-  question: "Question",
-  kind: "Kind",
-  privilege: "Privilege",
-  ruleTasks: "Tasks",
-  attempts: "Attempts",
-  expiry: "Validity",
-  lockout: "Lockout",
-  approval: "Confirmation by a parent",
-  noApproval: "no confirmation",
-  noChildren: "No children configured.",
-  noTasks: "No tasks configured.",
-  noRules: "No rules configured.",
-  repairIssues: "Notes"
-};
-function panelStringsFor(language, overrides) {
-  const base = (language || "en").toLowerCase().startsWith("de") ? DE2 : EN2;
-  if (!overrides) return base;
-  const strings = __spreadValues({}, base);
-  for (const [field, value] of Object.entries(overrides)) {
-    if (typeof value === "string" && value) {
-      strings[field] = value;
-    }
-  }
-  return strings;
 }
 var PANEL_STYLE = `
   .panel { max-width: 960px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
@@ -1376,6 +1346,7 @@ var PANEL_STYLE = `
   .muted { color: var(--secondary-text-color); }
   .error { color: var(--error-color); }
   .notes { margin: 8px 0 0; padding-left: 20px; color: var(--secondary-text-color); font-size: 0.9rem; }
+  .list { margin: 0; padding-left: 20px; color: var(--secondary-text-color); font-size: 0.95rem; }
   button { min-height: 44px; min-width: 44px; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--primary-color); background: var(--primary-color); color: var(--text-primary-color); font-size: 1rem; cursor: pointer; }
   button:disabled { opacity: 0.6; cursor: default; }
 `;
@@ -1393,10 +1364,18 @@ var PANEL_STRING_NAMES = {
   hint: "hint",
   loading: "loading",
   error: "error",
+  noRights: "no_rights",
+  timeout: "timeout",
   empty: "empty",
   children: "children",
   tasks: "tasks",
   rules: "rules",
+  rewards: "rewards",
+  choreopsLinks: "choreops_links",
+  choreopsRewards: "choreops_rewards",
+  parents: "parents",
+  approvers: "approvers",
+  repairIssues: "repair_issues",
   name: "name",
   account: "account",
   noAccount: "no_account",
@@ -1412,10 +1391,30 @@ var PANEL_STRING_NAMES = {
   lockout: "lockout",
   approval: "approval",
   noApproval: "no_approval",
+  entity: "entity",
+  action: "action",
+  value: "value",
+  revert: "revert",
+  child: "child",
+  choreopsUser: "choreops_user",
+  choreopsReward: "choreops_reward",
+  approverName: "approver_name",
+  cost: "cost",
+  bonus: "bonus",
+  notify: "notify",
+  notifyEnabled: "notify_enabled",
+  ownView: "own_view",
+  on: "on",
+  off: "off",
+  none: "none",
   noChildren: "no_children",
   noTasks: "no_tasks",
   noRules: "no_rules",
-  repairIssues: "repair_issues"
+  noRewards: "no_rewards",
+  noLinks: "no_links",
+  noChoreOpsRewards: "no_choreops_rewards",
+  noParents: "no_parents",
+  noApprovers: "no_approvers"
 };
 async function loadPanelStrings(hass) {
   const overrides = {};
@@ -1459,33 +1458,45 @@ function panelRenderKey(view) {
   return JSON.stringify({
     resolution: view.resolution,
     loading: view.loading,
-    error: view.error
+    error: view.error,
+    noRights: view.noRights
   });
 }
 function renderPanel(view) {
   const { strings, resolution } = view;
   const error = view.error ? `<div class="error" role="alert">${escapeHtml(strings.error)}: ${escapeHtml(
-    view.error
+    view.error === "timeout" ? strings.timeout : view.error
   )}</div>` : "";
   const loading = view.loading ? `<div class="muted" role="status">${escapeHtml(strings.loading)}</div>` : "";
-  const body = resolution.isParent ? renderSections(resolution, view) : `<div class="muted">${escapeHtml(strings.empty)}</div>`;
+  const body = view.loading ? "" : view.noRights ? `<div class="muted">${escapeHtml(strings.noRights)}</div>` : view.error ? "" : renderSections(resolution, view);
   return `<style>${PANEL_STYLE}</style>
     <div class="panel">
       <div class="head">
         <h1>${escapeHtml(strings.heading)}</h1>
-        <button data-action="reload" ${view.loading ? "disabled" : ""}>${escapeHtml(
-    strings.reload
-  )}</button>
+        <button data-action="reload">${escapeHtml(strings.reload)}</button>
       </div>
       <p class="hint">${escapeHtml(strings.hint)}</p>
       ${error}${loading}${body}
     </div>`;
 }
 function renderSections(resolution, view) {
+  const { strings } = view;
+  if (!resolution.isParent) {
+    return `<div class="muted">${escapeHtml(strings.noRights)}</div>`;
+  }
+  const empty = resolution.children.length === 0 && resolution.tasks.length === 0 && resolution.rules.length === 0 && resolution.rewards.length === 0 && resolution.choreopsLinks.length === 0 && resolution.choreopsRewards.length === 0 && resolution.parents.length === 0 && resolution.approvers.length === 0;
+  if (empty) {
+    return `<div class="block"><div class="muted">${escapeHtml(strings.empty)}</div></div>`;
+  }
   return [
     renderChildren(resolution.children, view),
     renderTasks(resolution.tasks, view),
     renderRules(resolution.rules, view),
+    renderRewards(resolution.rewards, view),
+    renderLinks(resolution.choreopsLinks, view),
+    renderChoreOpsRewards(resolution.choreopsRewards, view),
+    renderParents(resolution.parents, view),
+    renderApprovers(resolution.approvers, view),
     renderIssues(resolution.repairIssues, view)
   ].join("");
 }
@@ -1518,7 +1529,7 @@ function renderTasks(tasks, view) {
   const { strings } = view;
   const rows = tasks.map(
     (task) => `<tr>
-        <td>${escapeHtml(task.question)}</td>
+        <td>${escapeHtml(task.question || task.id)}</td>
         <td>${escapeHtml(task.kind)}</td>
         <td>${task.grade === void 0 ? "" : escapeHtml(String(task.grade))}</td>
       </tr>`
@@ -1564,6 +1575,112 @@ function renderRules(rules, view) {
       </table>
     </section>`;
 }
+function renderRewards(rewards, view) {
+  const { strings } = view;
+  const rows = rewards.map(
+    (reward) => `<tr>
+        <td>${escapeHtml(reward.privilege)}</td>
+        <td>${escapeHtml(reward.entity)}</td>
+        <td>${escapeHtml(reward.action)}</td>
+        <td>${escapeHtml(reward.value || strings.none)}</td>
+        <td>${escapeHtml(reward.revert || strings.none)}</td>
+      </tr>`
+  ).join("");
+  return `<section class="block">
+      <h2>${escapeHtml(strings.rewards)}</h2>
+      <table>
+        <thead><tr>
+          <th>${escapeHtml(strings.privilege)}</th>
+          <th>${escapeHtml(strings.entity)}</th>
+          <th>${escapeHtml(strings.action)}</th>
+          <th>${escapeHtml(strings.value)}</th>
+          <th>${escapeHtml(strings.revert)}</th>
+        </tr></thead>
+        <tbody>${rows || emptyRow(5, strings.noRewards)}</tbody>
+      </table>
+    </section>`;
+}
+function renderLinks(links, view) {
+  const { strings } = view;
+  const rows = links.map(
+    (link) => `<tr>
+        <td>${escapeHtml(link.child)}</td>
+        <td>${escapeHtml(link.privilege)}</td>
+        <td>${escapeHtml(link.user)}</td>
+        <td>${escapeHtml(link.reward)}</td>
+        <td>${escapeHtml(link.approver || strings.none)}</td>
+        <td>${escapeHtml(link.cost || strings.none)}</td>
+        <td>${escapeHtml(link.bonus || strings.none)}</td>
+      </tr>`
+  ).join("");
+  return `<section class="block">
+      <h2>${escapeHtml(strings.choreopsLinks)}</h2>
+      <table>
+        <thead><tr>
+          <th>${escapeHtml(strings.child)}</th>
+          <th>${escapeHtml(strings.privilege)}</th>
+          <th>${escapeHtml(strings.choreopsUser)}</th>
+          <th>${escapeHtml(strings.choreopsReward)}</th>
+          <th>${escapeHtml(strings.approverName)}</th>
+          <th>${escapeHtml(strings.cost)}</th>
+          <th>${escapeHtml(strings.bonus)}</th>
+        </tr></thead>
+        <tbody>${rows || emptyRow(7, strings.noLinks)}</tbody>
+      </table>
+    </section>`;
+}
+function renderChoreOpsRewards(rewards, view) {
+  const { strings } = view;
+  const rows = rewards.map(
+    (reward) => `<tr>
+        <td>${escapeHtml(reward.privilege)}</td>
+        <td>${escapeHtml(reward.reward)}</td>
+        <td>${escapeHtml(reward.cost || strings.none)}</td>
+      </tr>`
+  ).join("");
+  return `<section class="block">
+      <h2>${escapeHtml(strings.choreopsRewards)}</h2>
+      <table>
+        <thead><tr>
+          <th>${escapeHtml(strings.privilege)}</th>
+          <th>${escapeHtml(strings.choreopsReward)}</th>
+          <th>${escapeHtml(strings.cost)}</th>
+        </tr></thead>
+        <tbody>${rows || emptyRow(3, strings.noChoreOpsRewards)}</tbody>
+      </table>
+    </section>`;
+}
+function renderParents(parents, view) {
+  const { strings } = view;
+  const rows = parents.map(
+    (parent) => `<tr>
+        <td>${escapeHtml(parent.account)}</td>
+        <td>${escapeHtml(parent.notify || strings.none)}</td>
+        <td>${escapeHtml(parent.notifyEnabled ? strings.on : strings.off)}</td>
+        <td>${escapeHtml(parent.ownView ? strings.on : strings.off)}</td>
+      </tr>`
+  ).join("");
+  return `<section class="block">
+      <h2>${escapeHtml(strings.parents)}</h2>
+      <table>
+        <thead><tr>
+          <th>${escapeHtml(strings.account)}</th>
+          <th>${escapeHtml(strings.notify)}</th>
+          <th>${escapeHtml(strings.notifyEnabled)}</th>
+          <th>${escapeHtml(strings.ownView)}</th>
+        </tr></thead>
+        <tbody>${rows || emptyRow(4, strings.noParents)}</tbody>
+      </table>
+    </section>`;
+}
+function renderApprovers(approvers, view) {
+  const { strings } = view;
+  const items = approvers.map((id) => `<li>${escapeHtml(id)}</li>`).join("");
+  return `<section class="block">
+      <h2>${escapeHtml(strings.approvers)}</h2>
+      ${items ? `<ul class="list">${items}</ul>` : `<div class="muted">${escapeHtml(strings.noApprovers)}</div>`}
+    </section>`;
+}
 function renderIssues(issues, view) {
   if (!issues.length) return "";
   const { strings } = view;
@@ -1577,15 +1694,168 @@ function emptyRow(columns, text2) {
   return `<tr><td colspan="${columns}" class="muted">${escapeHtml(text2)}</td></tr>`;
 }
 
+// src/panel-strings.ts
+var DE2 = {
+  heading: "LernTausch",
+  reload: "Neu laden",
+  hint: "Diese Seite zeigt, was dieser Eintrag eingerichtet hat. Ge\xE4ndert wird unter \u201EKonfigurieren\u201C \xFCber die Kind-, Aufgaben-, Regel-, Pr\xE4mien-, ChoreOps- und Eltern-Untereintr\xE4ge.",
+  loading: "Lade \u2026",
+  error: "Fehler",
+  noRights: "Diese Seite zeigt die Konfiguration eines Elternteils. Bitte mit einem Elternkonto anmelden.",
+  timeout: "Die Antwort hat zu lange gedauert.",
+  empty: "Dieser Eintrag hat noch nichts eingerichtet.",
+  children: "Kinder",
+  tasks: "Aufgaben",
+  rules: "Regeln",
+  rewards: "Pr\xE4mien",
+  choreopsLinks: "ChoreOps-Zuordnungen",
+  choreopsRewards: "ChoreOps-Pr\xE4mien",
+  parents: "Elternteile",
+  approvers: "Freigabeberechtigte Konten",
+  repairIssues: "Hinweise",
+  name: "Name",
+  account: "Konto",
+  noAccount: "nicht verkn\xFCpft",
+  grade: "Klasse",
+  birthYear: "Geburtsjahr",
+  schoolType: "Schulart",
+  question: "Frage",
+  kind: "Art",
+  privilege: "Privileg",
+  ruleTasks: "Aufgaben",
+  attempts: "Versuche",
+  expiry: "G\xFCltigkeit",
+  lockout: "Sperre",
+  approval: "Best\xE4tigung durch ein Elternteil",
+  noApproval: "ohne Best\xE4tigung",
+  entity: "Entit\xE4t",
+  action: "Aktion",
+  value: "Wert",
+  revert: "Gegenaktion",
+  child: "Kind",
+  choreopsUser: "ChoreOps-Nutzer",
+  choreopsReward: "ChoreOps-Belohnung",
+  approverName: "ChoreOps-Approver",
+  cost: "Kosten",
+  bonus: "Bonus",
+  notify: "Benachrichtigung",
+  notifyEnabled: "Benachrichtigung aktiv",
+  ownView: "eigene Ansicht",
+  on: "an",
+  off: "aus",
+  none: "\u2014",
+  noChildren: "Keine Kinder eingerichtet.",
+  noTasks: "Keine Aufgaben eingerichtet.",
+  noRules: "Keine Regeln eingerichtet.",
+  noRewards: "Keine Pr\xE4mien eingerichtet.",
+  noLinks: "Keine ChoreOps-Zuordnungen eingerichtet.",
+  noChoreOpsRewards: "Keine ChoreOps-Pr\xE4mien eingerichtet.",
+  noParents: "Keine Elternteile eingerichtet.",
+  noApprovers: "Keine weiteren freigabeberechtigten Konten."
+};
+var EN2 = {
+  heading: "LernTausch",
+  reload: "Reload",
+  hint: "This page shows what this entry has set up. Change it under \u201CConfigure\u201D with the child, task, rule, reward, ChoreOps and parent subentries.",
+  loading: "Loading \u2026",
+  error: "Error",
+  noRights: "This page shows the configuration of a parent. Please sign in with a parent account.",
+  timeout: "The answer took too long.",
+  empty: "This entry has not set anything up yet.",
+  children: "Children",
+  tasks: "Tasks",
+  rules: "Rules",
+  rewards: "Rewards",
+  choreopsLinks: "ChoreOps mappings",
+  choreopsRewards: "ChoreOps rewards",
+  parents: "Parents",
+  approvers: "Accounts that may approve",
+  repairIssues: "Notes",
+  name: "Name",
+  account: "Account",
+  noAccount: "not linked",
+  grade: "Class",
+  birthYear: "Birth year",
+  schoolType: "School type",
+  question: "Question",
+  kind: "Kind",
+  privilege: "Privilege",
+  ruleTasks: "Tasks",
+  attempts: "Attempts",
+  expiry: "Validity",
+  lockout: "Lockout",
+  approval: "Confirmation by a parent",
+  noApproval: "no confirmation",
+  entity: "Entity",
+  action: "Action",
+  value: "Value",
+  revert: "Reverse action",
+  child: "Child",
+  choreopsUser: "ChoreOps user",
+  choreopsReward: "ChoreOps reward",
+  approverName: "ChoreOps approver",
+  cost: "Cost",
+  bonus: "Bonus",
+  notify: "Notification",
+  notifyEnabled: "Notification on",
+  ownView: "own view",
+  on: "on",
+  off: "off",
+  none: "\u2014",
+  noChildren: "No children configured.",
+  noTasks: "No tasks configured.",
+  noRules: "No rules configured.",
+  noRewards: "No rewards configured.",
+  noLinks: "No ChoreOps mappings configured.",
+  noChoreOpsRewards: "No ChoreOps rewards configured.",
+  noParents: "No parents configured.",
+  noApprovers: "No further accounts that may approve."
+};
+function panelStringsFor(language, overrides) {
+  const base = (language || "en").toLowerCase().startsWith("de") ? DE2 : EN2;
+  if (!overrides) return base;
+  const strings = __spreadValues({}, base);
+  for (const [field, value] of Object.entries(overrides)) {
+    if (typeof value === "string" && value) {
+      strings[field] = value;
+    }
+  }
+  return strings;
+}
+
 // src/panel.ts
-var GET_STATE = "lerntausch/get_state";
+var GET_CONFIG = "lerntausch/get_config";
+var READ_TIMEOUT_MS = 1e4;
+function isUnauthorized(error) {
+  if (!error || typeof error !== "object") return false;
+  const record = error;
+  const code = typeof record.code === "string" ? record.code.toLowerCase() : "";
+  if (code === "unauthorized") return true;
+  const message = typeof record.message === "string" ? record.message.toLowerCase() : "";
+  return message.includes("unauthorized");
+}
 var LernTauschPanel = class extends HTMLElement {
   constructor() {
     super();
     this._resolution = resolvePanel(void 0);
-    this._loading = false;
+    /** The viewer is not a parent: the command refused them. */
+    this._noRights = false;
+    /** A read is in flight. */
+    this._pending = false;
+    /** The frontend is not connected yet: the read waits for the connection. */
+    this._waiting = false;
+    /** The last read did not answer: it is not repeated on every change. */
+    this._failed = false;
     this._loaded = false;
     this._renderKey = "";
+    /**
+     * The number of the read that is running.
+     *
+     * Every read gets a number of its own: a read that answers after a newer
+     * read started is dropped -- its document belongs to an older state of the
+     * entry.
+     */
+    this._readId = 0;
     /**
      * The strings of Home Assistant (the same pattern the card uses).
      *
@@ -1598,8 +1868,14 @@ var LernTauschPanel = class extends HTMLElement {
   }
   /** Home Assistant hands the panel a fresh ``hass`` on every change. */
   set hass(hass) {
+    var _a;
+    const wasConnected = ((_a = this._hass) == null ? void 0 : _a.connected) !== false;
     this._hass = hass;
     void this._loadStrings();
+    if (wasConnected !== (hass.connected !== false)) {
+      this._failed = false;
+      this._waiting = false;
+    }
     void this._load();
   }
   /** The panel the frontend created, with the config the backend registered. */
@@ -1636,33 +1912,79 @@ var LernTauschPanel = class extends HTMLElement {
     this._render();
   }
   /**
-   * Read the document of the entry.
+   * Read the configuration of the entry.
    *
-   * The command is the one the cards use: it answers with the rights-filtered
-   * view of the viewer, so a child gets their own document and the panel shows
-   * the empty state.
+   * The command is the one the panel owns: it answers with the configuration
+   * of the entry -- the children, the tasks, the rules, the rewards, the
+   * ChoreOps mappings and the parents -- and it is parent-only, so a viewer
+   * without the parent's rights is refused instead of served.
+   *
+   * The read is **bounded**: it has a deadline, and a new read supersedes a
+   * pending one. Both matter, because a read that is never answered would
+   * leave the page on "Lade …" for ever.
    */
   async _load(force = false) {
     const hass = this._hass;
-    if (!hass || this._loading) return;
-    if (this._loaded && !force) return;
-    this._loading = true;
+    if (!hass) return;
+    if (!force && (this._pending || this._loaded || this._failed)) return;
+    if (hass.connected === false) {
+      this._waiting = true;
+      this._render();
+      return;
+    }
+    this._waiting = false;
+    this._pending = true;
+    this._failed = false;
     this._error = void 0;
+    this._noRights = false;
+    const id = ++this._readId;
     this._render();
     try {
-      const message = { type: GET_STATE };
+      const message = { type: GET_CONFIG };
       const entryId = this._entryId();
       if (entryId) message.config_entry_id = entryId;
-      const document = await hass.callWS(message);
+      const document = await this._read(hass, message);
+      if (id !== this._readId) return;
       this._resolution = resolvePanel(document);
       this._loadedEntryId = entryId;
       this._loaded = true;
       this._error = void 0;
+      this._noRights = false;
     } catch (error) {
-      this._error = errorMessage(error);
+      if (id !== this._readId) return;
+      this._failed = true;
+      if (isUnauthorized(error)) {
+        this._noRights = true;
+        this._error = void 0;
+      } else {
+        this._error = errorMessage(error);
+        this._noRights = false;
+      }
     } finally {
-      this._loading = false;
-      this._render();
+      if (id === this._readId) {
+        this._pending = false;
+        this._render();
+      }
+    }
+  }
+  /**
+   * One read, with a deadline.
+   *
+   * The read is abandoned when it is not answered within
+   * {@link READ_TIMEOUT_MS}: the caller reports the timeout as an error, so
+   * the page says what happened and offers the read again.
+   */
+  async _read(hass, message) {
+    let timer;
+    const deadline = new Promise((_resolve, reject) => {
+      timer = setTimeout(() => {
+        reject(new Error("timeout"));
+      }, READ_TIMEOUT_MS);
+    });
+    try {
+      return await Promise.race([hass.callWS(message), deadline]);
+    } finally {
+      if (timer !== void 0) clearTimeout(timer);
     }
   }
   /** Render the panel. */
@@ -1672,8 +1994,9 @@ var LernTauschPanel = class extends HTMLElement {
     const view = {
       strings: panelStringsFor(this._language(), this._strings.overrides),
       resolution: this._resolution,
-      loading: this._loading,
+      loading: this._pending || this._waiting,
       error: this._error,
+      noRights: this._noRights,
       language: this._language()
     };
     const key = panelRenderKey(view);

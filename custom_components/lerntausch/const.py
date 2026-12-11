@@ -132,7 +132,7 @@ FRONTEND_ASSET_URL_PATHS: tuple[str, ...] = (FRONTEND_MODULE_URL_PATH,)
 # asset is served with long-lived cache headers, so a new build only reaches a
 # browser once this version changes. It is the release version ``manifest.json``
 # ``manifest.json`` carries.
-FRONTEND_VERSION = "0.6.1"
+FRONTEND_VERSION = "0.7.0"
 
 COLORS: list[str] = [
     "#e63946",
