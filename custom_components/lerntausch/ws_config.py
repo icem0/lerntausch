@@ -29,6 +29,7 @@ from homeassistant.components import websocket_api
 
 from .services_target import resolve_entry
 from .ws_commands import call_data as message_data
+from .ws_commands import sends_result
 from .ws_commands import viewer as target_viewer
 from .ws_config_view import config_view
 from .ws_payload_filter import require_role
@@ -50,6 +51,7 @@ CMD_GET_CONFIG = "lerntausch/get_config"
     }
 )
 @websocket_api.async_response
+@sends_result
 async def handle_get_config(
     hass: HomeAssistant,
     connection: Any,
