@@ -47,7 +47,7 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 
 ## Decisions
 
-- Repo is a Marketplace/custom integration repository (integration + bundled card), version `0.7.1`; see `docs/marketplace.md`.
+- Repo is a Marketplace/custom integration repository (integration + bundled card), version `0.7.2`; see `docs/marketplace.md`.
 - Domain `lerntausch`; issue tracker key `lerntausch`.
 - Storage key `lerntausch.data`, version `1`, migration hook reserved.
 - Storage `Store` call fixed in AP09 to the HA core argument order `Store(hass, version, key)` (was swapped in AP07); the key/version semantics are unchanged, only the binding.
@@ -634,6 +634,20 @@ The hassfest build of the AP18 commit was red with one `[DEPENDENCIES]` error:
   collector over `custom_components/lerntausch/**/*.py` with the new manifest reports
   no unresolved component. `pytest -q`, `ruff check custom_components tests` and
   `mypy --strict custom_components/lerntausch/logic` are green.
+
+## v0.7.2 hotfix release (2026-12-11)
+
+- **ChoreOps-Brücke lädt in echtem Home Assistant.** `choreops_bridge.py` rief
+  `hass.async_track_state_change_event(...)` auf; diese Methode gibt es in Core
+  nicht (die API ist die Funktion `homeassistant.helpers.event.async_track_state_change_event`,
+  `helpers/event.py`:198 in 2026.11.0). Sobald eine ChoreOps-Zuordnung einen
+  vorhandenen Sensor hatte, scheiterte `async_setup_entry` mit `AttributeError`
+  und der ganze Eintrag lud nicht. Der Listener nimmt jetzt das `state_changed`-Event
+  und ist ein `@callback`.
+- **Shim ehrlich gemacht:** `tests/ha/conftest.py` bietet die erfundene Methode nicht
+  mehr an, sondern das Modul `homeassistant.helpers.event` mit der Core-Signatur
+  (Event-Objekt, `@callback` verlangt). Ein Test sichert das ab, und der
+  `realha`-Job prüft gegen echtes Core, dass die Brücke Cores Funktion nutzt.
 
 ## AP54 -- das Notify-Ziel ist ein Dropdown (2026-12-09)
 
