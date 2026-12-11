@@ -1,9 +1,9 @@
 /**
- * Markup of the LernTausch config panel (AP21).
+ * Markup of the LernTausch config panel (AP21, reworked in **AP80**).
  *
  * A pure function: it receives the already-resolved document and returns the
  * shadow-root HTML. Keeping the markup here leaves the element
- * (`panel.ts`) responsible only for the lifecycle and the one read of the
+ * (``panel.ts``) responsible only for the lifecycle and the one read of the
  * document.
  *
  * The panel is a **read-only overview**: it shows what is configured and
@@ -16,11 +16,15 @@ import { schoolTypeLabel } from "./card-school";
 import {
   PANEL_STYLE,
   type PanelChildRow,
+  type PanelChoreOpsRewardRow,
+  type PanelLinkRow,
+  type PanelParentRow,
   type PanelResolution,
+  type PanelRewardRow,
   type PanelRuleRow,
-  type PanelStrings,
   type PanelTaskRow,
 } from "./panel-model";
+import { type PanelStrings } from "./panel-strings";
 
 /** Everything the panel's markup needs; resolved by the element before render. */
 export interface PanelViewState {
@@ -28,6 +32,14 @@ export interface PanelViewState {
   resolution: PanelResolution;
   loading: boolean;
   error?: string;
+  /**
+   * The viewer is not a parent.
+   *
+   * The command that hands the document out is parent-only, so a viewer
+   * without the parent's rights gets a refusal instead of a document -- and
+   * the panel says that in words instead of showing an empty page.
+   */
+  noRights?: boolean;
   language?: string;
 }
 
@@ -37,6 +49,7 @@ export function panelRenderKey(view: PanelViewState): string {
     resolution: view.resolution,
     loading: view.loading,
     error: view.error,
+    noRights: view.noRights,
   });
 }
 
@@ -45,36 +58,59 @@ export function renderPanel(view: PanelViewState): string {
   const { strings, resolution } = view;
   const error = view.error
     ? `<div class="error" role="alert">${escapeHtml(strings.error)}: ${escapeHtml(
-        view.error,
+        view.error === "timeout" ? strings.timeout : view.error,
       )}</div>`
     : "";
   const loading = view.loading
     ? `<div class="muted" role="status">${escapeHtml(strings.loading)}</div>`
     : "";
-  // A document that is not a parent's carries no configuration at all: the
-  // panel then shows the empty state and nothing else.
-  const body = resolution.isParent
-    ? renderSections(resolution, view)
-    : `<div class="muted">${escapeHtml(strings.empty)}</div>`;
+  // While the read is pending there is nothing to say yet; a finished read
+  // either has a document or has a reason why there is none.
+  const body = view.loading
+    ? ""
+    : view.noRights
+      ? `<div class="muted">${escapeHtml(strings.noRights)}</div>`
+      : view.error
+        ? ""
+        : renderSections(resolution, view);
   return `<style>${PANEL_STYLE}</style>
     <div class="panel">
       <div class="head">
         <h1>${escapeHtml(strings.heading)}</h1>
-        <button data-action="reload" ${view.loading ? "disabled" : ""}>${escapeHtml(
-          strings.reload,
-        )}</button>
+        <button data-action="reload">${escapeHtml(strings.reload)}</button>
       </div>
       <p class="hint">${escapeHtml(strings.hint)}</p>
       ${error}${loading}${body}
     </div>`;
 }
 
-/** The three sections of the configuration plus the repair notes. */
+/** The sections of the configuration plus the repair notes. */
 function renderSections(resolution: PanelResolution, view: PanelViewState): string {
+  const { strings } = view;
+  if (!resolution.isParent) {
+    return `<div class="muted">${escapeHtml(strings.noRights)}</div>`;
+  }
+  const empty =
+    resolution.children.length === 0 &&
+    resolution.tasks.length === 0 &&
+    resolution.rules.length === 0 &&
+    resolution.rewards.length === 0 &&
+    resolution.choreopsLinks.length === 0 &&
+    resolution.choreopsRewards.length === 0 &&
+    resolution.parents.length === 0 &&
+    resolution.approvers.length === 0;
+  if (empty) {
+    return `<div class="block"><div class="muted">${escapeHtml(strings.empty)}</div></div>`;
+  }
   return [
     renderChildren(resolution.children, view),
     renderTasks(resolution.tasks, view),
     renderRules(resolution.rules, view),
+    renderRewards(resolution.rewards, view),
+    renderLinks(resolution.choreopsLinks, view),
+    renderChoreOpsRewards(resolution.choreopsRewards, view),
+    renderParents(resolution.parents, view),
+    renderApprovers(resolution.approvers, view),
     renderIssues(resolution.repairIssues, view),
   ].join("");
 }
@@ -118,7 +154,7 @@ function renderTasks(tasks: PanelTaskRow[], view: PanelViewState): string {
   const rows = tasks
     .map(
       (task) => `<tr>
-        <td>${escapeHtml(task.question)}</td>
+        <td>${escapeHtml(task.question || task.id)}</td>
         <td>${escapeHtml(task.kind)}</td>
         <td>${task.grade === undefined ? "" : escapeHtml(String(task.grade))}</td>
       </tr>`,
@@ -173,6 +209,135 @@ function renderRules(rules: PanelRuleRow[], view: PanelViewState): string {
         </tr></thead>
         <tbody>${rows || emptyRow(6, strings.noRules)}</tbody>
       </table>
+    </section>`;
+}
+
+/** The rewards of the entry: the entity action behind a privilege (AP60). */
+function renderRewards(rewards: PanelRewardRow[], view: PanelViewState): string {
+  const { strings } = view;
+  const rows = rewards
+    .map(
+      (reward) => `<tr>
+        <td>${escapeHtml(reward.privilege)}</td>
+        <td>${escapeHtml(reward.entity)}</td>
+        <td>${escapeHtml(reward.action)}</td>
+        <td>${escapeHtml(reward.value || strings.none)}</td>
+        <td>${escapeHtml(reward.revert || strings.none)}</td>
+      </tr>`,
+    )
+    .join("");
+  return `<section class="block">
+      <h2>${escapeHtml(strings.rewards)}</h2>
+      <table>
+        <thead><tr>
+          <th>${escapeHtml(strings.privilege)}</th>
+          <th>${escapeHtml(strings.entity)}</th>
+          <th>${escapeHtml(strings.action)}</th>
+          <th>${escapeHtml(strings.value)}</th>
+          <th>${escapeHtml(strings.revert)}</th>
+        </tr></thead>
+        <tbody>${rows || emptyRow(5, strings.noRewards)}</tbody>
+      </table>
+    </section>`;
+}
+
+/** The ChoreOps mappings of the entry: the names ChoreOps knows (AP75). */
+function renderLinks(links: PanelLinkRow[], view: PanelViewState): string {
+  const { strings } = view;
+  const rows = links
+    .map(
+      (link) => `<tr>
+        <td>${escapeHtml(link.child)}</td>
+        <td>${escapeHtml(link.privilege)}</td>
+        <td>${escapeHtml(link.user)}</td>
+        <td>${escapeHtml(link.reward)}</td>
+        <td>${escapeHtml(link.approver || strings.none)}</td>
+        <td>${escapeHtml(link.cost || strings.none)}</td>
+        <td>${escapeHtml(link.bonus || strings.none)}</td>
+      </tr>`,
+    )
+    .join("");
+  return `<section class="block">
+      <h2>${escapeHtml(strings.choreopsLinks)}</h2>
+      <table>
+        <thead><tr>
+          <th>${escapeHtml(strings.child)}</th>
+          <th>${escapeHtml(strings.privilege)}</th>
+          <th>${escapeHtml(strings.choreopsUser)}</th>
+          <th>${escapeHtml(strings.choreopsReward)}</th>
+          <th>${escapeHtml(strings.approverName)}</th>
+          <th>${escapeHtml(strings.cost)}</th>
+          <th>${escapeHtml(strings.bonus)}</th>
+        </tr></thead>
+        <tbody>${rows || emptyRow(7, strings.noLinks)}</tbody>
+      </table>
+    </section>`;
+}
+
+/** The ChoreOps rewards of the entry: the privilege they fulfil (AP79). */
+function renderChoreOpsRewards(
+  rewards: PanelChoreOpsRewardRow[],
+  view: PanelViewState,
+): string {
+  const { strings } = view;
+  const rows = rewards
+    .map(
+      (reward) => `<tr>
+        <td>${escapeHtml(reward.privilege)}</td>
+        <td>${escapeHtml(reward.reward)}</td>
+        <td>${escapeHtml(reward.cost || strings.none)}</td>
+      </tr>`,
+    )
+    .join("");
+  return `<section class="block">
+      <h2>${escapeHtml(strings.choreopsRewards)}</h2>
+      <table>
+        <thead><tr>
+          <th>${escapeHtml(strings.privilege)}</th>
+          <th>${escapeHtml(strings.choreopsReward)}</th>
+          <th>${escapeHtml(strings.cost)}</th>
+        </tr></thead>
+        <tbody>${rows || emptyRow(3, strings.noChoreOpsRewards)}</tbody>
+      </table>
+    </section>`;
+}
+
+/** The parents of the entry: their account, their target and their switches. */
+function renderParents(parents: PanelParentRow[], view: PanelViewState): string {
+  const { strings } = view;
+  const rows = parents
+    .map(
+      (parent) => `<tr>
+        <td>${escapeHtml(parent.account)}</td>
+        <td>${escapeHtml(parent.notify || strings.none)}</td>
+        <td>${escapeHtml(parent.notifyEnabled ? strings.on : strings.off)}</td>
+        <td>${escapeHtml(parent.ownView ? strings.on : strings.off)}</td>
+      </tr>`,
+    )
+    .join("");
+  return `<section class="block">
+      <h2>${escapeHtml(strings.parents)}</h2>
+      <table>
+        <thead><tr>
+          <th>${escapeHtml(strings.account)}</th>
+          <th>${escapeHtml(strings.notify)}</th>
+          <th>${escapeHtml(strings.notifyEnabled)}</th>
+          <th>${escapeHtml(strings.ownView)}</th>
+        </tr></thead>
+        <tbody>${rows || emptyRow(4, strings.noParents)}</tbody>
+      </table>
+    </section>`;
+}
+
+/** The accounts that hold the parent role without being an admin (AP36). */
+function renderApprovers(approvers: string[], view: PanelViewState): string {
+  const { strings } = view;
+  const items = approvers
+    .map((id) => `<li>${escapeHtml(id)}</li>`)
+    .join("");
+  return `<section class="block">
+      <h2>${escapeHtml(strings.approvers)}</h2>
+      ${items ? `<ul class="list">${items}</ul>` : `<div class="muted">${escapeHtml(strings.noApprovers)}</div>`}
     </section>`;
 }
 

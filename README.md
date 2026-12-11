@@ -8,7 +8,7 @@
 Home Assistant custom integration and Lovelace card. Kids solve learning tasks to
 unlock privileges.
 
-> **Status:** v0.6.1. Setup, options, child/task/rule/parent/reward subentries,
+> **Status:** v0.7.0. Setup, options, child/task/rule/parent/reward subentries,
 > per-child entities, the task catalog, the parent approval, the entity
 > rewards, the parent's approvals on the card, the config panel and the
 > configuration export/import are usable. See [docs/STATUS.md](docs/STATUS.md) and
@@ -61,9 +61,10 @@ offer challenges, change grades and clear lockouts.
   button each. Switch it on in the card's editor (`show_approvals`); it is
   **off** by default, so a child's card stays as it was.
 - **The config panel** -- under **Settings > Devices & services > LernTausch**
-  there is a page that shows the children, the tasks and the rules at once.
-  It is **read-only**: the subentry forms stay the way the configuration is
-  changed.
+  there is a page that shows the whole configuration at once: the children, the
+  tasks, the rules, the rewards, the ChoreOps mappings, the ChoreOps rewards
+  and the parents. It is **read-only**: the subentry forms stay the way the
+  configuration is changed.
 - **Export and import** -- two parent-only actions write the entry's
   configuration to a document (JSON or CSV) and read such a document back.
   The document carries the configuration only -- no progress, no class and no

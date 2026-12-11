@@ -1018,6 +1018,41 @@ therefore: install and set up ChoreOps, let the migration run, create the
 mapping (§8) -- and the old entry can be removed from Home Assistant
 afterwards.
 
+## 9.8 A reward of ChoreOps fulfils a privilege (AP79)
+
+The mapping of §8 says which ChoreOps reward belongs to a privilege; the
+**ChoreOps reward** of **AP79** says the other way round: *this* privilege is
+fulfilled by *that* reward of ChoreOps. It is a second config subentry
+(`choreops_reward`), one per privilege, and it is what lets LernTausch hand a
+reward out **in ChoreOps** when a privilege is unlocked.
+
+When the privilege is unlocked, LernTausch calls two services of ChoreOps, in
+this order:
+
+| Service | Fields |
+|---------|--------|
+| `choreops.redeem_reward` | `approver_name` (required), `user_name` (required), `reward_name` (required), `config_entry_id` (optional) |
+| `choreops.approve_reward` | `approver_name` (required), `user_name` (required), `reward_name` (required), `cost_override` (optional number), `config_entry_id` (optional) |
+
+The **names** come from the mapping of §8 (`user_name`, the approver) and from
+the reward subentry (`reward_name`); the `cost_override` is the one of the
+reward subentry, and `0` is a real value (a gifted reward).
+
+The rules around the calls:
+
+* **The public surface only** -- the two services above, no import of
+  `custom_components/choreops` and no reading of its storage (§13.4).
+* **The mapping decides the instance.** The reward subentry and the mapping
+  have to name the **same** ChoreOps instance; otherwise ChoreOps would not
+  know the names, so LernTausch reports the note
+  `choreops_reward_entry_mismatch` and calls nothing.
+* **A missing mapping is a note**, not a crash: `choreops_reward_no_link`.
+* **A failure never takes the approval back** -- the note is
+  `choreops_link_broken`, the LernTausch privilege stays unlocked.
+* **No double redemption.** A reward the child claimed **in ChoreOps** was
+  already approved by the bridge of §8; that pair is skipped, so the child is
+  not charged twice.
+
 ## 10. Citations (pages actually read)
 
 Search / identity:

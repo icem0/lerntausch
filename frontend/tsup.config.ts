@@ -19,6 +19,16 @@
 
 import { defineConfig } from "tsup";
 
+import packageJson from "./package.json";
+
+/**
+ * The version of the module -- the one `package.json` carries.
+ *
+ * The banner names it twice (the version and the `?v=` handle the integration
+ * registers), so it is read once here instead of being written out twice.
+ */
+const VERSION: string = packageJson.version;
+
 export default defineConfig({
   name: "lerntausch-cards",
 
@@ -50,12 +60,16 @@ export default defineConfig({
   // Readable output: the card is reviewed in a PR, and the AP18 budget keeps
   // the file small. `banner` is what carries the header through the bundle, so
   // the installed file says where it came from and which version it is.
+  //
+  // The version comes from `package.json` (**AP80**): it was a literal twice,
+  // and the release bump forgot the second one -- the banner then named a
+  // `?v=` handle the integration does not serve any more.
   minify: false,
   sourcemap: false,
   banner: {
-    js: "/*! LernTausch dashboard module -- built from frontend/src by tsup.\n" +
-      " * Version 0.6.1: the integration registers it as\n" +
-      " * /lerntausch/frontend/lerntausch-cards.js?v=0.6.1, and that query is the\n" +
-      " * cache handle, since the file is served with long-lived cache headers. */",
+    js: `/*! LernTausch dashboard module -- built from frontend/src by tsup.
+ * Version ${VERSION}: the integration registers it as
+ * /lerntausch/frontend/lerntausch-cards.js?v=${VERSION}, and that query is the
+ * cache handle, since the file is served with long-lived cache headers. */`,
   },
 });

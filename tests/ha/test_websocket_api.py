@@ -137,7 +137,7 @@ def test_handlers_use_the_core_argument_order() -> None:
     """
     import inspect
 
-    from custom_components.lerntausch import websocket_answers, websocket_api
+    from custom_components.lerntausch import websocket_answers, websocket_api, ws_config
 
     handlers = [
         getattr(websocket_api, name)
@@ -151,6 +151,8 @@ def test_handlers_use_the_core_argument_order() -> None:
         for name in websocket_answers.__all__
         if name.startswith("handle_")
     ]
+    # **AP80**: the configuration command of the panel lives in ``ws_config``.
+    handlers.append(ws_config.handle_get_config)
     expect(len(handlers) == len(COMMANDS), "every command has a handler")
     for handler in handlers:
         parameters = list(inspect.signature(handler).parameters)
