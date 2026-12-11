@@ -52,6 +52,7 @@ from typing import Final
 
 from .logic import (
     CHILD_SUBENTRY_TYPE,
+    CHOREOPS_REWARD_SUBENTRY_TYPE,
     CHOREOPS_SUBENTRY_TYPE,
     PARENT_SUBENTRY_TYPE,
     REWARD_SUBENTRY_TYPE,
@@ -68,6 +69,7 @@ _LOGGER = logging.getLogger(__name__)
 
 __all__ = [
     "CHILD_SCOPE",
+    "CHOREOPS_REWARD_SCOPE",
     "CHOREOPS_SCOPE",
     "CONFIG_SCOPE",
     "OPTIONS_SCOPE",
@@ -92,6 +94,9 @@ REWARD_SCOPE: Final = REWARD_SUBENTRY_TYPE
 #: ``config_subentries.choreops_link.error.<key>``, like every other
 #: subentry type.
 CHOREOPS_SCOPE: Final = CHOREOPS_SUBENTRY_TYPE
+#: **AP79**: the scope of the ChoreOps-reward form. Its namespace is
+#: ``config_subentries.choreops_reward.error.<key>``, like every other subentry.
+CHOREOPS_REWARD_SCOPE: Final = CHOREOPS_REWARD_SUBENTRY_TYPE
 OPTIONS_SCOPE: Final = "options"
 
 #: The label of the rejected value -> the stable key. The empty label is the
@@ -177,6 +182,15 @@ _KEYS: Final[dict[str, dict[str, str]]] = {
         "reward_name": "unknown_choreops_reward",
         "user_name": "unknown_choreops_user",
     },
+    CHOREOPS_REWARD_SCOPE: {
+        "": "invalid_choreops_reward",
+        "choreops_entry_id": "unknown_choreops_entry",
+        "choreops_reward subentry": "invalid_choreops_reward",
+        "choreops_reward subentry unique_id": "invalid_choreops_reward",
+        "cost_override": "invalid_cost_override",
+        "privilege": "privilege_required",
+        "reward_name": "unknown_choreops_reward",
+    },
     OPTIONS_SCOPE: {
         "": "invalid_options",
         "approvers": "child_is_approver",
@@ -205,6 +219,7 @@ _FALLBACK: Final[dict[str, str]] = {
     RULE_SCOPE: "invalid_rule",
     REWARD_SCOPE: "invalid_reward",
     CHOREOPS_SCOPE: "invalid_choreops_link",
+    CHOREOPS_REWARD_SCOPE: "invalid_choreops_reward",
     OPTIONS_SCOPE: "invalid_options",
 }
 

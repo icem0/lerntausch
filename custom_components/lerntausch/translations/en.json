@@ -414,6 +414,59 @@
         "reconfigure_successful": "The ChoreOps link was saved.",
         "choreops_not_installed": "ChoreOps is not installed in this Home Assistant."
       }
+    },
+    "choreops_reward": {
+      "entry_type": "ChoreOps reward",
+      "initiate_flow": {
+        "user": "Add a ChoreOps reward",
+        "reconfigure": "Change a ChoreOps reward"
+      },
+      "step": {
+        "user": {
+          "title": "Add a ChoreOps reward",
+          "description": "Use a reward defined in ChoreOps as the reward for a privilege. When the privilege is unlocked, LernTausch redeems and approves it in ChoreOps.",
+          "data": {
+            "privilege": "Privilege (choose)",
+            "choreops_entry_id": "ChoreOps instance (choose)",
+            "reward_name": "ChoreOps reward (choose)",
+            "cost_override": "Cost (optional)"
+          },
+          "data_description": {
+            "privilege": "The privilege the ChoreOps reward is redeemed for. It must belong to one of the entry's rules.",
+            "choreops_entry_id": "The ChoreOps instance the reward belongs to. Only the instances set up in this Home Assistant are offered.",
+            "reward_name": "The ChoreOps reward that is redeemed and approved when the privilege is unlocked.",
+            "cost_override": "The points the reward costs in ChoreOps -- 0 for a gifted reward, for instance. Without a value the price of the ChoreOps reward counts."
+          }
+        },
+        "reconfigure": {
+          "title": "Change a ChoreOps reward",
+          "description": "Change a configured ChoreOps reward; the privilege stays the handle of the reward.",
+          "data": {
+            "privilege": "Privilege (choose)",
+            "choreops_entry_id": "ChoreOps instance (choose)",
+            "reward_name": "ChoreOps reward (choose)",
+            "cost_override": "Cost (optional)"
+          },
+          "data_description": {
+            "privilege": "The privilege the ChoreOps reward is redeemed for. It must belong to one of the entry's rules.",
+            "choreops_entry_id": "The ChoreOps instance the reward belongs to. Only the instances set up in this Home Assistant are offered.",
+            "reward_name": "The ChoreOps reward that is redeemed and approved when the privilege is unlocked.",
+            "cost_override": "The points the reward costs in ChoreOps -- 0 for a gifted reward, for instance. Without a value the price of the ChoreOps reward counts."
+          }
+        }
+      },
+      "error": {
+        "invalid_choreops_reward": "The details of this ChoreOps reward are invalid. Please check your entries.",
+        "unknown_choreops_entry": "Please choose one of the ChoreOps instances that are set up.",
+        "unknown_choreops_reward": "Please choose one of the offered ChoreOps rewards.",
+        "privilege_required": "Please choose a privilege. Add a rule that unlocks it first.",
+        "invalid_cost_override": "Please give a number -- 0 means that the reward costs nothing.",
+        "already_configured": "This privilege already has a ChoreOps reward."
+      },
+      "abort": {
+        "reconfigure_successful": "The ChoreOps reward was saved.",
+        "choreops_not_installed": "ChoreOps is not installed in this Home Assistant."
+      }
     }
   },
   "options": {
@@ -758,13 +811,21 @@
       "options": {
         "heading": "LernTausch",
         "reload": "Reload",
-        "hint": "This page only shows what is configured. Change it under “Configure” with the child, task and rule subentries.",
+        "hint": "This page shows what this entry has set up. Change it under “Configure” with the child, task, rule, reward, ChoreOps and parent subentries.",
         "loading": "Loading …",
         "error": "Error",
-        "empty": "Nothing to show: this page shows the configuration of a parent.",
+        "no_rights": "This page shows the configuration of a parent. Please sign in with a parent account.",
+        "timeout": "The answer took too long.",
+        "empty": "This entry has not set anything up yet.",
         "children": "Children",
         "tasks": "Tasks",
         "rules": "Rules",
+        "rewards": "Rewards",
+        "choreops_links": "ChoreOps mappings",
+        "choreops_rewards": "ChoreOps rewards",
+        "parents": "Parents",
+        "approvers": "Accounts that may approve",
+        "repair_issues": "Notes",
         "name": "Name",
         "account": "Account",
         "no_account": "not linked",
@@ -780,10 +841,30 @@
         "lockout": "Lockout",
         "approval": "Confirmation by a parent",
         "no_approval": "no confirmation",
+        "entity": "Entity",
+        "action": "Action",
+        "value": "Value",
+        "revert": "Reverse action",
+        "child": "Child",
+        "choreops_user": "ChoreOps user",
+        "choreops_reward": "ChoreOps reward",
+        "approver_name": "ChoreOps approver",
+        "cost": "Cost",
+        "bonus": "Bonus",
+        "notify": "Notification",
+        "notify_enabled": "Notification on",
+        "own_view": "own view",
+        "on": "on",
+        "off": "off",
+        "none": "—",
         "no_children": "No children configured.",
         "no_tasks": "No tasks configured.",
         "no_rules": "No rules configured.",
-        "repair_issues": "Notes"
+        "no_rewards": "No rewards configured.",
+        "no_links": "No ChoreOps mappings configured.",
+        "no_choreops_rewards": "No ChoreOps rewards configured.",
+        "no_parents": "No parents configured.",
+        "no_approvers": "No further accounts that may approve."
       }
     },
     "catalog_subject": {

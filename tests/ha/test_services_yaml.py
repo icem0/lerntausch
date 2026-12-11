@@ -47,6 +47,7 @@ from custom_components.lerntausch.const import DOMAIN
 from custom_components.lerntausch.coordinator import LernTauschCoordinator
 from custom_components.lerntausch.logic import (
     CHILD_SUBENTRY_TYPE,
+    CHOREOPS_REWARD_SUBENTRY_TYPE,
     CHOREOPS_SUBENTRY_TYPE,
     PARENT_SUBENTRY_TYPE,
     REWARD_SUBENTRY_TYPE,
@@ -379,6 +380,7 @@ def test_every_subentry_type_is_translated() -> None:
     """Every subentry flow has a block: the three of AP15/AP16, parent, reward, mapping."""
     supported = {
         CHILD_SUBENTRY_TYPE,
+        CHOREOPS_REWARD_SUBENTRY_TYPE,
         CHOREOPS_SUBENTRY_TYPE,
         PARENT_SUBENTRY_TYPE,
         REWARD_SUBENTRY_TYPE,
@@ -389,7 +391,7 @@ def test_every_subentry_type_is_translated() -> None:
         subentries = language(name)["config_subentries"]
         expect(
             set(subentries) == supported,
-            "child, choreops_link, parent, reward, task and rule",
+            "child, choreops_link, choreops_reward, parent, reward, task and rule",
         )
         for kind in supported:
             block = subentries[kind]
