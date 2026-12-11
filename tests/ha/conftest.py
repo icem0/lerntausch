@@ -325,19 +325,21 @@ class HomeAssistant:
         """
         return asyncio.get_running_loop().create_task(target, name=name)
 
-    def async_track_state_change_event(
+    def _track_state_change(
         self,
         entity_ids: str | list[str],
         action: object,
     ) -> Callable[[], None]:
         """
-        Listen for state changes of the given entities (core API).
+        Keep one state-change listener (shim internals, not a core API).
 
-        Core's helper (``helpers/event.py``) subscribes to the ``state_changed``
-        event and hands the action the **old** and the **new** state; it returns
-        the callback that removes the listener again. The shim keeps the
-        listeners next to the state machine and calls them on a write -- which is
-        what **AP76**'s bridge needs to see the ``requested`` of a reward.
+        Core has **no** ``HomeAssistant.async_track_state_change_event`` method:
+        the public API is the *function*
+        :func:`homeassistant.helpers.event.async_track_state_change_event`
+        (``helpers/event.py``:198), which the shim's module of the same name
+        routes here. Before 0.7.2 the shim offered the method, the bridge
+        called it, and every test was green while real core raised an
+        ``AttributeError``.
         """
         wanted = {entity_ids} if isinstance(entity_ids, str) else set(entity_ids)
         entry = (wanted, action)
@@ -360,7 +362,11 @@ class HomeAssistant:
         for wanted, action in list(self._state_listeners):
             if entity_id not in wanted:
                 continue
-            result = action(old_state, new_state)  # type: ignore[operator]
+            event = Event(
+                "state_changed",
+                {"entity_id": entity_id, "old_state": old_state, "new_state": new_state},
+            )
+            result = action(event)  # type: ignore[operator]
             if isawaitable(result):
                 asyncio.get_running_loop().create_task(result)
 
@@ -1840,7 +1846,7 @@ class StateMachine:
         Store one state write, replacing that entity id's record (core API).
 
         Since **AP76** the write also reaches the listeners of
-        ``hass.async_track_state_change_event``: core fires the
+        ``helpers.event.async_track_state_change_event``: core fires the
         ``state_changed`` event here, and the helper of the core listens to it.
         """
         old_state = self._states.get(entity_id)
@@ -2932,6 +2938,39 @@ class FlowOptional(probatio.Optional):
         self.visible = visible
 
 
+class Event:
+    """Core's ``homeassistant.core.Event``: an event type plus its ``data``."""
+
+    def __init__(self, event_type: str, data: Mapping[str, Any]) -> None:
+        """Keep the event type and its data, the two fields the bridge reads."""
+        self.event_type = event_type
+        self.data = data
+
+
+def callback(func: Any) -> Any:
+    """Core's ``homeassistant.core.callback``: mark a function as loop-safe."""
+    func._hass_callback = True
+    return func
+
+
+def async_track_state_change_event(
+    hass: HomeAssistant,
+    entity_ids: str | list[str],
+    action: object,
+) -> Callable[[], None]:
+    """
+    Core's ``helpers/event.py`` ``async_track_state_change_event`` (a function).
+
+    The action receives one ``state_changed`` :class:`Event`; the return value
+    removes the listener again. Core runs a non-``@callback`` action in the
+    executor, so the shim refuses one: that is the call shape real core needs.
+    """
+    if not getattr(action, "_hass_callback", False):
+        msg = "async_track_state_change_event: the action must be a @callback"
+        raise TypeError(msg)
+    return hass._track_state_change(entity_ids, action)
+
+
 def _install_homeassistant_shim() -> None:
     """
     Insert the fake ``homeassistant`` package tree into ``sys.modules``.
@@ -2969,6 +3008,7 @@ def _install_homeassistant_shim() -> None:
         "homeassistant.helpers.entity_component",
         "homeassistant.helpers.entity_platform",
         "homeassistant.helpers.entity_registry",
+        "homeassistant.helpers.event",
         "homeassistant.helpers.selector",
         "homeassistant.helpers.storage",
         "homeassistant.loader",
@@ -2991,6 +3031,8 @@ def _install_homeassistant_shim() -> None:
     core.Context = Context
     core.ServiceCall = ServiceCall
     core.SupportsResponse = SupportsResponse
+    core.Event = Event
+    core.callback = callback
 
     data_entry_flow = modules["homeassistant.data_entry_flow"]
     data_entry_flow.Required = FlowRequired
@@ -3038,6 +3080,10 @@ def _install_homeassistant_shim() -> None:
     helpers.entity_component = modules["homeassistant.helpers.entity_component"]
     helpers.entity_platform = modules["homeassistant.helpers.entity_platform"]
     helpers.entity_registry = modules["homeassistant.helpers.entity_registry"]
+    helpers.event = modules["homeassistant.helpers.event"]
+    modules["homeassistant.helpers.event"].async_track_state_change_event = (
+        async_track_state_change_event
+    )
     helpers.selector = modules["homeassistant.helpers.selector"]
     helpers.storage = modules["homeassistant.helpers.storage"]
 
