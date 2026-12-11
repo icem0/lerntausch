@@ -770,6 +770,46 @@
           "description": "Das Konfigurationsdokument: die JSON-Form oder die CSV-Form."
         }
       }
+    },
+    "lerntausch_export_tasks": {
+      "name": "Aufgaben exportieren",
+      "description": "Liefert die Aufgaben des Eintrags als Aufgabendokument (Format lerntausch.tasks): nur Aufgaben, jede mit genau einer maschinell prüfbaren Lösung. Aufgaben, die diese Regeln verletzen, werden nicht exportiert, sondern mit Grund unter 'skipped' genannt.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Eintrag",
+          "description": "Der LernTausch-Eintrag (nur nötig, wenn mehrere eingerichtet sind)."
+        },
+        "format": {
+          "name": "Format",
+          "description": "JSON (kanonisch) oder CSV (Tabelle mit Anki-Kopfzeilen wie #separator:Semicolon)."
+        },
+        "deck": {
+          "name": "Stapelname",
+          "description": "Optionaler Name des Aufgabenstapels im Dokument."
+        }
+      }
+    },
+    "lerntausch_import_tasks": {
+      "name": "Aufgaben importieren",
+      "description": "Liest ein Aufgabendokument (Zahl, Auswahl, Kurzantwort, Lückentext) ein. Jede Aufgabe muss eine eindeutige, maschinell prüfbare Lösung haben; ein Dokument mit einer mehrdeutigen Aufgabe wird als Ganzes abgelehnt, mit allen Problemen. Vorhandene Aufgaben gleicher Id werden aktualisiert, nichts wird gelöscht.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Eintrag",
+          "description": "Der LernTausch-Eintrag (nur nötig, wenn mehrere eingerichtet sind)."
+        },
+        "format": {
+          "name": "Format",
+          "description": "JSON oder CSV. Leer gelassen wird die Form am Dokument abgelesen."
+        },
+        "dry_run": {
+          "name": "Nur prüfen",
+          "description": "Prüft das Dokument und meldet, was angelegt und aktualisiert würde, ohne etwas zu schreiben."
+        },
+        "document": {
+          "name": "Dokument",
+          "description": "Das Aufgabendokument: JSON oder CSV."
+        }
+      }
     }
   },
   "selector": {

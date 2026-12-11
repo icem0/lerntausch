@@ -1,0 +1,102 @@
+"""
+The export and the import of learning tasks (**AP81**).
+
+The Home-Assistant half of the task exchange format: the logic layer
+(:mod:`custom_components.lerntausch.logic.task_exchange` and its table twin)
+turns documents into validated ``Task`` objects and back; this module reads the
+entry's **task subentries** for the export and writes them for the import.
+
+The import goes through the same writer as the configuration import of AP22
+(:data:`custom_components.lerntausch.config_import.SubentryWriter`): core's
+public subentry API, **merge** semantics (a task the document names is created
+or updated, every other task stays), one reload at the end and a **rollback**
+of every write when that reload fails. The whole document is validated before
+the first write, so a document with one ambiguous task writes nothing.
+
+``dry_run`` checks a document and reports what it *would* write, without
+writing -- the way to test a hand-written file before it reaches a child.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from homeassistant.exceptions import ServiceValidationError
+
+from .config_import import SubentryWriter
+from .coordinator_config import configured_tasks
+from .logic.task_exchange import document_from_tasks, tasks_from_document
+from .logic.task_exchange_csv import FORMAT_CSV, document_to_table, task_document_from_text
+from .logic.tasks import TASK_SUBENTRY_TYPE, task_title, task_to_subentry
+
+if TYPE_CHECKING:
+    from homeassistant import ConfigEntry, HomeAssistant
+
+    from .coordinator import LernTauschCoordinator
+
+__all__ = ["TABLE_KEY", "export_tasks", "import_tasks"]
+
+#: The key the table form travels under in the response (a JSON object).
+TABLE_KEY = "csv"
+
+
+def export_tasks(entry: ConfigEntry, fmt: str, deck: str | None = None) -> dict[str, object]:
+    """
+    Return the entry's configured tasks as a ``lerntausch.tasks`` document.
+
+    The response carries the document under ``document``, the table form under
+    :data:`TABLE_KEY` when asked for, and under ``skipped`` every configured
+    task the strict rules refuse -- with the reason, so it can be fixed. The
+    document itself therefore always imports again.
+    """
+    tasks = configured_tasks(entry) or ()
+    document, skipped = document_from_tasks(tasks, deck)
+    response: dict[str, object] = {"document": document, "skipped": skipped}
+    if fmt == FORMAT_CSV:
+        response[TABLE_KEY] = document_to_table(document)
+    return response
+
+
+async def import_tasks(  # noqa: PLR0913 -- the call's fields, spelled out
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    coordinator: LernTauschCoordinator,
+    text: str,
+    fmt: str | None = None,
+    *,
+    dry_run: bool = False,
+) -> dict[str, object]:
+    """
+    Write the tasks of a document into the entry's task subentries.
+
+    Returns a summary: how many tasks the document yields and which task ids
+    were (or, for ``dry_run``, would be) created and updated. A document that
+    breaks a rule is refused as a whole with every problem listed.
+    """
+    try:
+        tasks = tasks_from_document(task_document_from_text(text, fmt))
+    except ValueError as err:
+        raise ServiceValidationError(str(err)) from err
+    existing = {
+        str(subentry.unique_id) for subentry in entry.get_subentries_of_type(TASK_SUBENTRY_TYPE)
+    }
+    ids = [task.task_id for task in tasks]
+    summary: dict[str, object] = {
+        "tasks": len(tasks),
+        "created": sorted(task_id for task_id in ids if task_id not in existing),
+        "updated": sorted(task_id for task_id in ids if task_id in existing),
+        "dry_run": dry_run,
+    }
+    if dry_run:
+        return summary
+    writer = SubentryWriter(hass, entry)
+    try:
+        for task in tasks:
+            data = task_to_subentry(task)
+            writer.write(TASK_SUBENTRY_TYPE, task.task_id, data, task_title(data))
+        await coordinator.async_update(entry)
+    except Exception as err:
+        await writer.undo(coordinator)
+        msg = f"services: importing the tasks into the entry {entry.title!r} failed: {err}"
+        raise ServiceValidationError(msg) from err
+    return summary

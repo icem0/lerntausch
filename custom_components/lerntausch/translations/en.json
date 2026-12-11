@@ -770,6 +770,46 @@
           "description": "The configuration document: the JSON form or the CSV form."
         }
       }
+    },
+    "lerntausch_export_tasks": {
+      "name": "Export the tasks",
+      "description": "Returns the tasks of the entry as a task document (format lerntausch.tasks): tasks only, each with exactly one machine-checkable solution. Tasks that break these rules are not exported but listed with the reason under 'skipped'.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Config entry",
+          "description": "Target LernTausch entry (when several are set up)."
+        },
+        "format": {
+          "name": "Format",
+          "description": "JSON (canonical) or CSV (a table with Anki-style headers such as #separator:Semicolon)."
+        },
+        "deck": {
+          "name": "Deck name",
+          "description": "Optional name of the task deck in the document."
+        }
+      }
+    },
+    "lerntausch_import_tasks": {
+      "name": "Import tasks",
+      "description": "Reads a task document (number, choice, short answer, cloze). Every task must have one unambiguous, machine-checkable solution; a document with one ambiguous task is refused as a whole, listing every problem. Existing tasks with the same id are updated, nothing is deleted.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Config entry",
+          "description": "Target LernTausch entry (when several are set up)."
+        },
+        "format": {
+          "name": "Format",
+          "description": "JSON or CSV. Left empty, the form is read from the document."
+        },
+        "dry_run": {
+          "name": "Check only",
+          "description": "Checks the document and reports what would be created and updated, without writing anything."
+        },
+        "document": {
+          "name": "Document",
+          "description": "The task document: JSON or CSV."
+        }
+      }
     }
   },
   "selector": {
