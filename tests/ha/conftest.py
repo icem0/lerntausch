@@ -2949,6 +2949,7 @@ def _install_homeassistant_shim() -> None:
     root.websocket_api = modules["homeassistant.components.websocket_api"]
 
     core = modules["homeassistant.core"]
+    core.HomeAssistant = HomeAssistant
     core.Context = Context
     core.ServiceCall = ServiceCall
     core.SupportsResponse = SupportsResponse
