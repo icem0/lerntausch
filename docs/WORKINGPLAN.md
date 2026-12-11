@@ -504,3 +504,45 @@ der Kinder zeigt -- dort muss die Zuteilung also schon stimmen.
   `custom_components/choreops`, kein Lesen seines Speichers zur Laufzeit (GPL-3.0,
   internes Schema); nur Services, Entitaeten und Zustaende. Ohne Zuordnung kein
   ChoreOps-Aufruf, ohne LernTausch-Freigabe kein `approve_reward`.
+
+## 14. Arbeitsplan AP64-AP74 -- die zweite Bestandsaufnahme (2026-12-09)
+
+Eine Analyse des ganzen Repositorys auf Stand v0.4.0 (Commit `367dfde`) hat
+gezeigt: Tests (446 pytest, 81 vitest), `ruff`, `mypy --strict` und `tsc` sind
+grün, die Rechte im Service- und WebSocket-Pfad stehen. Offen sind vier Befunde
+mit echtem Risiko (Datenverlust, Rechte-Lücke, Zeitlogik) und eine Reihe von
+Punkten zu Tests, CI und Wartbarkeit. Die Pakete AP20-AP22 (Eltern-Karte,
+Config-Panel, Import/Export) bleiben offen und werden hier nicht wiederholt.
+
+### 14.1 Die Arbeitspakete
+
+| AP | Inhalt | Befunde | Aufwand |
+|----|--------|---------|---------|
+| **AP64** | **Ein Eintrag, ein Speicher.** Der Config-Flow erlaubt beliebig viele Einträge (kein `single_config_entry` im Manifest, kein Abbruch in `async_step_user`), alle teilen aber den Speicherschlüssel `lerntausch.data`. Ein zweiter Eintrag lädt das Dokument des ersten, verwirft beim Ableiten aus den eigenen Subentries die fremden Kinder/Aufgaben/Regeln und speichert zurück -- **Datenverlust**. Die Approver-Liste ist ebenfalls global ("der zuletzt geladene Eintrag gewinnt"). Lösung: `"single_config_entry": true` in `manifest.json` (passt zur Entscheidung "single device entry"); ein Test belegt, dass ein zweiter Flow abbricht. | `manifest.json`, `config_flow.py`, `const.py`, `storage.py`, `ws_registry.py` | S |
+| **AP65** | **Die Entity-Oberfläche prüft die Rechte.** `number.py` (Klassen-Regler) und `button.py` (Aufgabe anbieten) rufen den Service **ohne Kontext** auf, der Aufruf läuft im Systemkontext und der Elternrechte-Check aus AP31 greift nicht. Ein Kind-Konto kann per `number.set_value` die eigene Klasse senken oder sich per `button.press` Aufgaben anbieten. Die Annahme im Docstring, Core reiche den Kontext nicht weiter, stimmt nicht: Core setzt bei Entity-Service-Aufrufen `entity.async_set_context(call.context)`. Lösung: `context=self._context` an `hass.services.async_call(...)`; Tests mit Kind- und Elternkontext. | `number.py`, `button.py`, `tests/ha/test_entities.py`, `tests/ha/test_service_rights.py` | S |
+| **AP66** | **Ablauf und Sperr-Ende werden gepusht.** Es gibt keinen Timer (`async_track_point_in_time`/`async_call_later` kommt nicht vor). `phase`, `locked` und `expired` am Status-Sensor werden nur bei einer State-Änderung neu berechnet -- eine abgelaufene Challenge oder eine beendete Sperre bleibt sichtbar, bis zufällig etwas anderes passiert, und Automationen darauf feuern nie. Lösung: der Coordinator plant nach jeder Änderung einen Refresh zum frühesten `due_at`/`locked_until`, und hebt ihn beim Unload auf. | `coordinator.py`, `sensor.py`, `status_views.py`, `__init__.py` | M |
+| **AP67** | **Zeitstempel mit Zeitzone.** `coordinator.clock()` nutzt `datetime.now()` ohne Zeitzone: die Systemzeit des Containers (oft UTC), nicht die HA-Zeitzone. Bei der Zeitumstellung verschieben sich Fristen und Sperren um eine Stunde. Lösung: `homeassistant.util.dt` (`dt_util.now()`), Zeitstempel mit Offset speichern; `logic/timestamps.py` liest alte naive Werte weiter (als lokale HA-Zeit). | `coordinator.py`, `logic/timestamps.py`, `status_views.py` | M |
+| **AP68** | **Tests gegen echtes Home Assistant.** Die HA-Schicht wird nur gegen den eigenen Shim getestet (`tests/ha/conftest.py`, 2.612 Zeilen); `test_real_ha_import.py` wird übersprungen. Die schweren Fehler der Vergangenheit (WS-Handler-Signatur, `ConfigAuthFailed`, `user.active`) und AP65 lagen genau dort. Lösung: ein eigener CI-Job mit `pytest-homeassistant-custom-component` (HA 2026.11) und Smoke-Tests für Setup/Unload, Config-Flow, Subentries, WS-Befehle und Entity-Services; danach den Shim schrittweise zurückbauen. | `.github/workflows/tests.yml`, `tests/ha/` | L |
+| **AP69** | **CI-Pflege.** Das Frontend baut mit Node 20 (seit April 2026 ohne Updates), `actions/setup-node@v4` hinkt den anderen Actions hinterher. `npm audit` meldet 4 Schwachstellen (2 kritisch, `tinypool`/`@vitest/mocker` über vitest 3.2.7, nur Dev-Werkzeuge). Die Dev-Abhängigkeiten stehen doppelt und uneinheitlich in README und CI (`probatio==0.13.0` fehlt im README). Lösung: Node 22/24 LTS, `setup-node` aktualisieren, vitest 5.x; eine `dev`-Abhängigkeitsgruppe in `pyproject.toml`, die CI und README gemeinsam nutzen. | `.github/workflows/tests.yml`, `frontend/package.json`, `frontend/package-lock.json`, `pyproject.toml`, `README.md`, `CONTRIBUTING.md` | S |
+| **AP70** | **Release absichern.** `release.yml` veröffentlicht bei jedem `v*`-Tag ohne Tests und Build. `hacs/action@main` und `home-assistant/actions/hassfest@master` sind nicht gepinnt. Lösung: der Test-Workflow wird per `workflow_call` vorgeschaltet (`needs:`), Actions werden auf Tags/SHAs gepinnt. | `.github/workflows/release.yml`, `tests.yml`, `hacs.yml`, `hassfest.yml` | S |
+| **AP71** | **Speichern bündeln.** Jede Transition schreibt das ganze Dokument sofort (`coordinator.async_save`, viermal in `services.py`). `Store.async_delay_save` bündelt Schreibvorgänge und schont SD-Karten; beim Unload und beim Stop wird sofort gespeichert. | `coordinator.py`, `storage.py`, `services.py`, `__init__.py` | M |
+| **AP72** | **Zahlen so lesen, wie ein Kind sie schreibt.** `_numeric_text` liest "1.000" als 1,0 statt 1000 (ein Punkt ohne Komma bleibt Dezimalpunkt), "12kg" ohne Leerzeichen wird nicht erkannt. Lösung: ein Punkt mit genau drei Ziffern danach ist ein Tausendertrenner, Einheiten werden per Regex abgetrennt; Testfälle in `tests/logic/test_checkers.py`. | `logic/checkers.py`, `tests/logic/test_checkers.py` | S |
+| **AP73** | **Docstrings entschlacken.** Rund 32 % der Python-Zeilen sind Docstrings oder Kommentare, mit 288 Verweisen auf Arbeitspakete ("AP31", "Q4", "§5 rule 3"). Viele erzählen die Entstehungsgeschichte statt das Verhalten (`__init__.py`, `coordinator.py`) -- und eine falsche Behauptung darin hat AP65 verdeckt. Lösung: Docstrings auf "was und warum" kürzen, Historie bleibt in Commits und im Changelog. Modulweise, ohne Verhaltensänderung. | `custom_components/lerntausch/**/*.py` | M |
+| **AP74** | **Status und Changelog.** `docs/STATUS.md` hat 1.348 Zeilen, die Fortschrittstabelle endet bei AP23, "Next AP" nennt noch AP20, und die Konvention nennt noch `mypy --strict .../logic`. Lösung: ein `CHANGELOG.md` (Keep a Changelog) aus den Release-Abschnitten, `STATUS.md` auf aktuellen Stand und offene Punkte kürzen, die AP-Notizen archivieren. Die Elternanleitung rät klar zu eigenen HA-Konten pro Kind, weil die Karten-PIN im Dashboard-YAML im Klartext steht. | `docs/STATUS.md`, `CHANGELOG.md`, `docs/elternanleitung.md` | S |
+
+### 14.2 Reihenfolge
+
+```
+AP64 (ein Speicher)  ->  AP65 (Entity-Rechte)
+       ->  AP67 (Zeitzone)  ->  AP66 (Timer)
+       ->  AP68 (echtes HA in der CI)
+       ->  AP69 (CI-Pflege)  ->  AP70 (Release)
+       ->  AP71 (Speichern bündeln)  ->  AP72 (Zahlen lesen)
+       ->  AP73 (Docstrings)  ->  AP74 (Status und Changelog)
+```
+
+**AP64 und AP65 zuerst**: beide sind klein, und beide schließen einen echten
+Schaden (Datenverlust, ein Kind ändert die eigene Klasse). **AP67 vor AP66**:
+der Timer plant auf Zeitstempel, die dafür eine Zeitzone brauchen. **AP68**
+sichert alles Weitere gegen das echte Core ab, bevor die Pakete der Eltern-Karte
+(AP20) und des Config-Panels (AP21) beginnen.
