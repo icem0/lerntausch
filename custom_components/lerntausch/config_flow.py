@@ -71,11 +71,11 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
-from homeassistant import HomeAssistant
 from homeassistant.config_entries import (
     ConfigFlow,
     ConfigSubentryFlow,
 )
+from homeassistant.core import HomeAssistant
 
 from .choreops_entities import choreops_installed
 from .const import DOMAIN

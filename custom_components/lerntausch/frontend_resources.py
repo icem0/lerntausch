@@ -192,6 +192,15 @@ async def async_register_frontend(hass: HomeAssistant) -> bool:
     assets = await async_get_frontend_assets(hass)
     if assets is None:
         return False
+    if hass.http is None:
+        # No HTTP server means no static path and no URL to hand the
+        # frontend; the cards are the optional half, so the entry still sets
+        # up. Real installations always have the HTTP server.
+        _LOGGER.warning(
+            "lerntausch: this Home Assistant has no HTTP server, "
+            "the frontend assets are not served",
+        )
+        return False
     url = module_url(assets)
     if url in _loaded_module_urls(hass):
         return True

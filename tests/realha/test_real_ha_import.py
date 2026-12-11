@@ -8,11 +8,14 @@ therefore never imports the integration in-process: it detects a real
 ``homeassistant`` distribution through the package metadata and, only then,
 runs core's own ``_load_integration`` in a subprocess in a temporary config dir.
 
-The test skips in CI (which installs no Home Assistant); run it locally with a
-real 2026.x environment to re-prove that ``config_flow`` loads and the setup
-form starts:
+The normal CI image installs no Home Assistant, so the test skips there; the
+``realha`` job of ``.github/workflows/tests.yml`` installs a real core and runs
+this directory. Locally, with a real 2026.x environment:
 
-    python -m pytest tests/ha/test_real_ha_import.py
+    python -m pytest tests/realha
+
+The test lives outside ``tests/ha`` because that tree installs the fake
+``homeassistant`` shim in its ``conftest.py``.
 """
 
 from __future__ import annotations
@@ -56,8 +59,11 @@ def test_config_flow_loads_in_real_homeassistant(tmp_path: Path) -> None:
     script = textwrap.dedent(
         """
         import asyncio
+        import importlib
+        import pkgutil
         import sys
 
+        import custom_components.lerntausch as integration
         from homeassistant import loader
         from homeassistant.config_entries import (
             ConfigEntries,
@@ -69,6 +75,15 @@ def test_config_flow_loads_in_real_homeassistant(tmp_path: Path) -> None:
 
 
         async def main() -> None:
+            # Every module must import against the real core. A removed or
+            # renamed helper surfaces here, not as "Invalid handler specified"
+            # in the user's dialog (0.6.0 imported ``HomeAssistant`` from
+            # ``homeassistant`` -- core only exposes it from ``homeassistant.core``).
+            for info in pkgutil.walk_packages(
+                integration.__path__, integration.__name__ + "."
+            ):
+                importlib.import_module(info.name)
+
             hass = HomeAssistant(sys.argv[1])
             loader.async_setup(hass)
             hass.config.components = set()
@@ -80,26 +95,25 @@ def test_config_flow_loads_in_real_homeassistant(tmp_path: Path) -> None:
             )
             assert result["type"] == "form", result
             assert result["step_id"] == "user", result
+
+            # Since AP15 the children are config subentries, not a field of
+            # the entry form: the form asks for the title alone.
             fields = {
                 getattr(key, "schema", key): getattr(key, "description", None)
                 for key in result["data_schema"].schema
             }
-            assert {"title", "children"} <= set(fields), fields
+            assert "title" in fields, fields
+
             result = await hass.config_entries.flow.async_configure(
-                result["flow_id"], {"title": "   ", "children": ""}
+                result["flow_id"], {"title": "   "}
             )
             assert result["type"] == "form", result
             assert result["errors"] == {"base": "title_required"}, result
             result = await hass.config_entries.flow.async_configure(
-                result["flow_id"], {"title": "Familie Muster", "children": "Anna, Ben"}
+                result["flow_id"], {"title": "Familie Muster"}
             )
             assert result["type"] == "create_entry", result
-            assert result["data"] == {
-                "title": "Familie Muster",
-                "children": ["Anna", "Ben"],
-            }, result
-
-            import custom_components.lerntausch as integration
+            assert result["data"] == {"title": "Familie Muster"}, result
 
             assert await integration.async_setup(hass, {}) is True
             services = hass.services.async_services().get("lerntausch", {})

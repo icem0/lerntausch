@@ -35,15 +35,16 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 | AP20 | Parent dashboard card (approvals + statistics) (old AP15) -- the approvals came with AP62, the statistics are still open | done (via AP62) |
 | AP21 | Config panel (`config_panel_domain`) task/rule editor + CSV + card features (old AP16) -- the **read-only panel** came with AP21; the **card features** (`window.customCardFeatures`) and the **CSV surface in the panel** are still open | done (the panel; the card features are still open) |
 | AP22 | Import/export JSON + CSV backend (old AP17) | done |
-| AP23 | Docs, README, samples, release `v0.1.0` (old AP18) -- the release is at v0.6.0, the docs came with AP63; the samples and the catalog PR checklist are still open | pending |
+| AP23 | Docs, README, samples, release `v0.1.0` (old AP18) -- the release is at v0.6.1, the docs came with AP63; the samples and the catalog PR checklist are still open | pending |
 | AP62 | Parents see the waiting answers and decide them (approve/deny) | done |
 | AP63 | The documentation and the release of v0.6.0 (docs + the version bump in all eight markers) | done |
+| AP63a | Hotfix 0.6.1: the config flow imports `HomeAssistant` from `homeassistant.core`; a real-HA test (and a CI job) now catches a removed core API | done |
 | AP77 | KidsChores retirement + ChoreOps version floor (two repair notes) | done |
 | AP78 | selector_pool.py (one batch per class, one question per child) | done |
 
 ## Decisions
 
-- Repo is a Marketplace/custom integration repository (integration + bundled card), version `0.6.0`; see `docs/marketplace.md`.
+- Repo is a Marketplace/custom integration repository (integration + bundled card), version `0.6.1`; see `docs/marketplace.md`.
 - Domain `lerntausch`; issue tracker key `lerntausch`.
 - Storage key `lerntausch.data`, version `1`, migration hook reserved.
 - Storage `Store` call fixed in AP09 to the HA core argument order `Store(hass, version, key)` (was swapped in AP07); the key/version semantics are unchanged, only the binding.
@@ -2261,3 +2262,24 @@ is not a package but a list of ends -- none of them has an AP number yet:
   release and its entities, and whether core really hands the export
   document to a caller over REST and over the WebSocket.
 
+
+## Hotfix 0.6.1 -- der Config-Flow laedt wieder (done)
+
+0.6.0 war nicht einrichtbar: `config_flow.py` importierte `HomeAssistant` aus
+dem Paketwurzel `homeassistant`, core exportiert die Klasse aber nur aus
+`homeassistant.core`. Der `ImportError` auf Modulebene liess core den Flow
+nicht laden -- im Dialog "Der Konfigurationsfluss konnte nicht geladen werden:
+Invalid handler specified". Der Import stammt aus AP75 und kam mit 0.6.0.
+
+**Fix:** `from homeassistant.core import HomeAssistant` (eine Zeile). Ausserdem
+meldet `async_register_frontend` jetzt sauber, wenn kein HTTP-Server da ist,
+statt den Eintrag scheitern zu lassen.
+
+**Gegen den Fehler, nicht gegen den Shim:** der echte-HA-Test lag unter
+`tests/ha`, wo `conftest.py` ein nachgebautes `homeassistant` installiert; er
+lief deshalb nie gegen Core und war seit AP15 veraltet. Er liegt jetzt unter
+`tests/realha` (ohne Shim): jedes Modul wird gegen den echten Core importiert,
+der Handler registriert, das Formular geoeffnet, ein leerer Titel abgelehnt und
+ein gueltiger Titel als Eintrag angelegt. Ein neuer CI-Job `realha` installiert
+`homeassistant==2026.11.0` und fuehrt ihn aus. Mit dem alten Import schlaegt der
+Test fehl (nachgewiesen); mit dem Fix ist er auf 2026.10.4 und 2026.11.0 gruen.
