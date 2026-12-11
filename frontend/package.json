@@ -1,6 +1,6 @@
 {
   "name": "lerntausch-frontend",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "TypeScript sources of the LernTausch dashboard module; tsup (Rollup) builds one bundled JS file into custom_components/lerntausch/frontend/",
   "license": "MIT",
   "private": true,

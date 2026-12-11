@@ -11,6 +11,8 @@
     "lerntausch_deny_answer": "mdi:close-octagon",
     "request_reward": "mdi:gift",
     "lerntausch_export_config": "mdi:file-export",
-    "lerntausch_import_config": "mdi:file-import"
+    "lerntausch_import_config": "mdi:file-import",
+    "lerntausch_export_tasks": "mdi:cards-outline",
+    "lerntausch_import_tasks": "mdi:card-plus-outline"
   }
 }

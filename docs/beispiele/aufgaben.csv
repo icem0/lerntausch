@@ -1,0 +1,8 @@
+#separator:Semicolon
+#deck:Beispiel Klasse 5
+id;type;question;answer;options;grade;tags
+rechnen-7x8;number;7 · 8 = ?;56;;3;
+bruch-viertel;number;Schreibe 1/4 als Dezimalzahl.;0,25;;5;
+hauptstadt-fr;choice;Was ist die Hauptstadt von Frankreich?;Paris;Lyon|Paris|Marseille;;erdkunde
+englisch-hund;text;Was heißt 'Hund' auf Englisch?;dog;;;englisch
+staedte-de;cloze;{{c1::Berlin}} ist die Hauptstadt von {{c2::Deutschland::Land}}.;;;;erdkunde
