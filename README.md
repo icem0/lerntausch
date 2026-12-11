@@ -8,7 +8,7 @@
 Home Assistant custom integration and Lovelace card. Kids solve learning tasks to
 unlock privileges.
 
-> **Status:** v0.7.0. Setup, options, child/task/rule/parent/reward subentries,
+> **Status:** v0.7.1. Setup, options, child/task/rule/parent/reward subentries,
 > per-child entities, the task catalog, the parent approval, the entity
 > rewards, the parent's approvals on the card, the config panel and the
 > configuration export/import are usable. See [docs/STATUS.md](docs/STATUS.md) and
