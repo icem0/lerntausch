@@ -68,6 +68,16 @@ Since AP75 it also reads the entry's **``choreops_link`` config subentries**
 *config*, like a parent and a reward (**Q3**): it grants no right and reaches
 no stored ``State``. Since **AP77** it also reports the two guards of the
 ChoreOps support: a loaded ``kidschores`` entry and a ChoreOps below 1.6.0.
+
+The **challenge transitions** -- offering a task and grading an answer -- live
+in :mod:`custom_components.lerntausch.coordinator_challenges`, next to
+:mod:`custom_components.lerntausch.coordinator_config` and
+:mod:`custom_components.lerntausch.coordinator_rewards`: this module keeps the
+methods the service and WebSocket paths call
+(:meth:`LernTauschCoordinator.async_request_challenge` and
+:meth:`LernTauschCoordinator.async_submit_answer`) and the work lives in the
+modules, so that no production module grows past the repository's 400-line
+budget.
 """
 
 from __future__ import annotations
@@ -76,6 +86,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 
 from .choreops_support import apply_choreops
+from .coordinator_challenges import request_challenge, submit_answer
 from .coordinator_config import (
     apply_parents,
     configured_children,
@@ -85,20 +96,20 @@ from .coordinator_config import (
     options_from_entry,
 )
 from .coordinator_rewards import apply_choreops_rewards, apply_rewards, run_rewards
+from .logic import ChallengeExpiredError as ChallengeExpiredError
 from .logic import (
-    ChallengeExpiredError,
     ChoreOpsLink,
     ChoreOpsReward,
     Parent,
     Reward,
     RewardRequests,
     State,
-    Workflow,
     approver_ids_from_options,
     entry_budgets,
     history_days_from_options,
     options_defaults,
 )
+from .logic import Workflow as Workflow
 from .storage import async_load_state, async_save_state
 from .ws_registry import set_approvers
 
@@ -220,10 +231,6 @@ class LernTauschCoordinator:
         the challenges (AP33).
         """
         return entry_budgets(self.options)
-
-    def _challenge_ids(self, state: State) -> frozenset[str]:
-        """Return the set of challenge ids already present in ``state``."""
-        return frozenset(challenge.challenge_id for challenge in state.challenges)
 
     async def _apply_parents(self, entry: ConfigEntry) -> tuple[str, ...]:
         """
@@ -350,34 +357,7 @@ class LernTauschCoordinator:
         seed: int | None = None,
     ) -> str:
         """Offer ``child_id`` a task and grade ``answer``; return the challenge id."""
-        before = self._challenge_ids(self.state)
-        offered = Workflow().start_challenge(
-            self.state,
-            child_id,
-            now,
-            seed=seed,
-            budgets=self.budgets(),
-            history_days=self.history_days(),
-        )
-        fresh = [
-            challenge for challenge in offered.challenges if challenge.challenge_id not in before
-        ]
-        if not fresh:
-            msg = f"request_challenge: child {child_id!r} produced no new challenge"
-            raise ValueError(msg)
-        challenge_id = fresh[-1].challenge_id
-        before_state = self.state
-        self.state = Workflow().submit_answer(
-            offered,
-            challenge_id,
-            answer,
-            now,
-            budgets=self.budgets(),
-            history_days=self.history_days(),
-        )
-        await self.async_save()
-        await self.async_apply_rewards(before_state)
-        return challenge_id
+        return await request_challenge(self, child_id, answer, now, seed=seed)
 
     async def async_submit_answer(
         self,
@@ -386,22 +366,4 @@ class LernTauschCoordinator:
         now: str,
     ) -> None:
         """Grade an answer against an already-open challenge and persist."""
-        before = self.state
-        try:
-            self.state = Workflow().submit_answer(
-                self.state,
-                challenge_id,
-                answer,
-                now,
-                budgets=self.budgets(),
-                history_days=self.history_days(),
-            )
-        except ChallengeExpiredError as err:
-            # The auto-miss the expiry recorded is in the error's state: it must
-            # be persisted, or the miss and the resolved challenge are lost.
-            self.state = err.state
-            await self.async_save()
-            await self.async_apply_rewards(before)
-            raise
-        await self.async_save()
-        await self.async_apply_rewards(before)
+        await submit_answer(self, challenge_id, answer, now)
