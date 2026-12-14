@@ -546,3 +546,57 @@ Schaden (Datenverlust, ein Kind ändert die eigene Klasse). **AP67 vor AP66**:
 der Timer plant auf Zeitstempel, die dafür eine Zeitzone brauchen. **AP68**
 sichert alles Weitere gegen das echte Core ab, bevor die Pakete der Eltern-Karte
 (AP20) und des Config-Panels (AP21) beginnen.
+
+## 15. Arbeitsplan AP82-AP89 -- Aufgaben mit Bild und KI-Vorschlaege (2026-12-14, Entwurf)
+
+Status: **Entwurf, wartet auf Freigabe.** Der Nutzer will die Erstellung von
+Aufgaben verbessern: (1) ein Bild an eine Aufgabe haengen, (2) Aufgaben von
+einer KI vorschlagen lassen -- lokal ueber Ollama, mit Fach, Jahrgang und
+Freitext als Eingabe, einem Systemprompt als „Harness" und einem Vorschlag, den
+man uebernimmt oder neu erzeugt; (3) mehrsprachig.
+
+### 15.1 Entscheidungen (vorgeschlagen)
+
+| Q | Frage | Vorschlag | Folge |
+|---|-------|-----------|-------|
+| Q21 | Wie spricht LernTausch mit Ollama? | **Ueber die AI-Task-Plattform von Home Assistant** (`ai_task.generate_data` mit `structure`), nicht ueber die Ollama-HTTP-API. Der Elternteil waehlt in den Optionen eine **AI-Task-Entitaet** (`EntitySelector`, Domain `ai_task`); die Ollama-Integration stellt eine bereit, OpenAI/Gemini/Anthropic ebenso. | Kein eigener HTTP-Client, keine URL/Modell-Felder, keine neue Abhaengigkeit. Ohne AI-Task-Entitaet ist der Menuepunkt ausgeblendet. Version und Faehigkeiten der Plattform werden gegen 2026.11 geprueft (**UNVERIFIED** bis AP84). |
+| Q22 | Was ist der „Harness"? | **Ein Systemprompt plus das Format `lerntausch.tasks`** (AP81). Die KI liefert ein Dokument dieses Formats; es laeuft durch denselben Pruefer wie ein Import (`dry_run`). Fehler gehen **einmal** an die KI zurueck („korrigiere diese Notizen"), danach fallen die kaputten Notizen weg. | Eine KI-Aufgabe ist eine normale Aufgabe: eine Loesung, maschinell pruefbar, keine Antwort in Frage oder Id. Kein zweiter Validierungsweg. |
+| Q23 | Wann wird gespeichert? | **Erst beim Uebernehmen.** Der Vorschlag lebt nur im Panel; der Elternteil sieht jede Aufgabe mit Loesung, streicht einzelne, erzeugt neu oder uebernimmt. Uebernehmen = `lerntausch_import_tasks`. | Die KI schreibt nie selbst. Das Kind sieht nie einen ungeprueften Vorschlag. |
+| Q24 | Woher kommt der Lehrplan? | **Kuratiert, nicht live gesucht.** Weder Ollama noch AI Task suchen im Netz, und die Lehrplaene (LehrplanPLUS Bayern, passend zu Mittelschule/Realschule/Gymnasium) sind verteilte Seiten ohne stabile API. Eine Datei `logic/curriculum_*.py` nennt je Schulart, Fach und Jahrgangsstufe die Lernbereiche als Stichworte; der Prompt bekommt die passenden mit. Freitext ergaenzt. | Reproduzierbar und offline. Die Stichworte werden von Hand gepflegt; Lizenz der Quelle vorher pruefen. |
+| Q25 | Wo liegen Bilder? | **Im Konfigurationsordner** (`<config>/lerntausch/images/<sha256>.webp`), verkleinert auf hoechstens 1280 px, ausgeliefert ueber eine **authentifizierte** View, nie ueber `www/` (der ist ohne Anmeldung lesbar, §2). | Hochladen ueber den `FileSelector` von core (`file_upload`) im Aufgabenformular und im Panel. Eine Aufgabe traegt nur die Bild-Id. |
+| Q26 | Was heisst mehrsprachig? | **Die Sprache der Aufgabe** ist waehlbar (Feld `language`, Standard = Sprache von Home Assistant); die KI erzeugt in dieser Sprache. Die Oberflaeche ist schon de/en. | **Rueckfrage offen:** Sind mehr Oberflaechen-Sprachen gemeint, kommt ein eigenes AP dazu. |
+
+### 15.2 Die Arbeitspakete
+
+| AP | Inhalt | Dateien (voraussichtlich) | Aufwand |
+|----|--------|---------------------------|---------|
+| **AP82** | **Bild an einer Aufgabe speichern.** Neues optionales Feld `image` (Bild-Id) am Task-Payload; Upload per `FileSelector` im Aufgabenformular, Pruefung (PNG/JPEG/WebP, max. 5 MB), Verkleinerung mit Pillow, Ablage nach Inhalt-Hash, Aufraeumen verwaister Bilder beim Laden. `lerntausch.tasks` exportiert die Id nicht (Grenze der ersten Version). | `logic/models.py`, `logic/models_validation.py`, `task_images.py` (neu), `flow_tasks.py`, `flow_schemas.py`, `translations/*`, Tests | M |
+| **AP83** | **Bild anzeigen.** Authentifizierte View `/api/lerntausch/image/<id>` (Kind darf nur Bilder seiner offenen Aufgabe sehen, Eltern alle); die Kinderkarte zeigt das Bild ueber der Frage, das Panel als Vorschau in der Aufgabenliste und erlaubt dort Hochladen/Entfernen. | `http_images.py` (neu), `ws_payload_filter.py`, `frontend/src/card-render.ts`, `frontend/src/panel-tasks*.ts`, Tests | M |
+| **AP84** | **KI-Anbindung und Harness.** Option `ai_task_entity`; `logic/ai_prompt.py` baut Systemprompt und `structure` aus Fach, Jahrgang, Schulart, Sprache, Anzahl, Notiztypen, Freitext und den Regeln aus `docs/aufgaben_austausch.md`; `ai_generate.py` ruft `ai_task.generate_data`, prueft mit dem Import-Pruefer (`dry_run`), eine Korrekturrunde, Zeitlimit. Eltern-only WebSocket-Befehl `lerntausch/generate_tasks` (und Aktion fuer Automationen). Rechen-Aufgaben (`number`) werden, wo moeglich, nachgerechnet. | `logic/ai_prompt.py` (neu), `ai_generate.py` (neu), `ws_tasks.py`, `services_tasks.py`, `flow_options.py`, `translations/*`, Tests mit einer Fake-AI-Task-Entitaet | L |
+| **AP85** | **Vorschlags-Dialog im Panel.** Auf der Seite **Aufgaben**: Block „Aufgaben mit KI vorschlagen" mit Dropdowns (Fach, Jahrgang, Schulart, Sprache, Anzahl, Notiztypen) und Freitext; Ladeanzeige; Liste der Vorschlaege mit Loesung, je Aufgabe Haken zum Behalten; Knoepfe **Neu erzeugen** und **Uebernehmen**. Hilfetexte hinter einem Info-Symbol. | `frontend/src/panel-ai.ts` (neu), `panel-tasks.ts`, `panel-strings.ts`, `panel-i18n.ts`, Tests | M |
+| **AP86** | **Lehrplan-Stichworte.** Kuratierte Lernbereiche je Schulart x Fach x Jahrgangsstufe (Start: Mathe, Deutsch, Englisch, HSU/Erdkunde, Klassen 1-10), Quelle und Stand im Modul; der Prompt waehlt die passenden, der Dialog zeigt sie als waehlbares Thema. | `logic/curriculum.py` (neu, ggf. geteilt wegen 400-Zeilen-Grenze), `logic/ai_prompt.py`, `panel-ai.ts`, Tests | M |
+| **AP87** | **Sprache der Aufgabe.** Feld `language` am Task und in `lerntausch.tasks` (optional, ISO-Code); Pruefer bleibt sprachneutral; Filter pro Kind optional; KI-Dialog setzt sie. | `logic/models*.py`, `logic/task_exchange*.py`, `flow_tasks.py`, `docs/aufgaben_austausch.md`, Tests | S |
+| **AP88** | **Bild als Vorlage fuer die KI** (optional). Ein hochgeladenes Foto (z. B. ein Arbeitsblatt) geht als `attachments` an `ai_task.generate_data`; braucht ein Modell mit Bildverstehen (z. B. Gemma 3, Llava). | `ai_generate.py`, `panel-ai.ts`, Tests | S |
+| **AP89** | **Doku und Release.** Elternanleitung (Ollama-Integration einrichten, Modellwahl, Grenzen), README, CHANGELOG, `RELEASE-v0.11.0.md`, Versionssprung. | `docs/*`, `README.md`, `CHANGELOG.md`, Versionsmarker | S |
+
+### 15.3 Reihenfolge
+
+```
+AP82 (Bild speichern) -> AP83 (Bild anzeigen)
+  -> AP84 (KI + Harness) -> AP85 (Dialog) -> AP86 (Lehrplan)
+  -> AP87 (Sprache) -> AP88 (Bild als Vorlage) -> AP89 (Release)
+```
+
+**Bild zuerst**, weil es nichts von der KI braucht und sofort nutzbar ist.
+**AP84 vor AP85**, damit der Dialog gegen einen getesteten Befehl gebaut wird.
+
+### 15.4 Risiken
+
+- **Qualitaet kleiner lokaler Modelle:** falsche Loesungen, die der Pruefer
+  formal akzeptiert (z. B. eine falsche Jahreszahl). Gegenmittel: Pflicht-Durchsicht
+  vor dem Uebernehmen, Nachrechnen bei `number`, Hinweis auf groessere Modelle.
+- **Laufzeit:** auf CPU-Hardware (Raspberry Pi, NUC) dauern 5-10 Aufgaben
+  leicht 30-120 s. Gegenmittel: Zeitlimit, Ladeanzeige, kleine Anzahl als Standard.
+- **Datenschutz:** mit Ollama bleibt alles lokal. Der Prompt enthaelt keine
+  Kinderdaten (nur Fach, Klasse, Schulart, Sprache, Freitext).
+- **Lehrplan:** Stichworte veralten; Quelle und Stand stehen im Modul.
