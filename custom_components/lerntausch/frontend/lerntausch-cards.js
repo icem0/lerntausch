@@ -1,6 +1,6 @@
 /*! LernTausch dashboard module -- built from frontend/src by tsup.
- * Version 0.7.2: the integration registers it as
- * /lerntausch/frontend/lerntausch-cards.js?v=0.7.2, and that query is the
+ * Version 0.8.0: the integration registers it as
+ * /lerntausch/frontend/lerntausch-cards.js?v=0.8.0, and that query is the
  * cache handle, since the file is served with long-lived cache headers. */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -665,7 +665,7 @@ function openChallengeFromChildView(open) {
     // The alternatives of a multiple-choice task travel with the question
     // (AP35) -- without the key that names the right one, so the child still
     // has to choose.
-    options: Array.isArray(newest.options) ? newest.options.filter((option) => typeof option === "string") : void 0
+    options: Array.isArray(newest.options) ? newest.options.filter((option2) => typeof option2 === "string") : void 0
   };
 }
 function openChallengeFromParentView(state, childId) {
@@ -683,7 +683,7 @@ function openChallengeFromParentView(state, childId) {
     id: String(newest.challenge_id),
     kind: (_d = newest.task) == null ? void 0 : _d.kind,
     question: typeof payload.question === "string" ? payload.question : "",
-    options: Array.isArray(payload.options) ? payload.options.filter((option) => typeof option === "string") : void 0,
+    options: Array.isArray(payload.options) ? payload.options.filter((option2) => typeof option2 === "string") : void 0,
     attempts: newest.attempts_used,
     maxAttempts: newest.max_attempts
   };
@@ -774,7 +774,7 @@ function renderBody(view) {
   let body = `<div class="question">${escapeHtml(challenge.question)}</div>`;
   if ((_a = challenge.options) == null ? void 0 : _a.length) {
     const buttons = challenge.options.map(
-      (option) => `<button class="secondary" data-answer="${escapeHtml(option)}" ${busy ? "disabled" : ""}>${escapeHtml(option)}</button>`
+      (option2) => `<button class="secondary" data-answer="${escapeHtml(option2)}" ${busy ? "disabled" : ""}>${escapeHtml(option2)}</button>`
     ).join("");
     return body + `<div class="options">${buttons}</div>`;
   }
@@ -869,7 +869,7 @@ function renderInto(root, view) {
 }
 
 // src/lerntausch-cards.ts
-var MODULE_VERSION = "0.7.2";
+var MODULE_VERSION = "0.8.0";
 var LernTauschCardsCard = class extends HTMLElement {
   constructor() {
     super();
@@ -1245,12 +1245,17 @@ function childRow(child) {
     schoolType: text(child.school_type) || void 0
   };
 }
-function taskRow(task) {
+function taskRow(task, privileges) {
+  var _a;
+  const id = text(task.task_id);
   return {
-    id: text(task.task_id),
+    id,
     question: text(task.question),
     kind: text(task.kind),
-    grade: optionalNumber(task.grade)
+    grade: optionalNumber(task.grade),
+    subject: text(task.subject),
+    tags: list(task.tags).map((tag) => text(tag)).filter((tag) => tag !== ""),
+    privileges: (_a = privileges.get(id)) != null ? _a : []
   };
 }
 function ruleRow(rule, questions) {
@@ -1306,6 +1311,7 @@ function parentRow(parent) {
   };
 }
 function resolvePanel(document) {
+  var _a;
   const children = list(document == null ? void 0 : document.children);
   const tasks = list(document == null ? void 0 : document.tasks);
   const rules = list(document == null ? void 0 : document.rules);
@@ -1314,13 +1320,23 @@ function resolvePanel(document) {
     const id = text(task.task_id);
     if (id) questions.set(id, text(task.question));
   }
+  const privileges = /* @__PURE__ */ new Map();
+  for (const rule of rules) {
+    const privilege = text(rule.privilege);
+    for (const id of list(rule.task_ids)) {
+      const key = text(id);
+      const known = (_a = privileges.get(key)) != null ? _a : [];
+      if (privilege && !known.includes(privilege)) known.push(privilege);
+      privileges.set(key, known);
+    }
+  }
   const issues = list(document == null ? void 0 : document.repair_issues);
   return {
     // The command is parent-only, so a document that carries no key at all is
     // not a parent's document: the panel says so instead of showing nothing.
     isParent: document !== void 0 && document !== null,
     children: children.map(childRow),
-    tasks: tasks.map(taskRow),
+    tasks: tasks.map((task) => taskRow(task, privileges)),
     rules: rules.map((rule) => ruleRow(rule, questions)),
     rewards: list(document == null ? void 0 : document.rewards).map(rewardRow),
     choreopsLinks: list(document == null ? void 0 : document.choreops_links).map(linkRow),
@@ -1332,24 +1348,6 @@ function resolvePanel(document) {
     repairIssues: issues.map((issue) => text(issue)).filter((issue) => issue !== "")
   };
 }
-var PANEL_STYLE = `
-  .panel { max-width: 960px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
-  .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  h1 { font-size: 1.5rem; font-weight: 600; margin: 0; }
-  h2 { font-size: 1.1rem; font-weight: 600; margin: 0 0 8px; }
-  .hint { color: var(--secondary-text-color); margin: 0; }
-  .block { background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 12px; padding: 16px; }
-  table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
-  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--divider-color); vertical-align: top; }
-  th { color: var(--secondary-text-color); font-weight: 500; }
-  tr:last-child td { border-bottom: none; }
-  .muted { color: var(--secondary-text-color); }
-  .error { color: var(--error-color); }
-  .notes { margin: 8px 0 0; padding-left: 20px; color: var(--secondary-text-color); font-size: 0.9rem; }
-  .list { margin: 0; padding-left: 20px; color: var(--secondary-text-color); font-size: 0.95rem; }
-  button { min-height: 44px; min-width: 44px; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--primary-color); background: var(--primary-color); color: var(--text-primary-color); font-size: 1rem; cursor: pointer; }
-  button:disabled { opacity: 0.6; cursor: default; }
-`;
 
 // src/panel-i18n.ts
 var PANEL_CATEGORY = "selector";
@@ -1414,25 +1412,68 @@ var PANEL_STRING_NAMES = {
   noLinks: "no_links",
   noChoreOpsRewards: "no_choreops_rewards",
   noParents: "no_parents",
-  noApprovers: "no_approvers"
+  noApprovers: "no_approvers",
+  tabOverview: "tab_overview",
+  tabChoreops: "tab_choreops",
+  pages: "pages",
+  openSettings: "open_settings",
+  overviewHint: "overview_hint",
+  search: "search",
+  searchPlaceholder: "search_placeholder",
+  subject: "subject",
+  topics: "topics",
+  allSubjects: "all_subjects",
+  noSubject: "no_subject",
+  allGrades: "all_grades",
+  noGrade: "no_grade",
+  gradeN: "grade_n",
+  allKinds: "all_kinds",
+  allTopics: "all_topics",
+  groupBy: "group_by",
+  groupNone: "group_none",
+  usedBy: "used_by",
+  notUsed: "not_used",
+  range: "range",
+  filtered: "filtered",
+  noMatch: "no_match",
+  resetFilters: "reset_filters",
+  previous: "previous",
+  next: "next",
+  pageOf: "page_of",
+  perPage: "per_page",
+  more: "more",
+  kindMath: "kind_math",
+  kindMc: "kind_mc",
+  kindVocab: "kind_vocab"
 };
-async function loadPanelStrings(hass) {
+async function loadPanelTranslations(hass) {
   const overrides = {};
   const load = hass.loadBackendTranslation;
-  if (!load) return overrides;
+  if (!load) return { overrides };
   let localize;
   try {
     localize = await load(PANEL_CATEGORY, PANEL_DOMAIN);
   } catch (e) {
-    return overrides;
+    return { overrides };
   }
   for (const [field, name] of Object.entries(PANEL_STRING_NAMES)) {
     const value = localize(panelKey(name));
     if (value) overrides[field] = value;
   }
-  return overrides;
+  const labels = (block, key) => {
+    try {
+      return localize(`component.${PANEL_DOMAIN}.${PANEL_CATEGORY}.${block}.options.${key}`) || "";
+    } catch (e) {
+      return "";
+    }
+  };
+  return { overrides, labels };
 }
 var PanelStringsLoader = class {
+  /** The names of Fächer and topics, once the translations have arrived. */
+  get labels() {
+    return this._labels;
+  }
   /** The strings of Home Assistant, once they have arrived. */
   get overrides() {
     return this._overrides;
@@ -1446,60 +1487,57 @@ var PanelStringsLoader = class {
   async load(hass, language) {
     if (this._language === language) return false;
     this._language = language;
-    const overrides = await loadPanelStrings(hass);
+    const { overrides, labels } = await loadPanelTranslations(hass);
     if (this._language !== language) return false;
     this._overrides = overrides;
+    this._labels = labels;
     return true;
   }
 };
 
-// src/panel-view.ts
-function panelRenderKey(view) {
-  return JSON.stringify({
-    resolution: view.resolution,
-    loading: view.loading,
-    error: view.error,
-    noRights: view.noRights
-  });
-}
-function renderPanel(view) {
-  const { strings, resolution } = view;
-  const error = view.error ? `<div class="error" role="alert">${escapeHtml(strings.error)}: ${escapeHtml(
-    view.error === "timeout" ? strings.timeout : view.error
-  )}</div>` : "";
-  const loading = view.loading ? `<div class="muted" role="status">${escapeHtml(strings.loading)}</div>` : "";
-  const body = view.loading ? "" : view.noRights ? `<div class="muted">${escapeHtml(strings.noRights)}</div>` : view.error ? "" : renderSections(resolution, view);
-  return `<style>${PANEL_STYLE}</style>
-    <div class="panel">
-      <div class="head">
-        <h1>${escapeHtml(strings.heading)}</h1>
-        <button data-action="reload">${escapeHtml(strings.reload)}</button>
-      </div>
-      <p class="hint">${escapeHtml(strings.hint)}</p>
-      ${error}${loading}${body}
-    </div>`;
-}
-function renderSections(resolution, view) {
-  const { strings } = view;
-  if (!resolution.isParent) {
-    return `<div class="muted">${escapeHtml(strings.noRights)}</div>`;
+// src/panel-labels.ts
+var SUBJECTS = {
+  de: {
+    math: "Mathematik",
+    vocabulary: "Vokabular",
+    geography: "Erdkunde",
+    science: "Naturkunde",
+    grammar: "Grammatik",
+    history: "Historie"
+  },
+  en: {
+    math: "Mathematics",
+    vocabulary: "Vocabulary",
+    geography: "Geography",
+    science: "Science",
+    grammar: "Grammar",
+    history: "History"
   }
-  const empty = resolution.children.length === 0 && resolution.tasks.length === 0 && resolution.rules.length === 0 && resolution.rewards.length === 0 && resolution.choreopsLinks.length === 0 && resolution.choreopsRewards.length === 0 && resolution.parents.length === 0 && resolution.approvers.length === 0;
-  if (empty) {
-    return `<div class="block"><div class="muted">${escapeHtml(strings.empty)}</div></div>`;
-  }
-  return [
-    renderChildren(resolution.children, view),
-    renderTasks(resolution.tasks, view),
-    renderRules(resolution.rules, view),
-    renderRewards(resolution.rewards, view),
-    renderLinks(resolution.choreopsLinks, view),
-    renderChoreOpsRewards(resolution.choreopsRewards, view),
-    renderParents(resolution.parents, view),
-    renderApprovers(resolution.approvers, view),
-    renderIssues(resolution.repairIssues, view)
-  ].join("");
+};
+function lang(language) {
+  return (language || "en").toLowerCase().startsWith("de") ? "de" : "en";
 }
+function fill(template, values) {
+  return template.replace(
+    /%(\w+)%/g,
+    (match, name) => name in values ? String(values[name]) : match
+  );
+}
+function subjectLabel(key, language, labels) {
+  return (labels == null ? void 0 : labels("catalog_subject", key)) || SUBJECTS[lang(language)][key] || key;
+}
+function topicLabel(key, labels) {
+  return (labels == null ? void 0 : labels("catalog_topic", key)) || key;
+}
+function kindLabel(kind, strings) {
+  if (kind === "math") return strings.kindMath;
+  if (kind === "mc") return strings.kindMc;
+  if (kind === "vocab") return strings.kindVocab;
+  return kind;
+}
+
+// src/panel-pages.ts
+var RULE_TASKS_SHOWN = 3;
 function renderChildren(children, view) {
   const { strings } = view;
   const rows = children.map(
@@ -1513,7 +1551,7 @@ function renderChildren(children, view) {
   ).join("");
   return `<section class="block">
       <h2>${escapeHtml(strings.children)}</h2>
-      <table>
+      <div class="scroll"><table>
         <thead><tr>
           <th>${escapeHtml(strings.name)}</th>
           <th>${escapeHtml(strings.account)}</th>
@@ -1522,28 +1560,7 @@ function renderChildren(children, view) {
           <th>${escapeHtml(strings.schoolType)}</th>
         </tr></thead>
         <tbody>${rows || emptyRow(5, strings.noChildren)}</tbody>
-      </table>
-    </section>`;
-}
-function renderTasks(tasks, view) {
-  const { strings } = view;
-  const rows = tasks.map(
-    (task) => `<tr>
-        <td>${escapeHtml(task.question || task.id)}</td>
-        <td>${escapeHtml(task.kind)}</td>
-        <td>${task.grade === void 0 ? "" : escapeHtml(String(task.grade))}</td>
-      </tr>`
-  ).join("");
-  return `<section class="block">
-      <h2>${escapeHtml(strings.tasks)}</h2>
-      <table>
-        <thead><tr>
-          <th>${escapeHtml(strings.question)}</th>
-          <th>${escapeHtml(strings.kind)}</th>
-          <th>${escapeHtml(strings.grade)}</th>
-        </tr></thead>
-        <tbody>${rows || emptyRow(3, strings.noTasks)}</tbody>
-      </table>
+      </table></div>
     </section>`;
 }
 function renderRules(rules, view) {
@@ -1551,7 +1568,7 @@ function renderRules(rules, view) {
   const rows = rules.map(
     (rule) => `<tr>
         <td>${escapeHtml(rule.privilege)}</td>
-        <td>${escapeHtml(rule.tasks.join(", "))}</td>
+        <td>${escapeHtml(ruleTasks(rule.tasks, view))}</td>
         <td>${rule.maxAttempts === void 0 ? "" : escapeHtml(String(rule.maxAttempts))}</td>
         <td>${rule.expiryMinutes === void 0 ? "" : escapeHtml(String(rule.expiryMinutes))}</td>
         <td>${rule.lockoutMinutes === void 0 ? "" : escapeHtml(String(rule.lockoutMinutes))}</td>
@@ -1562,7 +1579,7 @@ function renderRules(rules, view) {
   ).join("");
   return `<section class="block">
       <h2>${escapeHtml(strings.rules)}</h2>
-      <table>
+      <div class="scroll"><table>
         <thead><tr>
           <th>${escapeHtml(strings.privilege)}</th>
           <th>${escapeHtml(strings.ruleTasks)}</th>
@@ -1572,8 +1589,13 @@ function renderRules(rules, view) {
           <th>${escapeHtml(strings.approval)}</th>
         </tr></thead>
         <tbody>${rows || emptyRow(6, strings.noRules)}</tbody>
-      </table>
+      </table></div>
     </section>`;
+}
+function ruleTasks(tasks, view) {
+  const shown = tasks.slice(0, RULE_TASKS_SHOWN).join(", ");
+  const rest = tasks.length - RULE_TASKS_SHOWN;
+  return rest > 0 ? `${shown} ${fill(view.strings.more, { count: rest })}` : shown;
 }
 function renderRewards(rewards, view) {
   const { strings } = view;
@@ -1588,7 +1610,7 @@ function renderRewards(rewards, view) {
   ).join("");
   return `<section class="block">
       <h2>${escapeHtml(strings.rewards)}</h2>
-      <table>
+      <div class="scroll"><table>
         <thead><tr>
           <th>${escapeHtml(strings.privilege)}</th>
           <th>${escapeHtml(strings.entity)}</th>
@@ -1597,7 +1619,7 @@ function renderRewards(rewards, view) {
           <th>${escapeHtml(strings.revert)}</th>
         </tr></thead>
         <tbody>${rows || emptyRow(5, strings.noRewards)}</tbody>
-      </table>
+      </table></div>
     </section>`;
 }
 function renderLinks(links, view) {
@@ -1615,7 +1637,7 @@ function renderLinks(links, view) {
   ).join("");
   return `<section class="block">
       <h2>${escapeHtml(strings.choreopsLinks)}</h2>
-      <table>
+      <div class="scroll"><table>
         <thead><tr>
           <th>${escapeHtml(strings.child)}</th>
           <th>${escapeHtml(strings.privilege)}</th>
@@ -1626,7 +1648,7 @@ function renderLinks(links, view) {
           <th>${escapeHtml(strings.bonus)}</th>
         </tr></thead>
         <tbody>${rows || emptyRow(7, strings.noLinks)}</tbody>
-      </table>
+      </table></div>
     </section>`;
 }
 function renderChoreOpsRewards(rewards, view) {
@@ -1640,14 +1662,14 @@ function renderChoreOpsRewards(rewards, view) {
   ).join("");
   return `<section class="block">
       <h2>${escapeHtml(strings.choreopsRewards)}</h2>
-      <table>
+      <div class="scroll"><table>
         <thead><tr>
           <th>${escapeHtml(strings.privilege)}</th>
           <th>${escapeHtml(strings.choreopsReward)}</th>
           <th>${escapeHtml(strings.cost)}</th>
         </tr></thead>
         <tbody>${rows || emptyRow(3, strings.noChoreOpsRewards)}</tbody>
-      </table>
+      </table></div>
     </section>`;
 }
 function renderParents(parents, view) {
@@ -1662,7 +1684,7 @@ function renderParents(parents, view) {
   ).join("");
   return `<section class="block">
       <h2>${escapeHtml(strings.parents)}</h2>
-      <table>
+      <div class="scroll"><table>
         <thead><tr>
           <th>${escapeHtml(strings.account)}</th>
           <th>${escapeHtml(strings.notify)}</th>
@@ -1670,7 +1692,7 @@ function renderParents(parents, view) {
           <th>${escapeHtml(strings.ownView)}</th>
         </tr></thead>
         <tbody>${rows || emptyRow(4, strings.noParents)}</tbody>
-      </table>
+      </table></div>
     </section>`;
 }
 function renderApprovers(approvers, view) {
@@ -1694,11 +1716,372 @@ function emptyRow(columns, text2) {
   return `<tr><td colspan="${columns}" class="muted">${escapeHtml(text2)}</td></tr>`;
 }
 
+// src/panel-style.ts
+var PANEL_STYLE = `
+  :host { display: block; }
+  .panel { max-width: 1100px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 1.5rem; font-weight: 600; margin: 0; }
+  h2 { font-size: 1.1rem; font-weight: 600; margin: 0 0 8px; }
+  h3 { font-size: 1rem; font-weight: 600; margin: 0; }
+  .hint { color: var(--secondary-text-color); margin: 0; }
+  .block { background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 12px; padding: 16px; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--divider-color); vertical-align: top; }
+  th { color: var(--secondary-text-color); font-weight: 500; }
+  tr:last-child td { border-bottom: none; }
+  tr.group td { background: var(--secondary-background-color); font-weight: 600; padding-top: 10px; }
+  .count { color: var(--secondary-text-color); font-weight: 400; margin-left: 6px; }
+  .muted { color: var(--secondary-text-color); }
+  .small { font-size: 0.8rem; }
+  .error { color: var(--error-color); }
+  .notes { margin: 8px 0 0; padding-left: 20px; color: var(--secondary-text-color); font-size: 0.9rem; }
+  .list { margin: 0; padding-left: 20px; color: var(--secondary-text-color); font-size: 0.95rem; }
+  .chip { display: inline-block; padding: 1px 8px; margin: 1px 4px 1px 0; border-radius: 10px; background: var(--secondary-background-color); font-size: 0.8rem; }
+  button { min-height: 40px; min-width: 40px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--primary-color); background: var(--primary-color); color: var(--text-primary-color); font-size: 0.95rem; cursor: pointer; }
+  button.plain { background: transparent; color: var(--primary-color); }
+  button:disabled { opacity: 0.5; cursor: default; }
+  a.settings { color: var(--primary-color); }
+  .tabs { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--divider-color); }
+  .tabs button { background: transparent; color: var(--primary-text-color); border: none; border-bottom: 3px solid transparent; border-radius: 0; }
+  .tabs button[aria-selected="true"] { color: var(--primary-color); border-bottom-color: var(--primary-color); font-weight: 600; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+  .tiles button { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 16px; background: var(--card-background-color); color: var(--primary-text-color); border: 1px solid var(--divider-color); border-radius: 12px; text-align: left; }
+  .tiles button .number { font-size: 1.8rem; font-weight: 600; color: var(--primary-color); }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+  .toolbar label { display: flex; flex-direction: column; gap: 2px; font-size: 0.8rem; color: var(--secondary-text-color); }
+  .toolbar input, .toolbar select { min-height: 36px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); font-size: 0.95rem; }
+  .toolbar input { min-width: 220px; }
+  .pager { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .pager .buttons { display: flex; gap: 8px; align-items: center; }
+`;
+
+// src/panel-tasks.ts
+var ALL = "";
+var NONE = "-";
+var PAGE_SIZES = [25, 50, 100];
+function defaultTaskQuery() {
+  return {
+    search: "",
+    subject: ALL,
+    grade: ALL,
+    kind: ALL,
+    topic: ALL,
+    group: "subject",
+    page: 1,
+    pageSize: PAGE_SIZES[0]
+  };
+}
+function haystack(task) {
+  return [task.question, task.id, task.subject, ...task.tags].join(" ").toLowerCase();
+}
+function matches(task, query, words) {
+  if (query.subject === NONE ? task.subject !== "" : query.subject && task.subject !== query.subject) {
+    return false;
+  }
+  if (query.grade === NONE) {
+    if (task.grade !== void 0) return false;
+  } else if (query.grade && String(task.grade) !== query.grade) {
+    return false;
+  }
+  if (query.kind && task.kind !== query.kind) return false;
+  if (query.topic && !task.tags.includes(query.topic)) return false;
+  if (words.length) {
+    const text2 = haystack(task);
+    if (!words.every((word) => text2.includes(word))) return false;
+  }
+  return true;
+}
+function groupKey(task, group) {
+  if (group === "subject") return task.subject || NONE;
+  if (group === "grade") return task.grade === void 0 ? NONE : String(task.grade);
+  if (group === "kind") return task.kind || NONE;
+  return "";
+}
+function compareKeys(a, b, group) {
+  if (a === b) return 0;
+  if (a === NONE) return 1;
+  if (b === NONE) return -1;
+  if (group === "grade") return Number(a) - Number(b);
+  return a.localeCompare(b);
+}
+function compareTasks(a, b) {
+  var _a, _b;
+  const ga = (_a = a.grade) != null ? _a : Number.MAX_SAFE_INTEGER;
+  const gb = (_b = b.grade) != null ? _b : Number.MAX_SAFE_INTEGER;
+  if (ga !== gb) return ga - gb;
+  return (a.question || a.id).localeCompare(b.question || b.id, void 0, { numeric: true });
+}
+function taskOptions(tasks) {
+  const subjects = /* @__PURE__ */ new Set();
+  const grades = /* @__PURE__ */ new Set();
+  const kinds = /* @__PURE__ */ new Set();
+  const topics = /* @__PURE__ */ new Set();
+  let withoutSubject = false;
+  let withoutGrade = false;
+  for (const task of tasks) {
+    if (task.subject) subjects.add(task.subject);
+    else withoutSubject = true;
+    if (task.grade !== void 0) grades.add(task.grade);
+    else withoutGrade = true;
+    if (task.kind) kinds.add(task.kind);
+    for (const tag of task.tags) topics.add(tag);
+  }
+  return {
+    subjects: [...subjects].sort(),
+    grades: [...grades].sort((a, b) => a - b),
+    kinds: [...kinds].sort(),
+    topics: [...topics].sort(),
+    withoutSubject,
+    withoutGrade
+  };
+}
+function queryTasks(tasks, query) {
+  var _a, _b;
+  const words = query.search.toLowerCase().split(/\s+/).filter((word) => word !== "");
+  const kept = tasks.filter((task) => matches(task, query, words));
+  const sorted = kept.map((task) => ({ task, key: groupKey(task, query.group) })).sort((a, b) => compareKeys(a.key, b.key, query.group) || compareTasks(a.task, b.task));
+  const totals = /* @__PURE__ */ new Map();
+  for (const { key } of sorted) totals.set(key, ((_a = totals.get(key)) != null ? _a : 0) + 1);
+  const pageSize = Math.max(1, Math.floor(query.pageSize) || PAGE_SIZES[0]);
+  const pages = Math.max(1, Math.ceil(sorted.length / pageSize));
+  const page = Math.min(Math.max(1, Math.floor(query.page) || 1), pages);
+  const start = (page - 1) * pageSize;
+  const slice = sorted.slice(start, start + pageSize);
+  const groups = [];
+  for (const { task, key } of slice) {
+    const last = groups[groups.length - 1];
+    if (last && last.key === key) last.rows.push(task);
+    else groups.push({ key, total: (_b = totals.get(key)) != null ? _b : 0, rows: [task] });
+  }
+  return {
+    total: tasks.length,
+    matched: sorted.length,
+    page,
+    pages,
+    from: slice.length ? start + 1 : 0,
+    to: start + slice.length,
+    groups,
+    options: taskOptions(tasks),
+    filtered: words.length > 0 || query.subject !== ALL || query.grade !== ALL || query.kind !== ALL || query.topic !== ALL
+  };
+}
+
+// src/panel-tasks-view.ts
+function option(value, label, selected) {
+  const mark = value === selected ? " selected" : "";
+  return `<option value="${escapeHtml(value)}"${mark}>${escapeHtml(label)}</option>`;
+}
+function select(name, label, options) {
+  return `<label>${escapeHtml(label)}<select data-filter="${name}">${options}</select></label>`;
+}
+function renderTaskToolbar(view, options) {
+  const { strings } = view;
+  const query = view.taskQuery;
+  const subjects = option(ALL, strings.allSubjects, query.subject) + options.subjects.map((key) => option(key, subjectLabel(key, view.language, view.labels), query.subject)).join("") + (options.withoutSubject ? option(NONE, strings.noSubject, query.subject) : "");
+  const grades = option(ALL, strings.allGrades, query.grade) + options.grades.map((grade) => option(String(grade), fill(strings.gradeN, { grade }), query.grade)).join("") + (options.withoutGrade ? option(NONE, strings.noGrade, query.grade) : "");
+  const kinds = option(ALL, strings.allKinds, query.kind) + options.kinds.map((kind) => option(kind, kindLabel(kind, strings), query.kind)).join("");
+  const topics = option(ALL, strings.allTopics, query.topic) + options.topics.map((tag) => option(tag, topicLabel(tag, view.labels), query.topic)).join("");
+  const groupings = [
+    ["subject", strings.subject],
+    ["grade", strings.grade],
+    ["kind", strings.kind],
+    ["none", strings.groupNone]
+  ];
+  const group = groupings.map(([key, label]) => option(key, label, query.group)).join("");
+  const sizes = PAGE_SIZES.map(
+    (size) => option(String(size), `${size} ${strings.perPage}`, String(query.pageSize))
+  ).join("");
+  return `<div class="toolbar" role="search">
+      <label>${escapeHtml(strings.search)}<input type="search" data-filter="search"
+        value="${escapeHtml(query.search)}" placeholder="${escapeHtml(strings.searchPlaceholder)}"></label>
+      ${select("subject", strings.subject, subjects)}
+      ${select("grade", strings.grade, grades)}
+      ${select("kind", strings.kind, kinds)}
+      ${options.topics.length ? select("topic", strings.topics, topics) : ""}
+      ${select("group", strings.groupBy, group)}
+      ${select("pageSize", strings.perPage, sizes)}
+    </div>`;
+}
+function groupHeading(group, grouping, view) {
+  if (grouping === "none") return "";
+  const { strings } = view;
+  let label;
+  if (grouping === "subject") {
+    label = group.key === NONE ? strings.noSubject : subjectLabel(group.key, view.language, view.labels);
+  } else if (grouping === "grade") {
+    label = group.key === NONE ? strings.noGrade : fill(strings.gradeN, { grade: group.key });
+  } else {
+    label = kindLabel(group.key, strings);
+  }
+  return `<tr class="group"><td colspan="5">${escapeHtml(label)}<span class="count">${group.total}</span></td></tr>`;
+}
+function renderTaskResults(view) {
+  const { strings } = view;
+  const tasks = view.resolution.tasks;
+  if (!tasks.length) return `<div class="muted">${escapeHtml(strings.noTasks)}</div>`;
+  const page = queryTasks(tasks, view.taskQuery);
+  const summary = page.filtered ? fill(strings.filtered, { count: page.matched, total: page.total }) : `${page.total} ${strings.tasks}`;
+  const reset = page.filtered ? `<button class="plain" data-action="reset-filters">${escapeHtml(strings.resetFilters)}</button>` : "";
+  if (!page.matched) {
+    return `<p class="muted">${escapeHtml(strings.noMatch)}</p>${reset}`;
+  }
+  const rows = page.groups.map(
+    (group) => groupHeading(group, view.taskQuery.group, view) + group.rows.map(
+      (task) => `<tr>
+        <td>${escapeHtml(task.question || task.id)}<div class="muted small">${escapeHtml(task.id)}</div></td>
+        <td>${task.grade === void 0 ? "" : escapeHtml(String(task.grade))}</td>
+        <td>${escapeHtml(task.subject ? subjectLabel(task.subject, view.language, view.labels) : strings.none)}
+          ${task.tags.map((tag) => `<span class="chip">${escapeHtml(topicLabel(tag, view.labels))}</span>`).join("")}</td>
+        <td>${escapeHtml(kindLabel(task.kind, strings))}</td>
+        <td>${task.privileges.length ? task.privileges.map((name) => `<span class="chip">${escapeHtml(name)}</span>`).join("") : `<span class="muted">${escapeHtml(strings.notUsed)}</span>`}</td>
+      </tr>`
+    ).join("")
+  ).join("");
+  return `<div class="pager"><span class="muted">${escapeHtml(summary)}</span>${reset}</div>
+    <div class="scroll"><table>
+      <thead><tr>
+        <th>${escapeHtml(strings.question)}</th>
+        <th>${escapeHtml(strings.grade)}</th>
+        <th>${escapeHtml(strings.subject)} / ${escapeHtml(strings.topics)}</th>
+        <th>${escapeHtml(strings.kind)}</th>
+        <th>${escapeHtml(strings.usedBy)}</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>
+    <div class="pager">
+      <span class="muted">${escapeHtml(fill(strings.range, { from: page.from, to: page.to, count: page.matched }))}</span>
+      <span class="buttons">
+        <button class="plain" data-action="page" data-page="${page.page - 1}"${page.page <= 1 ? " disabled" : ""}>${escapeHtml(strings.previous)}</button>
+        <span>${escapeHtml(fill(strings.pageOf, { page: page.page, pages: page.pages }))}</span>
+        <button class="plain" data-action="page" data-page="${page.page + 1}"${page.page >= page.pages ? " disabled" : ""}>${escapeHtml(strings.next)}</button>
+      </span>
+    </div>`;
+}
+function renderTaskPage(view) {
+  const { strings } = view;
+  const toolbar = view.resolution.tasks.length ? renderTaskToolbar(view, taskOptions(view.resolution.tasks)) : "";
+  return `<section class="block">
+      <h2>${escapeHtml(strings.tasks)}</h2>
+      ${toolbar}
+      <div class="task-results">${renderTaskResults(view)}</div>
+    </section>`;
+}
+
+// src/panel-view.ts
+var PANEL_TABS = [
+  "overview",
+  "children",
+  "tasks",
+  "rules",
+  "rewards",
+  "choreops",
+  "parents"
+];
+function isPanelTab(value) {
+  return typeof value === "string" && PANEL_TABS.includes(value);
+}
+var SETTINGS_PATH = "/config/integrations/integration/lerntausch";
+function panelRenderKey(view) {
+  return JSON.stringify({
+    resolution: view.resolution,
+    loading: view.loading,
+    error: view.error,
+    noRights: view.noRights,
+    tab: view.tab,
+    taskQuery: view.taskQuery
+  });
+}
+function renderPanel(view) {
+  const { strings, resolution } = view;
+  const error = view.error ? `<div class="error" role="alert">${escapeHtml(strings.error)}: ${escapeHtml(
+    view.error === "timeout" ? strings.timeout : view.error
+  )}</div>` : "";
+  const loading = view.loading ? `<div class="muted" role="status">${escapeHtml(strings.loading)}</div>` : "";
+  const body = view.loading ? "" : view.noRights ? `<div class="muted">${escapeHtml(strings.noRights)}</div>` : view.error ? "" : renderBody2(resolution, view);
+  return `<style>${PANEL_STYLE}</style>
+    <div class="panel">
+      <div class="head">
+        <h1>${escapeHtml(strings.heading)}</h1>
+        <button data-action="reload">${escapeHtml(strings.reload)}</button>
+      </div>
+      <p class="hint">${escapeHtml(strings.hint)}
+        <a class="settings" href="${SETTINGS_PATH}" data-action="settings">${escapeHtml(strings.openSettings)}</a></p>
+      ${error}${loading}${body}
+    </div>`;
+}
+function counts(resolution) {
+  return {
+    overview: 0,
+    children: resolution.children.length,
+    tasks: resolution.tasks.length,
+    rules: resolution.rules.length,
+    rewards: resolution.rewards.length,
+    choreops: resolution.choreopsLinks.length + resolution.choreopsRewards.length,
+    parents: resolution.parents.length + resolution.approvers.length
+  };
+}
+function tabLabel(tab, strings) {
+  if (tab === "overview") return strings.tabOverview;
+  if (tab === "choreops") return strings.tabChoreops;
+  return strings[tab];
+}
+function renderBody2(resolution, view) {
+  var _a;
+  const { strings } = view;
+  if (!resolution.isParent) {
+    return `<div class="muted">${escapeHtml(strings.noRights)}</div>`;
+  }
+  const numbers = counts(resolution);
+  const empty = Object.values(numbers).every((count) => count === 0);
+  if (empty) {
+    return `<div class="block"><div class="muted">${escapeHtml(strings.empty)}</div></div>`;
+  }
+  const active = (_a = view.tab) != null ? _a : "overview";
+  const tabs = PANEL_TABS.map((tab) => {
+    const count = tab === "overview" ? "" : `<span class="count">${numbers[tab]}</span>`;
+    return `<button role="tab" data-action="tab" data-tab="${tab}" aria-selected="${tab === active ? "true" : "false"}">${escapeHtml(tabLabel(tab, strings))}${count}</button>`;
+  }).join("");
+  return `<nav class="tabs" role="tablist" aria-label="${escapeHtml(strings.pages)}">${tabs}</nav>
+    ${renderPage(active, resolution, view, numbers)}`;
+}
+function renderPage(tab, resolution, view, numbers) {
+  switch (tab) {
+    case "children":
+      return renderChildren(resolution.children, view);
+    case "tasks":
+      return renderTaskPage(view);
+    case "rules":
+      return renderRules(resolution.rules, view);
+    case "rewards":
+      return renderRewards(resolution.rewards, view);
+    case "choreops":
+      return renderLinks(resolution.choreopsLinks, view) + renderChoreOpsRewards(resolution.choreopsRewards, view);
+    case "parents":
+      return renderParents(resolution.parents, view) + renderApprovers(resolution.approvers, view);
+    default:
+      return renderOverview(resolution, view, numbers);
+  }
+}
+function renderOverview(resolution, view, numbers) {
+  const { strings } = view;
+  const tiles = PANEL_TABS.filter((tab) => tab !== "overview").map(
+    (tab) => `<button data-action="tab" data-tab="${tab}">
+        <span class="number">${numbers[tab]}</span>
+        <span>${escapeHtml(tabLabel(tab, strings))}</span>
+      </button>`
+  ).join("");
+  return `<p class="hint">${escapeHtml(strings.overviewHint)}</p>
+    <div class="tiles">${tiles}</div>
+    ${renderIssues(resolution.repairIssues, view)}`;
+}
+
 // src/panel-strings.ts
 var DE2 = {
   heading: "LernTausch",
   reload: "Neu laden",
-  hint: "Diese Seite zeigt, was dieser Eintrag eingerichtet hat. Ge\xE4ndert wird unter \u201EKonfigurieren\u201C \xFCber die Kind-, Aufgaben-, Regel-, Pr\xE4mien-, ChoreOps- und Eltern-Untereintr\xE4ge.",
+  hint: "Diese Seite zeigt, was dieser Eintrag eingerichtet hat.",
   loading: "Lade \u2026",
   error: "Fehler",
   noRights: "Diese Seite zeigt die Konfiguration eines Elternteils. Bitte mit einem Elternkonto anmelden.",
@@ -1751,12 +2134,44 @@ var DE2 = {
   noLinks: "Keine ChoreOps-Zuordnungen eingerichtet.",
   noChoreOpsRewards: "Keine ChoreOps-Pr\xE4mien eingerichtet.",
   noParents: "Keine Elternteile eingerichtet.",
-  noApprovers: "Keine weiteren freigabeberechtigten Konten."
+  noApprovers: "Keine weiteren freigabeberechtigten Konten.",
+  tabOverview: "\xDCbersicht",
+  tabChoreops: "ChoreOps",
+  pages: "Bereiche",
+  openSettings: "\xC4ndern unter \u201EKonfigurieren\u201C (Kinder, Aufgaben, Regeln, Pr\xE4mien, Eltern)",
+  overviewHint: "W\xE4hle einen Bereich, um alle Eintr\xE4ge zu sehen.",
+  search: "Suchen",
+  searchPlaceholder: "Frage, Id oder Thema \u2026",
+  subject: "Fach",
+  topics: "Themen",
+  allSubjects: "Alle F\xE4cher",
+  noSubject: "Ohne Fach",
+  allGrades: "Alle Klassen",
+  noGrade: "Ohne Klasse",
+  gradeN: "Klasse %grade%",
+  allKinds: "Alle Arten",
+  allTopics: "Alle Themen",
+  groupBy: "Gruppieren nach",
+  groupNone: "nicht gruppieren",
+  usedBy: "Verwendet in",
+  notUsed: "keiner Regel",
+  range: "%from%\u2013%to% von %count%",
+  filtered: "%count% von %total% Aufgaben passen",
+  noMatch: "Keine Aufgabe passt zu den Filtern.",
+  resetFilters: "Filter zur\xFCcksetzen",
+  previous: "Zur\xFCck",
+  next: "Weiter",
+  pageOf: "Seite %page% von %pages%",
+  perPage: "pro Seite",
+  more: "\u2026 und %count% weitere",
+  kindMath: "Rechnen",
+  kindMc: "Auswahl",
+  kindVocab: "Kurzantwort"
 };
 var EN2 = {
   heading: "LernTausch",
   reload: "Reload",
-  hint: "This page shows what this entry has set up. Change it under \u201CConfigure\u201D with the child, task, rule, reward, ChoreOps and parent subentries.",
+  hint: "This page shows what this entry has set up.",
   loading: "Loading \u2026",
   error: "Error",
   noRights: "This page shows the configuration of a parent. Please sign in with a parent account.",
@@ -1809,7 +2224,39 @@ var EN2 = {
   noLinks: "No ChoreOps mappings configured.",
   noChoreOpsRewards: "No ChoreOps rewards configured.",
   noParents: "No parents configured.",
-  noApprovers: "No further accounts that may approve."
+  noApprovers: "No further accounts that may approve.",
+  tabOverview: "Overview",
+  tabChoreops: "ChoreOps",
+  pages: "Sections",
+  openSettings: "Change under \u201CConfigure\u201D (children, tasks, rules, rewards, parents)",
+  overviewHint: "Pick a section to see all of its entries.",
+  search: "Search",
+  searchPlaceholder: "Question, id or topic \u2026",
+  subject: "Subject",
+  topics: "Topics",
+  allSubjects: "All subjects",
+  noSubject: "No subject",
+  allGrades: "All classes",
+  noGrade: "No class",
+  gradeN: "Class %grade%",
+  allKinds: "All kinds",
+  allTopics: "All topics",
+  groupBy: "Group by",
+  groupNone: "no grouping",
+  usedBy: "Used by",
+  notUsed: "no rule",
+  range: "%from%\u2013%to% of %count%",
+  filtered: "%count% of %total% tasks match",
+  noMatch: "No task matches the filters.",
+  resetFilters: "Reset filters",
+  previous: "Previous",
+  next: "Next",
+  pageOf: "Page %page% of %pages%",
+  perPage: "per page",
+  more: "\u2026 and %count% more",
+  kindMath: "Arithmetic",
+  kindMc: "Multiple choice",
+  kindVocab: "Short answer"
 };
 function panelStringsFor(language, overrides) {
   const base = (language || "en").toLowerCase().startsWith("de") ? DE2 : EN2;
@@ -1863,8 +2310,24 @@ var LernTauschPanel = class extends HTMLElement {
      * built-in fallback.
      */
     this._strings = new PanelStringsLoader();
+    /** The page the parent is on. */
+    this._tab = readTab();
+    /** The search and filters of the task page. */
+    this._taskQuery = defaultTaskQuery();
     const root = this.attachShadow({ mode: "open" });
     root.addEventListener("click", (event) => this._onClick(event));
+    root.addEventListener("input", (event) => this._onInput(event));
+    root.addEventListener("change", (event) => this._onInput(event));
+  }
+  /**
+   * The panel was attached (again).
+   *
+   * The frontend keeps the element while the parent is on another page -- for
+   * example adding a child under "Configure". Coming back reads the document
+   * again, so the new child is there without pressing "Reload".
+   */
+  connectedCallback() {
+    if (this._loaded) void this._load(true);
   }
   /** Home Assistant hands the panel a fresh ``hass`` on every change. */
   set hass(hass) {
@@ -1987,31 +2450,107 @@ var LernTauschPanel = class extends HTMLElement {
       if (timer !== void 0) clearTimeout(timer);
     }
   }
-  /** Render the panel. */
-  _render() {
-    const root = this.shadowRoot;
-    if (!root) return;
-    const view = {
+  _view() {
+    return {
       strings: panelStringsFor(this._language(), this._strings.overrides),
       resolution: this._resolution,
       loading: this._pending || this._waiting,
       error: this._error,
       noRights: this._noRights,
-      language: this._language()
+      language: this._language(),
+      tab: this._tab,
+      taskQuery: this._taskQuery,
+      labels: this._strings.labels
     };
+  }
+  /** Render the panel. */
+  _render() {
+    const root = this.shadowRoot;
+    if (!root) return;
+    const view = this._view();
     const key = panelRenderKey(view);
     if (key === this._renderKey) return;
     this._renderKey = key;
     root.innerHTML = renderPanel(view);
   }
-  _onClick(event) {
+  /**
+   * Render the results of the task page only.
+   *
+   * The toolbar stays as it is, so the search field keeps its focus and caret
+   * while the parent types. Without the container the whole panel renders.
+   */
+  _renderResults() {
     var _a;
+    const container = (_a = this.shadowRoot) == null ? void 0 : _a.querySelector(".task-results");
+    if (!container) {
+      this._render();
+      return;
+    }
+    const view = this._view();
+    this._renderKey = panelRenderKey(view);
+    container.innerHTML = renderTaskResults(view);
+  }
+  _onClick(event) {
     const target = event.target;
     if (!target) return;
-    const action = (_a = target.closest("[data-action]")) == null ? void 0 : _a.dataset.action;
+    const element = target.closest("[data-action]");
+    const action = element == null ? void 0 : element.dataset.action;
     if (action === "reload") void this._load(true);
+    else if (action === "tab" && isPanelTab(element == null ? void 0 : element.dataset.tab)) this._showTab(element.dataset.tab);
+    else if (action === "page") {
+      this._taskQuery = __spreadProps(__spreadValues({}, this._taskQuery), { page: Number(element == null ? void 0 : element.dataset.page) || 1 });
+      this._renderResults();
+    } else if (action === "reset-filters") {
+      this._taskQuery = __spreadProps(__spreadValues({}, defaultTaskQuery()), { group: this._taskQuery.group, pageSize: this._taskQuery.pageSize });
+      this._renderKey = "";
+      this._render();
+    } else if (action === "settings") {
+      event.preventDefault();
+      navigate(SETTINGS_PATH);
+    }
+  }
+  /** Show one page and remember it in the URL's hash. */
+  _showTab(tab) {
+    this._tab = tab;
+    writeTab(tab);
+    this._render();
+  }
+  /** A filter of the task page changed. */
+  _onInput(event) {
+    var _a, _b;
+    const target = event.target;
+    const filter = (_a = target == null ? void 0 : target.dataset) == null ? void 0 : _a.filter;
+    if (!target || !filter) return;
+    const value = String((_b = target.value) != null ? _b : "");
+    const query = __spreadProps(__spreadValues({}, this._taskQuery), { page: 1 });
+    if (filter === "search") {
+      if (event.type !== "input" || value === query.search) return;
+      this._taskQuery = __spreadProps(__spreadValues({}, query), { search: value });
+      this._renderResults();
+      return;
+    }
+    if (filter === "group") query.group = value;
+    else if (filter === "pageSize") query.pageSize = Number(value) || query.pageSize;
+    else if (filter === "subject" || filter === "grade" || filter === "kind" || filter === "topic") {
+      query[filter] = value;
+    } else return;
+    this._taskQuery = query;
+    this._renderResults();
   }
 };
+function readTab() {
+  const hash = typeof location === "undefined" ? "" : location.hash.replace(/^#/, "");
+  return isPanelTab(hash) ? hash : "overview";
+}
+function writeTab(tab) {
+  if (typeof history === "undefined" || typeof location === "undefined") return;
+  history.replaceState(history.state, "", `${location.pathname}${location.search}#${tab}`);
+}
+function navigate(path) {
+  if (typeof history === "undefined" || typeof window === "undefined") return;
+  history.pushState(null, "", path);
+  window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+}
 
 // src/index.ts
 customElements.define(CARD_TYPE, LernTauschCardsCard);

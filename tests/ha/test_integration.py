@@ -161,6 +161,51 @@ def test_options_flow_reloads_without_listener() -> None:
     expect(hass.config_entries.reloads() == [], "setup itself scheduled no reload")
 
 
+def test_an_added_child_reloads_the_entry() -> None:
+    """
+    A child added in the UI reaches the running entry (the "only one child" bug).
+
+    Core's subentry flow only dispatches ``SIGNAL_CONFIG_ENTRY_CHANGED``; without
+    a reload the coordinator kept the children of the last setup.
+    """
+    from homeassistant.config_entries import ConfigSubentry
+
+    hass = HomeAssistant()
+    entry = ConfigEntry("eid", {"title": "Fam"})
+    asyncio.run(async_setup_entry(hass, entry))
+
+    def child(name: str) -> ConfigSubentry:
+        return ConfigSubentry(
+            data={"name": name, "ha_user_id": f"u-{name}", "birth_year": 2016},
+            subentry_type="child",
+            title=name,
+            unique_id=name.lower(),
+        )
+
+    hass.config_entries.async_add_subentry(entry, child("Ada"))
+    hass.config_entries.async_add_subentry(entry, child("Ben"))
+    expect(hass.config_entries.reloads() == ["eid"], "one reload for the batch")
+    expect(entry.update_listeners == [], "still no update listener")
+
+
+def test_a_reconfigured_subentry_does_not_reload_twice() -> None:
+    """Changing a subentry keeps its id: core's own reload is not doubled."""
+    from homeassistant.config_entries import ConfigSubentry
+
+    hass = HomeAssistant()
+    entry = ConfigEntry("eid", {"title": "Fam"})
+    subentry = ConfigSubentry(
+        data={"name": "Ada", "ha_user_id": "u-ada", "birth_year": 2016},
+        subentry_type="child",
+        title="Ada",
+        unique_id="ada",
+    )
+    hass.config_entries.async_add_subentry(entry, subentry)
+    asyncio.run(async_setup_entry(hass, entry))
+    hass.config_entries.async_update_subentry(entry, subentry, title="Ada B.")
+    expect(hass.config_entries.reloads() == [], "an edit is not a reason to reload")
+
+
 def test_the_setup_registers_the_approvers() -> None:
     """
     The entry's approvers reach the rights registry when the entry is set up.

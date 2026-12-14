@@ -189,6 +189,21 @@ def test_the_payload_of_a_task_travels_without_the_answer() -> None:
         expect(f'"{key}"' not in text, f"no {key} field travels to the panel")
 
 
+def test_a_task_carries_its_grouping_keys() -> None:
+    """The task page groups by Fach and tag: a catalog task names both."""
+    from custom_components.lerntausch.logic.catalog import CATALOG_TASKS, task_from_catalog
+    from custom_components.lerntausch.ws_config_view import config_view
+
+    entry = CATALOG_TASKS[0]
+    tagged = task_from_catalog(entry)
+    document = config_view(State(tasks=(tagged, TASK)))
+    catalog, generated = document["tasks"]
+    expect(catalog["subject"] == entry.subject, "a catalog task names its Fach")
+    expect(set(entry.topics) <= set(catalog["tags"]), "and the catalog's tags")
+    expect(generated["subject"] is None, "a generated task has no Fach")
+    expect(generated["tags"] == [], "and no tags")
+
+
 def test_an_approver_gets_the_configuration() -> None:
     """An account the entry names as approver holds the parent role."""
     hass = HomeAssistant()

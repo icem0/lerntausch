@@ -33,6 +33,12 @@ export class FakeShadowRoot {
     return null;
   }
 
+  /** Fire the input handlers with the given target. */
+  input(target: unknown): void {
+    const event = { type: "input", target } as unknown as Event;
+    for (const listener of this.listeners.input || []) listener(event);
+  }
+
   /** Fire the click handlers with the given target. */
   click(target: unknown): void {
     const event = { target, preventDefault: () => undefined } as unknown as Event;
