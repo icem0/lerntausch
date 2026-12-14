@@ -75,12 +75,12 @@ from __future__ import annotations
 
 import random
 from dataclasses import dataclass
-from datetime import datetime
 from typing import TYPE_CHECKING
 
 from .generators import seeded_random
 from .selector_pool import build_pool, grade_ok, task_grade
 from .task_filters import filters_configured, task_allowed
+from .timestamps import parse_timestamp
 from .validation import MAX_GRADE, MIN_GRADE, clamp_streak, validate_grade, validate_streak
 
 if TYPE_CHECKING:
@@ -132,7 +132,9 @@ def _is_locked(child: Child, now: str | None) -> bool:
         return False
     if now is None:
         return True
-    return datetime.fromisoformat(child.locked_until) > datetime.fromisoformat(now)
+    return parse_timestamp("child.locked_until", child.locked_until) > parse_timestamp(
+        "now", now
+    )
 
 
 def results_for_child(state: State, child_id: str) -> tuple[TaskResult, ...]:

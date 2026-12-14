@@ -125,6 +125,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     from .notify_helper import LernTauschNotifier, push_child_notifications
     from .panel_registration import async_register_config_panel
     from .subentry_reload import async_reload_on_subentry_change
+    from .wakeup_timer import WakeupTimer
 
     # A second entry from before 0.8.3 must not rebuild -- and overwrite --
     # the shared store from its own subentries.
@@ -144,6 +145,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     coordinator.add_state_listener(notifier.sync)
     notifier.sync()
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    # Deadlines and lockout ends reach the sensors without a transition.
+    timer = WakeupTimer(hass, coordinator)
+    timer.start()
+    coordinator.wakeup_timer = timer
+    entry.async_on_unload(timer.stop)
     await push_child_notifications(
         hass,
         entry.entry_id,

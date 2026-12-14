@@ -234,5 +234,7 @@ def remove_frontend(hass: HomeAssistant) -> None:
     registration added.
     """
     assets = hass.data.get(FRONTEND_SNAPSHOT_KEY)
-    if isinstance(assets, FrontendAssets):
+    if isinstance(assets, FrontendAssets) and module_url(assets) in _loaded_module_urls(hass):
+        # Without the frontend (no HTTP server) nothing was added -- and core's
+        # ``remove_extra_js_url`` would raise a ``KeyError``.
         remove_extra_js_url(hass, module_url(assets))

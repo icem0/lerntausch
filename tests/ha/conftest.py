@@ -115,7 +115,7 @@ import importlib
 import sys
 from collections.abc import Iterable, Mapping
 from copy import copy, deepcopy
-from datetime import datetime
+from datetime import UTC, datetime, tzinfo
 from enum import Enum, StrEnum
 from inspect import isawaitable
 from itertools import count
@@ -3027,6 +3027,78 @@ def async_track_state_change_event(
     return hass._track_state_change(entity_ids, action)
 
 
+def _timers(hass: HomeAssistant) -> list[list[object]]:
+    """Return the timers planned through :func:`async_track_point_in_utc_time`."""
+    if not hasattr(hass, "_lerntausch_timers"):
+        hass._lerntausch_timers = []  # type: ignore[attr-defined]
+    return hass._lerntausch_timers  # type: ignore[attr-defined, no-any-return]
+
+
+def async_track_point_in_utc_time(
+    hass: HomeAssistant,
+    action: object,
+    point_in_time: datetime,
+) -> Callable[[], None]:
+    """
+    Core's ``helpers/event.py`` ``async_track_point_in_utc_time``.
+
+    The shim runs nothing on its own: a test reads the planned timers with
+    :func:`planned_timers` and fires them with :func:`fire_timers`. The return
+    value cancels the timer, as in core.
+    """
+    if point_in_time.tzinfo is None:
+        msg = "async_track_point_in_utc_time: the point in time must be aware"
+        raise TypeError(msg)
+    timer: list[object] = [point_in_time, action]
+    timers = _timers(hass)
+    timers.append(timer)
+    return lambda: timer in timers and timers.remove(timer)  # type: ignore[func-returns-value]
+
+
+def planned_timers(hass: HomeAssistant) -> list[datetime]:
+    """Return the points in time of the timers still planned for ``hass``."""
+    return [timer[0] for timer in _timers(hass)]  # type: ignore[misc]
+
+
+def fire_timers(hass: HomeAssistant, until: datetime) -> int:
+    """Run every planned timer due at ``until``; return how many ran."""
+    due = [timer for timer in _timers(hass) if timer[0] <= until]  # type: ignore[operator]
+    for timer in due:
+        _timers(hass).remove(timer)
+        result = timer[1](timer[0])  # type: ignore[operator]
+        if asyncio.iscoroutine(result):
+            asyncio.run(result)
+    return len(due)
+
+
+#: The zone ``homeassistant.util.dt`` works in (core: the configured zone).
+_DT_ZONE: list[tzinfo] = [UTC]
+#: A frozen "now" for tests, ``None`` for the real clock.
+_DT_NOW: list[datetime | None] = [None]
+
+
+def dt_get_default_time_zone() -> tzinfo:
+    """Core's ``dt_util.get_default_time_zone``."""
+    return _DT_ZONE[0]
+
+
+def dt_set_default_time_zone(zone: tzinfo) -> None:
+    """Core's ``dt_util.set_default_time_zone``."""
+    _DT_ZONE[0] = zone
+
+
+def dt_now(time_zone: tzinfo | None = None) -> datetime:
+    """Core's ``dt_util.now``: an aware datetime in the default zone."""
+    frozen = _DT_NOW[0]
+    moment = frozen if frozen is not None else datetime.now(UTC)
+    return moment.astimezone(time_zone or _DT_ZONE[0])
+
+
+def freeze_now(moment: datetime | None) -> None:
+    """Freeze ``dt_util.now`` at ``moment`` (``None`` thaws it)."""
+    _DT_NOW[0] = moment
+
+
 class ConfigEntryChange(StrEnum):
     """Core's ``config_entries.ConfigEntryChange``: what a dispatched change was."""
 
@@ -3103,6 +3175,8 @@ def _install_homeassistant_shim() -> None:
         "homeassistant.helpers.selector",
         "homeassistant.helpers.storage",
         "homeassistant.loader",
+        "homeassistant.util",
+        "homeassistant.util.dt",
     ]
     modules = {name: ModuleType(name) for name in names}
 
@@ -3184,6 +3258,15 @@ def _install_homeassistant_shim() -> None:
     modules["homeassistant.helpers.event"].async_track_state_change_event = (
         async_track_state_change_event
     )
+    modules["homeassistant.helpers.event"].async_track_point_in_utc_time = (
+        async_track_point_in_utc_time
+    )
+    dt_module = modules["homeassistant.util.dt"]
+    dt_module.now = dt_now
+    dt_module.get_default_time_zone = dt_get_default_time_zone
+    dt_module.set_default_time_zone = dt_set_default_time_zone
+    modules["homeassistant.util"].dt = dt_module
+    root.util = modules["homeassistant.util"]
     helpers.selector = modules["homeassistant.helpers.selector"]
     helpers.storage = modules["homeassistant.helpers.storage"]
 

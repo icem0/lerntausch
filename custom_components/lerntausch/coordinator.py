@@ -82,8 +82,9 @@ budget.
 
 from __future__ import annotations
 
-from datetime import datetime
 from typing import TYPE_CHECKING
+
+from homeassistant.util import dt as dt_util
 
 from .choreops_support import apply_choreops
 from .coordinator_challenges import request_challenge, submit_answer
@@ -111,6 +112,7 @@ from .logic import (
     options_defaults,
 )
 from .logic import Workflow as Workflow
+from .logic.timestamps import set_default_timezone
 from .storage import async_load_state, async_save_state
 from .ws_registry import set_approvers
 
@@ -120,6 +122,7 @@ if TYPE_CHECKING:
     from homeassistant import ConfigEntry, HomeAssistant
 
     from .choreops_bridge import ChoreOpsBridge
+    from .wakeup_timer import WakeupTimer
 
 __all__ = [
     "LernTauschCoordinator",
@@ -152,6 +155,8 @@ class LernTauschCoordinator:
         self.choreops_links: tuple[ChoreOpsLink, ...] = ()
         # **AP76** (**Q20**): the live bridge to ChoreOps, set up with the entry.
         self.choreops_bridge: ChoreOpsBridge | None = None
+        # The timer that pushes deadlines and lockout ends (set up with the entry).
+        self.wakeup_timer: WakeupTimer | None = None
 
     def _state_get(self) -> State:
         """Return the current state (the AP02 document the transitions replace)."""
@@ -210,8 +215,20 @@ class LernTauschCoordinator:
         self._state_listeners.clear()
 
     def clock(self) -> str:
-        """Return the wall clock the runtime views of ``state`` are evaluated at."""
-        return datetime.now().isoformat(timespec="seconds")
+        """
+        Return the wall clock the runtime views of ``state`` are evaluated at.
+
+        Home Assistant's clock in its configured zone, with the offset: the
+        container's naive system time may be UTC, and a daylight-saving switch
+        would move every deadline by an hour. Naive stored values are read in
+        the same zone (``logic/timestamps.py``).
+        """
+        set_default_timezone(dt_util.get_default_time_zone())
+        return dt_util.now().isoformat(timespec="seconds")
+
+    def publish(self) -> None:
+        """Re-render every listener without a state change (a deadline passed)."""
+        self._publish()
 
     def history_days(self) -> int:
         """
