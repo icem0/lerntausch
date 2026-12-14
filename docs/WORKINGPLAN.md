@@ -547,3 +547,51 @@ Schaden (Datenverlust, ein Kind ändert die eigene Klasse). **AP67 vor AP66**:
 der Timer plant auf Zeitstempel, die dafür eine Zeitzone brauchen. **AP68**
 sichert alles Weitere gegen das echte Core ab, bevor die Pakete der Eltern-Karte
 (AP20) und des Config-Panels (AP21) beginnen.
+
+## 15. Arbeitsplan AP82-AP84 -- die Aufgabenerstellung (2026-12-14)
+
+Matthias' Wunsch: Aufgaben sollen ein Bild haben können, eine KI soll Aufgaben
+vorschlagen (Ollama als AI Task in Home Assistant), und das Ganze soll
+mehrsprachig sein. Leitplanke bleibt die harte Regel aus AP81: jede Aufgabe hat
+genau eine maschinell prüfbare Lösung -- auch eine, die eine KI geschrieben hat.
+
+### 15.1 Entscheidungen
+
+* **KI nur über Home Assistant.** LernTausch spricht mit keinem Modell selbst,
+  sondern ruft `ai_task.generate_data` auf. Jede Integration mit einer
+  AI-Task-Entität funktioniert (Ollama lokal, OpenAI, Google ...). Die Entität
+  wird im Generator gewählt; ohne Wahl nimmt Home Assistant seine bevorzugte.
+  Keine neue Option im Optionsdialog.
+* **Keine Live-Websuche.** Ein lokales Modell kann nicht im Netz suchen. Der
+  Systemprompt bringt einen kompakten Rahmen je Fach und Klassenstufe mit
+  (KMK-Bildungsstandards, `logic/ai_curriculum.py`); Land, Buchkapitel oder
+  Thema der Woche kommen über den Freitext.
+* **Der Harness prüft, nicht die KI.** Jede Notiz der KI läuft einzeln durch die
+  Import-Regeln. Id, Klasse, Fach, Sprache und Tag `ki` setzt LernTausch selbst.
+  Fehlen danach Aufgaben, bekommt die KI in einer zweiten Runde die Fehlerliste.
+  Gespeichert wird erst, wenn der Elternteil übernimmt.
+* **Bilder als Referenz.** Die Aufgabe speichert nur einen Pfad
+  (`/lerntausch/media/<hash>.<ext>`, `/local/...` oder `https://...`), das Bild
+  liegt unter `<config>/www/lerntausch/`. Im Austauschformat darf ein Bild als
+  `data:`-URL eingebettet sein; der Import speichert es. Der Pfad darf die
+  Lösung nicht verraten.
+* **Mehrsprachig** heißt hier: eine Sprache pro Aufgabe (`lang`), Generierung in
+  der gewählten Sprache, Filter im Panel, und saubere deutsche und englische
+  Oberflächentexte. Weitere Oberflächensprachen sind ein eigenes Paket.
+
+### 15.2 Die Arbeitspakete
+
+| AP | Inhalt | Dateien | Aufwand |
+|----|--------|---------|---------|
+| **AP82** | ✅ **Bilder an Aufgaben.** Feld `image` im Format (JSON und CSV), Upload im Panel je Aufgabe (`lerntausch/set_task_image`, PNG/JPEG/WebP/GIF bis 2 MB, Typ aus den Bytes), Speicher `www/lerntausch` als eigener statischer Pfad, eingebettete Bilder beim Import, Anzeige über der Frage in der Kinder-Karte. Das Aufgabenformular verliert die Zusatzfelder beim Speichern nicht mehr. | `logic/task_extras.py`, `task_images.py`, `task_transfer.py`, `ws_tasks.py`, `ws_payload_filter.py`, `card-*.ts`, `panel-images.ts` | M |
+| **AP83** | ✅ **Aufgaben mit KI generieren.** Generator im Panel-Reiter „Aufgaben“ (Entität, Fach, Klasse, Anzahl, Sprache, Aufgabenarten, Wunsch), `lerntausch/generate_tasks`, Harness mit Formatregeln und Lehrplan-Rahmen, Einzelprüfung, Dubletten-Schutz, zweite Runde mit Fehlerliste, Vorschau mit Abwählen, „Übernehmen“ über den Import. Feld `subject` im Format. | `logic/task_generation.py`, `logic/ai_curriculum.py`, `ai_generation.py`, `panel-generate.ts` | L |
+| **AP84** | ✅ **Mehrsprachigkeit.** Feld `lang` je Aufgabe, Sprachfilter im Panel, Sprachnamen über `Intl.DisplayNames`, neue Fächer übersetzt (`selector.task_subject`), rund 60 kaputte deutsche Texte (Optionen, Elternteil, Katalog-Aktion) neu geschrieben. | `translations/*.json`, `panel-strings-tasks.ts`, `panel-labels.ts` | S |
+
+### 15.3 Offen
+
+* Weitere Oberflächensprachen (z. B. Französisch, Türkisch, Ukrainisch) brauchen
+  je eine vollständige `translations/<sprache>.json` -- auf Wunsch.
+* Bilder beim Export einbetten (heute exportiert LernTausch den Pfad; für den
+  Austausch zwischen Familien wäre `data:` praktischer).
+* Bilder für die KI (Anhänge an `ai_task.generate_data`, z. B. ein Foto einer
+  Buchseite) -- die Aktion kann das, der Generator noch nicht.

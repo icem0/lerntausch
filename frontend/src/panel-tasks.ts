@@ -37,6 +37,8 @@ export interface TaskQuery {
   kind: string;
   /** A topic or {@link ALL}. */
   topic: string;
+  /** A language code, {@link ALL} or {@link NONE}. */
+  lang: string;
   group: TaskGrouping;
   /** The page, counted from 1. */
   page: number;
@@ -51,6 +53,7 @@ export function defaultTaskQuery(): TaskQuery {
     grade: ALL,
     kind: ALL,
     topic: ALL,
+    lang: ALL,
     group: "subject",
     page: 1,
     pageSize: PAGE_SIZES[0],
@@ -72,6 +75,7 @@ export interface TaskOptions {
   grades: number[];
   kinds: string[];
   topics: string[];
+  langs: string[];
   /** Whether some task has no Fach (the select offers "without Fach"). */
   withoutSubject: boolean;
   withoutGrade: boolean;
@@ -112,6 +116,7 @@ function matches(task: PanelTaskRow, query: TaskQuery, words: string[]): boolean
   }
   if (query.kind && task.kind !== query.kind) return false;
   if (query.topic && !task.tags.includes(query.topic)) return false;
+  if (query.lang === NONE ? task.lang !== "" : query.lang && task.lang !== query.lang) return false;
   if (words.length) {
     const text = haystack(task);
     if (!words.every((word) => text.includes(word))) return false;
@@ -150,6 +155,7 @@ export function taskOptions(tasks: PanelTaskRow[]): TaskOptions {
   const grades = new Set<number>();
   const kinds = new Set<string>();
   const topics = new Set<string>();
+  const langs = new Set<string>();
   let withoutSubject = false;
   let withoutGrade = false;
   for (const task of tasks) {
@@ -159,12 +165,14 @@ export function taskOptions(tasks: PanelTaskRow[]): TaskOptions {
     else withoutGrade = true;
     if (task.kind) kinds.add(task.kind);
     for (const tag of task.tags) topics.add(tag);
+    if (task.lang) langs.add(task.lang);
   }
   return {
     subjects: [...subjects].sort(),
     grades: [...grades].sort((a, b) => a - b),
     kinds: [...kinds].sort(),
     topics: [...topics].sort(),
+    langs: [...langs].sort(),
     withoutSubject,
     withoutGrade,
   };
@@ -212,6 +220,7 @@ export function queryTasks(tasks: PanelTaskRow[], query: TaskQuery): TaskPage {
       query.subject !== ALL ||
       query.grade !== ALL ||
       query.kind !== ALL ||
-      query.topic !== ALL,
+      query.topic !== ALL ||
+      query.lang !== ALL,
   };
 }

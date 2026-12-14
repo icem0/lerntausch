@@ -157,6 +157,7 @@ function openChallengeFromChildView(
     options: Array.isArray(newest.options)
       ? newest.options.filter((option): option is string => typeof option === "string")
       : undefined,
+    image: taskImage(newest.image),
   };
 }
 
@@ -192,6 +193,7 @@ function openChallengeFromParentView(
     options: Array.isArray(payload.options)
       ? payload.options.filter((option): option is string => typeof option === "string")
       : undefined,
+    image: taskImage(payload.image),
     attempts: newest.attempts_used,
     maxAttempts: newest.max_attempts,
   };
@@ -209,4 +211,16 @@ function isOpenFor(challenge: WireChallenge, childId: string): boolean {
 /** Return a trimmed string, or ``undefined`` for anything empty. */
 function trimmed(value: unknown): string | undefined {
   return typeof value === "string" && value.trim() ? value.trim() : undefined;
+}
+
+/**
+ * The picture of a task, when it is one the card may show.
+ *
+ * Only a path of this Home Assistant (``/lerntausch/media/...``, ``/local/...``)
+ * or an ``https`` URL: never ``javascript:`` or another scheme.
+ */
+export function taskImage(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const text = value.trim();
+  return /^(\/(?!\/)|https:\/\/)/.test(text) ? text : undefined;
 }

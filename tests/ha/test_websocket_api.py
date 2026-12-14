@@ -155,6 +155,8 @@ def test_handlers_use_the_core_argument_order() -> None:
     handlers.append(ws_config.handle_get_config)
     # **AP81**: the task exchange of the panel lives in ``ws_tasks``.
     handlers += [ws_tasks.handle_export_tasks, ws_tasks.handle_import_tasks]
+    # The pictures and the generator of the task page live there too.
+    handlers += [ws_tasks.handle_set_task_image, ws_tasks.handle_generate_tasks]
     expect(len(handlers) == len(COMMANDS), "every command has a handler")
     for handler in handlers:
         parameters = list(inspect.signature(handler).parameters)

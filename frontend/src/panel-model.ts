@@ -54,6 +54,10 @@ export interface PanelTask {
   subject?: string | null;
   /** The tags of the task: its own and the ones the catalog gives it. */
   tags?: string[];
+  /** The language the task is written in (``de``, ``en`` …), when it names one. */
+  lang?: string | null;
+  /** The picture of the task (a path or an https URL). */
+  image?: string | null;
 }
 
 /** One rule of the entry, as the configuration document holds them. */
@@ -176,6 +180,10 @@ export interface PanelTaskRow {
   /** The Fach of the task -- empty when it has none. */
   subject: string;
   tags: string[];
+  /** The language of the task -- empty when it names none. */
+  lang: string;
+  /** The picture of the task -- empty when it has none. */
+  image: string;
   /** The privileges of the rules that name this task. */
   privileges: string[];
 }
@@ -292,6 +300,8 @@ function taskRow(task: PanelTask, privileges: Map<string, string[]>): PanelTaskR
     tags: list<unknown>(task.tags)
       .map((tag) => text(tag))
       .filter((tag) => tag !== ""),
+    lang: text(task.lang),
+    image: text(task.image),
     privileges: privileges.get(id) ?? [],
   };
 }

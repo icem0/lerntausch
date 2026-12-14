@@ -225,16 +225,10 @@ def child_open_challenge(challenge: Challenge) -> dict[str, Any]:
     """
     Serialise one open challenge for a child: id, kind, question and options.
 
-    Whitelist view -- nothing else is read. The payload goes through
-    :func:`sanitize_task_payload` first, so only ``question`` and ``options``
-    can reach the view: targets, the correct option index/option text, accepted
-    spellings and operands cannot leak.
-
-    The **options** of a multiple-choice task belong here (AP35/F14): without
-    them a multiple-choice task cannot be answered at all, since
-    ``logic/checkers.check_mc`` wants an option index or an option text. They
-    travel without ``correct`` -- the key that names the right one -- so the
-    child still has to choose.
+    Whitelist view: only ``question``, ``options`` and the ``image`` reference
+    of the sanitized payload reach it, never a target, ``correct`` or the
+    accepted spellings. A multiple-choice task needs its options to be
+    answered at all; ``correct`` stays behind, so the child still has to choose.
     """
     payload = sanitize_task_payload(challenge.task)
     view: dict[str, Any] = {
@@ -245,6 +239,9 @@ def child_open_challenge(challenge: Challenge) -> dict[str, Any]:
     options = payload.get("options")
     if isinstance(options, (list, tuple)):
         view["options"] = [str(option) for option in options]
+    image = payload.get("image")
+    if isinstance(image, str) and image:
+        view["image"] = image
     return view
 
 

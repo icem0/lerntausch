@@ -35,6 +35,7 @@ import { type PanelStrings } from "./panel-strings";
 import { PANEL_STYLE } from "./panel-style";
 import { type TaskQuery } from "./panel-tasks";
 import type { ExchangeState } from "./panel-exchange";
+import type { GenerateState } from "./panel-generate";
 import { renderTaskPage } from "./panel-tasks-view";
 
 /** The pages of the panel, in the order of the tab bar. */
@@ -82,6 +83,12 @@ export interface PanelViewState {
   labels?: PanelLabels;
   /** The task exchange of the task page (AP81); it renders its own container. */
   exchange?: ExchangeState;
+  /** The task generator; it renders its own container. */
+  generate?: GenerateState;
+  /** The AI Task entities the generator offers. */
+  aiEntities?: string[];
+  /** The refusal of the last picture upload, in words. */
+  imageError?: string;
 }
 
 /** The key that decides whether the panel has to be rendered again. */
@@ -93,6 +100,7 @@ export function panelRenderKey(view: PanelViewState): string {
     noRights: view.noRights,
     tab: view.tab,
     taskQuery: view.taskQuery,
+    imageError: view.imageError,
   });
 }
 

@@ -6,6 +6,26 @@ Alle nennenswerten Änderungen an LernTausch. Format nach
 Version stehen in `docs/RELEASE-v<version>.md` und auf der
 [Release-Seite](https://github.com/icem0/lerntausch/releases).
 
+## [0.12.0] - 2026-12-14
+
+### Neu
+
+- Aufgaben können ein Bild haben: Upload im Panel je Aufgabe, Anzeige über der Frage in der
+  Kinder-Karte, Feld `image` im Austauschformat (eingebettete Bilder werden beim Import
+  gespeichert) (AP82).
+- Aufgaben mit KI generieren: im Panel-Reiter „Aufgaben“ über eine AI-Task-Entität von
+  Home Assistant (z. B. Ollama), mit Fach, Klasse, Anzahl, Sprache und Wunsch; jede
+  Aufgabe wird wie beim Import geprüft, Vorschau mit Übernehmen oder Neu generieren (AP83).
+- Sprache pro Aufgabe (`lang`) mit Filter im Panel, Fach pro Aufgabe (`subject`) (AP83, AP84).
+
+### Behoben
+
+- Rund 60 deutsche Texte in Optionen, Elternteil-Formular und Katalog-Aktion waren halb
+  englisch oder fehlerhaft (AP84).
+- Das Aufgabenformular verliert beim Speichern Tags, Fach, Sprache und Bild nicht mehr (AP82).
+
+Details: [`docs/RELEASE-v0.12.0.md`](docs/RELEASE-v0.12.0.md).
+
 ## [0.11.0] - 2026-12-14
 
 ### Neu

@@ -963,7 +963,34 @@
         "import_check": "Check",
         "import_run": "Import",
         "exchange_checked": "Check passed: %tasks% tasks, %created% new and %updated% to update. Nothing saved yet.",
-        "exchange_imported": "Imported: %tasks% tasks, %created% new and %updated% updated."
+        "exchange_imported": "Imported: %tasks% tasks, %created% new and %updated% updated.",
+        "language": "Language",
+        "all_languages": "All languages",
+        "no_language": "No language",
+        "image": "Picture",
+        "image_add": "Upload picture",
+        "image_remove": "Remove picture",
+        "image_too_large": "The picture is larger than 2 MB. Please choose a smaller one.",
+        "generate": "Generate tasks with AI",
+        "generate_hint": "An AI Task entity of Home Assistant (for example Ollama) writes suggestions. Every suggestion is checked like an import: exactly one unambiguous solution. Only “Accept” saves.",
+        "generate_entity": "AI entity",
+        "generate_default": "Home Assistant default",
+        "generate_no_entity": "No AI Task entity found. Set one up under Settings → Devices & services, for example Ollama, and add an “AI Task” there.",
+        "generate_count": "Number",
+        "generate_kinds": "Task kinds",
+        "generate_prompt": "Wish for the AI",
+        "generate_prompt_placeholder": "e.g. fractions, chapter 4 of the textbook",
+        "generate_run": "Generate",
+        "generate_busy": "The AI is writing … With a local model this can take a few minutes.",
+        "generate_preview": "%count% checked suggestions",
+        "generate_problems": "%count% suggestions were dropped:",
+        "generate_accept": "Accept",
+        "generate_again": "Generate again",
+        "generate_discard": "Discard",
+        "generate_accepted": "%count% tasks accepted.",
+        "generate_empty": "The AI did not deliver a usable task. Try again or change the wish.",
+        "solution": "Solution",
+        "kind_cloze": "Gap text"
       }
     },
     "catalog_subject": {
@@ -1028,6 +1055,22 @@
         "select_option": "Choose option",
         "scene_turn_on": "Run scene",
         "script_turn_on": "Run script"
+      }
+    },
+    "task_subject": {
+      "options": {
+        "math": "Mathematics",
+        "german": "German",
+        "english": "English",
+        "french": "French",
+        "latin": "Latin",
+        "spanish": "Spanish",
+        "science": "Science",
+        "biology": "Biology",
+        "physics": "Physics",
+        "chemistry": "Chemistry",
+        "geography": "Geography",
+        "history": "History"
       }
     }
   },

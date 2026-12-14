@@ -1,6 +1,6 @@
 /*! LernTausch dashboard module -- built from frontend/src by tsup.
- * Version 0.11.0: the integration registers it as
- * /lerntausch/frontend/lerntausch-cards.js?v=0.11.0, and that query is the
+ * Version 0.12.0: the integration registers it as
+ * /lerntausch/frontend/lerntausch-cards.js?v=0.12.0, and that query is the
  * cache handle, since the file is served with long-lived cache headers. */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -665,7 +665,8 @@ function openChallengeFromChildView(open) {
     // The alternatives of a multiple-choice task travel with the question
     // (AP35) -- without the key that names the right one, so the child still
     // has to choose.
-    options: Array.isArray(newest.options) ? newest.options.filter((option2) => typeof option2 === "string") : void 0
+    options: Array.isArray(newest.options) ? newest.options.filter((option3) => typeof option3 === "string") : void 0,
+    image: taskImage(newest.image)
   };
 }
 function openChallengeFromParentView(state, childId) {
@@ -683,7 +684,8 @@ function openChallengeFromParentView(state, childId) {
     id: String(newest.challenge_id),
     kind: (_d = newest.task) == null ? void 0 : _d.kind,
     question: typeof payload.question === "string" ? payload.question : "",
-    options: Array.isArray(payload.options) ? payload.options.filter((option2) => typeof option2 === "string") : void 0,
+    options: Array.isArray(payload.options) ? payload.options.filter((option3) => typeof option3 === "string") : void 0,
+    image: taskImage(payload.image),
     attempts: newest.attempts_used,
     maxAttempts: newest.max_attempts
   };
@@ -693,6 +695,11 @@ function isOpenFor(challenge, childId) {
 }
 function trimmed2(value) {
   return typeof value === "string" && value.trim() ? value.trim() : void 0;
+}
+function taskImage(value) {
+  if (typeof value !== "string") return void 0;
+  const text2 = value.trim();
+  return /^(\/(?!\/)|https:\/\/)/.test(text2) ? text2 : void 0;
 }
 
 // src/card-approvals-view.ts
@@ -771,10 +778,12 @@ function renderBody(view) {
     }
     return body2;
   }
-  let body = `<div class="question">${escapeHtml(challenge.question)}</div>`;
+  let body = challenge.image ? `<img class="task-image" src="${escapeHtml(challenge.image)}" alt=""
+        style="display:block;max-width:100%;max-height:240px;margin:0 auto 8px;border-radius:8px" />` : "";
+  body += `<div class="question">${escapeHtml(challenge.question)}</div>`;
   if ((_a = challenge.options) == null ? void 0 : _a.length) {
     const buttons = challenge.options.map(
-      (option2) => `<button class="secondary" data-answer="${escapeHtml(option2)}" ${busy ? "disabled" : ""}>${escapeHtml(option2)}</button>`
+      (option3) => `<button class="secondary" data-answer="${escapeHtml(option3)}" ${busy ? "disabled" : ""}>${escapeHtml(option3)}</button>`
     ).join("");
     return body + `<div class="options">${buttons}</div>`;
   }
@@ -869,7 +878,7 @@ function renderInto(root, view) {
 }
 
 // src/lerntausch-cards.ts
-var MODULE_VERSION = "0.11.0";
+var MODULE_VERSION = "0.12.0";
 var LernTauschCardsCard = class extends HTMLElement {
   constructor() {
     super();
@@ -1367,6 +1376,8 @@ function taskRow(task, privileges) {
     grade: optionalNumber(task.grade),
     subject: text(task.subject),
     tags: list(task.tags).map((tag) => text(tag)).filter((tag) => tag !== ""),
+    lang: text(task.lang),
+    image: text(task.image),
     privileges: (_a = privileges.get(id)) != null ? _a : []
   };
 }
@@ -1461,6 +1472,73 @@ function resolvePanel(document2) {
   };
 }
 
+// src/panel-strings-tasks.ts
+var TASK_TOOLS_DE = {
+  language: "Sprache",
+  allLanguages: "Alle Sprachen",
+  noLanguage: "Ohne Sprache",
+  image: "Bild",
+  imageAdd: "Bild hochladen",
+  imageRemove: "Bild entfernen",
+  imageTooLarge: "Das Bild ist gr\xF6\xDFer als 2 MB. Bitte ein kleineres Bild w\xE4hlen.",
+  generate: "Aufgaben mit KI generieren",
+  generateHint: "Eine KI-Aufgaben-Entit\xE4t von Home Assistant (z. B. Ollama) schreibt Vorschl\xE4ge. Jeder Vorschlag wird wie beim Import gepr\xFCft: genau eine eindeutige L\xF6sung. Erst \u201E\xDCbernehmen\u201C speichert.",
+  generateEntity: "KI-Entit\xE4t",
+  generateDefault: "Standard von Home Assistant",
+  generateNoEntity: "Keine KI-Aufgaben-Entit\xE4t gefunden. Richte unter Einstellungen \u2192 Ger\xE4te & Dienste eine ein, z. B. Ollama, und f\xFCge dort einen \u201EAI Task\u201C hinzu.",
+  generateCount: "Anzahl",
+  generateKinds: "Aufgabenarten",
+  generatePrompt: "Wunsch an die KI",
+  generatePromptPlaceholder: "z. B. Bayern, Bruchrechnung, Kapitel 4 im Buch",
+  generateRun: "Generieren",
+  generateBusy: "Die KI schreibt \u2026 Mit einem lokalen Modell kann das einige Minuten dauern.",
+  generatePreview: "%count% gepr\xFCfte Vorschl\xE4ge",
+  generateProblems: "%count% Vorschl\xE4ge wurden verworfen:",
+  generateAccept: "\xDCbernehmen",
+  generateAgain: "Neu generieren",
+  generateDiscard: "Verwerfen",
+  generateAccepted: "%count% Aufgaben \xFCbernommen.",
+  generateEmpty: "Die KI hat keine brauchbare Aufgabe geliefert. Versuche es erneut oder \xE4ndere den Wunsch.",
+  solution: "L\xF6sung",
+  kindCloze: "L\xFCckentext"
+};
+var TASK_TOOLS_EN = {
+  language: "Language",
+  allLanguages: "All languages",
+  noLanguage: "No language",
+  image: "Picture",
+  imageAdd: "Upload picture",
+  imageRemove: "Remove picture",
+  imageTooLarge: "The picture is larger than 2 MB. Please choose a smaller one.",
+  generate: "Generate tasks with AI",
+  generateHint: "An AI Task entity of Home Assistant (for example Ollama) writes suggestions. Every suggestion is checked like an import: exactly one unambiguous solution. Only \u201CAccept\u201D saves.",
+  generateEntity: "AI entity",
+  generateDefault: "Home Assistant default",
+  generateNoEntity: "No AI Task entity found. Set one up under Settings \u2192 Devices & services, for example Ollama, and add an \u201CAI Task\u201D there.",
+  generateCount: "Number",
+  generateKinds: "Task kinds",
+  generatePrompt: "Wish for the AI",
+  generatePromptPlaceholder: "e.g. fractions, chapter 4 of the textbook",
+  generateRun: "Generate",
+  generateBusy: "The AI is writing \u2026 With a local model this can take a few minutes.",
+  generatePreview: "%count% checked suggestions",
+  generateProblems: "%count% suggestions were dropped:",
+  generateAccept: "Accept",
+  generateAgain: "Generate again",
+  generateDiscard: "Discard",
+  generateAccepted: "%count% tasks accepted.",
+  generateEmpty: "The AI did not deliver a usable task. Try again or change the wish.",
+  solution: "Solution",
+  kindCloze: "Gap text"
+};
+function snake(field) {
+  return field.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+}
+var TASK_TOOL_STRING_NAMES = Object.keys(TASK_TOOLS_EN).reduce(
+  (names, field) => __spreadProps(__spreadValues({}, names), { [field]: snake(field) }),
+  {}
+);
+
 // src/panel-i18n.ts
 var PANEL_CATEGORY = "selector";
 var PANEL_DOMAIN = "lerntausch";
@@ -1468,7 +1546,7 @@ var PANEL_BLOCK = "panel";
 function panelKey(name) {
   return `component.${PANEL_DOMAIN}.${PANEL_CATEGORY}.${PANEL_BLOCK}.options.${name}`;
 }
-var PANEL_STRING_NAMES = {
+var PANEL_STRING_NAMES = __spreadProps(__spreadValues({}, TASK_TOOL_STRING_NAMES), {
   heading: "heading",
   reload: "reload",
   hint: "hint",
@@ -1569,7 +1647,7 @@ var PANEL_STRING_NAMES = {
   importRun: "import_run",
   exchangeChecked: "exchange_checked",
   exchangeImported: "exchange_imported"
-};
+});
 async function loadPanelTranslations(hass) {
   const overrides = {};
   const load = hass.loadBackendTranslation;
@@ -1627,7 +1705,15 @@ var SUBJECTS = {
     geography: "Erdkunde",
     science: "Naturkunde",
     grammar: "Grammatik",
-    history: "Historie"
+    history: "Historie",
+    german: "Deutsch",
+    english: "Englisch",
+    french: "Franz\xF6sisch",
+    latin: "Latein",
+    spanish: "Spanisch",
+    biology: "Biologie",
+    physics: "Physik",
+    chemistry: "Chemie"
   },
   en: {
     math: "Mathematics",
@@ -1635,7 +1721,15 @@ var SUBJECTS = {
     geography: "Geography",
     science: "Science",
     grammar: "Grammar",
-    history: "History"
+    history: "History",
+    german: "German",
+    english: "English",
+    french: "French",
+    latin: "Latin",
+    spanish: "Spanish",
+    biology: "Biology",
+    physics: "Physics",
+    chemistry: "Chemistry"
   }
 };
 function lang(language) {
@@ -1648,7 +1742,16 @@ function fill(template, values) {
   );
 }
 function subjectLabel(key, language, labels) {
-  return (labels == null ? void 0 : labels("catalog_subject", key)) || SUBJECTS[lang(language)][key] || key;
+  return (labels == null ? void 0 : labels("catalog_subject", key)) || (labels == null ? void 0 : labels("task_subject", key)) || SUBJECTS[lang(language)][key] || key;
+}
+function languageLabel(code, language) {
+  try {
+    const DisplayNames = Intl.DisplayNames;
+    const name = DisplayNames ? new DisplayNames([language || "en"], { type: "language" }).of(code) : void 0;
+    return name ? name.charAt(0).toUpperCase() + name.slice(1) : code;
+  } catch (e) {
+    return code;
+  }
 }
 function topicLabel(key, labels) {
   return (labels == null ? void 0 : labels("catalog_topic", key)) || key;
@@ -2008,6 +2111,256 @@ var TaskExchange = class {
   }
 };
 
+// src/panel-generate.ts
+var CMD_GENERATE_TASKS = "lerntausch/generate_tasks";
+var GENERATOR_SUBJECTS = [
+  "math",
+  "german",
+  "english",
+  "french",
+  "latin",
+  "spanish",
+  "science",
+  "biology",
+  "physics",
+  "chemistry",
+  "geography",
+  "history"
+];
+var GENERATOR_LANGUAGES = ["de", "en", "fr", "es", "it", "nl", "pl", "tr", "uk", "ar"];
+var NOTE_KINDS = ["number", "choice", "text", "cloze"];
+function emptyGenerate(language = "de") {
+  const lang2 = GENERATOR_LANGUAGES.includes(language) ? language : "en";
+  return {
+    form: { entity: "", subject: "math", grade: 3, count: 5, language: lang2, prompt: "", kinds: [...NOTE_KINDS] },
+    busy: false,
+    dropped: [],
+    problems: []
+  };
+}
+function aiTaskEntities(hass) {
+  var _a;
+  const states = (_a = hass == null ? void 0 : hass.states) != null ? _a : {};
+  return Object.keys(states).filter((id) => id.startsWith("ai_task.")).sort();
+}
+function generateMessage(entryId, form) {
+  return __spreadValues(__spreadValues({
+    type: CMD_GENERATE_TASKS,
+    subject: form.subject,
+    grade: form.grade,
+    count: form.count,
+    language: form.language,
+    prompt: form.prompt,
+    kinds: form.kinds
+  }, form.entity ? { entity_id: form.entity } : {}), entryId ? { config_entry_id: entryId } : {});
+}
+function noteSummary(note) {
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i;
+  if (note.type === "cloze") {
+    const text2 = (_a = note.text) != null ? _a : "";
+    const gaps = [];
+    const pattern = /\{\{c\d+::([^:}]+)/g;
+    for (let match = pattern.exec(text2); match; match = pattern.exec(text2)) gaps.push(match[1]);
+    const solution = gaps.join(", ");
+    return { question: text2.replace(/\{\{c\d+::([^:}]+)(?:::[^}]*)?\}\}/g, "[\u2026]"), solution };
+  }
+  if (note.type === "choice") {
+    const options = (_b = note.options) != null ? _b : [];
+    return {
+      question: `${(_c = note.question) != null ? _c : ""} (${options.join(" / ")})`,
+      solution: (_e = options[(_d = note.correct) != null ? _d : -1]) != null ? _e : ""
+    };
+  }
+  if (note.type === "number") return { question: (_f = note.question) != null ? _f : "", solution: String((_g = note.answer) != null ? _g : "") };
+  return { question: (_h = note.question) != null ? _h : "", solution: ((_i = note.answers) != null ? _i : []).join(" | ") };
+}
+function kindOf(type, strings) {
+  var _a;
+  if (type === "cloze") return strings.kindCloze;
+  return kindLabel((_a = { number: "math", choice: "mc", text: "vocab" }[type]) != null ? _a : type, strings);
+}
+function option(value, label, selected) {
+  return `<option value="${escapeHtml(value)}"${value === selected ? " selected" : ""}>${escapeHtml(label)}</option>`;
+}
+function renderGenerate(state, strings, entities, language, labels) {
+  const { form } = state;
+  const disabled = state.busy ? " disabled" : "";
+  const entityOptions = option("", strings.generateDefault, form.entity) + entities.map((id) => option(id, id, form.entity)).join("");
+  const subjects = GENERATOR_SUBJECTS.map(
+    (key) => option(key, subjectLabel(key, language, labels), form.subject)
+  ).join("");
+  const grades = Array.from(
+    { length: 12 },
+    (_, i) => option(String(i + 1), fill(strings.gradeN, { grade: i + 1 }), String(form.grade))
+  ).join("");
+  const languages = GENERATOR_LANGUAGES.map(
+    (code) => option(code, languageLabel(code, language), form.language)
+  ).join("");
+  const kinds = NOTE_KINDS.map(
+    (kind) => `<label class="check"><input type="checkbox" data-gen="kind" value="${kind}"${form.kinds.includes(kind) ? " checked" : ""}> ${escapeHtml(kindOf(kind, strings))}</label>`
+  ).join("");
+  const missing = entities.length ? "" : `<p class="muted" role="note">${escapeHtml(strings.generateNoEntity)}</p>`;
+  return `<h3>${escapeHtml(strings.generate)}</h3>
+    <p class="hint">${escapeHtml(strings.generateHint)}</p>${missing}
+    <div class="toolbar">
+      <label>${escapeHtml(strings.generateEntity)}<select data-gen="entity">${entityOptions}</select></label>
+      <label>${escapeHtml(strings.subject)}<select data-gen="subject">${subjects}</select></label>
+      <label>${escapeHtml(strings.grade)}<select data-gen="grade">${grades}</select></label>
+      <label>${escapeHtml(strings.generateCount)}<input type="number" min="1" max="20" data-gen="count" value="${form.count}"></label>
+      <label>${escapeHtml(strings.language)}<select data-gen="language">${languages}</select></label>
+    </div>
+    <div class="exchange-row"><span>${escapeHtml(strings.generateKinds)}:</span> ${kinds}</div>
+    <label class="exchange-text">${escapeHtml(strings.generatePrompt)}
+      <textarea data-gen="prompt" rows="2" maxlength="500" placeholder="${escapeHtml(strings.generatePromptPlaceholder)}">${escapeHtml(form.prompt)}</textarea>
+    </label>
+    <div class="exchange-row">
+      <button data-action="gen-run"${disabled}>${escapeHtml(state.document ? strings.generateAgain : strings.generateRun)}</button>
+    </div>
+    ${state.busy ? `<p class="muted" role="status">${escapeHtml(strings.generateBusy)}</p>` : ""}
+    ${state.message ? `<p class="ok" role="status">${escapeHtml(state.message)}</p>` : ""}
+    ${state.error ? `<pre class="error" role="alert">${escapeHtml(state.error)}</pre>` : ""}
+    ${renderPreview(state, strings)}`;
+}
+function renderPreview(state, strings) {
+  var _a;
+  const notes = (_a = state.document) == null ? void 0 : _a.notes;
+  if (!notes) return "";
+  const problems = state.problems.length ? `<p class="muted">${escapeHtml(fill(strings.generateProblems, { count: state.problems.length }))}</p>
+       <ul class="list">${state.problems.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>` : "";
+  if (!notes.length) return `<p class="muted">${escapeHtml(strings.generateEmpty)}</p>${problems}`;
+  const rows = notes.map((note) => {
+    const { question, solution } = noteSummary(note);
+    const kept2 = !state.dropped.includes(note.id);
+    return `<tr>
+        <td><input type="checkbox" data-gen="pick" value="${escapeHtml(note.id)}"${kept2 ? " checked" : ""}></td>
+        <td>${escapeHtml(question)}</td>
+        <td>${escapeHtml(solution)}</td>
+        <td>${escapeHtml(kindOf(note.type, strings))}</td>
+      </tr>`;
+  }).join("");
+  const kept = notes.filter((note) => !state.dropped.includes(note.id)).length;
+  return `<p><strong>${escapeHtml(fill(strings.generatePreview, { count: notes.length }))}</strong></p>
+    <div class="scroll"><table>
+      <thead><tr><th></th><th>${escapeHtml(strings.question)}</th><th>${escapeHtml(strings.solution)}</th><th>${escapeHtml(strings.kind)}</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>
+    <div class="exchange-row">
+      <button data-action="gen-accept"${state.busy || !kept ? " disabled" : ""}>${escapeHtml(strings.generateAccept)} (${kept})</button>
+      <button class="plain" data-action="gen-discard"${state.busy ? " disabled" : ""}>${escapeHtml(strings.generateDiscard)}</button>
+    </div>
+    ${problems}`;
+}
+var TaskGenerator = class {
+  constructor(render, imported, language) {
+    this.render = render;
+    this.imported = imported;
+    this.state = emptyGenerate((language || "de").slice(0, 2));
+  }
+  /** A field of the form changed; only a checkbox re-renders (the counter of the button). */
+  set(field, target2) {
+    var _a;
+    const value = String((_a = target2.value) != null ? _a : "");
+    const form = __spreadValues({}, this.state.form);
+    if (field === "kind") {
+      const checked = target2.checked;
+      form.kinds = NOTE_KINDS.filter((kind) => kind === value ? checked : form.kinds.includes(kind));
+    } else if (field === "pick") {
+      const checked = target2.checked;
+      const dropped = this.state.dropped.filter((id) => id !== value);
+      this.state = __spreadProps(__spreadValues({}, this.state), { dropped: checked ? dropped : [...dropped, value] });
+      this.render();
+      return;
+    } else if (field === "grade" || field === "count") {
+      const number = Math.round(Number(value));
+      form[field] = field === "grade" ? Math.min(12, Math.max(1, number || 1)) : Math.min(20, Math.max(1, number || 1));
+    } else if (field === "entity" || field === "subject" || field === "language" || field === "prompt") {
+      form[field] = value;
+    } else return;
+    this.state = __spreadProps(__spreadValues({}, this.state), { form });
+    if (field === "kind") this.render();
+  }
+  async generate(hass, entryId) {
+    var _a;
+    if (!this.state.form.kinds.length) return;
+    this.state = __spreadProps(__spreadValues({}, this.state), { busy: true, message: void 0, error: void 0 });
+    this.render();
+    try {
+      const answer = await hass.callWS(generateMessage(entryId, this.state.form));
+      this.state = __spreadProps(__spreadValues({}, this.state), { busy: false, document: answer.document, problems: (_a = answer.problems) != null ? _a : [], dropped: [] });
+    } catch (error) {
+      this.state = __spreadProps(__spreadValues({}, this.state), { busy: false, error: errorText(error) });
+    }
+    this.render();
+  }
+  async accept(hass, entryId, strings) {
+    const document2 = this.state.document;
+    if (!document2) return;
+    const notes = document2.notes.filter((note) => !this.state.dropped.includes(note.id));
+    if (!notes.length) return;
+    this.state = __spreadProps(__spreadValues({}, this.state), { busy: true, error: void 0 });
+    this.render();
+    try {
+      await hass.callWS(__spreadValues({
+        type: CMD_IMPORT_TASKS,
+        document: JSON.stringify(__spreadProps(__spreadValues({}, document2), { notes }))
+      }, entryId ? { config_entry_id: entryId } : {}));
+      this.state = __spreadProps(__spreadValues({}, this.state), {
+        busy: false,
+        document: void 0,
+        problems: [],
+        dropped: [],
+        message: fill(strings.generateAccepted, { count: notes.length })
+      });
+      this.render();
+      this.imported();
+      return;
+    } catch (error) {
+      this.state = __spreadProps(__spreadValues({}, this.state), { busy: false, error: errorText(error) });
+    }
+    this.render();
+  }
+  discard() {
+    this.state = __spreadProps(__spreadValues({}, this.state), { document: void 0, problems: [], dropped: [], message: void 0, error: void 0 });
+    this.render();
+  }
+};
+
+// src/panel-images.ts
+var CMD_SET_TASK_IMAGE = "lerntausch/set_task_image";
+var MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+var IMAGE_ACCEPT = "image/png,image/jpeg,image/webp,image/gif";
+function imageMessage(entryId, taskId, image) {
+  return __spreadValues({
+    type: CMD_SET_TASK_IMAGE,
+    task_id: taskId,
+    image
+  }, entryId ? { config_entry_id: entryId } : {});
+}
+function readDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      var _a;
+      return resolve(String((_a = reader.result) != null ? _a : ""));
+    };
+    reader.onerror = () => {
+      var _a;
+      return reject((_a = reader.error) != null ? _a : new Error("read failed"));
+    };
+    reader.readAsDataURL(file);
+  });
+}
+async function setTaskImage(hass, entryId, taskId, file, strings, read = readDataUrl) {
+  if (file && file.size > MAX_IMAGE_BYTES) return strings.imageTooLarge;
+  try {
+    const image = file ? await read(file) : null;
+    await hass.callWS(imageMessage(entryId, taskId, image));
+    return void 0;
+  } catch (error) {
+    return errorText(error);
+  }
+}
+
 // src/panel-tasks.ts
 var ALL = "";
 var NONE = "-";
@@ -2019,6 +2372,7 @@ function defaultTaskQuery() {
     grade: ALL,
     kind: ALL,
     topic: ALL,
+    lang: ALL,
     group: "subject",
     page: 1,
     pageSize: PAGE_SIZES[0]
@@ -2038,6 +2392,7 @@ function matches(task, query, words) {
   }
   if (query.kind && task.kind !== query.kind) return false;
   if (query.topic && !task.tags.includes(query.topic)) return false;
+  if (query.lang === NONE ? task.lang !== "" : query.lang && task.lang !== query.lang) return false;
   if (words.length) {
     const text2 = haystack(task);
     if (!words.every((word) => text2.includes(word))) return false;
@@ -2069,6 +2424,7 @@ function taskOptions(tasks) {
   const grades = /* @__PURE__ */ new Set();
   const kinds = /* @__PURE__ */ new Set();
   const topics = /* @__PURE__ */ new Set();
+  const langs = /* @__PURE__ */ new Set();
   let withoutSubject = false;
   let withoutGrade = false;
   for (const task of tasks) {
@@ -2078,12 +2434,14 @@ function taskOptions(tasks) {
     else withoutGrade = true;
     if (task.kind) kinds.add(task.kind);
     for (const tag of task.tags) topics.add(tag);
+    if (task.lang) langs.add(task.lang);
   }
   return {
     subjects: [...subjects].sort(),
     grades: [...grades].sort((a, b) => a - b),
     kinds: [...kinds].sort(),
     topics: [...topics].sort(),
+    langs: [...langs].sort(),
     withoutSubject,
     withoutGrade
   };
@@ -2115,12 +2473,12 @@ function queryTasks(tasks, query) {
     to: start + slice.length,
     groups,
     options: taskOptions(tasks),
-    filtered: words.length > 0 || query.subject !== ALL || query.grade !== ALL || query.kind !== ALL || query.topic !== ALL
+    filtered: words.length > 0 || query.subject !== ALL || query.grade !== ALL || query.kind !== ALL || query.topic !== ALL || query.lang !== ALL
   };
 }
 
 // src/panel-tasks-view.ts
-function option(value, label, selected) {
+function option2(value, label, selected) {
   const mark = value === selected ? " selected" : "";
   return `<option value="${escapeHtml(value)}"${mark}>${escapeHtml(label)}</option>`;
 }
@@ -2130,19 +2488,20 @@ function select(name, label, options) {
 function renderTaskToolbar(view, options) {
   const { strings } = view;
   const query = view.taskQuery;
-  const subjects = option(ALL, strings.allSubjects, query.subject) + options.subjects.map((key) => option(key, subjectLabel(key, view.language, view.labels), query.subject)).join("") + (options.withoutSubject ? option(NONE, strings.noSubject, query.subject) : "");
-  const grades = option(ALL, strings.allGrades, query.grade) + options.grades.map((grade) => option(String(grade), fill(strings.gradeN, { grade }), query.grade)).join("") + (options.withoutGrade ? option(NONE, strings.noGrade, query.grade) : "");
-  const kinds = option(ALL, strings.allKinds, query.kind) + options.kinds.map((kind) => option(kind, kindLabel(kind, strings), query.kind)).join("");
-  const topics = option(ALL, strings.allTopics, query.topic) + options.topics.map((tag) => option(tag, topicLabel(tag, view.labels), query.topic)).join("");
+  const subjects = option2(ALL, strings.allSubjects, query.subject) + options.subjects.map((key) => option2(key, subjectLabel(key, view.language, view.labels), query.subject)).join("") + (options.withoutSubject ? option2(NONE, strings.noSubject, query.subject) : "");
+  const grades = option2(ALL, strings.allGrades, query.grade) + options.grades.map((grade) => option2(String(grade), fill(strings.gradeN, { grade }), query.grade)).join("") + (options.withoutGrade ? option2(NONE, strings.noGrade, query.grade) : "");
+  const kinds = option2(ALL, strings.allKinds, query.kind) + options.kinds.map((kind) => option2(kind, kindLabel(kind, strings), query.kind)).join("");
+  const topics = option2(ALL, strings.allTopics, query.topic) + options.topics.map((tag) => option2(tag, topicLabel(tag, view.labels), query.topic)).join("");
+  const langs = option2(ALL, strings.allLanguages, query.lang) + options.langs.map((code) => option2(code, languageLabel(code, view.language), query.lang)).join("");
   const groupings = [
     ["subject", strings.subject],
     ["grade", strings.grade],
     ["kind", strings.kind],
     ["none", strings.groupNone]
   ];
-  const group = groupings.map(([key, label]) => option(key, label, query.group)).join("");
+  const group = groupings.map(([key, label]) => option2(key, label, query.group)).join("");
   const sizes = PAGE_SIZES.map(
-    (size) => option(String(size), `${size} ${strings.perPage}`, String(query.pageSize))
+    (size) => option2(String(size), `${size} ${strings.perPage}`, String(query.pageSize))
   ).join("");
   return `<div class="toolbar" role="search">
       <label>${escapeHtml(strings.search)}<input type="search" data-filter="search"
@@ -2151,6 +2510,7 @@ function renderTaskToolbar(view, options) {
       ${select("grade", strings.grade, grades)}
       ${select("kind", strings.kind, kinds)}
       ${options.topics.length ? select("topic", strings.topics, topics) : ""}
+      ${options.langs.length ? select("lang", strings.language, langs) : ""}
       ${select("group", strings.groupBy, group)}
       ${select("pageSize", strings.perPage, sizes)}
     </div>`;
@@ -2166,7 +2526,7 @@ function groupHeading(group, grouping, view) {
   } else {
     label = kindLabel(group.key, strings);
   }
-  return `<tr class="group"><td colspan="5">${escapeHtml(label)}<span class="count">${group.total}</span></td></tr>`;
+  return `<tr class="group"><td colspan="6">${escapeHtml(label)}<span class="count">${group.total}</span></td></tr>`;
 }
 function renderTaskResults(view) {
   const { strings } = view;
@@ -2181,16 +2541,18 @@ function renderTaskResults(view) {
   const rows = page.groups.map(
     (group) => groupHeading(group, view.taskQuery.group, view) + group.rows.map(
       (task) => `<tr>
-        <td>${escapeHtml(task.question || task.id)}<div class="muted small">${escapeHtml(task.id)}</div></td>
+        <td>${escapeHtml(task.question || task.id)}<div class="muted small">${escapeHtml(task.id)}${task.lang ? ` \xB7 ${escapeHtml(languageLabel(task.lang, view.language))}` : ""}</div></td>
         <td>${task.grade === void 0 ? "" : escapeHtml(String(task.grade))}</td>
         <td>${escapeHtml(task.subject ? subjectLabel(task.subject, view.language, view.labels) : strings.none)}
           ${task.tags.map((tag) => `<span class="chip">${escapeHtml(topicLabel(tag, view.labels))}</span>`).join("")}</td>
         <td>${escapeHtml(kindLabel(task.kind, strings))}</td>
         <td>${task.privileges.length ? task.privileges.map((name) => `<span class="chip">${escapeHtml(name)}</span>`).join("") : `<span class="muted">${escapeHtml(strings.notUsed)}</span>`}</td>
+        <td>${imageCell(task.id, task.image, strings)}</td>
       </tr>`
     ).join("")
   ).join("");
-  return `<div class="pager"><span class="muted">${escapeHtml(summary)}</span>${reset}</div>
+  const imageError = view.imageError ? `<pre class="error" role="alert">${escapeHtml(view.imageError)}</pre>` : "";
+  return `${imageError}<div class="pager"><span class="muted">${escapeHtml(summary)}</span>${reset}</div>
     <div class="scroll"><table>
       <thead><tr>
         <th>${escapeHtml(strings.question)}</th>
@@ -2198,6 +2560,7 @@ function renderTaskResults(view) {
         <th>${escapeHtml(strings.subject)} / ${escapeHtml(strings.topics)}</th>
         <th>${escapeHtml(strings.kind)}</th>
         <th>${escapeHtml(strings.usedBy)}</th>
+        <th>${escapeHtml(strings.image)}</th>
       </tr></thead>
       <tbody>${rows}</tbody>
     </table></div>
@@ -2210,8 +2573,17 @@ function renderTaskResults(view) {
       </span>
     </div>`;
 }
+function imageCell(taskId, image, strings) {
+  const id = escapeHtml(taskId);
+  const upload = `<label class="file small">${escapeHtml(strings.imageAdd)}
+    <input type="file" accept="${IMAGE_ACCEPT}" data-image="${id}"></label>`;
+  if (!image) return upload;
+  return `<img class="thumb" src="${escapeHtml(image)}" alt="" loading="lazy"
+      style="max-width:64px;max-height:48px;border-radius:4px;display:block">
+    <button class="plain small" data-action="image-remove" data-task="${id}">${escapeHtml(strings.imageRemove)}</button>`;
+}
 function renderTaskPage(view) {
-  var _a;
+  var _a, _b, _c;
   const { strings } = view;
   const toolbar = view.resolution.tasks.length ? renderTaskToolbar(view, taskOptions(view.resolution.tasks)) : "";
   return `<section class="block">
@@ -2219,7 +2591,14 @@ function renderTaskPage(view) {
       ${toolbar}
       <div class="task-results">${renderTaskResults(view)}</div>
     </section>
-    <section class="block task-exchange">${renderExchange((_a = view.exchange) != null ? _a : emptyExchange(), strings)}</section>`;
+    <section class="block task-generate">${renderGenerate(
+    (_a = view.generate) != null ? _a : emptyGenerate(),
+    strings,
+    (_b = view.aiEntities) != null ? _b : [],
+    view.language,
+    view.labels
+  )}</section>
+    <section class="block task-exchange">${renderExchange((_c = view.exchange) != null ? _c : emptyExchange(), strings)}</section>`;
 }
 
 // src/panel-view.ts
@@ -2243,7 +2622,8 @@ function panelRenderKey(view) {
     error: view.error,
     noRights: view.noRights,
     tab: view.tab,
-    taskQuery: view.taskQuery
+    taskQuery: view.taskQuery,
+    imageError: view.imageError
   });
 }
 function renderPanel(view) {
@@ -2331,7 +2711,7 @@ function renderOverview(resolution, view, numbers) {
 }
 
 // src/panel-strings.ts
-var DE2 = {
+var DE2 = __spreadProps(__spreadValues({}, TASK_TOOLS_DE), {
   heading: "LernTausch",
   reload: "Neu laden",
   hint: "Diese Seite zeigt, was dieser Eintrag eingerichtet hat.",
@@ -2432,8 +2812,8 @@ var DE2 = {
   importRun: "Importieren",
   exchangeChecked: "Pr\xFCfung bestanden: %tasks% Aufgaben, davon %created% neu und %updated% zum Aktualisieren. Noch nichts gespeichert.",
   exchangeImported: "Importiert: %tasks% Aufgaben, davon %created% neu und %updated% aktualisiert."
-};
-var EN2 = {
+});
+var EN2 = __spreadProps(__spreadValues({}, TASK_TOOLS_EN), {
   heading: "LernTausch",
   reload: "Reload",
   hint: "This page shows what this entry has set up.",
@@ -2534,7 +2914,7 @@ var EN2 = {
   importRun: "Import",
   exchangeChecked: "Check passed: %tasks% tasks, %created% new and %updated% to update. Nothing saved yet.",
   exchangeImported: "Imported: %tasks% tasks, %created% new and %updated% updated."
-};
+});
 function panelStringsFor(language, overrides) {
   const base = (language || "en").toLowerCase().startsWith("de") ? DE2 : EN2;
   if (!overrides) return base;
@@ -2594,6 +2974,15 @@ var LernTauschPanel = class extends HTMLElement {
     /** The task exchange (AP81): an import that wrote reads the configuration again. */
     this._exchange = new TaskExchange(
       () => this._renderExchange(),
+      () => void this._load(true)
+    );
+    /** The task generator: accepted tasks are imported, then the page reads again. */
+    this._generator = new TaskGenerator(
+      () => this._renderBlock(".task-generate", () => {
+        var _a;
+        const view = this._view();
+        return renderGenerate(this._generator.state, view.strings, (_a = view.aiEntities) != null ? _a : [], view.language, view.labels);
+      }),
       () => void this._load(true)
     );
     const root = this.attachShadow({ mode: "open" });
@@ -2743,7 +3132,10 @@ var LernTauschPanel = class extends HTMLElement {
       tab: this._tab,
       taskQuery: this._taskQuery,
       labels: this._strings.labels,
-      exchange: this._exchange.state
+      exchange: this._exchange.state,
+      generate: this._generator.state,
+      aiEntities: aiTaskEntities(this._hass),
+      imageError: this._imageError
     };
   }
   /** Render the panel. */
@@ -2775,14 +3167,26 @@ var LernTauschPanel = class extends HTMLElement {
   }
   /** Render the exchange block only, so the pasted text keeps its caret. */
   _renderExchange() {
+    this._renderBlock(".task-exchange", () => renderExchange(this._exchange.state, this._view().strings));
+  }
+  /** Render one block of the task page only; the whole panel when it is not there. */
+  _renderBlock(selector, markup) {
     var _a;
-    const container = (_a = this.shadowRoot) == null ? void 0 : _a.querySelector(".task-exchange");
+    const container = (_a = this.shadowRoot) == null ? void 0 : _a.querySelector(selector);
     if (container) {
-      container.innerHTML = renderExchange(this._exchange.state, this._view().strings);
+      container.innerHTML = markup();
       return;
     }
     this._renderKey = "";
     this._render();
+  }
+  /** Store (a picked file) or remove (``null``) the picture of a task, then read again. */
+  async _setImage(taskId, file) {
+    const hass = this._hass;
+    if (!hass || !taskId) return;
+    this._imageError = await setTaskImage(hass, this._entryId(), taskId, file, this._view().strings);
+    if (this._imageError) this._renderResults();
+    else void this._load(true);
   }
   /** Export or import tasks (AP81). */
   _onExchange(action, element) {
@@ -2797,6 +3201,7 @@ var LernTauschPanel = class extends HTMLElement {
     }
   }
   _onClick(event) {
+    var _a;
     const target2 = event.target;
     if (!target2) return;
     const element = target2.closest("[data-action]");
@@ -2804,7 +3209,12 @@ var LernTauschPanel = class extends HTMLElement {
     if (action === "reload") void this._load(true);
     else if ((action === "export-tasks" || action === "import-tasks") && element) {
       this._onExchange(action, element);
-    } else if (action === "tab" && isPanelTab(element == null ? void 0 : element.dataset.tab)) this._showTab(element.dataset.tab);
+    } else if (action === "gen-run" && this._hass) void this._generator.generate(this._hass, this._entryId());
+    else if (action === "gen-accept" && this._hass) {
+      void this._generator.accept(this._hass, this._entryId(), this._view().strings);
+    } else if (action === "gen-discard") this._generator.discard();
+    else if (action === "image-remove") void this._setImage((_a = element == null ? void 0 : element.dataset.task) != null ? _a : "", null);
+    else if (action === "tab" && isPanelTab(element == null ? void 0 : element.dataset.tab)) this._showTab(element.dataset.tab);
     else if (action === "page") {
       this._taskQuery = __spreadProps(__spreadValues({}, this._taskQuery), { page: Number(element == null ? void 0 : element.dataset.page) || 1 });
       this._renderResults();
@@ -2825,16 +3235,27 @@ var LernTauschPanel = class extends HTMLElement {
   }
   /** A filter of the task page changed. */
   _onInput(event) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d, _e, _f;
     const target2 = event.target;
     const exchange = (_a = target2 == null ? void 0 : target2.dataset) == null ? void 0 : _a.exchange;
     if (target2 && exchange) {
       this._onExchangeInput(exchange, target2, event.type);
       return;
     }
-    const filter = (_b = target2 == null ? void 0 : target2.dataset) == null ? void 0 : _b.filter;
+    const gen = (_b = target2 == null ? void 0 : target2.dataset) == null ? void 0 : _b.gen;
+    if (target2 && gen) {
+      this._generator.set(gen, target2);
+      return;
+    }
+    const image = (_c = target2 == null ? void 0 : target2.dataset) == null ? void 0 : _c.image;
+    if (target2 && image) {
+      const file = (_d = target2.files) == null ? void 0 : _d[0];
+      if (event.type === "change" && file) void this._setImage(image, file);
+      return;
+    }
+    const filter = (_e = target2 == null ? void 0 : target2.dataset) == null ? void 0 : _e.filter;
     if (!target2 || !filter) return;
-    const value = String((_c = target2.value) != null ? _c : "");
+    const value = String((_f = target2.value) != null ? _f : "");
     const query = __spreadProps(__spreadValues({}, this._taskQuery), { page: 1 });
     if (filter === "search") {
       if (event.type !== "input" || value === query.search) return;
@@ -2844,7 +3265,7 @@ var LernTauschPanel = class extends HTMLElement {
     }
     if (filter === "group") query.group = value;
     else if (filter === "pageSize") query.pageSize = Number(value) || query.pageSize;
-    else if (filter === "subject" || filter === "grade" || filter === "kind" || filter === "topic") {
+    else if (["subject", "grade", "kind", "topic", "lang"].includes(filter)) {
       query[filter] = value;
     } else return;
     this._taskQuery = query;

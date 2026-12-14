@@ -100,9 +100,13 @@ from .ws_registry import (
 from .ws_subscriptions import register_subscription
 from .ws_tasks import (
     CMD_EXPORT_TASKS,
+    CMD_GENERATE_TASKS,
     CMD_IMPORT_TASKS,
+    CMD_SET_TASK_IMAGE,
     handle_export_tasks,
+    handle_generate_tasks,
     handle_import_tasks,
+    handle_set_task_image,
 )
 
 if TYPE_CHECKING:
@@ -115,11 +119,13 @@ __all__ = [
     "CMD_DENY_ANSWER",
     "CMD_EXPORT_TASKS",
     "CMD_GET_CONFIG",
+    "CMD_GENERATE_TASKS",
     "CMD_GET_STATE",
     "CMD_IMPORT_TASKS",
     "CMD_OFFER_CHALLENGE",
     "CMD_RESET_LOCKOUT",
     "CMD_SET_CHILD_GRADE",
+    "CMD_SET_TASK_IMAGE",
     "CMD_SUBSCRIBE_STATE",
     "CMD_SUBMIT_ANSWER",
     "COMMANDS",
@@ -152,6 +158,9 @@ COMMANDS: tuple[str, ...] = (
     # The task exchange of the config panel.
     CMD_EXPORT_TASKS,
     CMD_IMPORT_TASKS,
+    # The pictures and the generator of the task page.
+    CMD_SET_TASK_IMAGE,
+    CMD_GENERATE_TASKS,
 )
 
 
@@ -343,5 +352,7 @@ def register_commands(hass: HomeAssistant) -> None:
         handle_get_config,
         handle_export_tasks,
         handle_import_tasks,
+        handle_set_task_image,
+        handle_generate_tasks,
     ):
         websocket_api.async_register_command(hass, command)

@@ -79,9 +79,16 @@ def _task_view(task: Task) -> dict[str, Any]:
         "grade": grade if isinstance(grade, int) and not isinstance(grade, bool) else None,
         # The grouping keys of the task page: the Fach of a catalog task and
         # the tags of the task (its own plus the catalog's), never the answer.
-        "subject": catalog_subject_of(task.task_id),
+        "subject": catalog_subject_of(task.task_id) or _text(task.payload.get("subject")),
         "tags": list(dict.fromkeys([*own_tags, *catalog_topics_of(task.task_id)])),
+        "lang": _text(task.payload.get("lang")),
+        "image": _text(payload.get("image")),
     }
+
+
+def _text(value: object) -> str | None:
+    """Return a non-empty string, or ``None``."""
+    return value if isinstance(value, str) and value else None
 
 
 def _rule_view(rule: Rule) -> dict[str, Any]:

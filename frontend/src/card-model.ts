@@ -143,6 +143,8 @@ export interface ChallengeView {
   kind?: string;
   question: string;
   options?: string[];
+  /** The picture of the task: a same-origin path or an https URL. */
+  image?: string;
   attempts?: number;
   maxAttempts?: number;
 }
@@ -167,7 +169,7 @@ export interface ChildStatus {
 export interface WireChallenge {
   challenge_id?: string;
   child_id?: string;
-  task?: { kind?: string; payload?: { question?: unknown; options?: unknown } };
+  task?: { kind?: string; payload?: { question?: unknown; options?: unknown; image?: unknown } };
   attempts_used?: number;
   max_attempts?: number;
 }
@@ -229,6 +231,7 @@ export interface WireState {
     question?: string;
     /** The alternatives of a multiple-choice task -- without the right one. */
     options?: string[];
+    image?: string;
   }>;
   children?: Array<{
     child_id?: string;

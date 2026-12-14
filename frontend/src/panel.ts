@@ -58,6 +58,8 @@ import { panelStringsFor } from "./panel-strings";
 import { type TaskGrouping, type TaskQuery, defaultTaskQuery } from "./panel-tasks";
 import { renderTaskResults } from "./panel-tasks-view";
 import { type ExchangeFormat, TaskExchange, renderExchange } from "./panel-exchange";
+import { TaskGenerator, aiTaskEntities, renderGenerate } from "./panel-generate";
+import { setTaskImage } from "./panel-images";
 
 export { PANEL_TYPE };
 
@@ -132,6 +134,16 @@ export class LernTauschPanel extends HTMLElement {
     () => this._renderExchange(),
     () => void this._load(true),
   );
+  /** The task generator: accepted tasks are imported, then the page reads again. */
+  private readonly _generator = new TaskGenerator(
+    () => this._renderBlock(".task-generate", () => {
+      const view = this._view();
+      return renderGenerate(this._generator.state, view.strings, view.aiEntities ?? [], view.language, view.labels);
+    }),
+    () => void this._load(true),
+  );
+  /** The refusal of the last picture upload. */
+  private _imageError?: string;
 
   constructor() {
     super();
@@ -303,6 +315,9 @@ export class LernTauschPanel extends HTMLElement {
       taskQuery: this._taskQuery,
       labels: this._strings.labels,
       exchange: this._exchange.state,
+      generate: this._generator.state,
+      aiEntities: aiTaskEntities(this._hass),
+      imageError: this._imageError,
     };
   }
 
@@ -336,13 +351,27 @@ export class LernTauschPanel extends HTMLElement {
 
   /** Render the exchange block only, so the pasted text keeps its caret. */
   private _renderExchange(): void {
-    const container = this.shadowRoot?.querySelector<HTMLElement>(".task-exchange");
+    this._renderBlock(".task-exchange", () => renderExchange(this._exchange.state, this._view().strings));
+  }
+
+  /** Render one block of the task page only; the whole panel when it is not there. */
+  private _renderBlock(selector: string, markup: () => string): void {
+    const container = this.shadowRoot?.querySelector<HTMLElement>(selector);
     if (container) {
-      container.innerHTML = renderExchange(this._exchange.state, this._view().strings);
+      container.innerHTML = markup();
       return;
     }
     this._renderKey = "";
     this._render();
+  }
+
+  /** Store (a picked file) or remove (``null``) the picture of a task, then read again. */
+  private async _setImage(taskId: string, file: File | null): Promise<void> {
+    const hass = this._hass;
+    if (!hass || !taskId) return;
+    this._imageError = await setTaskImage(hass, this._entryId(), taskId, file, this._view().strings);
+    if (this._imageError) this._renderResults();
+    else void this._load(true);
   }
 
   /** Export or import tasks (AP81). */
@@ -368,6 +397,11 @@ export class LernTauschPanel extends HTMLElement {
     else if ((action === "export-tasks" || action === "import-tasks") && element) {
       this._onExchange(action, element);
     }
+    else if (action === "gen-run" && this._hass) void this._generator.generate(this._hass, this._entryId());
+    else if (action === "gen-accept" && this._hass) {
+      void this._generator.accept(this._hass, this._entryId(), this._view().strings);
+    } else if (action === "gen-discard") this._generator.discard();
+    else if (action === "image-remove") void this._setImage(element?.dataset.task ?? "", null);
     else if (action === "tab" && isPanelTab(element?.dataset.tab)) this._showTab(element.dataset.tab);
     else if (action === "page") {
       this._taskQuery = { ...this._taskQuery, page: Number(element?.dataset.page) || 1 };
@@ -397,6 +431,17 @@ export class LernTauschPanel extends HTMLElement {
       this._onExchangeInput(exchange, target as HTMLInputElement, event.type);
       return;
     }
+    const gen = (target as HTMLElement | null)?.dataset?.gen;
+    if (target && gen) {
+      this._generator.set(gen, target);
+      return;
+    }
+    const image = (target as HTMLElement | null)?.dataset?.image;
+    if (target && image) {
+      const file = (target as HTMLInputElement).files?.[0];
+      if (event.type === "change" && file) void this._setImage(image, file);
+      return;
+    }
     const filter = target?.dataset?.filter;
     if (!target || !filter) return;
     const value = String(target.value ?? "");
@@ -410,8 +455,8 @@ export class LernTauschPanel extends HTMLElement {
     }
     if (filter === "group") query.group = value as TaskGrouping;
     else if (filter === "pageSize") query.pageSize = Number(value) || query.pageSize;
-    else if (filter === "subject" || filter === "grade" || filter === "kind" || filter === "topic") {
-      query[filter] = value;
+    else if (["subject", "grade", "kind", "topic", "lang"].includes(filter)) {
+      query[filter as "subject" | "grade" | "kind" | "topic" | "lang"] = value;
     } else return;
     this._taskQuery = query;
     this._renderResults();

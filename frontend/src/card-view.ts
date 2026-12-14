@@ -43,7 +43,7 @@ export interface CardViewState {
   decision?: string;
 }
 
-function renderBody(view: CardViewState): string {
+export function renderBody(view: CardViewState): string {
   const { strings, challenge, busy } = view;
   if (!view.unlocked) {
     return `
@@ -60,7 +60,11 @@ function renderBody(view: CardViewState): string {
     }
     return body;
   }
-  let body = `<div class="question">${escapeHtml(challenge.question)}</div>`;
+  let body = challenge.image
+    ? `<img class="task-image" src="${escapeHtml(challenge.image)}" alt=""
+        style="display:block;max-width:100%;max-height:240px;margin:0 auto 8px;border-radius:8px" />`
+    : "";
+  body += `<div class="question">${escapeHtml(challenge.question)}</div>`;
   if (challenge.options?.length) {
     const buttons = challenge.options
       .map(

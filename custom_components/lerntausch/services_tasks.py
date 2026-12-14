@@ -21,7 +21,7 @@ from homeassistant.exceptions import ServiceValidationError
 from .logic.task_exchange_csv import FORMAT_JSON, FORMATS
 from .services_schemas import copy_target, require_field, text_value
 from .services_target import resolve_entry
-from .task_transfer import export_tasks, import_tasks
+from .task_transfer import export_tasks, import_tasks, set_task_image
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -35,6 +35,7 @@ __all__ = [
     "schema_import_tasks",
     "svc_export_tasks",
     "svc_import_tasks",
+    "svc_set_task_image",
 ]
 
 
@@ -120,4 +121,20 @@ async def svc_import_tasks(
         str(call_data["document"]),
         str(fmt) if isinstance(fmt, str) else None,
         dry_run=bool(call_data.get("dry_run", False)),
+    )
+
+
+async def svc_set_task_image(
+    hass: HomeAssistant,
+    call_data: Mapping[str, object],
+) -> dict[str, object]:
+    """Store a task's picture or take it away (parent-only, the panel's upload)."""
+    entry, coordinator = _entry(hass, call_data)
+    image = call_data.get("image")
+    return await set_task_image(
+        hass,
+        entry,
+        coordinator,
+        text_value(require_field(call_data, "task_id"), "task_id"),
+        text_value(image, "image") if image is not None else None,
     )

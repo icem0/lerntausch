@@ -12,8 +12,10 @@
  * section brings its own headings and its own column names.
  */
 
+import { TASK_TOOLS_DE, TASK_TOOLS_EN, type TaskToolStrings } from "./panel-strings-tasks";
+
 /** Every string the panel shows. */
-export interface PanelStrings {
+export interface PanelStrings extends TaskToolStrings {
   /** The heading of the page. */
   heading: string;
   /** The button that reads the document again. */
@@ -184,6 +186,7 @@ export interface PanelStrings {
 }
 
 const DE: PanelStrings = {
+  ...TASK_TOOLS_DE,
   heading: "LernTausch",
   reload: "Neu laden",
   hint:
@@ -290,6 +293,7 @@ const DE: PanelStrings = {
 };
 
 const EN: PanelStrings = {
+  ...TASK_TOOLS_EN,
   heading: "LernTausch",
   reload: "Reload",
   hint:

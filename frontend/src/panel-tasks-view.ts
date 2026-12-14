@@ -8,7 +8,9 @@
 
 import { escapeHtml } from "./card-model";
 import { emptyExchange, renderExchange } from "./panel-exchange";
-import { fill, kindLabel, subjectLabel, topicLabel } from "./panel-labels";
+import { emptyGenerate, renderGenerate } from "./panel-generate";
+import { IMAGE_ACCEPT } from "./panel-images";
+import { fill, kindLabel, languageLabel, subjectLabel, topicLabel } from "./panel-labels";
 import {
   ALL,
   NONE,
@@ -19,6 +21,7 @@ import {
   queryTasks,
   taskOptions,
 } from "./panel-tasks";
+import type { PanelStrings } from "./panel-strings";
 import type { PanelViewState } from "./panel-view";
 
 function option(value: string, label: string, selected: string): string {
@@ -54,6 +57,9 @@ export function renderTaskToolbar(view: PanelViewState, options: TaskOptions): s
     options.topics
       .map((tag) => option(tag, topicLabel(tag, view.labels), query.topic))
       .join("");
+  const langs =
+    option(ALL, strings.allLanguages, query.lang) +
+    options.langs.map((code) => option(code, languageLabel(code, view.language), query.lang)).join("");
   const groupings: Array<[TaskGrouping, string]> = [
     ["subject", strings.subject],
     ["grade", strings.grade],
@@ -71,6 +77,7 @@ export function renderTaskToolbar(view: PanelViewState, options: TaskOptions): s
       ${select("grade", strings.grade, grades)}
       ${select("kind", strings.kind, kinds)}
       ${options.topics.length ? select("topic", strings.topics, topics) : ""}
+      ${options.langs.length ? select("lang", strings.language, langs) : ""}
       ${select("group", strings.groupBy, group)}
       ${select("pageSize", strings.perPage, sizes)}
     </div>`;
@@ -88,7 +95,7 @@ function groupHeading(group: TaskGroup, grouping: TaskGrouping, view: PanelViewS
   } else {
     label = kindLabel(group.key, strings);
   }
-  return `<tr class="group"><td colspan="5">${escapeHtml(label)}<span class="count">${group.total}</span></td></tr>`;
+  return `<tr class="group"><td colspan="6">${escapeHtml(label)}<span class="count">${group.total}</span></td></tr>`;
 }
 
 /** The grouped, paged table and the pager. */
@@ -113,7 +120,9 @@ export function renderTaskResults(view: PanelViewState): string {
         group.rows
           .map(
             (task) => `<tr>
-        <td>${escapeHtml(task.question || task.id)}<div class="muted small">${escapeHtml(task.id)}</div></td>
+        <td>${escapeHtml(task.question || task.id)}<div class="muted small">${escapeHtml(task.id)}${
+          task.lang ? ` · ${escapeHtml(languageLabel(task.lang, view.language))}` : ""
+        }</div></td>
         <td>${task.grade === undefined ? "" : escapeHtml(String(task.grade))}</td>
         <td>${escapeHtml(task.subject ? subjectLabel(task.subject, view.language, view.labels) : strings.none)}
           ${task.tags.map((tag) => `<span class="chip">${escapeHtml(topicLabel(tag, view.labels))}</span>`).join("")}</td>
@@ -123,12 +132,16 @@ export function renderTaskResults(view: PanelViewState): string {
             ? task.privileges.map((name) => `<span class="chip">${escapeHtml(name)}</span>`).join("")
             : `<span class="muted">${escapeHtml(strings.notUsed)}</span>`
         }</td>
+        <td>${imageCell(task.id, task.image, strings)}</td>
       </tr>`,
           )
           .join(""),
     )
     .join("");
-  return `<div class="pager"><span class="muted">${escapeHtml(summary)}</span>${reset}</div>
+  const imageError = view.imageError
+    ? `<pre class="error" role="alert">${escapeHtml(view.imageError)}</pre>`
+    : "";
+  return `${imageError}<div class="pager"><span class="muted">${escapeHtml(summary)}</span>${reset}</div>
     <div class="scroll"><table>
       <thead><tr>
         <th>${escapeHtml(strings.question)}</th>
@@ -136,6 +149,7 @@ export function renderTaskResults(view: PanelViewState): string {
         <th>${escapeHtml(strings.subject)} / ${escapeHtml(strings.topics)}</th>
         <th>${escapeHtml(strings.kind)}</th>
         <th>${escapeHtml(strings.usedBy)}</th>
+        <th>${escapeHtml(strings.image)}</th>
       </tr></thead>
       <tbody>${rows}</tbody>
     </table></div>
@@ -149,6 +163,17 @@ export function renderTaskResults(view: PanelViewState): string {
     </div>`;
 }
 
+/** The picture of one task: a thumbnail with "remove", or the upload. */
+function imageCell(taskId: string, image: string, strings: PanelStrings): string {
+  const id = escapeHtml(taskId);
+  const upload = `<label class="file small">${escapeHtml(strings.imageAdd)}
+    <input type="file" accept="${IMAGE_ACCEPT}" data-image="${id}"></label>`;
+  if (!image) return upload;
+  return `<img class="thumb" src="${escapeHtml(image)}" alt="" loading="lazy"
+      style="max-width:64px;max-height:48px;border-radius:4px;display:block">
+    <button class="plain small" data-action="image-remove" data-task="${id}">${escapeHtml(strings.imageRemove)}</button>`;
+}
+
 /** The whole task page: the toolbar and, in its own container, the results. */
 export function renderTaskPage(view: PanelViewState): string {
   const { strings } = view;
@@ -160,5 +185,8 @@ export function renderTaskPage(view: PanelViewState): string {
       ${toolbar}
       <div class="task-results">${renderTaskResults(view)}</div>
     </section>
+    <section class="block task-generate">${renderGenerate(
+      view.generate ?? emptyGenerate(), strings, view.aiEntities ?? [], view.language, view.labels,
+    )}</section>
     <section class="block task-exchange">${renderExchange(view.exchange ?? emptyExchange(), strings)}</section>`;
 }

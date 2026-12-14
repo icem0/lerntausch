@@ -27,14 +27,16 @@ from .config_import import SubentryWriter
 from .coordinator_config import configured_tasks
 from .logic.task_exchange import document_from_tasks, tasks_from_document
 from .logic.task_exchange_csv import FORMAT_CSV, document_to_table, task_document_from_text
-from .logic.tasks import TASK_SUBENTRY_TYPE, task_title, task_to_subentry
+from .logic.task_extras import IMAGE_KEY
+from .logic.tasks import PAYLOAD_KEY, TASK_SUBENTRY_TYPE, task_title, task_to_subentry
+from .task_images import async_store_image, async_store_task_images
 
 if TYPE_CHECKING:
     from homeassistant import ConfigEntry, HomeAssistant
 
     from .coordinator import LernTauschCoordinator
 
-__all__ = ["TABLE_KEY", "export_tasks", "import_tasks"]
+__all__ = ["TABLE_KEY", "export_tasks", "import_tasks", "set_task_image"]
 
 #: The key the table form travels under in the response (a JSON object).
 TABLE_KEY = "csv"
@@ -89,6 +91,7 @@ async def import_tasks(  # noqa: PLR0913 -- the call's fields, spelled out
     }
     if dry_run:
         return summary
+    tasks = await async_store_task_images(hass, tasks)
     writer = SubentryWriter(hass, entry)
     try:
         for task in tasks:
@@ -100,3 +103,43 @@ async def import_tasks(  # noqa: PLR0913 -- the call's fields, spelled out
         msg = f"services: importing the tasks into the entry {entry.title!r} failed: {err}"
         raise ServiceValidationError(msg) from err
     return summary
+
+
+async def set_task_image(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    coordinator: LernTauschCoordinator,
+    task_id: str,
+    image: str | None,
+) -> dict[str, object]:
+    """
+    Give one task a picture (a ``data:`` URL from the panel) or take it away (``None``).
+
+    The picture is stored first, then the task subentry is written through the
+    same writer as the import, with the same rollback when the reload fails.
+    """
+    subentry = next(
+        (
+            one for one in entry.get_subentries_of_type(TASK_SUBENTRY_TYPE)
+            if str(one.unique_id) == task_id
+        ),
+        None,
+    )
+    if subentry is None:
+        msg = f"image: the entry {entry.title!r} has no task {task_id!r}"
+        raise ServiceValidationError(msg)
+    payload = dict(subentry.data.get(PAYLOAD_KEY) or {})
+    if image is None:
+        payload.pop(IMAGE_KEY, None)
+    else:
+        payload[IMAGE_KEY] = await async_store_image(hass, image)
+    data = {**subentry.data, PAYLOAD_KEY: payload}
+    writer = SubentryWriter(hass, entry)
+    try:
+        writer.write(TASK_SUBENTRY_TYPE, task_id, data, task_title(data))
+        await coordinator.async_update(entry)
+    except Exception as err:
+        await writer.undo(coordinator)
+        msg = f"image: saving the picture of the task {task_id!r} failed: {err}"
+        raise ServiceValidationError(msg) from err
+    return {"task_id": task_id, IMAGE_KEY: payload.get(IMAGE_KEY)}

@@ -68,7 +68,9 @@ FORMAT_JSON = "json"
 FORMAT_CSV = "csv"
 FORMATS: tuple[str, ...] = (FORMAT_JSON, FORMAT_CSV)
 
-COLUMNS: tuple[str, ...] = ("id", "type", "question", "answer", "options", "grade", "tags")
+COLUMNS: tuple[str, ...] = (
+    "id", "type", "question", "answer", "options", "grade", "tags", "subject", "lang", "image",
+)
 _REQUIRED_COLUMNS = ("id", "type", "question")
 _SEPARATORS = {"comma": ",", "semicolon": ";", "tab": "\t", ",": ",", ";": ";", "\t": "\t"}
 _NUMBER_POINT = re.compile(r"^[-+]?\d+(?:\.\d+)?$")
@@ -125,6 +127,10 @@ def _note_from_row(row: Mapping[str, str]) -> dict[str, Any]:
     tags = row.get("tags", "").split()
     if tags:
         note["tags"] = tags
+    for key in ("subject", "lang", "image"):
+        cell = row.get(key, "").strip()
+        if cell:
+            note[key] = cell
     return note
 
 
@@ -212,7 +218,8 @@ def _cells(note: Mapping[str, Any]) -> list[str]:
         answer = "|".join(note["answers"])
     grade = str(note.get("grade", ""))
     return [note["id"], note_type, str(question), answer, options, grade,
-            " ".join(note.get("tags", []))]
+            " ".join(note.get("tags", [])), note.get("subject", ""), note.get("lang", ""),
+            note.get("image", "")]
 
 
 def document_to_table(document: Mapping[str, Any]) -> str:
