@@ -93,7 +93,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     return True
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """
     Create one entry's coordinator, devices, notifications and entities.
 
@@ -112,6 +112,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     The imports are local for the same reason as in :func:`async_setup`: an
     entry may only be set up once this code actually runs, while the config
     flow has to import at any time.
+
+    **Nothing is returned** -- core 2026.11 reads the outcome of a config
+    entry setup from the exceptions it raises, not from a boolean
+    (``contributors.home-assistant.io`` 2026-10-23). A failure is a raised
+    ``ConfigEntryError``; the optional ChoreOps bridge never is one.
     """
     from .coordinator import LernTauschCoordinator
     from .devices import register_child_devices
@@ -145,7 +150,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # A subentry added or removed in the UI reloads the entry: core only calls
     # update listeners for that, and this integration has none.
     async_reload_on_subentry_change(hass, entry)
-    return True
 
 
 async def _async_setup_bridge(
@@ -181,7 +185,7 @@ async def _async_setup_bridge(
     entry.async_on_unload(bridge.async_unload)
 
 
-async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """
     Persist the coordinator state and drop the entry from ``hass.data``.
 
@@ -189,7 +193,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     clean-up -- are gone before the coordinator they hold is saved and dropped, and
     the entry's notification listener is cleared with them
     (:meth:`LernTauschCoordinator.clear_state_listeners`); core's raising variant
-    means an unload that did not work out never returns ``True``. The entry's
+    means an unload that did not work out raises. The entry's
     notifications are dismissed by tag prefix, which is the entry id's contribution
     to every tag (:func:`notify_helper.dismiss_entry_notifications`), so one unload
     leaves no notification of this entry on the approver's sidebar. The
@@ -199,6 +203,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     static-path removal, and keeping the files is what makes re-adding the entry
     without a restart still serve them (:func:`frontend_resources.remove_frontend`,
     ``docs/dashboard_integration.md`` §9 item 2).
+
+    **Nothing is returned** -- core 2026.11 reads the outcome of an unload
+    from the exceptions it raises, not from a boolean.
     """
     from .frontend_resources import remove_frontend
     from .notify_helper import dismiss_entry_notifications
@@ -215,4 +222,3 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         coordinator.clear_state_listeners()
         await coordinator.async_save()
     entry.runtime_data = None
-    return True

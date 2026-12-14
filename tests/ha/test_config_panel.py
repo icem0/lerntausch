@@ -129,10 +129,9 @@ def test_a_setup_without_panel_custom_does_not_break_the_entry() -> None:
     # integration does (``import of ... halted; None in sys.modules``).
     sys.modules["homeassistant.components.panel_custom"] = None  # type: ignore[assignment]
     try:
-        ok = asyncio.run(async_setup_entry(hass, entry))
+        asyncio.run(async_setup_entry(hass, entry))
     finally:
         sys.modules["homeassistant.components.panel_custom"] = module
-    expect(ok is True, "the entry sets up without the panel")
     expect(panels(hass) == {}, "and no panel is registered")
     expect(
         entry.runtime_data is not None,
@@ -145,8 +144,7 @@ def test_a_setup_without_the_frontend_module_still_works() -> None:
     with TemporaryDirectory() as config_dir:
         hass = HomeAssistant(config_dir)
         entry = make_entry()
-        ok = asyncio.run(async_setup_entry(hass, entry))
-        expect(ok is True, "the entry sets up without a frontend module")
+        asyncio.run(async_setup_entry(hass, entry))
         expect(panels(hass) == {}, "and no panel is registered")
         expect(
             FRONTEND_SNAPSHOT_KEY not in hass.data,

@@ -47,7 +47,7 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 
 ## Decisions
 
-- Repo is a Marketplace/custom integration repository (integration + bundled card), version `0.8.1`; see `docs/marketplace.md`.
+- Repo is a Marketplace/custom integration repository (integration + bundled card), version `0.8.2`; see `docs/marketplace.md`.
 - Domain `lerntausch`; issue tracker key `lerntausch`.
 - Storage key `lerntausch.data`, version `1`, migration hook reserved.
 - Storage `Store` call fixed in AP09 to the HA core argument order `Store(hass, version, key)` (was swapped in AP07); the key/version semantics are unchanged, only the binding.
@@ -637,6 +637,31 @@ The hassfest build of the AP18 commit was red with one `[DEPENDENCIES]` error:
   collector over `custom_components/lerntausch/**/*.py` with the new manifest reports
   no unresolved component. `pytest -q`, `ruff check custom_components tests` and
   `mypy --strict custom_components/lerntausch/logic` are green.
+
+## v0.8.2 -- die ChoreOps-Hälfte kann den Dialog nicht mehr killen (2026-12-14)
+
+Nach v0.8.1 bleibt eine **strukturelle** Lücke: `config_flow.py` importierte die beiden
+ChoreOps-Formulare (`flow_choreops`, `flow_choreops_reward`) auf **Modulebene**. Konnte
+eines dieser Module nicht geladen werden -- eine umbenannte Core-API, eine fehlende
+Abhängigkeit --, lud der **ganze** Dialog nicht ("Der Konfigurationsfluss konnte nicht
+geladen werden: 500 Internal Server Error"). Dieselbe Fehlerklasse wie 2022 in 0.6.0, nur
+aus der ChoreOps-Ecke. ChoreOps ist aber ein **optionaler** Nachbar: es darf den Rest
+nicht mitreißen.
+
+- **Der Import passiert jetzt im Menüpunkt**, nicht auf Modulebene. Ein fehlschlagender
+  Import kostet die zwei ChoreOps-Menüpunkte -- der Dialog lädt immer. Ein Mapping, das
+  schon existiert, bleibt trotzdem editierbar (der Typ bleibt im Menü).
+- **`async_get_supported_subentry_types` wirft nie mehr**: ein ChoreOps, das nicht
+  gelesen werden kann, kostet die Menüpunkte, sonst nichts.
+- **Core 2026.11+ liest den Erfolg aus Exceptions.** `async_setup_entry` und
+  `async_unload_entry` geben nichts mehr zurück (`-> None`); Core meldet für Custom
+  Integrationen sonst "returns a boolean from async_setup_entry".
+- **Der echte-HA-Test öffnet jetzt alle Flows**: jeder Subentry-Flow und der
+  Options-Flow werden gegen das **echte** Core geöffnet -- ein Flow, der dort eine
+  Ausnahme wirft, ist ein 500 im Dialog. Grün gegen **2026.11.0** und **2026.12.2**.
+- 3 neue Tests in `tests/ha/test_choreops_lazy_import.py`: der Dialog lädt ohne die
+  ChoreOps-Module, die Erkennung darf fehlschlagen, und mit ChoreOps kommen beide
+  Menüpunkte.
 
 ## v0.8.1 -- ChoreOps-Anbindung repariert und optional (2026-12-14)
 

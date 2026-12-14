@@ -47,8 +47,7 @@ def test_setup_registers_coordinator() -> None:
     """A single device entry registers one coordinator under the domain."""
     hass = HomeAssistant()
     entry = ConfigEntry("eid", {"title": "Fam", "children": ["Ada"]})
-    ok = asyncio.run(async_setup_entry(hass, entry))
-    expect(ok is True, "setup reports success")
+    asyncio.run(async_setup_entry(hass, entry))
     expect(DOMAIN in hass.data, "domain registered on hass.data")
     coordinator = hass.data[DOMAIN]["eid"]
     names = [child.name for child in coordinator.state.children]
@@ -125,8 +124,7 @@ def test_unload_persists_and_drops() -> None:
     hass = HomeAssistant()
     entry = ConfigEntry("eid", {"title": "Fam", "children": ["Ada"]})
     asyncio.run(async_setup_entry(hass, entry))
-    done = asyncio.run(async_unload_entry(hass, entry))
-    expect(done is True, "unload reports success")
+    asyncio.run(async_unload_entry(hass, entry))
     expect("eid" not in hass.data[DOMAIN], "entry dropped from hass.data")
     expect(entry.runtime_data is None, "runtime_data cleared on unload")
     expect(hass._storage.get(STORAGE_KEY) is not None, "final state persisted on unload")
