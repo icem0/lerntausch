@@ -44,7 +44,7 @@ from .approval import Approval, is_approved, is_pending
 from .challenge_ids import new_challenge_id
 from .history import history_days_from_options, prune_history
 from .models import Challenge, Child, State, Task, TaskResult
-from .timestamps import format_timestamp, parse_timestamp
+from .timestamps import add_minutes, parse_timestamp
 from .validation import validate_lockout_minutes
 
 __all__ = [
@@ -111,8 +111,8 @@ def deadline_of(challenge: Challenge) -> str:
     reports when an answer arrives too late (AP34): the child learns *when*
     the task died, not just that it did.
     """
-    issued = parse_timestamp(f"challenge {challenge.challenge_id}.issued_at", challenge.issued_at)
-    return format_timestamp(issued + timedelta(minutes=challenge.expiry_minutes))
+    label = f"challenge {challenge.challenge_id}.issued_at"
+    return add_minutes(label, challenge.issued_at, challenge.expiry_minutes)
 
 
 def build_challenge(
@@ -219,7 +219,7 @@ def lockout_until(now: str, minutes: int) -> str | None:
     validated = validate_lockout_minutes(minutes, "lockout_minutes")
     if validated <= 0:
         return None
-    return format_timestamp(parse_timestamp("now", now) + timedelta(minutes=validated))
+    return add_minutes("now", now, validated)
 
 
 def completed_privileges(state: State, child_id: str) -> tuple[str, ...]:

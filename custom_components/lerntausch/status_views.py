@@ -21,10 +21,9 @@ fields and never read a challenge id, a task id or a task payload (an AP02 math
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
-from .logic.workflow_phases import child_locked, child_phase, is_expired
+from .logic.workflow_phases import child_locked, child_phase, deadline_of, is_expired
 
 if TYPE_CHECKING:
     from .logic import Child, State
@@ -90,13 +89,10 @@ def entity_status_view(state: State, child: Child, now: str) -> dict[str, Any]:
     }
     if pending:
         challenge = pending[-1]
-        issued = datetime.fromisoformat(challenge.issued_at)
         view.update(
             {
                 "challenge_issued_at": challenge.issued_at,
-                "challenge_due_at": (
-                    issued + timedelta(minutes=challenge.expiry_minutes)
-                ).isoformat(timespec="seconds"),
+                "challenge_due_at": deadline_of(challenge),
                 "challenge_expiry_minutes": challenge.expiry_minutes,
                 "attempts_used": challenge.attempts_used,
                 "max_attempts": challenge.max_attempts,
