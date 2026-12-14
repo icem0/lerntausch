@@ -1,5 +1,5 @@
 """
-Child devices for the child config subentries (AP15).
+Child devices for the child config subentries.
 
 Every child subentry becomes a real device in the device registry, which is what
 core's child-device API since 2026.9 exposes (``docs/config_ui.md`` §2: ``ChildDeviceInfo``,

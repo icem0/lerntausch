@@ -1,5 +1,5 @@
 """
-The approver accounts of the Options dialog (AP36).
+The approver accounts of the Options dialog.
 
 **Q6** of ``docs/WORKINGPLAN.md`` §6 promised two ways to hold the parent
 (privilege-holder) role: a Home Assistant account with ``is_admin`` **or** an
@@ -17,7 +17,7 @@ This module owns the **form side** of that list:
 Why a dropdown and not a text field: core knows **no** ``user`` selector
 (``helpers/selector.py`` has none), so the accounts are a ``SelectSelector``
 whose options carry the real accounts -- the same pattern as the child's
-account dropdown (AP24/AP45). The **multiple** selection is core's
+account dropdown. The **multiple** selection is core's
 ``multiple=True`` on the plain ``DROPDOWN`` mode: ``SelectSelectorMode`` knows
 ``LIST`` and ``DROPDOWN`` only (``helpers/selector.py``:1961-1965), and the
 frontend draws the chips. The submitted value is therefore a **list**, which is
@@ -52,7 +52,7 @@ def child_account_ids(entry: Any) -> tuple[str, ...]:
     Return the account ids the entry's child subentries are linked to.
 
     A child's account belongs to the child: it is the account the child logs in
-    with, and a child is **never** a parent (**Q6**). The approver dialog
+    with, and a child is **never** a parent. The approver dialog
     therefore offers the other accounts, and the flow refuses a child's account
     (:func:`approver_conflict`).
     """
@@ -126,7 +126,7 @@ def approvers_selector(
     current: Sequence[str] = (),
 ) -> selector.SelectSelector:
     """
-    Return the dropdown of the accounts that hold the parent role (AP36).
+    Return the dropdown of the accounts that hold the parent role.
 
     The mode is the plain ``DROPDOWN`` and the selection is **multiple** --
     core's own way to draw a chip selection (``helpers/selector.py``:1961-1965
@@ -134,7 +134,7 @@ def approvers_selector(
     account ids, which ``logic/options.py`` validates.
 
     ``custom_value`` is **not** set: the accounts are known to Home Assistant,
-    so the user picks them from the list instead of typing an id (**Q12**).
+    so the user picks them from the list instead of typing an id.
     """
     return selector.SelectSelector(
         selector.SelectSelectorConfig(
@@ -152,7 +152,7 @@ def approver_conflict(
     """
     Return the account id that is both an approver and a child, if there is one.
 
-    A child is never a parent (**Q6**): an account that is linked to a child
+    A child is never a parent: an account that is linked to a child
     subentry may not be named as an approver. The returned id is the one the
     form error names, so the user knows which account to remove.
     """

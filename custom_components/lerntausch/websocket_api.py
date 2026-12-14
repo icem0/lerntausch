@@ -16,14 +16,14 @@ Commands:
 * ``lerntausch/get_state`` -- the rights-filtered state view (see
   :mod:`ws_payload_filter`). A parent gets the whole state (plus the repair
   notes of the entry) and the ``approvers`` field -- the accounts the entry
-  names as approvers and the account that is asking (AP36); a child gets their
+  names as approvers and the account that is asking; a child gets their
   own status and their own open challenges -- with the options of a
   multiple-choice task, but never the key that names the right one
   (AP35/F14).
 * ``lerntausch/set_child_grade`` and ``lerntausch/reset_lockout`` -- parent-role
   adjustments.
 
-**The wire protocol is core's, not ours (AP32).** Core validates every message
+**The wire protocol is core's, not ours.** Core validates every message
 before a handler sees it (``components/websocket_api/connection.py``:325 calls
 ``schema(msg)``) and the schema **rejects unknown keys**: ``probatio``'s
 default ``PREVENT_EXTRA``, which ``BASE_COMMAND_MESSAGE_SCHEMA``
@@ -144,12 +144,12 @@ COMMANDS: tuple[str, ...] = (
     CMD_GET_STATE,
     CMD_SET_CHILD_GRADE,
     CMD_RESET_LOCKOUT,
-    # **AP59** (**Q18**): the parent's decision about a waiting answer.
+    # The parent's decision about a waiting answer.
     CMD_APPROVE_ANSWER,
     CMD_DENY_ANSWER,
-    # **AP80**: the configuration document the config panel reads.
+    # The configuration document the config panel reads.
     CMD_GET_CONFIG,
-    # **AP81**: the task exchange of the config panel.
+    # The task exchange of the config panel.
     CMD_EXPORT_TASKS,
     CMD_IMPORT_TASKS,
 )
@@ -179,7 +179,7 @@ async def _handle_subscribe_state(
     for event in events:
         connection.send_message(event)
     # A connection that subscribes again (the card does after every dashboard
-    # reload) must not be registered twice (AP39).
+    # reload) must not be registered twice.
     register_subscription(hass, connection, viewer)
     return {"ack": "subscribed", "events": events}
 
@@ -254,7 +254,7 @@ async def _handle_get_state(
     """
     Return the rights-filtered state document for the viewer.
 
-    A **parent** also learns **who** holds the parent role (AP36): the
+    A **parent** also learns **who** holds the parent role: the
     accounts the entry names as approvers and the account that is asking. The
     list is no secret -- it is the entry's own setting -- but a child has no
     use for it, so the child document stays as it is.

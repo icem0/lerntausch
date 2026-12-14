@@ -168,7 +168,7 @@ async def _async_setup_bridge(
     coordinator: LernTauschCoordinator,
 ) -> None:
     """
-    Set up the **ChoreOps bridge** of the entry (**AP76**) and unload it with it.
+    Set up the **ChoreOps bridge** of the entry and unload it with it.
 
     The bridge watches the reward-status sensors of the mapped pairs and
     reports the parents' decisions back to ChoreOps. Its listener is

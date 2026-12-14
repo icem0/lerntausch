@@ -1,5 +1,5 @@
 """
-The notify-target dropdown of the child form (AP54).
+The notify-target dropdown of the child form.
 
 **Q12** of ``docs/WORKINGPLAN.md`` §6 forbids typed references: a target that
 names an existing object is picked from a list. The notify target of a child
@@ -97,7 +97,7 @@ def notify_service_selector(
     Return the dropdown that picks the notify target of one child.
 
     ``custom_value`` is **not** set: the services are known to Home Assistant,
-    so the user picks one instead of typing a name (**Q12**). The selection is
+    so the user picks one instead of typing a name. The selection is
     optional at the schema level -- a child without a target gets no note,
     which is the safe default (AP35/F8).
     """

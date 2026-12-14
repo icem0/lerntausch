@@ -1,5 +1,5 @@
 """
-Mapping helpers for the ChoreOps -> LernTausch adapter (AP09).
+Mapping helpers for the ChoreOps -> LernTausch adapter.
 
 These helpers translate the ChoreOps storage document (schema 160, see
 ``docs/choreops_api.md``) into LernTausch ``State`` fragments and provide the

@@ -1,5 +1,5 @@
 """
-The WebSocket commands of the parent's approval (**AP59**, **Q18** of §13).
+The WebSocket commands of the parent's approval.
 
 ``lerntausch/approve_answer`` and ``lerntausch/deny_answer`` are the card's way
 to decide about an answer that waits in ``awaiting_approval``; they reuse the
@@ -73,7 +73,7 @@ async def handle_approve_answer(
     data = schema_approve_answer(
         call_data(msg, challenge_id=msg["challenge_id"]),
     )
-    # **AP76**: the account of the connection travels with the decision -- it
+    # The account of the connection travels with the decision -- it
     # becomes the context of the ChoreOps call.
     data[CALLER_USER_ID_KEY] = _account(connection)
     before = coordinator.state
@@ -107,7 +107,7 @@ async def handle_deny_answer(
     data = schema_deny_answer(
         call_data(msg, challenge_id=msg["challenge_id"]),
     )
-    # **AP76**: the account of the connection travels with the decision -- it
+    # The account of the connection travels with the decision -- it
     # becomes the context of the ChoreOps call.
     data[CALLER_USER_ID_KEY] = _account(connection)
     before = coordinator.state

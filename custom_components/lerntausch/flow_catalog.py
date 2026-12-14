@@ -1,9 +1,9 @@
 """
-The catalog import of LernTausch (**AP57**, **Q16** of ``docs/WORKINGPLAN.md`` §13).
+The catalog import of LernTausch.
 
 The catalog of ``logic/catalog.py`` is what a parent chooses from; choosing is an
 **import**: the entries a filter selects are laid down as ordinary ``task`` config
-subentries -- the source of truth (**Q3** of §6) -- so the coordinator keeps
+subentries -- the source of truth -- so the coordinator keeps
 deriving ``State.tasks`` from the subentries and an imported task is edited,
 removed or reconfigured like a hand-configured one. The math **generators** stay
 untouched: they are the fallback for a child no configured task fits, not the

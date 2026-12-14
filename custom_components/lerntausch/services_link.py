@@ -1,5 +1,5 @@
 """
-The account link of a child, written atomically (AP31).
+The account link of a child, written atomically.
 
 ``lerntausch_link_child`` binds a child to a Home Assistant account -- the link
 the rights model of both paths resolves a caller through
@@ -57,7 +57,7 @@ async def link_child_account(
     The account must exist (a typo would link the child to nothing) and must
     not already belong to another child (the rights model resolves a caller to
     the first matching child). The link is written into the child's ``child``
-    config subentry -- the source of truth (Q3) -- and the coordinator reloads
+    config subentry -- the source of truth -- and the coordinator reloads
     so the change is live immediately. A failing reload rolls the
     configuration back and is reported as a
     :exc:`homeassistant.exceptions.ServiceValidationError`.

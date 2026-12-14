@@ -1,5 +1,5 @@
 """
-The parent form of LernTausch (AP55).
+The parent form of LernTausch.
 
 **Q14** of ``docs/WORKINGPLAN.md`` §13 gives every parent -- an admin or an
 account the entry names in ``entry.options["approvers"]`` -- an optional
@@ -13,9 +13,9 @@ What the form offers, and why:
 
 * **the account** -- a dropdown of the accounts this Home Assistant knows,
   **minus** the accounts that belong to one of the entry's children: a child is
-  never a parent (**Q6**), and the parent form reuses exactly what
+  never a parent, and the parent form reuses exactly what
   :func:`custom_components.lerntausch.flow_approvers.approver_options` offers
-  the Options dialog. ``custom_value`` is **not** set (**Q12**), so an account
+  the Options dialog. ``custom_value`` is **not** set, so an account
   is picked from the list instead of typed; a stored account stays selectable
   when it vanished.
 * **the notify target** -- the dropdown of AP54 (``flow_notify.py``): the
@@ -89,7 +89,7 @@ def _target(value: object, label: str = NOTIFY_SERVICE_KEY) -> str | None:
     Return a submitted notify target as the bare service name, or ``None``.
 
     The prefix ``notify.`` is optional -- the dropdown's **value** already is
-    the bare name (AP54), and so is what an import hands in. A value that is no
+    the bare name, and so is what an import hands in. A value that is no
     usable service name is refused rather than stored as a target no note can
     reach.
     """
@@ -136,7 +136,7 @@ def parent_schema(
     account or a target that vanished.
 
     ``custom_value`` is not set on the account dropdown: the accounts are
-    known to Home Assistant, so the user picks one (**Q12**).
+    known to Home Assistant, so the user picks one.
     """
     return probatio.Schema(
         {
@@ -201,7 +201,7 @@ def parent_target_conflict(
     """
     Return the account a parent subentry may not name, or ``None``.
 
-    A child's account never holds the parent role (**Q6**), and the same check
+    A child's account never holds the parent role, and the same check
     the Options dialog runs (:func:`flow_approvers.approver_conflict`) is what
     the parent form answers here -- the form is only the second way in. The
     account is reported, so the user knows which account to unlink.
@@ -230,7 +230,7 @@ class LernTauschParentSubentryFlow(ConfigSubentryFlow):
     accounts, so a child's account is not offered -- and still refused when it
     arrives by another route (an import, an account that became a child's
     afterwards). The ``unique_id`` of the subentry **is** the account id, so a
-    parent is addressable without ever typing an id (**Q12**) and one account
+    parent is addressable without ever typing an id and one account
     gets one subentry.
     """
 

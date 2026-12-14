@@ -1,8 +1,8 @@
 """
-The progress a child collects: the class streak and the lockout strikes (AP38).
+The progress a child collects: the class streak and the lockout strikes.
 
 Two things are kept **on the child** instead of being recomputed from the result
-history, because that history is pruned (AP34) and a window over it is a
+history, because that history is pruned and a window over it is a
 fleeting thing:
 
 * the **class streak** (``Child.streak``): the class level the child stands at,
@@ -20,7 +20,7 @@ fleeting thing:
   :func:`reset_lockout` sets the strikes back -- clearing the penalty by hand is
   the parent's act, so the child starts over with the configured lockout.
 
-The **auto-miss** of an expired challenge is *neutral* (AP38): the child was in
+The **auto-miss** of an expired challenge is *neutral*: the child was in
 school, it did not answer, and it did not answer wrongly.  The miss is recorded
 (so the task counts as unsolved and the privilege is not unlocked), but it moves
 neither the class nor the strikes -- not even the run of answers it interrupts.
@@ -76,10 +76,10 @@ def counts_for_class(state: State, result: TaskResult) -> bool:
     Two kinds of results do not:
 
     * the **auto-miss** of an expired challenge -- the child was in school, it
-      did not answer, it did not answer *wrongly* (AP38).  The miss still counts
+      did not answer, it did not answer *wrongly*.  The miss still counts
       as "not solved" for the privilege, but it must not move the class.
     * a result of a task **without a class** -- its difficulty is unknown, so it
-      says nothing about the child's level (AP33).
+      says nothing about the child's level.
     """
     challenge = _challenge_of(state, result.challenge_id)
     if challenge is not None and is_expiry_miss(challenge, result):
@@ -95,8 +95,8 @@ def fold_answer(state: State, child_id: str, task: Task, correct: bool) -> State
     The streak moves when the new answer **pairs** with the previous one of the
     same kind -- the second of two correct answers lifts the class, the second
     of two wrong answers lowers it -- and every other answer leaves it standing.
-    A task without a class never moves it (AP33), and the auto-miss of an
-    expired challenge is never folded in at all (AP38).
+    A task without a class never moves it, and the auto-miss of an
+    expired challenge is never folded in at all.
 
     ``state`` must not contain the answer yet: the pair is looked for over the
     results recorded before it.

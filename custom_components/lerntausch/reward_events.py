@@ -1,5 +1,5 @@
 """
-The two **reward events** of AP61 (**Q20** of ``docs/WORKINGPLAN.md`` §13).
+The two **reward events** of AP61.
 
 ``lerntausch_reward_granted`` and ``lerntausch_reward_denied`` are the answer to
 a **reward request**: the request asks for a privilege, the child solves the
@@ -12,8 +12,8 @@ Three rules shape the event:
 * **It answers a request.** A decision about a challenge that nobody requested
   fires no event: there is no request to answer, and the payload would have no
   source to name. The source of a request is a fixed selection -- ``service``
-  for the public action, ``choreops`` for the bridge (AP76) -- and a caller
-  cannot invent a third one (**Q12**).
+  for the public action, ``choreops`` for the bridge -- and a caller
+  cannot invent a third one.
 * **It fires only when the decision really concerns a reward.** A request names
   a privilege; the event is fired only when that privilege was really unlocked
   (the grant) or really refused (the denial). A rule of several tasks whose

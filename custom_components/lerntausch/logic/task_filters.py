@@ -1,5 +1,5 @@
 """
-The per-child **task filters** of LernTausch (**AP58**, **Q17** of §13).
+The per-child **task filters** of LernTausch.
 
 A child may restrict the tasks they are offered: a **whitelist** of task ids and
 catalog topics, a **blacklist** of task ids and catalog topics. The four lists
@@ -60,7 +60,7 @@ def parse_filter_list(value: object, label: str) -> tuple[str, ...] | None:
 
 
 def filter_lists(child: Child) -> tuple[tuple[str, ...], ...]:
-    """Return the four filter lists of a child, whitelist first (**AP58**)."""
+    """Return the four filter lists of a child, whitelist first."""
     return (
         child.allowed_task_ids,
         child.allowed_topics,
@@ -70,13 +70,13 @@ def filter_lists(child: Child) -> tuple[tuple[str, ...], ...]:
 
 
 def filters_configured(child: Child) -> bool:
-    """Return whether a child names any of the four task filters at all (**AP58**)."""
+    """Return whether a child names any of the four task filters at all."""
     return any(filter_lists(child))
 
 
 def task_allowed(child: Child, task: Task) -> bool:
     """
-    Return whether the **filters** of the child leave this task a candidate (**AP58**).
+    Return whether the **filters** of the child leave this task a candidate.
 
     The order is **Q17** of ``docs/WORKINGPLAN.md`` §13 and reads off the two
     dropdowns: a **non-empty whitelist** restricts first -- the task must be named

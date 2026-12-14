@@ -1,5 +1,5 @@
 """
-Offer button per child (AP17).
+Offer button per child.
 
 One ``button.offer_challenge`` per **child config subentry**, registered with that
 subentry's ``config_subentry_id`` below the child device AP15 created -- pressing

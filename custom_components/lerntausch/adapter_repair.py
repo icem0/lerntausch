@@ -1,5 +1,5 @@
 """
-Invariant-repair helpers for the LernTausch adapter (AP09).
+Invariant-repair helpers for the LernTausch adapter.
 
 Normalisers and reference-pruners backing ``choreops_adapter.repair_state``.
 They mirror the ChoreOps ``integrity/boot_repairs.py`` contract: each fix is

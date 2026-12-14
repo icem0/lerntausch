@@ -1,12 +1,12 @@
 """
-The built-in task catalog of LernTausch (**Q16** of ``docs/WORKINGPLAN.md`` §13).
+The built-in task catalog of LernTausch.
 
 The catalog is what a parent asks for when they say "give me tasks I can choose
 from": a ready-made set of school content -- the small times table, vocabulary,
 multiple choice -- grouped by **Fach** (``subject``), by **Klassenstufe**
 (``grades``) and by **Schulart** (``school_types``). It **seeds** only: importing
 an entry lays a normal ``task`` config subentry, so the subentries stay the
-source of truth (**Q3** of §6) and the coordinator keeps deriving ``State.tasks``
+source of truth and the coordinator keeps deriving ``State.tasks``
 from them. The math **generators** (``logic/generators.py``) stay separate -- they
 are the fallback for a child no configured task fits; the catalog is what the
 parent seeds.
@@ -335,7 +335,7 @@ CATALOG_TASKS: tuple[CatalogTask, ...] = _CATALOG
 _validate_catalog(CATALOG_TASKS)
 
 #: The topics of every catalog task keyed by task id -- the lookup **AP58**
-#: (**Q17**) filters a child's candidates by (see :func:`catalog_topics_of`).
+#: filters a child's candidates by (see :func:`catalog_topics_of`).
 _TOPICS_BY_ID: dict[str, tuple[str, ...]] = {
     entry.task_id: entry.topics for entry in CATALOG_TASKS
 }

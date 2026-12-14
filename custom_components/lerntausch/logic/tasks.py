@@ -1,5 +1,5 @@
 """
-Shape, builders and reconciliation of the task config subentries (AP16).
+Shape, builders and reconciliation of the task config subentries.
 
 **Q3** of ``docs/WORKINGPLAN.md`` §6 makes a *config subentry* the source of truth
 for what a parent entry configures, while the ``State`` document keeps the runtime

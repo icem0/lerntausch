@@ -1,5 +1,5 @@
 """
-The opaque challenge id (AP40).
+The opaque challenge id.
 
 A challenge id is the handle every child sees: the WebSocket views, the
 transition events and the notifications all carry it. Before AP40 it was built

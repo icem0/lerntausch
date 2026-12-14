@@ -1,11 +1,11 @@
 """
-The import of a configuration document into a LernTausch entry (**AP22**).
+The import of a configuration document into a LernTausch entry.
 
 The import is the writing half of the pair: a document -- the canonical JSON or
 the flat CSV -- becomes **config subentries** of the entry. It goes through
 core's public entry points (``hass.config_entries.async_add_subentry`` and
 ``async_update_subentry``), never through a raw state write, because the
-subentries are the source of truth (**Q3** of ``docs/WORKINGPLAN.md`` §6) and the
+subentries are the source of truth and the
 coordinator derives the state from them on load.
 
 Three things the write has to get right, and all three are handled here:

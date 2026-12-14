@@ -57,7 +57,7 @@ async def svc_offer_challenge(
     ``coordinator.async_request_challenge`` because that couples the offer with
     a first graded attempt (see the module docstring's deviation note).
 
-    The action is **parent-only** (AP31): offering a challenge is the parent's
+    The action is **parent-only**: offering a challenge is the parent's
     decision -- a child may not hand themselves a task, least of all a chosen
     one. The rights gate is in front of this handler; the WebSocket path has
     its own gate on the connection's user.
@@ -72,7 +72,7 @@ async def svc_offer_challenge(
         child_id,
         now,
         seed=_seed_of(call_data),
-        # The entry's own budgets and its history window (AP34): without them
+        # The entry's own budgets and its history window: without them
         # the action ignored both the rule's values and the Options dialog.
         budgets=coordinator.budgets(),
         history_days=coordinator.history_days(),
@@ -83,7 +83,7 @@ async def svc_offer_challenge(
         raise ValueError(msg)
     coordinator.state = offered
     await coordinator.async_save()
-    # **AP60**: an offer may close the window of a task that ran out of time
+    # An offer may close the window of a task that ran out of time
     # (the workflow records the auto-miss), and that task's reward runs its
     # ``revert_action`` -- the counter-action of a reward that did not happen.
     await coordinator.async_apply_rewards(before)
@@ -98,7 +98,7 @@ async def svc_submit_answer(
     Grade ``answer`` against an already-open challenge and persist.
 
     This is the one action a **child** may call -- for their own open
-    challenge; the owner check is in front of this handler (AP31), the
+    challenge; the owner check is in front of this handler, the
     WebSocket path has the same one on the connection's user.
     """
     coordinator = resolve_coordinator(hass, call_data)

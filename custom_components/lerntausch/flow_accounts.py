@@ -1,12 +1,12 @@
 """
-The account helpers of the LernTausch forms (AP42).
+The account helpers of the LernTausch forms.
 
 The child form picks the **Home Assistant account** the child logs in with, and
 the options form picks the **parent accounts**. Both need the account list of
 this Home Assistant, with the names the user reads -- and the parents have to be
 marked, because the child's name is taken from the account: a parent account
-chosen by mistake would name the child "Admin" and enrol a parent as a child
-(AP45).
+chosen by mistake would name the child "Admin" and enrol a parent as a child.
+
 
 The list comes from core's public accessor (``auth/__init__.py``:238) and the
 parent check from the account's own ``is_admin`` (``auth/models.py``:92).
@@ -32,7 +32,7 @@ async def account_options(hass: Any) -> list[tuple[str, str]]:
     id. An account without a name is labelled with its id, so the list never
     has an empty entry.
 
-    A **parent** account (one with admin rights) is labelled as such (AP45):
+    A **parent** account (one with admin rights) is labelled as such:
     the child's name is taken from the account, so a parent account chosen by
     mistake would name the child "Admin" -- and a parent could end up
     enrolled as a child. The flow refuses such an account outright.

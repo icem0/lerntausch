@@ -1,5 +1,5 @@
 """
-The **reward request** of AP61 (**Q20** of ``docs/WORKINGPLAN.md`` §13).
+The **reward request** of AP61.
 
 ``lerntausch.request_reward`` asks an entry to assign a child the task of a
 **privilege**: the parent (or an automation) names the child, the privilege and
@@ -12,8 +12,8 @@ about the answer, and the decision is reported on the bus as
 Three things are **not** the caller's to decide:
 
 * the **source** of the request is a fixed selection -- ``service`` for this
-  action, ``choreops`` for the internal path of the ChoreOps bridge (AP76).
-  A caller cannot name a third one (**Q12**);
+  action, ``choreops`` for the internal path of the ChoreOps bridge.
+  A caller cannot name a third one;
 * the **task** is not a field: the request names a privilege, and the task
   follows from the rule that unlocks it. The choice is *deterministic* -- the
   rule's own order, skipping the tasks the child has already solved, the ones
@@ -33,7 +33,7 @@ call time -- the same way ``lerntausch_link_child`` checks the typed account
 against the real user list. A privilege no rule unlocks is refused with a
 message that names the ones that do.
 
-The action is **parent-only** (AP31): a reward is the parent's to give. A
+The action is **parent-only**: a reward is the parent's to give. A
 **system** context (an automation) is let through, like every other action.
 """
 
@@ -74,7 +74,7 @@ async def svc_request_reward(
     Returns the id of the challenge that was offered -- the handle the parent's
     card and the automation both use to follow the request.
 
-    The action is **parent-only** (AP31): the rights gate is in front of this
+    The action is **parent-only**: the rights gate is in front of this
     handler, the WebSocket path has its own gate on the connection's user.
     """
     entry_id, coordinator = resolve_entry(hass, call_data)
@@ -107,7 +107,7 @@ async def async_request_reward(
     This is the one path both callers share: the public action (source
     ``service``) and -- from AP76 on -- the ChoreOps bridge (source
     ``choreops``). The source is checked against the fixed selection of the
-    contract, so no caller can name a third one (**Q12**).
+    contract, so no caller can name a third one.
 
     The request is remembered on the coordinator under the id of the challenge
     it created: the decision that answers it reads the request from there and

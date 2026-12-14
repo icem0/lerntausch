@@ -1,5 +1,5 @@
 """
-The task and rule config subentry flows of LernTausch (AP42).
+The task and rule config subentry flows of LernTausch.
 
 The child flow lives in ``flow_subentries.py``; the task and the rule flow are
 here, so every module stays under the repository's 400-line budget. All three

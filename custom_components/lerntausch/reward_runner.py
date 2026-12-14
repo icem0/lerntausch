@@ -1,5 +1,5 @@
 """
-The **execution** of a reward's entity action (**AP60**, **Q19** of §13).
+The **execution** of a reward's entity action.
 
 The logic layer knows *which* reward a transition concerns
 (:mod:`custom_components.lerntausch.logic.reward_transitions`) and *what* an

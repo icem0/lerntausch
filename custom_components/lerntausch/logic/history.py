@@ -1,5 +1,5 @@
 """
-The result history and its window (AP34).
+The result history and its window.
 
 The history is the record of what the children solved -- and it is **not**
 infinite: the entry's Options dialog names a window (``history_max_days``) and
@@ -36,7 +36,7 @@ def history_days_from_options(options: object) -> int:
     Return the history window in days the entry's options name.
 
     The ``history_max_days`` knob of the Options dialog is the window the
-    pruning uses (AP34). Without this the constant of ``const.py`` would
+    pruning uses. Without this the constant of ``const.py`` would
     decide and the knob would be validated, stored and then ignored -- the
     knob would have to *bite*.
 

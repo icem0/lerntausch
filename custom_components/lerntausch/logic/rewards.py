@@ -1,5 +1,5 @@
 """
-The **reward** model and its entity action (**AP60**, **Q19** of §13).
+The **reward** model and its entity action.
 
 **Q19** of ``docs/WORKINGPLAN.md`` §13 decides what happens when a child solved
 a task: a reward is an **entity action**, not a free text and not a hard-coded

@@ -1,5 +1,5 @@
 """
-The **reward request** of AP61 (Q20 of ``docs/WORKINGPLAN.md`` §13).
+The **reward request** of AP61.
 
 A *reward request* is the pending half of the AP61 contract: somebody (a
 parent, an automation or -- from AP76 on -- the ChoreOps bridge) asks the entry
@@ -9,8 +9,8 @@ two events of the contract report on:
 * the request names the **privilege** (and with it the rule that unlocks it),
 * the request names its **source** -- ``service`` for the public
   ``lerntausch.request_reward`` action, ``choreops`` for the internal path the
-  ChoreOps bridge uses (AP76). The source is a **fixed selection**, never a
-  free text a caller could invent (**Q12**);
+  ChoreOps bridge uses. The source is a **fixed selection**, never a
+  free text a caller could invent;
 * the request may carry a **reason**, the free text the parent typed. It is the
   only free text of the contract, and it travels into the event so that the
   caller can tell *why* the reward was asked for.
@@ -42,8 +42,8 @@ if TYPE_CHECKING:
 #: The source of a request that came in through the public
 #: ``lerntausch.request_reward`` action.
 REWARD_SOURCE_SERVICE = "service"
-#: The source of a request the **ChoreOps bridge** asked for (AP76). The value
-#: is a fixed selection -- a caller cannot name a third source (**Q12**).
+#: The source of a request the **ChoreOps bridge** asked for. The value
+#: is a fixed selection -- a caller cannot name a third source.
 REWARD_SOURCE_CHOREOPS = "choreops"
 #: Every source the contract knows. A request with another source is refused.
 REWARD_SOURCES: tuple[str, ...] = (REWARD_SOURCE_SERVICE, REWARD_SOURCE_CHOREOPS)
@@ -157,7 +157,7 @@ def request_task(state: State, child_id: str, rule: Rule) -> Task | None:
     The choice is deterministic: the tasks of the rule in the rule's own order,
     skipping the ones the child has already solved (a solved task would not
     unlock the privilege any more), the ones the child's own task filters forbid
-    (**AP58**/Q17) and the ones whose class does not fit the child (the rule
+    and the ones whose class does not fit the child (the rule
     the selector follows). ``None`` means the rule has no task left for this
     child -- there is nothing to offer.
     """

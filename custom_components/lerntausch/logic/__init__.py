@@ -21,7 +21,7 @@ module of the package grows past the repository's 400-line budget:
 Since **AP75** it also carries the **ChoreOps mapping** (``choreops_link``):
 the child, the privilege and the ChoreOps names of the user, the reward and
 the approver -- config, like a parent and a reward, and never part of the
-stored ``State`` (**Q3**).
+stored ``State``.
 
 The **configuration document** of **AP22** (``config_document``,
 ``config_document_csv`` and ``config_document_import``) is imported from its

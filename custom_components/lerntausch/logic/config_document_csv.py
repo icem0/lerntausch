@@ -1,5 +1,5 @@
 """
-The CSV form of the configuration document of LernTausch (**AP22**).
+The CSV form of the configuration document of LernTausch.
 
 The JSON form of :mod:`custom_components.lerntausch.logic.config_document` is the
 canonical one; this module is its **flat** twin -- one table a spreadsheet can

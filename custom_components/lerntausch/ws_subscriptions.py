@@ -1,11 +1,11 @@
 """
-The subscription registry of the LernTausch WebSocket surface (AP42).
+The subscription registry of the LernTausch WebSocket surface.
 
 Every connection that subscribes to the state stream is remembered, so the
 lifecycle events can be pushed to it. The helpers lived in ``websocket_api.py``
 and grew past the repository's 400-line budget; they live here now.
 
-They also carry the **hygiene** (AP39): a connection that hung up is dropped,
+They also carry the **hygiene**: a connection that hung up is dropped,
 and a connection that subscribes again (the card does after every dashboard
 reload) is not registered twice -- before, the list grew without bound.
 
@@ -44,7 +44,7 @@ def subscriptions(hass: HomeAssistant) -> list[tuple[Any, Viewer]]:
 
 def prune(hass: HomeAssistant) -> None:
     """
-    Drop the subscriptions whose connection is gone (AP39).
+    Drop the subscriptions whose connection is gone.
 
     A connection is gone when it has no subscribers left -- core's
     ``ActiveConnection.subscriptions`` is the map of its own subscriptions, so
@@ -66,7 +66,7 @@ def _connection_is_open(connection: Any) -> bool:
 
 
 def register_subscription(hass: HomeAssistant, connection: Any, viewer: Viewer) -> None:
-    """Remember a connection, without registering the same one twice (AP39)."""
+    """Remember a connection, without registering the same one twice."""
     prune(hass)
     connections = subscriptions(hass)
     if not any(existing is connection for existing, _ in connections):

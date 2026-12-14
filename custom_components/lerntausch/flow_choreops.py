@@ -1,5 +1,5 @@
 """
-The **ChoreOps link** config subentry flow of LernTausch (**AP75**, **Q20** of §13).
+The **ChoreOps link** config subentry flow of LernTausch.
 
 The link is the **mapping** between the two worlds: a LernTausch child becomes
 a ChoreOps user, a LernTausch privilege becomes a ChoreOps reward and a
@@ -14,7 +14,7 @@ Assistant, offers their names as dropdowns (**Q12**: never free text) and
 refuses a name that the chosen entry does not know -- with a stable error key
 (``flow_errors.py``), never a raw Python message.
 
-The mapping grants no right and changes no stored state (**Q3**, **§13.4**):
+The mapping grants no right and changes no stored state:
 it says which ChoreOps user a LernTausch child is and which ChoreOps reward
 a privilege stands for -- the bridge of AP76 is what acts on it.
 """
@@ -70,7 +70,7 @@ class LernTauschChoreOpsSubentryFlow(ConfigSubentryFlow):
     The subentry names the LernTausch child (its ``unique_id``), the privilege
     the ChoreOps reward stands for and the ChoreOps names of the user, the
     reward and the approver. It grants no right and reaches no stored
-    ``State`` -- it is *config*, like a parent and a reward (**Q3**).
+    ``State`` -- it is *config*, like a parent and a reward.
     """
 
     def _schema(

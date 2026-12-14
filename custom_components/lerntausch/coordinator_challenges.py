@@ -1,8 +1,8 @@
 """
-The **challenge** half of the LernTausch coordinator (AP07, AP59).
+The **challenge** half of the LernTausch coordinator.
 
 The coordinator owns the state; *how* a challenge is opened and how an answer
-is graded is the workflow's business (AP06). These three functions hold that
+is graded is the workflow's business. These three functions hold that
 business, so that ``coordinator.py`` stays under the repository's 400-line
 budget -- the same split as ``coordinator_config.py`` (the config half) and
 ``coordinator_rewards.py`` (the rewards half).
@@ -42,14 +42,14 @@ async def request_challenge(
     """
     Offer ``child_id`` a task, grade ``answer`` and return the challenge id.
 
-    The offer and the first grading are one transition (AP07): the child gets
+    The offer and the first grading are one transition: the child gets
     a task *and* answers it right away, so the challenge that is returned is
     already resolved. The bare offer of the services path
     (:func:`custom_components.lerntausch.services_challenges.svc_offer_challenge`)
     deliberately does not go through here -- it opens the challenge without a
     first attempt.
 
-    The entry's own budgets and its history window (AP34) come from the
+    The entry's own budgets and its history window come from the
     coordinator, so the transition honours the rule's values *and* the Options
     dialog. A child that gets no fresh challenge is an error, not a silent
     no-op: the caller asked for a task.

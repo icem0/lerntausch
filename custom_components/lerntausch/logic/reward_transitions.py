@@ -1,11 +1,11 @@
 """
-Which reward a transition concerns (**AP60**, **Q19** of §13).
+Which reward a transition concerns.
 
 A reward belongs to a **privilege**, and a privilege changes hands in three
 ways. This module names the privileges of each of them, purely and without
 Home Assistant:
 
-* **granted** -- the child's privilege list grew: an approval (**Q18**) or a
+* **granted** -- the child's privilege list grew: an approval or a
   correct answer of a rule that asks for no approval unlocked it. The reward's
   ``action`` runs then (:func:`unlocked_privileges`);
 * **denied** -- the parent refused the answer, so the privilege of the rule it
@@ -61,7 +61,7 @@ def unlocked_privileges(before_state: State, after_state: State) -> tuple[str, .
 
     An approval adds a privilege through :func:`workflow_phases.apply_unlocks`;
     comparing the children's own lists before and after is what tells the
-    reward runner which privilege the parent's word actually granted (**Q19**).
+    reward runner which privilege the parent's word actually granted.
     A privilege a child already held is not new, so the reward does not run a
     second time.
     """

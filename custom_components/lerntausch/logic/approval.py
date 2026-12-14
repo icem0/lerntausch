@@ -1,5 +1,5 @@
 """
-The **approval** of a graded answer (**AP59**, **Q18** of §13).
+The **approval** of a graded answer.
 
 A correct answer to a task of a rule that wants a parent's confirmation is not
 a reward yet: it waits in ``pending`` until a parent grants or denies it. The
@@ -29,7 +29,7 @@ __all__ = ["APPROVAL_VALUES", "Approval", "approval_of", "is_approved", "is_pend
 
 
 class Approval(StrEnum):
-    """How far the approval of one correct answer got (**AP59**)."""
+    """How far the approval of one correct answer got."""
 
     AUTO = "auto"
     PENDING = "pending"

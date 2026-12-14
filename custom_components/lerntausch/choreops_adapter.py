@@ -1,5 +1,5 @@
 """
-ChoreOps -> LernTausch adapter and the invariant-repair hook (AP09).
+ChoreOps -> LernTausch adapter and the invariant-repair hook.
 
 ``from_choreops`` mirrors a ChoreOps storage document (schema 160, per
 ``docs/choreops_api.md``) into LernTausch ``State`` fragments, keeping ChoreOps

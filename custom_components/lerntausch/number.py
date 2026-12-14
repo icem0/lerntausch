@@ -1,5 +1,5 @@
 """
-Grade knob per child (AP17).
+Grade knob per child.
 
 One ``number.grade`` per **child config subentry**, registered with that
 subentry's ``config_subentry_id`` below the child device AP15 created -- the

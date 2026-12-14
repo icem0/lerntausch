@@ -18,9 +18,9 @@ rights registry; :func:`child_account_ids` is only there to answer which
 subentry contradicts **Q6** (a child is never a parent).
 
 Since **AP75** the entry may also carry ``choreops_link`` subentries: the
-mapping of a child, a privilege and a parent into ChoreOps (**Q20**). They are
+mapping of a child, a privilege and a parent into ChoreOps. They are
 *config* as well -- the mapping names ChoreOps' users, rewards and approvers
-and reaches no stored ``State`` and grants no right (**§13.4**).
+and reaches no stored ``State`` and grants no right.
 """
 
 from __future__ import annotations
@@ -182,7 +182,7 @@ def configured_parents(entry: ConfigEntry) -> tuple[Parent, ...] | None:
 
     The subentry is *config*: it names the account, the parent's own notify
     target and the two switches. It grants no right and reaches no stored
-    ``State``, so a ``Parent`` is never a model of the document (**Q3**).
+    ``State``, so a ``Parent`` is never a model of the document.
     """
     subentries = entry.get_subentries_of_type(PARENT_SUBENTRY_TYPE)
     if not subentries:
@@ -301,7 +301,7 @@ async def apply_parents(
     **Q14** of ``docs/WORKINGPLAN.md`` §13 makes the *account* the parent -- an
     admin or an account of ``entry.options["approvers"]`` -- so this never
     touches the rights registry: the approver list stays the only rights path,
-    and a ``Parent`` is config, never part of the stored ``State`` (**Q3**).
+    and a ``Parent`` is config, never part of the stored ``State``.
     The subentry only says how a parent is reached: the target in
     ``parent_targets`` and the switches in ``parents``.
 
@@ -350,7 +350,7 @@ def derive_children(state: State, entry: ConfigEntry) -> tuple[State, tuple[str,
     """
     Return ``state`` with its children taken from ``entry``, plus repair notes.
 
-    With child subentries they win (**Q3**): the stored document keeps only
+    With child subentries they win: the stored document keeps only
     runtime data and a stored child without a subentry is dropped together with
     its runtime references. Without subentries the AP07 seeding from
     ``entry.data`` still fills an empty document and an already-populated one

@@ -2,7 +2,7 @@
 The form of one **rule** config subentry (**AP16**, approval switch **AP59**).
 
 The rule form was a function of ``flow_selectors.py``; AP59 added the
-``require_approval`` switch (**Q18** of ``docs/WORKINGPLAN.md`` §13) and the
+``require_approval`` switch and the
 module ran past the repository's 400-line budget. It lives here now and borrows
 the shared dropdown/number helpers from :mod:`custom_components.lerntausch.flow_selectors`,
 which therefore must not import this module back.
@@ -90,7 +90,7 @@ def rule_schema(
             probatio.Optional(LOCKOUT_MINUTES_KEY): number_selector(
                 MIN_LOCKOUT_MINUTES, MAX_LOCKOUT_MINUTES
             ),
-            # **AP59** (**Q18**): a correct answer waits for a parent by default;
+            # A correct answer waits for a parent by default;
             # a rule from before AP59 names no switch and keeps its own answer
             # (``logic/rules.py`` fills it from the stored rule, not from here).
             probatio.Optional(REQUIRE_APPROVAL_KEY, default=True): selector.BooleanSelector(),

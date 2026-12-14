@@ -1,5 +1,5 @@
 """
-Pure building blocks for the LernTausch challenge lifecycle (AP06).
+Pure building blocks for the LernTausch challenge lifecycle.
 
 Every helper is a pure function over the AP02 ``State``: no frozen dataclass
 is mutated in place, callers receive new instances, and the JSON roundtrip
@@ -82,10 +82,10 @@ class ChallengePhase(StrEnum):
     #: AP34.3: the window closed and nobody answered -- the task is dead,
     #: so the card must not offer it any more.
     EXPIRED = "expired"
-    #: **AP59** (**Q18**): the answer is correct, but the parent has not
+    #: The answer is correct, but the parent has not
     #: confirmed it yet -- the privilege is not unlocked and the card waits.
     AWAITING_APPROVAL = "awaiting_approval"
-    #: **AP59**: the parent refused the answer; the result stays, no privilege.
+    #: The parent refused the answer; the result stays, no privilege.
     DENIED = "denied"
 
 
@@ -108,7 +108,7 @@ def deadline_of(challenge: Challenge) -> str:
 
     The deadline is ``issued_at`` plus the challenge's own ``expiry_minutes``
     -- the same window ``is_expired`` measures against. It is what the caller
-    reports when an answer arrives too late (AP34): the child learns *when*
+    reports when an answer arrives too late: the child learns *when*
     the task died, not just that it did.
     """
     label = f"challenge {challenge.challenge_id}.issued_at"
@@ -125,7 +125,7 @@ def build_challenge(
     """
     Create an offered challenge with the config of its rule or the defaults.
 
-    The budgets are resolved in this order (**Q4**): the **rule** that names the
+    The budgets are resolved in this order: the **rule** that names the
     task wins, then the entry's own knobs (``budgets``, the fallback the caller
     passes), and only then the ``const.py`` defaults -- a rule that names its own
     values overrides the entry, an entry value overrides the default.
@@ -150,7 +150,7 @@ def budgets_for(
     """
     Return the ``(max_attempts, expiry_minutes, lockout_minutes)`` of a task.
 
-    **Q4**: a rule that names the task wins over the entry's own knobs, and the
+    A rule that names the task wins over the entry's own knobs, and the
     entry's knobs win over the ``const.py`` defaults. ``rule_config_for`` answers
     the same question for the rule alone; this one adds the fallback.
     """
@@ -224,7 +224,7 @@ def lockout_until(now: str, minutes: int) -> str | None:
 
 def completed_privileges(state: State, child_id: str) -> tuple[str, ...]:
     """Return the privileges of rules whose whole task set is solved by a child."""
-    # **AP59** (**Q18**): only an **approved** correct answer counts -- a
+    # Only an **approved** correct answer counts -- a
     # result that waits for a parent (``pending``) or was refused (``denied``)
     # must not unlock the rule's privilege yet (or ever).
     correct = {
@@ -243,7 +243,7 @@ def apply_unlocks(state: State, child_id: str) -> State:
     """
     Add the privileges of newly completed rules to the child (no duplicates).
 
-    **AP59**: a privilege is only added for an **approved** result --
+    A privilege is only added for an **approved** result --
     :func:`completed_privileges` filters the pending and denied ones out -- so
     granting an approval calls this exactly the way a plain correct answer did
     before AP59.
@@ -267,7 +267,7 @@ def child_privileges(state: State, child_id: str) -> tuple[str, ...]:
 
     A privilege is earned once and stays: the child carries it in
     ``child.privileges``, while the *result history* that proves it is pruned
-    by the history window (AP34). So the phase of a challenge must be read
+    by the history window. So the phase of a challenge must be read
     from the child -- otherwise the pruning would take a privilege away from
     the child that owns it.
     """
@@ -311,13 +311,13 @@ def challenge_phase(state: State, challenge: Challenge, now: str) -> ChallengePh
     """
     Classify a single challenge by its lifecycle phase at ``now``.
 
-    An **expired** challenge has the phase ``expired`` (AP34): its window
+    An **expired** challenge has the phase ``expired``: its window
     closed, nobody answered, and the task is dead -- the card must not offer
     it as if it were waiting. That holds both while the challenge is still
     open and after the auto-miss recorded the miss.
 
-    The phase ``unlocked`` is read from the **child's own** privileges
-    (AP34): the result history that proves the rule is pruned by the history
+    The phase ``unlocked`` is read from the **child's own** privileges:
+    the result history that proves the rule is pruned by the history
     window, but the privilege the child earned stays with the child.
     """
     resolved = resolved_challenge_ids(state)
@@ -340,7 +340,7 @@ def challenge_phase(state: State, challenge: Challenge, now: str) -> ChallengePh
 
 def _approved_phase(state: State, result: TaskResult) -> ChallengePhase:
     """
-    Return the phase of a **correct** result: waiting, refused or done (**AP59**).
+    Return the phase of a **correct** result: waiting, refused or done.
 
     **Q18**: ``answered -> awaiting_approval -> granted|denied``. A pending
     answer has no privilege yet and a denied one never gets it, so neither can
@@ -370,7 +370,7 @@ def child_phase(state: State, child_id: str, now: str) -> ChallengePhase:
     ]
     if pending:
         return challenge_phase(state, pending[-1], now)
-    # **AP59**: a correct answer that waits for a parent is not ``idle`` -- the
+    # A correct answer that waits for a parent is not ``idle`` -- the
     # child's next step is the parent's confirmation, not a new task.
     for result in state.results:
         if result.child_id == child_id and result.correct and is_pending(result.approval):

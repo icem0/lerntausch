@@ -1,5 +1,5 @@
 """
-The configuration document the config panel shows (**AP80**).
+The configuration document the config panel shows.
 
 The panel under **Settings > Devices & services** answers one question: *what is
 this entry configured to do?* Until **AP80** it read the runtime document of the
@@ -19,15 +19,12 @@ record per configured object, in the order the entry configures them:
   (the panel is a Settings page, but the whitelist is the same one every other
   frontend surface uses);
 * a **rule** by its id, its privilege, the tasks it names and its three budgets;
-* a **reward** by its privilege, its entity and its action (**AP60**);
-* a **ChoreOps mapping** by its child, its privilege and the ChoreOps names
-  (**AP75**);
-* a **ChoreOps reward** by its privilege and the ChoreOps reward it names
-  (**AP79**);
-* a **parent** by its account, its own notify target and its switches
-  (**AP55**);
+* a **reward** by its privilege, its entity and its action;
+* a **ChoreOps mapping** by its child, its privilege and the ChoreOps names;
+* a **ChoreOps reward** by its privilege and the ChoreOps reward it names;
+* a **parent** by its account, its own notify target and its switches;
 * the **approvers** -- the accounts that hold the parent role without being an
-  admin (**AP36**) -- and the **repair notes** of the entry.
+  admin -- and the **repair notes** of the entry.
 
 The document is built **by construction**: every record is a fresh mapping from
 a fixed set of fields, so nothing but those fields can travel with it. It is
@@ -160,11 +157,11 @@ def config_view(
     Return the configuration document of one entry.
 
     The children, the tasks and the rules come from the **state** -- the
-    coordinator derives them from the entry's config subentries (**Q3**), so
+    coordinator derives them from the entry's config subentries, so
     they are the configuration and not a copy of it. Everything else is the
-    configuration the coordinator holds as config: the rewards (**AP60**), the
-    ChoreOps mappings (**AP75**), the ChoreOps rewards (**AP79**) and the
-    parents (**AP55**).
+    configuration the coordinator holds as config: the rewards, the
+    ChoreOps mappings, the ChoreOps rewards and the
+    parents.
 
     The document carries the **configuration** and nothing else: no open
     challenge, no recorded answer, no unlocked privilege -- the panel is a

@@ -1,5 +1,5 @@
 """
-The export and the import of learning tasks (**AP81**).
+The export and the import of learning tasks.
 
 The Home-Assistant half of the task exchange format: the logic layer
 (:mod:`custom_components.lerntausch.logic.task_exchange` and its table twin)

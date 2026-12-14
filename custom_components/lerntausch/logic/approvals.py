@@ -1,5 +1,5 @@
 """
-The parent's **decision** about a waiting answer (**AP59**, **Q18** of §13).
+The parent's **decision** about a waiting answer.
 
 A correct answer to a rule with ``require_approval`` is recorded as
 ``pending``: the child has solved the task, but the privilege is not unlocked
@@ -63,7 +63,7 @@ def deny_result(state: State, challenge_id: str) -> State:
     """
     Refuse the waiting answer of ``challenge_id``: no privilege, no revert.
 
-    **Q19**: nothing runs on a refusal -- the optional ``revert_action`` of
+    Nothing runs on a refusal -- the optional ``revert_action`` of
     AP60 is for an expiry or a later revocation, not for an answer that never
     earned its reward in the first place.
     """

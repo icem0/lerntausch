@@ -1,5 +1,5 @@
 """
-The WebSocket command that hands the panel the configuration of an entry (**AP80**).
+The WebSocket command that hands the panel the configuration of an entry.
 
 ``lerntausch/get_config`` answers with the document of
 :mod:`custom_components.lerntausch.ws_config_view`: what the entry is
@@ -7,7 +7,7 @@ configured to do -- its children, its tasks, its rules, its rewards, its ChoreOp
 mappings, its ChoreOps rewards and its parents.
 
 It is a command of its own and not the runtime document of
-``lerntausch/get_state`` (**AP11**), because the two answer different
+``lerntausch/get_state``, because the two answer different
 questions: ``get_state`` is what the **cards** read (the state, the open
 challenges, the answers that wait for a decision), this one is what the
 **config panel** reads (the configuration). A panel that read the runtime

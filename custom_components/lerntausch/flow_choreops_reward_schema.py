@@ -1,5 +1,5 @@
 """
-The **form** of a reward that is defined in ChoreOps (**AP79**, **Q20** of §13).
+The **form** of a reward that is defined in ChoreOps.
 
 The form is what the browser draws, so its helpers live here and the flow
 itself lives in :mod:`custom_components.lerntausch.flow_choreops_reward` -- the
@@ -9,15 +9,14 @@ What the form offers:
 
 * **the privilege** -- a dropdown of the privileges the entry's rules unlock.
   The privilege is the handle of the reward (its ``unique_id``), so it is
-  picked, never typed (**Q12**).
+  picked, never typed.
 * **the ChoreOps entry** -- a dropdown of the ChoreOps config entries, but only
   when this Home Assistant has more than one: with a single instance there is
   nothing to choose, and the flow fills its id in. The reward list follows the
   choice.
 * **the reward** -- a dropdown of the rewards the **chosen ChoreOps entry**
   offers, read from the entity registry
-  (:mod:`custom_components.lerntausch.choreops_entities`). Never free text
-  (**Q12**).
+  (:mod:`custom_components.lerntausch.choreops_entities`). Never free text.
 * **the cost override** -- an optional number, for a reward that should cost
   something else in ChoreOps (``0`` for a gifted reward).
 
@@ -62,7 +61,7 @@ def _dropdown(
     Return a dropdown of ``values``, keeping ``current`` selectable.
 
     ``custom_value`` is **not** set: the names are picked from the list, never
-    typed (**Q12**). A stored value that ChoreOps does not offer any more stays
+    typed. A stored value that ChoreOps does not offer any more stays
     selectable, so re-saving a form does not silently drop it -- the
     coordinator reports such a reward as a repair note.
     """

@@ -1,5 +1,5 @@
 """
-The **form** of the ChoreOps mapping (**AP75**, **Q20** of §13).
+The **form** of the ChoreOps mapping.
 
 The form is what the browser draws, so its helpers live here and the flow
 itself lives in :mod:`custom_components.lerntausch.flow_choreops` -- the same
@@ -8,7 +8,7 @@ split the rule form uses (``flow_rule_schema.py``).
 What the form offers:
 
 * **the child** -- a dropdown of the entry's children. The child is the handle
-  of the mapping (its ``unique_id``), so it is picked, never typed (**Q12**).
+  of the mapping (its ``unique_id``), so it is picked, never typed.
 * **the privilege** -- a dropdown of the privileges the entry's rules unlock:
   the LernTausch half of the ``reward_name`` pair, and what AP76 needs to know
   which task to set.
@@ -18,8 +18,7 @@ What the form offers:
   rewards and approvers follow the choice.
 * **the user**, **the reward** and **the approver** -- dropdowns of the
   **entities of the chosen ChoreOps entry**, read from the entity registry
-  (:mod:`custom_components.lerntausch.choreops_entities`). Never free text
-  (**Q12**).
+  (:mod:`custom_components.lerntausch.choreops_entities`). Never free text.
 * **the cost override** -- an optional number, for a reward that should cost
   something else in ChoreOps (``0`` for a gifted reward).
 * the **bonus** -- an optional dropdown of the ChoreOps bonuses ("Lernen
@@ -84,9 +83,9 @@ def _dropdown(
     Return a dropdown of ``values``, keeping ``current`` selectable.
 
     ``custom_value`` is **not** set: the names are picked from the list, never
-    typed (**Q12**). A stored value that ChoreOps does not offer any more
+    typed. A stored value that ChoreOps does not offer any more
     stays selectable, so re-saving a form does not silently drop it -- the
-    coordinator reports such a mapping as broken (AP76).
+    coordinator reports such a mapping as broken.
     """
     options: list[selector.SelectOptionDict] = [
         {"value": value, "label": label} for value, label in values
@@ -147,7 +146,7 @@ def choreops_link_schema(
     users, rewards and approvers. The dropdown of the ChoreOps entry itself
     appears only when this Home Assistant has more than one instance: with a
     single one there is nothing to choose, and the flow fills its id in.
-    ``bonuses`` are the bonuses the chosen instance offers (**AP76**).
+    ``bonuses`` are the bonuses the chosen instance offers.
     """
     names = catalog if catalog is not None else ChoreOpsCatalog()
     schema: dict[object, object] = {

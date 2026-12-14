@@ -1,5 +1,5 @@
 """
-The import plan of a configuration document (**AP22**).
+The import plan of a configuration document.
 
 The reading half of the document lives in
 :mod:`custom_components.lerntausch.logic.config_document`; this module is the

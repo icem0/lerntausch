@@ -1,5 +1,5 @@
 """
-The form schemas of the LernTausch config subentry flows (AP24).
+The form schemas of the LernTausch config subentry flows.
 
 **Q12** of ``docs/WORKINGPLAN.md`` §6: no reference to an existing object is
 typed by hand any more -- every field that names one becomes a dropdown whose
@@ -39,7 +39,7 @@ What each dropdown offers:
   Assistant has registered, labelled with their call name. Shared services
   (``persistent_notification``) and the entity service ``send_message`` are not
   offered: a child note cannot go there (``flow_notify.py``).
-* **the task filters** (**AP58**) -- the child's whitelist and blacklist of
+* **the task filters** -- the child's whitelist and blacklist of
   **task ids** (the entry's tasks, labelled with their question) and of **tags**
   (the catalog's, labelled in German), each selectable several at once. The
   fields themselves live in :mod:`custom_components.lerntausch.flow_filters`.
@@ -106,7 +106,7 @@ __all__ = [
 #: lower ones (a budget may not be negative), so the form needs a sane upper
 #: one: more than 100 attempts is not a challenge any more, and a window
 #: longer than a day is not a homework deadline. The bounds are a *form*
-#: guard, not a cap on the stored value (**Q4**).
+#: guard, not a cap on the stored value.
 MAX_MAX_ATTEMPTS = 100
 MAX_EXPIRY_MINUTES = 24 * 60
 MAX_LOCKOUT_MINUTES = 24 * 60
@@ -207,7 +207,7 @@ def child_schema(
     """
     Return the form of one child: the **person's** data plus their task filters.
 
-    Three inputs are the person (**Q13** of §6): the Home Assistant **account**
+    Three inputs are the person: the Home Assistant **account**
     (a dropdown of the accounts this Home Assistant knows, labelled with their
     names), the **birth year** (a number field with the bounds the school years
     allow -- the class follows from it, so it is not asked for) and the **school
@@ -259,7 +259,7 @@ def child_schema(
             probatio.Optional(NOTIFY_SERVICE_KEY, default=""): (
                 notify_service_selector(notify_services, current_notify)
             ),
-            # **AP58**: the task filters of the child, whitelist first.
+            # The task filters of the child, whitelist first.
             **child_filter_fields(
                 tasks,
                 None,
@@ -277,11 +277,11 @@ def task_schema() -> probatio.Schema:
     Return the form of one task, with the kinds as a labelled dropdown.
 
     The **class** is an optional number field (1..12): a task that names it is
-    only offered to the children of that class (AP33). A task without it stays
+    only offered to the children of that class. A task without it stays
     grade-neutral and is offered to every child.
 
     The fields of the other kinds are **hidden** unless they belong to the
-    chosen kind (AP46): a parent who picks "Mathematik" should not see
+    chosen kind: a parent who picks "Mathematik" should not see
     "Antwortmöglichkeiten" or "Wort (Vokabel)". Core's
     ``homeassistant.data_entry_flow.Required``/``Optional`` carry the
     ``visible`` condition the frontend evaluates

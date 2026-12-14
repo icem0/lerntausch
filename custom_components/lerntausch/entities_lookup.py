@@ -1,5 +1,5 @@
 """
-Resolution of the dropdown values the action menu offers (AP17/AP24).
+Resolution of the dropdown values the action menu offers.
 
 The action menu (``services.yaml``) is a **static** file: core reads it once, so a
 ``select`` selector there cannot know which children an entry has. What it *can*

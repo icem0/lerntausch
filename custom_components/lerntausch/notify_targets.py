@@ -17,7 +17,7 @@ per-child configuration surface of the entry (**Q3** of
 
 Since **AP56** the same module answers the second half of **Q15**'s recipients:
 which **parent** a note goes to. A parent's target is configured the same way --
-in the parent's own ``parent`` subentry (AP55) -- and the entry's coordinator
+in the parent's own ``parent`` subentry -- and the entry's coordinator
 already keeps the validated mapping, so :func:`parent_targets_of_entry` hands it
 over. Note the asymmetry with :data:`SHARED_NOTIFY_SERVICES`: a *child* may never
 point at ``persistent_notification``, because its store is read by every account

@@ -16,14 +16,14 @@ MAX_GRADE = 12
 
 HISTORY_MAX_DAYS = 365
 
-# The entity surface (AP17). The names double as the module file names the core
+# The entity surface. The names double as the module file names the core
 # loader resolves a platform from (``docs/entities_notifications.md`` §1, step 5:
 # ``Integration.async_get_platforms`` imports ``f"{pkg_path}.{platform_name}"``),
 # so a platform listed here without a file of that name cannot come up. ``calendar``
 # is verified to exist at this core tag but deliberately not listed -- see §4.
 PLATFORMS: tuple[str, ...] = ("sensor", "number", "button")
 
-# The notification layer (AP17), modelled on the ChoreOps tag namespace
+# The notification layer, modelled on the ChoreOps tag namespace
 # (``docs/choreops_api.md`` §2, risk F): a tag is the handle that makes an
 # outgoing notification replaceable instead of ever growing.
 NOTIFY_DOMAIN = "notify"
@@ -43,13 +43,13 @@ NOTIFICATION_EVENTS: tuple[str, ...] = (
     "expired",
     "lockout",
 )
-# The events the layer renders for the **child's own** target today (AP35): the
+# The events the layer renders for the **child's own** target today: the
 # two things a child can act on. The outcome, the expired window and the lockout
 # belong to the approval lifecycle (**AP59**'s ``answered -> awaiting_approval``),
 # so no note of those is built for a child yet -- a switch the matrix offers for
 # them is stored and read, it just has no note to gate here.
 NOTIFICATION_KINDS_CHILD: frozenset[str] = frozenset({"offer", "pending"})
-# The events the layer renders for the **parent's own** target (AP56). These
+# The events the layer renders for the **parent's own** target. These
 # notes are entry-wide and **generic**: a parent target is a notify service of
 # the house, so the child's name, the outcome and the attempts stay on the
 # rights-filtered WebSocket view (AP35/F7).
@@ -88,27 +88,27 @@ SERVICE_SET_CHILD_GRADE = "lerntausch_set_child_grade"
 SERVICE_RESET_LOCKOUT = "lerntausch_reset_lockout"
 SERVICE_REPAIR_STATE = "lerntausch_repair_state"
 SERVICE_LINK_CHILD = "lerntausch_link_child"
-# **AP57** (Q16 of §13): the catalog's tasks are chosen through this action, so a
+# The catalog's tasks are chosen through this action, so a
 # parent seeds tasks instead of typing them in; the filters are the categories of
 # ``logic/catalog.py``, never a task id.
 SERVICE_IMPORT_CATALOG_TASKS = "lerntausch_import_catalog_tasks"
-# **AP59** (Q18 of §13): the parent's decision about an answer that waits in
+# The parent's decision about an answer that waits in
 # ``awaiting_approval``. Both are parent-only; the challenge id comes from the
 # parent's card, never from configuration.
 SERVICE_APPROVE_ANSWER = "lerntausch_approve_answer"
 SERVICE_DENY_ANSWER = "lerntausch_deny_answer"
-# **AP61** (Q20 of §13): the **request** for a reward. The service name is the
+# The **request** for a reward. The service name is the
 # short one -- ``lerntausch.request_reward`` -- so the qualified name an
 # automation calls is exactly the name the contract names. It asks the entry to
 # assign the child the task of a privilege; the two events below report the
-# decision about it (Q20).
+# decision about it.
 SERVICE_REQUEST_REWARD = "request_reward"
-# **AP22**: the **export** and the **import** of the entry's configuration. Both
+# The **export** and the **import** of the entry's configuration. Both
 # are parent-only: the configuration of a family is the parents' business, and
 # a child may neither read the whole of it nor rewrite it.
 SERVICE_EXPORT_CONFIG = "lerntausch_export_config"
 SERVICE_IMPORT_CONFIG = "lerntausch_import_config"
-# **AP81**: the **task exchange format** (``lerntausch.tasks``) -- tasks only,
+# The **task exchange format** (``lerntausch.tasks``) -- tasks only,
 # every one with an unambiguous, machine-checkable solution. Parent-only: the
 # tasks carry their solutions.
 SERVICE_EXPORT_TASKS = "lerntausch_export_tasks"
@@ -120,7 +120,7 @@ SERVICE_IMPORT_TASKS = "lerntausch_import_tasks"
 EVENT_REWARD_GRANTED = "lerntausch_reward_granted"
 EVENT_REWARD_DENIED = "lerntausch_reward_denied"
 
-# The frontend layer (AP18): one bundled JS module built out of the Lit/TS
+# The frontend layer: one bundled JS module built out of the Lit/TS
 # sources in the repo's ``frontend/`` and shipped **inside** the integration
 # folder (``docs/marketplace.md``, ``docs/dashboard_integration.md`` §9 item 1).
 # The URL prefix is dedicated -- core registers ``/local`` as one aiohttp
@@ -137,7 +137,7 @@ FRONTEND_ASSET_URL_PATHS: tuple[str, ...] = (FRONTEND_MODULE_URL_PATH,)
 # asset is served with long-lived cache headers, so a new build only reaches a
 # browser once this version changes. It is the release version ``manifest.json``
 # ``manifest.json`` carries.
-FRONTEND_VERSION = "0.10.0"
+FRONTEND_VERSION = "0.10.1"
 
 COLORS: list[str] = [
     "#e63946",

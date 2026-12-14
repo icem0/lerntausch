@@ -1,5 +1,5 @@
 """
-The per-child entity seam (AP17).
+The per-child entity seam.
 
 The three platform modules (``sensor.py``, ``number.py``, ``button.py``) all walk
 the same two things, so the walk lives here once (ChoreOps keeps the same kind

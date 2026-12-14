@@ -48,7 +48,7 @@ those files had to change. A listener raising surfaces in the transition that
 triggered it, which is how a broken entity shows up.
 
 Since AP36 the coordinator also owns the **approver list** of the entry: the
-accounts that hold the parent role without being an admin (**Q6**). They live in
+accounts that hold the parent role without being an admin. They live in
 ``entry.options`` under ``approvers``, the Options dialog is where the user picks
 them, and the coordinator hands them to the rights registry on every setup and
 every reload (:meth:`LernTauschCoordinator._apply_approvers`).
@@ -62,10 +62,10 @@ parent half -- which since AP56 is gated by the matrix switches and the two
 Ruhefenster that joined the same ``entry.options``.
 
 Since AP61 it also owns the **open reward requests** of the entry: the
-privilege, the source and the reason of a reward somebody asked for (**Q20**).
-Since AP75 it also reads the entry's **``choreops_link`` config subentries**
-(**Q20**): the mapping of a child, a privilege and a parent into ChoreOps --
-*config*, like a parent and a reward (**Q3**): it grants no right and reaches
+privilege, the source and the reason of a reward somebody asked for.
+Since AP75 it also reads the entry's **``choreops_link`` config subentries**:
+the mapping of a child, a privilege and a parent into ChoreOps --
+*config*, like a parent and a reward: it grants no right and reaches
 no stored ``State``. Since **AP77** it also reports the two guards of the
 ChoreOps support: a loaded ``kidschores`` entry and a ChoreOps below 1.6.0.
 
@@ -145,15 +145,15 @@ class LernTauschCoordinator:
         self._state_listeners: list[Callable[[], None]] = []
         self.parents: tuple[Parent, ...] = ()
         self.parent_targets: dict[str, str] = {}
-        # **AP60** (**Q19**): the rewards of the entry -- one per privilege.
+        # The rewards of the entry -- one per privilege.
         self.rewards: tuple[Reward, ...] = ()
-        # **AP79** (**Q20**): the rewards defined in ChoreOps -- one per privilege.
+        # The rewards defined in ChoreOps -- one per privilege.
         self.choreops_rewards: tuple[ChoreOpsReward, ...] = ()
-        # **AP61** (**Q20**): the open reward requests, keyed by their challenge.
+        # The open reward requests, keyed by their challenge.
         self.reward_requests: RewardRequests = RewardRequests()
-        # **AP75** (**Q20**): the ChoreOps mappings of the entry -- one per child.
+        # The ChoreOps mappings of the entry -- one per child.
         self.choreops_links: tuple[ChoreOpsLink, ...] = ()
-        # **AP76** (**Q20**): the live bridge to ChoreOps, set up with the entry.
+        # The live bridge to ChoreOps, set up with the entry.
         self.choreops_bridge: ChoreOpsBridge | None = None
         # The timer that pushes deadlines and lockout ends (set up with the entry).
         self.wakeup_timer: WakeupTimer | None = None
@@ -232,7 +232,7 @@ class LernTauschCoordinator:
 
     def history_days(self) -> int:
         """
-        Return the entry's own history window in days (AP34).
+        Return the entry's own history window in days.
 
         The knob ``history_max_days`` in the Options dialog used to be ignored --
         the pruning used the constant instead. The window belongs to the entry,
@@ -244,9 +244,9 @@ class LernTauschCoordinator:
         """
         Return the entry's own budgets as the fallback for a task no rule names.
 
-        **Q4**: a rule that names its own values wins over these, and these win
+        A rule that names its own values wins over these, and these win
         over the ``const.py`` defaults -- so the Options dialog really reaches
-        the challenges (AP33).
+        the challenges.
         """
         return entry_budgets(self.options)
 
@@ -272,8 +272,8 @@ class LernTauschCoordinator:
         """
         Take the entry's ``reward`` subentries over and return the notes on them.
 
-        **AP60** (**Q19**): a reward names the entity action a **privilege**
-        causes -- *config*, like a parent (**Q3**), never part of the stored
+        A reward names the entity action a **privilege**
+        causes -- *config*, like a parent, never part of the stored
         ``State``. The reading is in ``coordinator_rewards``.
         """
         privileges = {rule.privilege for rule in self.state.rules}
@@ -295,10 +295,10 @@ class LernTauschCoordinator:
         skip_choreops: tuple[tuple[str, str], ...] = (),
     ) -> tuple[str, ...]:
         """
-        Run the entity actions the transition from ``before`` earned (**AP60**).
+        Run the entity actions the transition from ``before`` earned.
 
         A reward runs **after** the privilege is unlocked -- which is after the
-        parent's approval when the rule asks for one (**Q18**/**Q19**) -- and a
+        parent's approval when the rule asks for one -- and a
         denied or expired challenge runs the reward's optional ``revert_action``.
 
         What could not be run (an entity that does not exist, a service that
@@ -349,11 +349,11 @@ class LernTauschCoordinator:
 
     def _apply_approvers(self) -> None:
         """
-        Hand the entry's approver accounts to the rights registry (AP36).
+        Hand the entry's approver accounts to the rights registry.
 
         The **approver list** is a setting of the entry (``entry.options``
         under ``approvers``): it is the second way to hold the parent role
-        (**Q6**) -- an admin is a parent anyway, an approver is one without
+        -- an admin is a parent anyway, an approver is one without
         admin rights. The registry is what both rights paths read
         (:func:`custom_components.lerntausch.ws_payload_filter.resolve_viewer`).
 

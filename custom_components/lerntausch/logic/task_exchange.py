@@ -1,5 +1,5 @@
 """
-The task exchange format ``lerntausch.tasks`` (**AP81**).
+The task exchange format ``lerntausch.tasks``.
 
 A document of this format carries **learning tasks only** -- no children, no
 rules, no runtime data -- so a set of tasks can be written by hand, shared

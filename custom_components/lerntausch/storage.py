@@ -1,5 +1,5 @@
 """
-JSON persistence for the LernTausch integration (AP07).
+JSON persistence for the LernTausch integration.
 
 The whole domain document (the AP02 ``State``) is stored through
 ``homeassistant.helpers.storage`` as a single JSON document keyed by

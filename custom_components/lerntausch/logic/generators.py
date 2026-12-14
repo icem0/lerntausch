@@ -1,5 +1,5 @@
 """
-Deterministic, seedable math task generators (AP04).
+Deterministic, seedable math task generators.
 
 Generated tasks are plain AP02 ``Task`` objects (kind ``math``) whose payload
 follows the math schema settled in AP03 and validated by AP02's ``validate_task``:
@@ -38,7 +38,7 @@ grade and expression (``math:g4:7*3``): deterministic and unique per question.
 Randomness is injectable (a ``random.Random`` instance via ``rng``, a ``seed``,
 or the helper ``seeded_random``). ``_RANDOM`` aliases the constructor because the
 standard library PRNG is deliberate here: tasks must be reproducible for tests
-and the selector (AP05) and never protect anything, so the S311 security warning
+and the selector and never protect anything, so the S311 security warning
 about "insecure" randomness does not apply.
 """
 
@@ -82,7 +82,7 @@ class MathDifficulty:
     add_high: int
     sub_high: int
     table_high: int
-    # AP37: what else the grade knows, following the German curriculum.
+    # What else the grade knows, following the German curriculum.
     #: The subtraction may end negative (from class 8 on).
     negatives: bool = False
     #: The numbers may have a decimal comma (from class 8 on).
@@ -96,7 +96,7 @@ def _operators_for(grade: int) -> tuple[str, ...]:
     Return the operators unlocked for a validated school grade.
 
     The German curriculum learns the times table in class 3 and divides in class
-    4 -- not in class 10 as the old linear scale had it (AP37).
+    4 -- not in class 10 as the old linear scale had it.
     """
     unlocked: set[str] = {"+", "-"}
     if grade >= 3:
@@ -142,7 +142,7 @@ def math_capacity(grade: int) -> int:
 
     It is the ceiling of :func:`generate_math_batch`: a batch that asks for
     more questions than this does not exist, so a caller that wants "as many as
-    the class can offer" asks here first -- the selector (AP05) does exactly
+    the class can offer" asks here first -- the selector does exactly
     that when it draws the tasks of one class.
     """
     return _capacity(math_difficulty(grade))

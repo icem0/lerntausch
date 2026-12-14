@@ -1,5 +1,5 @@
 """
-Stable error keys for the LernTausch config forms (AP43).
+Stable error keys for the LernTausch config forms.
 
 Until AP43 the forms showed the **raw text of a Python exception** ("child: an
 account is required -- the name comes with it", "school: a child born in 2019
@@ -90,11 +90,11 @@ PARENT_SCOPE: Final = PARENT_SUBENTRY_TYPE
 TASK_SCOPE: Final = TASK_SUBENTRY_TYPE
 RULE_SCOPE: Final = RULE_SUBENTRY_TYPE
 REWARD_SCOPE: Final = REWARD_SUBENTRY_TYPE
-#: **AP75**: the scope of the ChoreOps mapping form. Its namespace is
+#: The scope of the ChoreOps mapping form. Its namespace is
 #: ``config_subentries.choreops_link.error.<key>``, like every other
 #: subentry type.
 CHOREOPS_SCOPE: Final = CHOREOPS_SUBENTRY_TYPE
-#: **AP79**: the scope of the ChoreOps-reward form. Its namespace is
+#: The scope of the ChoreOps-reward form. Its namespace is
 #: ``config_subentries.choreops_reward.error.<key>``, like every other subentry.
 CHOREOPS_REWARD_SCOPE: Final = CHOREOPS_REWARD_SUBENTRY_TYPE
 OPTIONS_SCOPE: Final = "options"
@@ -115,7 +115,7 @@ _KEYS: Final[dict[str, dict[str, str]]] = {
         "notify_service": "invalid_notify_target",
         "school": "class_out_of_range",
         "school_type": "invalid_school_type",
-        # **AP58** (**Q17**): the four filter lists share two messages -- a task
+        # The four filter lists share two messages -- a task
         # id that is no longer offered, and a tag the catalog does not use.
         "allowed_task_ids": "invalid_task_filter",
         "blocked_task_ids": "invalid_task_filter",
@@ -153,7 +153,7 @@ _KEYS: Final[dict[str, dict[str, str]]] = {
         "lockout_minutes": "invalid_budget",
         "max_attempts": "invalid_budget",
         "privilege": "privilege_required",
-        # **AP59**: a switch that is not a boolean is a bad rule, not a budget.
+        # A switch that is not a boolean is a bad rule, not a budget.
         "require_approval": "invalid_rule",
         "rule subentry": "invalid_rule",
         "rule subentry unique_id": "invalid_rule",

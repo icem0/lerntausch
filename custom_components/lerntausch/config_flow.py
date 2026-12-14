@@ -46,7 +46,7 @@ AP75 adds the **``choreops_link``** subentry, and it is offered **only when
 ChoreOps is installed**: the mapping needs a ChoreOps config entry to map
 *into*, and a menu point that leads nowhere is worse than no menu point. The
 check is core's own API (``hass.config_entries.async_entries("choreops")``) --
-no import of ChoreOps, no reading of its storage (**§13.4**).
+no import of ChoreOps, no reading of its storage.
 
 Every flow has the two documented steps -- ``async_step_user`` adds a subentry
 through ``async_create_entry(title=..., data=..., unique_id=...)`` and
@@ -62,7 +62,7 @@ The keys, the defaults, the validation and the conversion into the ``Child``/
 ``Task``/``Rule`` models all live in ``logic/children.py``, ``logic/tasks.py``
 and ``logic/rules.py`` (rule 1 in ``docs/WORKINGPLAN.md`` §5); this file only
 moves values between the form and the entry/subentry. Budgets of a ``rule`` stay
-*defaults* the other way round (**Q4**): a subentry value wins over the stored
+*defaults* the other way round: a subentry value wins over the stored
 rule, which wins over the entry knobs -- nothing here clamps.
 """
 
@@ -145,7 +145,7 @@ class LernTauschConfigFlow(ConfigFlow, domain=DOMAIN):
         Offer core the child, task, rule, parent and reward subentry types.
 
         The **``choreops_link``** type is offered **only when ChoreOps is
-        installed** (**AP75**): the mapping needs a ChoreOps config entry to
+        installed**: the mapping needs a ChoreOps config entry to
         map into, and a menu point that leads nowhere is worse than no menu
         point. The check is core's own API --
         ``hass.config_entries.async_entries("choreops")`` -- read through the
@@ -165,11 +165,11 @@ class LernTauschConfigFlow(ConfigFlow, domain=DOMAIN):
             PARENT_SUBENTRY_TYPE: LernTauschParentSubentryFlow,
             TASK_SUBENTRY_TYPE: LernTauschTaskSubentryFlow,
             RULE_SUBENTRY_TYPE: LernTauschRuleSubentryFlow,
-            # **AP60** (**Q19**): the reward of a privilege -- the entity
+            # The reward of a privilege -- the entity
             # action that runs once the privilege is unlocked.
             REWARD_SUBENTRY_TYPE: LernTauschRewardSubentryFlow,
         }
-        # **AP75**/**AP79** (**Q20**): the mapping into ChoreOps and the
+        # **AP75**/**AP79**: the mapping into ChoreOps and the
         # ChoreOps reward -- only where ChoreOps exists and the optional link
         # is switched on (v0.8.1). A type that already holds a subentry stays,
         # so an existing mapping can still be edited or deleted.
@@ -192,7 +192,7 @@ class LernTauschConfigFlow(ConfigFlow, domain=DOMAIN):
         from loading. The import of the two ChoreOps flows happens here and
         not at module level, and a failing import only means that the menu
         points are missing. The check itself -- core's own API, no import of
-        ChoreOps and no reading of its storage (**§13.4**) -- is guarded the
+        ChoreOps and no reading of its storage -- is guarded the
         same way.
         """
         hass = LernTauschConfigFlow._hass_of(config_entry)

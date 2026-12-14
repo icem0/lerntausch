@@ -1,5 +1,5 @@
 """
-Task allocation and adaptive scheduling for LernTausch (AP05).
+Task allocation and adaptive scheduling for LernTausch.
 
 The selector decides which learning tasks to hand to which child. Two concerns
 are separated and then wired together:
@@ -10,7 +10,7 @@ Allocation (``allocate``)
     one, a child never receives the same task twice within one batch, and every
     candidate task is handed out at most once. A task matches a child when its
     class fits the child's (effective) grade: a **configured** task keeps the
-    tolerance of one class (AP38), so the tasks the entry configures stay
+    tolerance of one class, so the tasks the entry configures stay
     reachable when the streak moves the class; a **generated** task belongs to
     **exactly** the class it was generated for, so the questions of a class are
     that class's own. Tasks without a grade marker (the non-math kinds) are
@@ -21,7 +21,7 @@ Allocation (``allocate``)
     must be reproducible for tests and the workflow layer and never protect
     anything.
 
-Filters (AP58)
+Filters
     The **filters** of a child (``Child.allowed_task_ids``/``allowed_topics`` and
     ``blocked_task_ids``/``blocked_topics``, **Q17** of ``docs/WORKINGPLAN.md``
     §13) are applied here too, through :func:`task_allowed` of
@@ -35,14 +35,14 @@ Adaptive grading (``next_grade``)
     Each child's effective grade is their school-year class plus the streak they
     have collected: two correct answers in a row lift the class one step, two
     wrong answers in a row lower it, anything else leaves it standing. The
-    streak is persisted **on the child** (AP38), so the class no longer wobbles
+    streak is persisted **on the child**, so the class no longer wobbles
     with the last two results and survives the pruning of the result history.
     ``generate_allocation`` feeds this back into allocation by generating each
     child's task pool at that child's ``next_grade`` before distributing it.
-    A result of a task that carries **no** grade does not steer the grade at all
-    (AP33): its difficulty is unknown, so it must not move a child up or down.
+    A result of a task that carries **no** grade does not steer the grade at all:
+    its difficulty is unknown, so it must not move a child up or down.
 
-The pool (AP33, AP78)
+The pool
     The pool is the tasks the entry **configures** (``state.tasks``) -- they are
     what a rule names, so they are what unlocks a privilege -- plus the generated
     math tasks as a **fallback** for the children no configured task fits. The
@@ -64,11 +64,11 @@ The class of a task
     :mod:`.selector_pool`, re-exported here), so the selector, the progress
     account and the reward request cannot disagree about it.
 
-Challenge lifecycle (AP02)
+Challenge lifecycle
     Children who are currently locked out are skipped: a child whose ``locked_until``
     timestamp lies in the future relative to ``now`` receives no task. The ``max_attempts``
     and ``expiry_minutes`` windows live on the ``Challenge`` objects that the workflow
-    layer (AP06) builds from these ``Assignment`` results and are validated there.
+    layer builds from these ``Assignment`` results and are validated there.
 """
 
 from __future__ import annotations
@@ -210,7 +210,7 @@ def _hand_out(
     """
     Serve candidate tasks round-robin so per-child counts stay balanced.
 
-    A task in ``reusable`` -- one the entry **configures** (AP33) -- is a
+    A task in ``reusable`` -- one the entry **configures** -- is a
     template: several children may work on it at the same time, so it is not
     consumed. A generated task is handed out once, so no child gets the same
     sum twice in one batch.
@@ -264,7 +264,7 @@ def allocate(
 
     The tasks named in ``reusable`` are exempt from the "at most once" rule: a
     task the entry **configures** is a template that several children may work
-    on at the same time (AP33).
+    on at the same time.
     """
     active = eligible_children(state, now)
     pool = tuple(candidates)
@@ -275,7 +275,7 @@ def allocate(
         return []
     source = _rng_source(rng, seed)
     eligible = _eligible_lists(state, active, pool, source)
-    # **AP58** (**Q17**): filters that strike out the **whole** pool are a setting
+    # Filters that strike out the **whole** pool are a setting
     # the parent cannot read off the card, so the children at fault are named --
     # but only when a child actually configures a filter, so an unmatched pool
     # without filters keeps its old meaning of "nothing to hand out".
@@ -308,7 +308,7 @@ def generate_allocation(
     """
     Build each child's pool at its adaptive ``next_grade`` and allocate it fairly.
 
-    The pool is built in two layers (AP33, AP78):
+    The pool is built in two layers:
 
     1. the **templates** -- the tasks the entry **configures**
        (``state.tasks``) -- they are what a rule names, so they are what
@@ -319,7 +319,7 @@ def generate_allocation(
     2. the **computations** -- the generated math questions as the fallback for
        the children no configured task reaches -- so a child without configured
        tasks still gets something to do. The questions of a class are drawn
-       **once** (AP78) and handed out one by one, so two children of the same
+       **once** and handed out one by one, so two children of the same
        class never receive the same sum.
 
     A task the child already solved is not offered again, so a rule that names
