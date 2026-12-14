@@ -375,3 +375,21 @@ def test_the_card_reads_nothing_while_the_pin_gate_is_closed() -> None:
         / "lerntausch-cards.js"
     ).read_text()
     expect("pinUnlocked" in text, "the card asks the gate before it reads")
+
+
+def test_module_registers_the_card_feature() -> None:
+    """The built module offers the card feature of AP21."""
+    text = module_text()
+    expect(
+        'var FEATURE_TYPE = "lerntausch-progress"' in text,
+        "the feature type is built in",
+    )
+    expect(
+        "customElements.define(FEATURE_TYPE, LernTauschProgressFeature)" in text,
+        "the feature element is defined",
+    )
+    expect(
+        "browserWindow.customCardFeatures" in text,
+        "the feature picker entry is registered",
+    )
+    expect("isSupported: isProgressSupported" in text, "the feature says where it works")

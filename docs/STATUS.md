@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `0.11.0`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `0.12.0`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -35,11 +35,13 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
   (`single_config_entry`), writes bundled with `Store.async_delay_save` (10 s).
 - Timestamps carry the offset of the Home Assistant time zone; naive values of
   older documents are read as local time.
+- Dashboard: the bundled card, the config panel and a **card feature**
+  (`custom:lerntausch-progress`) that shows the progress of a child in the
+  tile card of Home Assistant and in a Mushroom card.
 
 ## Open points
 
 - **AP20**: the statistics of the parent card (the approvals are done).
-- **AP21**: the card features (`window.customCardFeatures`).
 - **AP23**: sample dashboards and a catalog contribution checklist.
 - **AP68 follow-up**: `tests/ha/conftest.py` (the core shim, a recorded deviation
   from the line budget) can shrink now that `tests/realha` covers setup, flows,
