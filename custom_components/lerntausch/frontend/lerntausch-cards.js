@@ -1,6 +1,6 @@
 /*! LernTausch dashboard module -- built from frontend/src by tsup.
- * Version 0.10.1: the integration registers it as
- * /lerntausch/frontend/lerntausch-cards.js?v=0.10.1, and that query is the
+ * Version 0.11.0: the integration registers it as
+ * /lerntausch/frontend/lerntausch-cards.js?v=0.11.0, and that query is the
  * cache handle, since the file is served with long-lived cache headers. */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -869,7 +869,7 @@ function renderInto(root, view) {
 }
 
 // src/lerntausch-cards.ts
-var MODULE_VERSION = "0.10.1";
+var MODULE_VERSION = "0.11.0";
 var LernTauschCardsCard = class extends HTMLElement {
   constructor() {
     super();
@@ -1218,6 +1218,118 @@ var LernTauschCardsCard = class extends HTMLElement {
       this._render();
       this._scheduleRefresh();
     }
+  }
+};
+
+// src/card-feature.ts
+var FEATURE_TYPE = "lerntausch-progress";
+function isProgressEntity(state) {
+  var _a;
+  return typeof ((_a = state == null ? void 0 : state.attributes) == null ? void 0 : _a.phase) === "string";
+}
+function isProgressSupported(hass, context) {
+  const entityId = context == null ? void 0 : context.entity_id;
+  if (!hass || !entityId) return false;
+  return isProgressEntity(hass.states[entityId]);
+}
+function progressFacts(state) {
+  if (!isProgressEntity(state)) return void 0;
+  const attributes = (state == null ? void 0 : state.attributes) || {};
+  const attempts = attributes.attempts_used;
+  const maxAttempts = attributes.max_attempts;
+  const dueAt = attributes.challenge_due_at;
+  return {
+    phase: String(attributes.phase),
+    attempts: typeof attempts === "number" ? attempts : void 0,
+    maxAttempts: typeof maxAttempts === "number" ? maxAttempts : void 0,
+    dueAt: typeof dueAt === "string" ? dueAt : void 0
+  };
+}
+function progressKey(facts, language) {
+  var _a, _b, _c;
+  if (!facts) return "";
+  return [
+    facts.phase,
+    (_a = facts.attempts) != null ? _a : "",
+    (_b = facts.maxAttempts) != null ? _b : "",
+    (_c = facts.dueAt) != null ? _c : "",
+    language != null ? language : ""
+  ].join("|");
+}
+function renderProgress(facts, strings, language) {
+  const phase = strings.phases[facts.phase] || facts.phase;
+  const parts = [`<span class="phase">${escapeHtml(phase)}</span>`];
+  if (typeof facts.attempts === "number" && typeof facts.maxAttempts === "number") {
+    parts.push(
+      `<span>${escapeHtml(strings.attempts)} ${facts.attempts}/${facts.maxAttempts}</span>`
+    );
+  }
+  if (facts.dueAt) {
+    parts.push(
+      `<span>${escapeHtml(strings.due)} ${escapeHtml(formatTime(facts.dueAt, language))}</span>`
+    );
+  }
+  return [
+    "<style>",
+    ":host{display:block}",
+    ".row{display:flex;gap:12px;align-items:center;justify-content:center;",
+    "min-height:var(--feature-height,42px);font-size:14px;color:var(--primary-text-color)}",
+    ".phase{font-weight:600}",
+    "</style>",
+    `<div class="row">${parts.join("")}</div>`
+  ].join("");
+}
+var LernTauschProgressFeature = class extends HTMLElement {
+  constructor() {
+    super();
+    this._renderKey = "";
+    this._strings = new CardStrings();
+    this.attachShadow({ mode: "open" });
+  }
+  setConfig(config) {
+    if (!config || typeof config !== "object") {
+      throw new Error("Invalid configuration");
+    }
+    this._config = config;
+    this._render();
+  }
+  set hass(hass) {
+    this._hass = hass;
+    void this._loadStrings();
+    this._render();
+  }
+  set context(context) {
+    this._context = context;
+    this._render();
+  }
+  _language() {
+    var _a;
+    const browser = typeof navigator === "undefined" ? void 0 : navigator.language;
+    return ((_a = this._hass) == null ? void 0 : _a.language) || browser || "en";
+  }
+  async _loadStrings() {
+    const hass = this._hass;
+    if (!hass) return;
+    if (!await this._strings.load(hass, this._language())) return;
+    this._renderKey = "";
+    this._render();
+  }
+  _render() {
+    var _a;
+    const root = this.shadowRoot;
+    if (!root) return;
+    const entityId = (_a = this._context) == null ? void 0 : _a.entity_id;
+    const state = entityId && this._hass ? this._hass.states[entityId] : void 0;
+    const facts = progressFacts(state);
+    const key = progressKey(facts, this._language());
+    if (key === this._renderKey) return;
+    this._renderKey = key;
+    if (!this._config || !facts) {
+      root.innerHTML = "";
+      return;
+    }
+    const strings = stringsFor(this._language(), this._strings.overrides);
+    root.innerHTML = renderProgress(facts, strings, this._language());
   }
 };
 
@@ -2765,6 +2877,7 @@ function navigate(path) {
 
 // src/index.ts
 customElements.define(CARD_TYPE, LernTauschCardsCard);
+customElements.define(FEATURE_TYPE, LernTauschProgressFeature);
 customElements.define(PANEL_TYPE, LernTauschPanel);
 var browserWindow = window;
 var customCards = browserWindow.customCards || [];
@@ -2780,4 +2893,14 @@ customCards.push({
   // The version is in the URL, so a card that is loaded out of a stale module
   // still points a user at the docs of the build they actually got.
   documentationURL: `https://github.com/icem0/lerntausch/tree/v${MODULE_VERSION}`
+});
+var customCardFeatures = browserWindow.customCardFeatures || [];
+browserWindow.customCardFeatures = customCardFeatures;
+customCardFeatures.push({
+  type: FEATURE_TYPE,
+  name: "LernTausch",
+  isSupported: isProgressSupported,
+  // The feature has no options of its own: it shows the status sensor the
+  // card is about.
+  configurable: false
 });

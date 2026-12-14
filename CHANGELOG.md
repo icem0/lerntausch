@@ -6,6 +6,16 @@ Alle nennenswerten Änderungen an LernTausch. Format nach
 Version stehen in `docs/RELEASE-v<version>.md` und auf der
 [Release-Seite](https://github.com/icem0/lerntausch/releases).
 
+## [0.11.0] - 2026-12-14
+
+### Neu
+
+- **Die Karte als Feature** (`custom:lerntausch-progress`): der Fortschritt eines Kindes
+  -- die Phase in Worten, die Versuche und das Ablauf-Fenster -- lässt sich an die
+  Tile-Karte von Home Assistant hängen und an eine Mushroom-Karte, deren `features:`
+  sie ebenfalls nimmt. Die Anzeige liest nur `hass.states` (kein Rundlauf, keine
+  WebSocket-Frage) und zeigt für jede andere Entität nichts an.
+
 ## [0.10.1] - 2026-12-14
 
 ### Geändert
