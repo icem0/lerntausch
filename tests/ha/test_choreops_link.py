@@ -44,6 +44,7 @@ from custom_components.lerntausch.logic import (
     state_to_json,
 )
 from custom_components.lerntausch.logic.choreops_link import APPROVER_NAME_KEY
+from custom_components.lerntausch.subentry_ids import subentry_key
 from custom_components.lerntausch.ws_registry import approver_ids
 
 #: Where the translation files of the integration live.
@@ -287,10 +288,9 @@ def test_a_reward_without_a_usable_name_is_not_offered() -> None:
         original_name="Reward status - {reward_name}",
     )
     step = asyncio.run(link_flow(hass, entry).async_step_user(None))
-    schema = step["data_schema"]
     expect(
-        _dropdown_values(_selector_of(schema, REWARD_NAME_KEY)) == [],
-        "an unresolved name is no name",
+        step["type"] == "abort" and step["reason"] == "choreops_no_rewards",
+        "an unresolved name is no name -- and a form without any name is an abort",
     )
 
 
@@ -462,7 +462,10 @@ def test_the_form_stores_the_names_and_the_handle_is_the_child() -> None:
     choreops_entity(hass, choreops, "choreops-1_screen_reward", "30 Min Bildschirmzeit")
     result = asyncio.run(link_flow(hass, entry).async_step_user(_form()))
     expect(result["type"] == "create_entry", "the form accepts the mapping")
-    expect(result["unique_id"] == "c1", "the child is the handle of the mapping")
+    expect(
+        result["unique_id"] == "choreops_link:c1",
+        "the child is the handle of the mapping -- prefixed, core ids are unique per entry",
+    )
     expect(result["data"][CHOREOPS_ENTRY_ID_KEY] == "choreops-1", "the instance is stored")
     expect(result["data"][USER_NAME_KEY] == "Anna", "the user is stored")
     expect(result["data"][REWARD_NAME_KEY] == "30 Min Bildschirmzeit", "the reward is stored")
@@ -477,7 +480,9 @@ def test_the_roundtrip_yields_the_same_mapping() -> None:
     choreops_entity(hass, choreops, "choreops-1_anna", "Anna")
     choreops_entity(hass, choreops, "choreops-1_screen_reward", "30 Min Bildschirmzeit")
     result = asyncio.run(link_flow(hass, entry).async_step_user(_form()))
-    link = choreops_link_from_subentry(result["unique_id"], result["data"])
+    link = choreops_link_from_subentry(
+        subentry_key(CHOREOPS_SUBENTRY_TYPE, result["unique_id"]), result["data"]
+    )
     expect(link.child_id == "c1", "the child is the handle")
     expect(link.choreops_entry_id == "choreops-1", "the instance is kept")
     expect(link.user_name == "Anna", "the user is kept")
@@ -523,7 +528,7 @@ def test_the_mapping_is_config_and_grants_no_right() -> None:
             },
             subentry_type=CHOREOPS_SUBENTRY_TYPE,
             title="Lisa",
-            unique_id="c1",
+            unique_id="choreops_link:c1",
         ),
     )
     coordinator = LernTauschCoordinator(hass)
@@ -552,7 +557,7 @@ def test_a_mapping_of_an_unknown_child_is_reported() -> None:
             },
             subentry_type=CHOREOPS_SUBENTRY_TYPE,
             title="Lisa",
-            unique_id="c9",
+            unique_id="choreops_link:c9",
         ),
     )
     coordinator = LernTauschCoordinator(hass)
@@ -596,7 +601,7 @@ def test_the_reconfigure_step_keeps_the_handle() -> None:
     )
     expect(step["type"] == "abort", "the flow aborts instead of adding a subentry")
     expect(hass.config_entries.reloads() == ["eid"], "core is told to reload the entry")
-    expect(subentry.unique_id == "c1", "the handle of the mapping is kept")
+    expect(subentry.unique_id == "choreops_link:c1", "the handle of the mapping is kept")
     expect(subentry.data[REWARD_NAME_KEY] == "Eis essen", "the new reward is stored")
 
 
@@ -617,7 +622,7 @@ def test_a_stored_name_stays_selectable() -> None:
         },
         subentry_type=CHOREOPS_SUBENTRY_TYPE,
         title="Lisa",
-        unique_id="c1",
+        unique_id="choreops_link:c1",
     )
     hass.config_entries.async_add_subentry(entry, subentry)
     flow = LernTauschChoreOpsSubentryFlow(hass)

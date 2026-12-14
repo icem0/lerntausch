@@ -37,6 +37,7 @@ from custom_components.lerntausch.logic import (
     RULE_SUBENTRY_TYPE,
     choreops_reward_from_subentry,
 )
+from custom_components.lerntausch.subentry_ids import subentry_key
 
 
 def expect(condition: object, message: str) -> None:
@@ -195,10 +196,12 @@ def test_the_subentry_stores_the_binding_with_the_privilege_as_handle() -> None:
         ),
     )
     expect(step["type"] == "create_entry", "the form accepts the reward")
-    expect(step["unique_id"] == "garden", "the privilege is the handle")
+    expect(step["unique_id"] == "choreops_reward:garden", "the privilege is the handle")
     expect(step["data"][REWARD_NAME_KEY] == "Bildschirmzeit", "the reward is stored")
     expect(step["data"][CHOREOPS_ENTRY_ID_KEY] == "choreops-1", "the instance is stored")
-    reward = choreops_reward_from_subentry(step["unique_id"], step["data"])
+    reward = choreops_reward_from_subentry(
+        subentry_key(CHOREOPS_REWARD_SUBENTRY_TYPE, step["unique_id"]), step["data"]
+    )
     expect(reward.cost_override == 0, "zero is kept as a real cost")
 
 
@@ -249,7 +252,7 @@ def test_a_second_reward_for_a_privilege_is_refused() -> None:
             },
             CHOREOPS_REWARD_SUBENTRY_TYPE,
             "garden",
-            unique_id="garden",
+            unique_id="choreops_reward:garden",
         ),
     )
     step = asyncio.run(reward_flow(hass, entry).async_step_user(_form()))

@@ -62,6 +62,7 @@ from .logic import (
     usable_rewards_from_subentries,
 )
 from .notify_targets import without_notify_service
+from .subentry_ids import subentry_key
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -201,14 +202,14 @@ def configured_rewards(entry: ConfigEntry) -> tuple[Reward, ...] | None:
     which validates the shape. A subentry the entry cannot make sense of is
     dropped rather than raising: the entry has to load, and the coordinator
     reports how many subentries it could not read.
-
-    A reward is **config**, like a parent (**Q3**): it names the entity action
-    a privilege causes and never reaches the stored ``State``.
     """
     subentries = entry.get_subentries_of_type(REWARD_SUBENTRY_TYPE)
     if not subentries:
         return None
-    pairs = tuple((subentry.unique_id, subentry.data) for subentry in subentries)
+    pairs = tuple(
+        (subentry_key(REWARD_SUBENTRY_TYPE, subentry.unique_id), subentry.data)
+        for subentry in subentries
+    )
     return usable_rewards_from_subentries(pairs)
 
 
@@ -223,15 +224,14 @@ def configured_choreops_rewards(
     attributes and handed to the logic layer, which validates the shape. A
     subentry the entry cannot make sense of is dropped rather than raising: the
     entry has to load, and the coordinator reports how many it could not read.
-
-    A ChoreOps reward is **config**, like a parent, a reward and a mapping
-    (**Q3**): it names a reward defined in ChoreOps and never reaches the stored
-    ``State``.
     """
     subentries = entry.get_subentries_of_type(CHOREOPS_REWARD_SUBENTRY_TYPE)
     if not subentries:
         return None
-    pairs = tuple((subentry.unique_id, subentry.data) for subentry in subentries)
+    pairs = tuple(
+        (subentry_key(CHOREOPS_REWARD_SUBENTRY_TYPE, subentry.unique_id), subentry.data)
+        for subentry in subentries
+    )
     return usable_choreops_rewards_from_subentries(pairs)
 
 
@@ -246,15 +246,14 @@ def configured_choreops_links(entry: ConfigEntry) -> tuple[ChoreOpsLink, ...] | 
     which validates the shape. A subentry the entry cannot make sense of is
     dropped rather than raising: the entry has to load, and the coordinator
     reports how many subentries it could not read.
-
-    A mapping is **config**, like a parent and a reward (**Q3**): it names the
-    ChoreOps user, reward and approver of a child and a privilege, and never
-    reaches the stored ``State``.
     """
     subentries = entry.get_subentries_of_type(CHOREOPS_SUBENTRY_TYPE)
     if not subentries:
         return None
-    pairs = tuple((subentry.unique_id, subentry.data) for subentry in subentries)
+    pairs = tuple(
+        (subentry_key(CHOREOPS_SUBENTRY_TYPE, subentry.unique_id), subentry.data)
+        for subentry in subentries
+    )
     return usable_choreops_links_from_subentries(pairs)
 
 

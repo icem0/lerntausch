@@ -60,6 +60,7 @@ from .flow_values import optional_int, optional_text, text_list
 from .logic import (
     APPROVERS_KEY,
     BIRTH_YEAR_KEY,
+    CHOREOPS_ENABLED_KEY,
     EXPIRY_MINUTES_KEY,
     FILTER_KEYS,
     HA_USER_ID_KEY,
@@ -345,7 +346,7 @@ def options_data_from_form(user_input: Mapping[str, Any]) -> dict[str, object]:
             # 2020-2027). A comma-separated string is accepted as well, because
             # that is what an import hands in.
             data[key] = text_list(user_input[key])
-        elif switch_of(key) is not None:
+        elif switch_of(key) is not None or key == CHOREOPS_ENABLED_KEY:
             # A switch of **Q15**'s matrix: a ``BooleanSelector`` gives a real
             # ``bool``, so anything else is refused here -- a switch that is
             # neither on nor off must not decide who is told.
@@ -380,7 +381,7 @@ def options_form_values(options: object) -> dict[str, object]:
             # A multiple selection is suggested as a **list** -- core refuses a
             # string for it ("Value should be a list").
             suggested[key] = list(value) if isinstance(value, (list, tuple)) else []
-        elif switch_of(key) is not None:
+        elif switch_of(key) is not None or key == CHOREOPS_ENABLED_KEY:
             # A switch is suggested as a real ``bool``, so the browser shows the
             # switch the entry has today.
             suggested[key] = bool(value)

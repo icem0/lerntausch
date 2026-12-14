@@ -31,7 +31,6 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
-
 def _real_homeassistant_installed() -> bool:
     """Return whether a real ``homeassistant`` distribution is installed."""
     try:
@@ -39,7 +38,6 @@ def _real_homeassistant_installed() -> bool:
     except metadata.PackageNotFoundError:
         return False
     return True
-
 
 @pytest.mark.skipif(
     not _real_homeassistant_installed(), reason="no real Home Assistant installed"
@@ -72,7 +70,6 @@ def test_config_flow_loads_in_real_homeassistant(tmp_path: Path) -> None:
             _load_integration,
         )
         from homeassistant.core import HomeAssistant
-
 
         async def main() -> None:
             # Every module must import against the real core. A removed or
@@ -132,6 +129,22 @@ def test_config_flow_loads_in_real_homeassistant(tmp_path: Path) -> None:
                 is core_event.async_track_state_change_event
             )
 
+            # 0.8.1: the ChoreOps flow answered "500 Internal Server Error"
+            # because it called ``registry.async_entries_for_config_entry()``
+            # -- a method only the shim had. Core offers the module-level
+            # helper; the integration reads the registry through it.
+            from homeassistant.helpers import entity_registry as er
+            from custom_components.lerntausch import choreops_entities
+            assert not hasattr(er.EntityRegistry, "async_entries_for_config_entry")
+            assert callable(er.async_entries_for_config_entry)
+            registry = object()
+            seen = []
+            er.async_get = lambda _hass: registry
+            er.async_entries_for_config_entry = (
+                lambda reg, entry_id: seen.append((reg, entry_id)) or ["entity"]
+            )
+            assert choreops_entities.choreops_registry_entries(hass, "co") == ["entity"]
+            assert seen == [(registry, "co")], seen
 
         asyncio.run(main())
         """

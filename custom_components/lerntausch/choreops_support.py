@@ -50,6 +50,11 @@ from homeassistant.loader import IntegrationNotFound, async_get_integration
 
 from .choreops_report import CHOREOPS_DOMAIN
 from .coordinator_config import apply_choreops_links
+from .logic import (
+    CHOREOPS_REWARD_SUBENTRY_TYPE,
+    CHOREOPS_SUBENTRY_TYPE,
+    choreops_enabled_from_options,
+)
 
 if TYPE_CHECKING:
     from homeassistant import HomeAssistant
@@ -64,6 +69,7 @@ __all__ = [
     "NOTE_KIDSCHORES",
     "NOTE_VERSION",
     "apply_choreops",
+    "choreops_in_use",
     "choreops_version_notes",
     "kidschores_notes",
     "parse_version",
@@ -243,12 +249,30 @@ async def apply_choreops(
 
     The work lives here so that ``coordinator.py`` stays under the
     repository's 400-line budget.
+
+    The link is **optional** (v0.8.1): switched off in the options, the
+    entry holds no mapping and says nothing about ChoreOps; an entry without
+    any ChoreOps subentry gets no support notes either -- whoever does not
+    use ChoreOps hears nothing about it.
     """
-    links: tuple[ChoreOpsLink, ...]
+    links: tuple[ChoreOpsLink, ...] = ()
+    if not choreops_enabled_from_options(entry.options):
+        coordinator.choreops_links = links
+        return ()
     links, issues = apply_choreops_links(
         entry,
         [child.child_id for child in coordinator.state.children],
         [rule.privilege for rule in coordinator.state.rules],
     )
     coordinator.choreops_links = links
+    if not choreops_in_use(entry):
+        return issues
     return issues + await support_notes(coordinator.hass)
+
+
+def choreops_in_use(entry: ConfigEntry) -> bool:
+    """Say whether the entry holds any ChoreOps subentry (mapping or reward)."""
+    return any(
+        entry.get_subentries_of_type(kind)
+        for kind in (CHOREOPS_SUBENTRY_TYPE, CHOREOPS_REWARD_SUBENTRY_TYPE)
+    )

@@ -116,7 +116,7 @@ import sys
 from collections.abc import Iterable, Mapping
 from copy import copy, deepcopy
 from datetime import datetime
-from enum import StrEnum
+from enum import Enum, StrEnum
 from inspect import isawaitable
 from itertools import count
 from pathlib import Path
@@ -409,6 +409,14 @@ class HomeAssistant:
         return self._installed_integrations
 
 
+class ConfigEntryState(Enum):
+    """Core's ``config_entries.ConfigEntryState``, the values the integration reads."""
+
+    LOADED = "loaded"
+    SETUP_IN_PROGRESS = "setup_in_progress"
+    NOT_LOADED = "not_loaded"
+
+
 class ConfigEntry:
     """
     Minimal config-entry record: an id, data/options maps and ``runtime_data``.
@@ -431,6 +439,9 @@ class ConfigEntry:
         self.entry_id = entry_id
         self.domain: str = ""
         self.title: str = ""
+        # Core's ``ConfigEntryState``; an entry of the shim counts as set up.
+        # Its ``value`` is the text core's enum carries (``"loaded"``).
+        self.state: ConfigEntryState = ConfigEntryState.LOADED
         # Core hands integration code read-only mappings, never the live dict.
         self.data: Mapping[str, object] = MappingProxyType(dict(data or {}))
         self.options: Mapping[str, object] = MappingProxyType(dict(options or {}))
@@ -1421,18 +1432,17 @@ class _FakeConfigEntries:
         subentry_type: object = None,
     ) -> None:
         """
-        Refuse a second subentry of the **same type** with the same id.
+        Refuse a second subentry with the same id -- of **any** type.
 
-        Core compares the ``subentry_type`` as well (``config_entries.py``:
-        ``async_add_subentry`` refuses a duplicate only among the subentries of
-        one type), so a ``rule`` and a ``reward`` may both carry the id
-        ``garden`` -- the privilege both name. The shim checked the id alone
-        and was stricter than core (rule 3 of §5, shim honesty).
+        Core compares the id alone (2026.11 ``config_entries.py``
+        ``_raise_if_subentry_unique_id_exists``): a ``rule`` and a ``reward``
+        may **not** both carry the id ``garden``. The shim once compared the
+        type as well, and that hid the ``already_configured`` of every
+        ChoreOps mapping (v0.8.1). ``subentry_type`` is kept for the callers.
         """
+        del subentry_type
         for existing in entry.subentries.values():
             if existing.unique_id is None or existing.unique_id != unique_id:
-                continue
-            if subentry_type is not None and existing.subentry_type != subentry_type:
                 continue
             msg = f"Subentry unique_id {unique_id!r} is already added"
             raise AbortFlowError(msg)
@@ -2206,8 +2216,14 @@ class EntityRegistry:
         ]:
             self.async_remove(entity_id)
 
-    def async_entries_for_config_entry(self, config_entry_id: str) -> list[RegistryEntry]:
-        """Return one config entry's registered entities, in order (core API)."""
+    def _entries_of(self, config_entry_id: str) -> list[RegistryEntry]:
+        """
+        Return one config entry's registered entities, in order.
+
+        **Not** core API: core's registry has no ``async_entries_for_config_entry``
+        *method* -- only the module-level helper below. The shim offered the
+        method once, and that hid the 500 of the ChoreOps flow (v0.8.0).
+        """
         return [
             entry for entry in self._entries.values() if entry.config_entry_id == config_entry_id
         ]
@@ -2234,7 +2250,7 @@ def async_entries_for_config_entry(
     config_entry_id: str,
 ) -> list[RegistryEntry]:
     """Return one config entry's registered entities (core's module-level helper)."""
-    return registry.async_entries_for_config_entry(config_entry_id)
+    return registry._entries_of(config_entry_id)  # noqa: SLF001
 
 
 class EntityPlatform:
@@ -3084,10 +3100,12 @@ def _install_homeassistant_shim() -> None:
     data_entry_flow = modules["homeassistant.data_entry_flow"]
     data_entry_flow.Required = FlowRequired
     data_entry_flow.Optional = FlowOptional
+    data_entry_flow.AbortFlow = AbortFlowError
 
     config_entries = modules["homeassistant.config_entries"]
     config_entries.ConfigFlow = ConfigFlow
     config_entries.ConfigEntry = ConfigEntry
+    config_entries.ConfigEntryState = ConfigEntryState
     config_entries.ConfigFlowResult = ConfigFlowResult
     config_entries.ConfigEntryAuthFailed = ConfigEntryAuthFailedError
     config_entries.ConfigSubentry = ConfigSubentry

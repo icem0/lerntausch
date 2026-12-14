@@ -21,8 +21,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import probatio
 from homeassistant.config_entries import OptionsFlowWithReload
+from homeassistant.helpers import selector
 
+from .choreops_entities import choreops_installed
 from .flow_approvers import (
     approver_conflict,
     approver_options,
@@ -36,7 +39,11 @@ from .flow_schemas import (
 )
 from .logic import (
     APPROVERS_KEY,
+    CHOREOPS_ENABLED_KEY,
+    CHOREOPS_REWARD_SUBENTRY_TYPE,
+    CHOREOPS_SUBENTRY_TYPE,
     approver_ids_from_options,
+    choreops_enabled_from_options,
     normalise_options,
     validate_options,
 )
@@ -66,6 +73,17 @@ class LernTauschOptionsFlow(OptionsFlowWithReload):
             await approver_options(self.hass, entry),
             current=approver_ids_from_options(options),
         )
+        if self._offers_choreops():
+            # The switch of the optional ChoreOps link (v0.8.1) -- only where
+            # there is a ChoreOps to switch, so the page stays as it was for
+            # everyone who does not use it.
+            schema = schema.extend(
+                {
+                    probatio.Required(CHOREOPS_ENABLED_KEY, default=True): (
+                        selector.BooleanSelector(selector.BooleanSelectorConfig())
+                    ),
+                }
+            )
         return self.async_show_form(
             step_id="init",
             data_schema=self.add_suggested_values_to_schema(
@@ -73,6 +91,14 @@ class LernTauschOptionsFlow(OptionsFlowWithReload):
                 options_form_values(options),
             ),
             errors=errors,
+        )
+
+    def _offers_choreops(self) -> bool:
+        """Say whether the page shows the ChoreOps switch: ChoreOps or a mapping exists."""
+        entry = self.config_entry
+        return choreops_installed(self.hass) or any(
+            entry.get_subentries_of_type(kind)
+            for kind in (CHOREOPS_SUBENTRY_TYPE, CHOREOPS_REWARD_SUBENTRY_TYPE)
         )
 
     async def async_step_init(
@@ -83,6 +109,12 @@ class LernTauschOptionsFlow(OptionsFlowWithReload):
         if user_input is None:
             return await self._form()
 
+        if CHOREOPS_ENABLED_KEY not in user_input:
+            # The switch is not on the page (no ChoreOps): keep what is stored.
+            user_input = {
+                **user_input,
+                CHOREOPS_ENABLED_KEY: choreops_enabled_from_options(self.config_entry.options),
+            }
         try:
             data = normalise_options(options_data_from_form(user_input))
             # A child is never a parent (**Q6**): an account that is linked to a

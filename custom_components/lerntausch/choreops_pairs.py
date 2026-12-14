@@ -33,6 +33,9 @@ from .choreops_entities import (
     ATTR_REWARD_NAME,
     ATTR_USER_NAME,
     attribute_text,
+    choreops_entries,
+    choreops_loaded,
+    choreops_registry_entries,
     device_name,
     entity_label,
     name_part,
@@ -43,7 +46,12 @@ from .logic.choreops_ids import CHOREOPS_REWARD_STATUS, parse_choreops_entity
 if TYPE_CHECKING:
     from homeassistant import HomeAssistant
 
-__all__ = ["choreops_bonus_names", "choreops_pair_sensors"]
+__all__ = [
+    "choreops_bonus_names",
+    "choreops_pair_sensors",
+    "choreops_reward_status_entities",
+    "choreops_starting",
+]
 
 #: The suffix of the unique id of the dashboard-helper sensor -- the one per
 #: assignee that carries the lists of the dashboard (the bonuses among them).
@@ -65,11 +73,8 @@ def _pairs_of(hass: HomeAssistant, entry_id: str) -> dict[tuple[str, str], str]:
     sensor whose names stay unknown is skipped: a pair nobody can name is a
     pair nobody can watch.
     """
-    from homeassistant.helpers import entity_registry
-
-    registry = entity_registry.async_get(hass)
     sensors: dict[tuple[str, str], str] = {}
-    for entry in registry.async_entries_for_config_entry(entry_id):
+    for entry in choreops_registry_entries(hass, entry_id):
         unique_id = getattr(entry, "unique_id", "") or ""
         entity = parse_choreops_entity(entry_id, unique_id)
         if entity is None or entity.kind != CHOREOPS_REWARD_STATUS:
@@ -98,6 +103,30 @@ def choreops_pair_sensors(hass: HomeAssistant, entry_id: str) -> dict[tuple[str,
     return _pairs_of(hass, entry_id)
 
 
+def choreops_starting(hass: HomeAssistant, entry_id: str) -> bool:
+    """Say whether that ChoreOps entry exists but is not loaded (yet)."""
+    known = {item.entry_id for item in choreops_entries(hass)}
+    return entry_id in known and not choreops_loaded(hass, entry_id)
+
+
+def choreops_reward_status_entities(hass: HomeAssistant, entry_id: str) -> tuple[str, ...]:
+    """
+    Return the entity ids of **every** reward-status sensor of one ChoreOps entry.
+
+    Unlike :func:`choreops_pair_sensors` this needs no state: the registry
+    knows the sensors even while ChoreOps is still starting, so the bridge can
+    watch them before their names are readable.
+    """
+    return tuple(
+        str(entry.entity_id)
+        for entry in choreops_registry_entries(hass, entry_id)
+        if getattr(entry, "entity_id", "")
+        and (entity := parse_choreops_entity(entry_id, getattr(entry, "unique_id", "") or ""))
+        is not None
+        and entity.kind == CHOREOPS_REWARD_STATUS
+    )
+
+
 def choreops_bonus_names(hass: HomeAssistant, entry_id: str) -> tuple[str, ...]:
     """
     Return the names of the bonuses one ChoreOps instance offers.
@@ -108,11 +137,8 @@ def choreops_bonus_names(hass: HomeAssistant, entry_id: str) -> tuple[str, ...]:
     helper offers no bonus -- the list is then empty, and the mapping simply
     has no bonus to award.
     """
-    from homeassistant.helpers import entity_registry
-
-    registry = entity_registry.async_get(hass)
     names: list[str] = []
-    for entry in registry.async_entries_for_config_entry(entry_id):
+    for entry in choreops_registry_entries(hass, entry_id):
         unique_id = getattr(entry, "unique_id", "") or ""
         if not unique_id.endswith(DASHBOARD_HELPER_SUFFIX):
             continue

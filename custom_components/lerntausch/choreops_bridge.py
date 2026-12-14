@@ -1,12 +1,10 @@
 """
 The **ChoreOps bridge** of LernTausch (**AP76**, **Q20** of §13).
 
-ChoreOps is the counterpart of LernTausch (**Q20**): a child claims a reward
-in ChoreOps, solves the learning task in LernTausch, and the parent's word
-decides -- in ChoreOps as well. This module is that bridge, and it speaks
-**only the public surface of ChoreOps** (**§13.4**'s last Leitplanke): its
-services, its entities and their states. No import out of
-``custom_components/choreops``, no reading of its storage.
+A child claims a reward in ChoreOps, solves the task in LernTausch, and the
+parent's word decides -- in ChoreOps as well (**Q20**). The bridge speaks
+**only ChoreOps' public surface** (services, entities, states; **§13.4**),
+and it is **optional**: without a mapping it is not even set up (v0.8.1).
 
 Two directions:
 
@@ -48,7 +46,12 @@ from typing import TYPE_CHECKING
 from homeassistant.core import callback
 from homeassistant.helpers.event import async_track_state_change_event
 
-from .choreops_pairs import choreops_pair_sensors
+from .choreops_entities import ATTR_REWARD_NAME, ATTR_USER_NAME, attribute_text
+from .choreops_pairs import (
+    choreops_pair_sensors,
+    choreops_reward_status_entities,
+    choreops_starting,
+)
 from .choreops_report import (
     NOTE_BROKEN,
     report_auto_bonus,
@@ -104,6 +107,7 @@ class ChoreOpsBridge:
         self._entry_id = entry_id
         self._coordinator = coordinator
         self._watched: dict[str, ChoreOpsLink] = {}
+        self._pending: list[ChoreOpsLink] = []
         self._open: dict[str, ChoreOpsLink] = {}
         self._unsubscribers: list[Callable[[], None]] = []
 
@@ -113,43 +117,73 @@ class ChoreOpsBridge:
         """
         Watch the reward-status sensors of the configured mappings.
 
-        The sensor of a pair is found by its **names** -- the mapping stores
-        the names, and the services take the names. A mapping whose sensor
-        does not exist (yet) is reported as ``choreops_link_broken``: the
-        bridge watches what it can and says what it cannot.
+        The sensor of a pair is found by its **names**. While ChoreOps is
+        still starting its sensors carry no names yet: the bridge then watches
+        **every** reward-status sensor of that instance and matches the pair
+        on change. Only a sensor missing from a *loaded* ChoreOps is reported
+        as ``choreops_link_broken``.
         """
         notes: list[str] = []
         watched: dict[str, ChoreOpsLink] = {}
+        pending: list[ChoreOpsLink] = []
+        entity_ids: set[str] = set()
         for link in self._coordinator.choreops_links:
             sensors = choreops_pair_sensors(self._hass, link.choreops_entry_id)
             entity_id = sensors.get((link.user_name, link.reward_name))
-            if not entity_id:
+            if entity_id:
+                watched[entity_id] = link
+                entity_ids.add(entity_id)
+            elif not choreops_starting(self._hass, link.choreops_entry_id):
                 notes.append(
                     f"{NOTE_BROKEN}: {link.child_id} (no reward-status sensor for "
                     f"{link.user_name!r} / {link.reward_name!r})",
                 )
-                continue
-            watched[entity_id] = link
+            else:
+                pending.append(link)
+                entity_ids.update(
+                    choreops_reward_status_entities(self._hass, link.choreops_entry_id),
+                )
         self._watched = watched
-        if watched:
+        self._pending = pending
+        if entity_ids:
             self._unsubscribers.append(
                 async_track_state_change_event(
-                    self._hass, list(watched), self._on_state_change
+                    self._hass, sorted(entity_ids), self._on_state_change
                 ),
             )
         self._note(notes)
+
+    def _link_for(self, entity_id: str, new_state: object) -> ChoreOpsLink | None:
+        """
+        Return the mapping a changed sensor belongs to, ``None`` for none.
+
+        A sensor of an instance that was still starting is matched by the
+        names its state now carries -- and remembered for the next change.
+        """
+        link = self._watched.get(entity_id)
+        if link is not None or not self._pending:
+            return link
+        attributes = getattr(new_state, "attributes", None) or {}
+        user = attribute_text(attributes, ATTR_USER_NAME)
+        reward = attribute_text(attributes, ATTR_REWARD_NAME)
+        for candidate in self._pending:
+            if (candidate.user_name, candidate.reward_name) == (user, reward):
+                self._watched[entity_id] = candidate
+                self._pending.remove(candidate)
+                return candidate
+        return None
 
     async def async_unload(self) -> None:
         """
         Stop watching the sensors -- an unloaded entry keeps nothing.
 
-        The listeners are removed first, so a state change that arrives after
-        the unload does not reach a coordinator that is on its way out.
+        The listeners go first: a late state change reaches no coordinator.
         """
         for unsubscribe in self._unsubscribers:
             unsubscribe()
         self._unsubscribers.clear()
         self._watched.clear()
+        self._pending.clear()
         self._open.clear()
 
     # --- ChoreOps -> LernTausch --------------------------------------------
@@ -169,10 +203,10 @@ class ChoreOpsBridge:
         data = getattr(event, "data", None) or {}
         new_state = data.get("new_state")
         entity_id = str(data.get("entity_id") or getattr(new_state, "entity_id", "") or "")
-        link = self._watched.get(entity_id)
-        if link is None:
-            return
         if str(getattr(new_state, "state", "")) != REWARD_STATUS_REQUESTED:
+            return
+        link = self._link_for(entity_id, new_state)
+        if link is None:
             return
         self._hass.async_create_task(self._async_request(link))
 

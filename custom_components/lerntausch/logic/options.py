@@ -75,12 +75,14 @@ from .validation import (
 
 __all__ = [
     "APPROVERS_KEY",
+    "CHOREOPS_ENABLED_KEY",
     "MATRIX_PREFIX",
     "MIN_HISTORY_DAYS",
     "OPTION_KEYS",
     "QUIET_CHILD_KEY",
     "QUIET_PARENT_KEY",
     "approver_ids_from_options",
+    "choreops_enabled_from_options",
     "entry_budgets",
     "normalise_options",
     "notify_allowed",
@@ -104,6 +106,9 @@ PALETTE_KEY = "color_palette"
 #: (**Q6**). The list lives in the entry's **options** -- it is a setting of the
 #: entry, and the Options dialog is where the user picks the accounts.
 APPROVERS_KEY = "approvers"
+#: The switch of the **optional** ChoreOps link (v0.8.1): off, LernTausch
+#: neither offers the ChoreOps menu points nor watches or calls ChoreOps.
+CHOREOPS_ENABLED_KEY = "choreops_enabled"
 # The twelve switches of the notification matrix (**Q15**) and the two Ruhefenster
 # keep their key names in :mod:`custom_components.lerntausch.logic.notifications`,
 # the module that owns their shape -- the switches are ``notify_<event>_<role>``
@@ -122,6 +127,7 @@ OPTION_KEYS: tuple[str, ...] = (
     *matrix_keys(),
     QUIET_CHILD_KEY,
     QUIET_PARENT_KEY,
+    CHOREOPS_ENABLED_KEY,
 )
 
 MIN_HISTORY_DAYS = 1
@@ -215,7 +221,7 @@ def _normalise_one(key: str, value: object) -> object:
         return validate_approvers(value, APPROVERS_KEY)
     if key in _QUIET_KEYS.values():
         return validate_quiet_hours(value, key)
-    if switch_of(key) is not None:
+    if switch_of(key) is not None or key == CHOREOPS_ENABLED_KEY:
         return validate_switch(value, key)
     return validate_palette(value, PALETTE_KEY)
 
@@ -237,6 +243,9 @@ def options_defaults() -> dict[str, object]:
         **dict.fromkeys(matrix_keys(), True),
         QUIET_CHILD_KEY: "",
         QUIET_PARENT_KEY: "",
+        # On: the link only does something once ChoreOps is installed and a
+        # mapping exists, so "on" changes nothing for an entry without one.
+        CHOREOPS_ENABLED_KEY: True,
     }
 
 
@@ -303,6 +312,14 @@ def validate_options(value: object) -> dict[str, object]:
         msg = f"options: expected a complete mapping, got {type(value).__name__}"
         raise ValueError(msg)
     return normalise_options(value)
+
+
+def choreops_enabled_from_options(value: object) -> bool:
+    """Say whether the entry's options leave the optional ChoreOps link on."""
+    try:
+        return bool(normalise_options(value)[CHOREOPS_ENABLED_KEY])
+    except ValueError:
+        return True
 
 
 def approver_ids_from_options(value: object) -> tuple[str, ...]:

@@ -67,6 +67,7 @@ above.
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -83,6 +84,8 @@ if TYPE_CHECKING:
 
     from homeassistant import HomeAssistant
     from homeassistant.helpers.entity_registry import RegistryEntry
+
+_LOGGER = logging.getLogger(__name__)
 
 #: The domain of the ChoreOps integration (the only one LernTausch speaks to).
 CHOREOPS_DOMAIN = "choreops"
@@ -114,6 +117,8 @@ __all__ = [
     "choreops_catalog",
     "choreops_entries",
     "choreops_installed",
+    "choreops_loaded",
+    "choreops_registry_entries",
     "device_name",
     "entity_label",
     "name_part",
@@ -154,6 +159,41 @@ def choreops_installed(hass: HomeAssistant) -> bool:
     (**AP75**), because without ChoreOps there is nothing to map.
     """
     return bool(hass.config_entries.async_entries(CHOREOPS_DOMAIN))
+
+
+def choreops_loaded(hass: HomeAssistant, entry_id: str) -> bool:
+    """
+    Say whether one ChoreOps config entry is set up (``LOADED``) right now.
+
+    An entry that is not loaded has no states, so its names cannot be read:
+    this tells "ChoreOps is not ready" apart from "ChoreOps has no such name".
+    """
+    for entry in hass.config_entries.async_entries(CHOREOPS_DOMAIN):
+        if str(entry.entry_id) != str(entry_id):
+            continue
+        state = getattr(entry, "state", None)
+        return str(getattr(state, "value", state) or "") == "loaded"
+    return False
+
+
+def choreops_registry_entries(hass: HomeAssistant, entry_id: str) -> list[RegistryEntry]:
+    """
+    Return the registered entities of one ChoreOps config entry.
+
+    Core offers this as the **module-level** helper
+    ``entity_registry.async_entries_for_config_entry(registry, entry_id)`` --
+    the registry object itself has **no** method of that name (calling one was
+    the 500 of the ChoreOps flow in v0.8.0). An unreadable registry is an
+    empty list: ChoreOps is optional and may never break LernTausch.
+    """
+    from homeassistant.helpers import entity_registry
+
+    try:
+        registry = entity_registry.async_get(hass)
+        return list(entity_registry.async_entries_for_config_entry(registry, entry_id))
+    except Exception:  # noqa: BLE001 - an optional neighbour never breaks LernTausch
+        _LOGGER.debug("ChoreOps: entity registry of %s not readable", entry_id, exc_info=True)
+        return []
 
 
 def choreops_entries(hass: HomeAssistant) -> tuple[ChoreOpsEntry, ...]:
@@ -270,13 +310,10 @@ def _named_objects(
     them); the label of the entity itself is the fallback of the fallback.
     An entity of an unknown shape is skipped, never guessed.
     """
-    from homeassistant.helpers import entity_registry
-
-    registry = entity_registry.async_get(hass)
     users: dict[str, str] = {}
     rewards: dict[str, str] = {}
     approvers: dict[str, str] = {}
-    for entry in registry.async_entries_for_config_entry(entry_id):
+    for entry in choreops_registry_entries(hass, entry_id):
         if getattr(entry, "domain", "") != CHOREOPS_NAME_DOMAIN:
             continue
         unique_id = getattr(entry, "unique_id", "") or ""
@@ -312,12 +349,9 @@ def _named_pairs(
     A name that stays unknown is not offered at all: a name ChoreOps would
     not accept is worse than no option (**Q12**).
     """
-    from homeassistant.helpers import entity_registry
-
-    registry = entity_registry.async_get(hass)
     users: dict[str, str] = {}
     rewards: dict[str, str] = {}
-    for entry in registry.async_entries_for_config_entry(entry_id):
+    for entry in choreops_registry_entries(hass, entry_id):
         unique_id = getattr(entry, "unique_id", "") or ""
         entity = parse_choreops_entity(entry_id, unique_id)
         if entity is None or entity.kind != CHOREOPS_REWARD_STATUS:
@@ -343,7 +377,7 @@ def choreops_catalog(hass: HomeAssistant, entry_id: str) -> ChoreOpsCatalog:
     Return the names of the users, rewards and approvers of one ChoreOps entry.
 
     The walk is over the **entity registry** of that entry
-    (``entity_registry.async_get(hass).async_entries_for_config_entry``), which
+    (``entity_registry.async_entries_for_config_entry(registry, entry_id)``), which
     is the public way to learn what ChoreOps exposes -- its services, its
     entities and their states (**§13.4**).
 

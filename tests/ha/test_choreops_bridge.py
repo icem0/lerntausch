@@ -208,7 +208,7 @@ def _setup(
             link if link is not None else _link_data(),
             CHOREOPS_SUBENTRY_TYPE,
             "Ada",
-            unique_id="c1",
+            unique_id="choreops_link:c1",
         ),
     )
     asyncio.run(coordinator.async_update(entry))
@@ -488,7 +488,7 @@ def test_a_mapping_without_a_pair_sensor_is_reported() -> None:
             _link_data(),
             CHOREOPS_SUBENTRY_TYPE,
             "Ada",
-            unique_id="c1",
+            unique_id="choreops_link:c1",
         ),
     )
     asyncio.run(coordinator.async_update(entry))
@@ -542,7 +542,7 @@ def test_the_integration_unloads_the_bridge_with_its_entry() -> None:
     )
     hass.config_entries.async_add_subentry(
         entry,
-        ConfigSubentry(_link_data(), CHOREOPS_SUBENTRY_TYPE, "Ada", unique_id="c1"),
+        ConfigSubentry(_link_data(), CHOREOPS_SUBENTRY_TYPE, "Ada", unique_id="choreops_link:c1"),
     )
     choreops = _choreops_entry(hass)
     entity_id = _pair_sensor(hass, choreops)
