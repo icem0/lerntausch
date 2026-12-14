@@ -218,13 +218,14 @@ describe("the markup of the panel (AP21, AP80)", () => {
     expect(html).not.toContain("Anna");
   });
 
-  it("offers nothing that writes: reading again, pages and the settings link", () => {
+  it("writes only through the task exchange of the task page (AP81)", () => {
+    const reading = ['data-action="reload"', 'data-action="tab"', 'data-action="settings"', 'data-action="page"'];
+    const exchange = ['data-action="export-tasks"', 'data-action="import-tasks"'];
     for (const tab of ["overview", "children", "tasks", "rules", "rewards", "choreops", "parents"] as const) {
       const html = renderPanel(view({ tab }));
       const actions = new Set(html.match(/data-action="[^"]*"/g) || []);
-      for (const action of actions) {
-        expect(['data-action="reload"', 'data-action="tab"', 'data-action="settings"', 'data-action="page"']).toContain(action);
-      }
+      const allowed = tab === "tasks" ? [...reading, ...exchange] : reading;
+      for (const action of actions) expect(allowed).toContain(action);
     }
   });
 

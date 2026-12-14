@@ -1,0 +1,218 @@
+/**
+ * The task exchange of the task page (AP81): export and import of
+ * ``lerntausch.tasks`` documents (``docs/aufgaben_austausch.md``).
+ *
+ * The parent exports every task of the entry as a JSON or CSV file, or pastes
+ * (or picks) a document, **checks** it -- the backend validates the whole
+ * document and writes nothing -- and **imports** it. A document with one
+ * ambiguous task is refused as a whole; the panel shows every problem.
+ *
+ * The messages, the summaries and the markup are pure functions; the small
+ * {@link TaskExchange} controller keeps the pasted text and the last answer,
+ * and re-renders only its own container, so typing never loses the caret.
+ */
+
+import { escapeHtml } from "./card-model";
+import { fill } from "./panel-labels";
+import type { PanelHass } from "./panel-model";
+import type { PanelStrings } from "./panel-strings";
+
+export const CMD_EXPORT_TASKS = "lerntausch/export_tasks";
+export const CMD_IMPORT_TASKS = "lerntausch/import_tasks";
+
+export type ExchangeFormat = "json" | "csv";
+
+/** What ``lerntausch/import_tasks`` answers. */
+export interface ImportSummary {
+  tasks: number;
+  created: string[];
+  updated: string[];
+  dry_run: boolean;
+}
+
+/** What ``lerntausch/export_tasks`` answers. */
+export interface ExportAnswer {
+  document: unknown;
+  csv?: string;
+  skipped?: Array<{ task_id: string; reason: string }>;
+}
+
+/** The state of the exchange block. */
+export interface ExchangeState {
+  text: string;
+  busy: boolean;
+  /** The last summary (a check or an import), already in words. */
+  message?: string;
+  /** The last refusal, already in words. */
+  error?: string;
+  /** Tasks the last export left out, with the reason. */
+  skipped: string[];
+}
+
+export function emptyExchange(): ExchangeState {
+  return { text: "", busy: false, skipped: [] };
+}
+
+function target(entryId: string | undefined): Record<string, unknown> {
+  return entryId ? { config_entry_id: entryId } : {};
+}
+
+/** The message of an export in one form. */
+export function exportMessage(
+  entryId: string | undefined,
+  format: ExchangeFormat,
+): Record<string, unknown> {
+  return { type: CMD_EXPORT_TASKS, format, ...target(entryId) };
+}
+
+/** The message of a check (``dryRun``) or an import; the backend guesses the form. */
+export function importMessage(
+  entryId: string | undefined,
+  text: string,
+  dryRun: boolean,
+): Record<string, unknown> {
+  return { type: CMD_IMPORT_TASKS, document: text, dry_run: dryRun, ...target(entryId) };
+}
+
+/** The file an export is saved as. */
+export function exportFile(
+  answer: ExportAnswer,
+  format: ExchangeFormat,
+): { name: string; content: string; mime: string } {
+  if (format === "csv") {
+    return { name: "lerntausch-aufgaben.csv", content: answer.csv ?? "", mime: "text/csv" };
+  }
+  return {
+    name: "lerntausch-aufgaben.json",
+    content: `${JSON.stringify(answer.document, null, 2)}\n`,
+    mime: "application/json",
+  };
+}
+
+/** The summary of a check or an import, in words. */
+export function summaryText(summary: ImportSummary, strings: PanelStrings): string {
+  const values = {
+    tasks: summary.tasks,
+    created: summary.created.length,
+    updated: summary.updated.length,
+  };
+  return fill(summary.dry_run ? strings.exchangeChecked : strings.exchangeImported, values);
+}
+
+/** The text of a refusal: the backend lists every problem of the document. */
+export function errorText(error: unknown): string {
+  if (error && typeof error === "object" && "message" in error) {
+    return String((error as { message: unknown }).message);
+  }
+  return String(error);
+}
+
+/** The markup of the exchange block. */
+export function renderExchange(state: ExchangeState, strings: PanelStrings): string {
+  const disabled = state.busy ? " disabled" : "";
+  const message = state.message
+    ? `<p class="ok" role="status">${escapeHtml(state.message)}</p>`
+    : "";
+  const error = state.error
+    ? `<pre class="error" role="alert">${escapeHtml(state.error)}</pre>`
+    : "";
+  const skipped = state.skipped.length
+    ? `<p class="muted">${escapeHtml(fill(strings.exchangeSkipped, { count: state.skipped.length }))}</p>
+       <ul class="list">${state.skipped.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>`
+    : "";
+  return `<h3>${escapeHtml(strings.exchange)}</h3>
+    <p class="hint">${escapeHtml(strings.exchangeHint)}</p>
+    <div class="exchange-row">
+      <button class="plain" data-action="export-tasks" data-format="json"${disabled}>${escapeHtml(strings.exportJson)}</button>
+      <button class="plain" data-action="export-tasks" data-format="csv"${disabled}>${escapeHtml(strings.exportCsv)}</button>
+    </div>
+    <label class="exchange-text">${escapeHtml(strings.importDocument)}
+      <textarea data-exchange="text" rows="6" spellcheck="false">${escapeHtml(state.text)}</textarea>
+    </label>
+    <div class="exchange-row">
+      <label class="file">${escapeHtml(strings.importFile)}
+        <input type="file" data-exchange="file" accept=".json,.csv,.txt,application/json,text/csv"></label>
+      <button class="plain" data-action="import-tasks" data-dry-run="true"${disabled}>${escapeHtml(strings.importCheck)}</button>
+      <button data-action="import-tasks" data-dry-run="false"${disabled}>${escapeHtml(strings.importRun)}</button>
+    </div>
+    ${message}${error}${skipped}`;
+}
+
+/** Save text as a file through the browser. */
+export function download(name: string, content: string, mime: string): void {
+  if (typeof document === "undefined" || typeof URL === "undefined" || !URL.createObjectURL) return;
+  const url = URL.createObjectURL(new Blob([content], { type: mime }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+/**
+ * The exchange block's state and its two calls.
+ *
+ * ``render`` is called after every change of the state; ``imported`` after an
+ * import that wrote, so the panel reads the configuration again.
+ */
+export class TaskExchange {
+  state: ExchangeState = emptyExchange();
+
+  constructor(
+    private readonly render: () => void,
+    private readonly imported: () => void,
+    private readonly save: typeof download = download,
+  ) {}
+
+  /** The parent typed or picked a document; nothing renders while typing. */
+  setText(text: string, rerender = false): void {
+    this.state = { ...this.state, text };
+    if (rerender) this.render();
+  }
+
+  async exportTasks(
+    hass: PanelHass,
+    entryId: string | undefined,
+    format: ExchangeFormat,
+    strings: PanelStrings,
+  ): Promise<void> {
+    this._start();
+    try {
+      const answer = await hass.callWS<ExportAnswer>(exportMessage(entryId, format));
+      const file = exportFile(answer, format);
+      this.save(file.name, file.content, file.mime);
+      const skipped = (answer.skipped ?? []).map((item) => `${item.task_id}: ${item.reason}`);
+      this.state = { ...this.state, busy: false, skipped, message: fill(strings.exportDone, { name: file.name }) };
+    } catch (error) {
+      this.state = { ...this.state, busy: false, error: errorText(error) };
+    }
+    this.render();
+  }
+
+  async importTasks(
+    hass: PanelHass,
+    entryId: string | undefined,
+    dryRun: boolean,
+    strings: PanelStrings,
+  ): Promise<void> {
+    if (!this.state.text.trim()) return;
+    this._start();
+    try {
+      const summary = await hass.callWS<ImportSummary>(
+        importMessage(entryId, this.state.text, dryRun),
+      );
+      this.state = { ...this.state, busy: false, message: summaryText(summary, strings) };
+      this.render();
+      if (!dryRun) this.imported();
+      return;
+    } catch (error) {
+      this.state = { ...this.state, busy: false, error: errorText(error) };
+    }
+    this.render();
+  }
+
+  private _start(): void {
+    this.state = { ...this.state, busy: true, message: undefined, error: undefined, skipped: [] };
+    this.render();
+  }
+}

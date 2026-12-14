@@ -38,6 +38,7 @@ validation style (precise message, ``payload['key']`` labels).
 
 from __future__ import annotations
 
+import re
 import unicodedata
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
@@ -99,22 +100,31 @@ def _numeric_text(text: str) -> float | None:
     Return the number a written answer stands for, or ``None``.
 
     A child writes in German: a **decimal comma** ("2,5"), a **thousand
-    separator** as a point ("1.234,56") and sometimes a **unit** ("12 kg").
-    All of those are read here, so the answer is graded instead of crashing the
-    service with a raw ``ValueError`` (AP37).
+    separator** as a point ("1.234,56", "1.000") and sometimes a **unit**, with
+    or without a space ("12 kg", "12kg"). All of those are read here, so the
+    answer is graded instead of crashing the service with a raw ``ValueError``.
+    A point followed by groups of exactly three digits and no comma is a
+    thousand separator ("1.000" is 1000); "0.125" and "2.5" stay decimals.
     """
-    cleaned = text.strip()
-    if not cleaned:
+    match = _NUMBER_WITH_UNIT.match(text)
+    if match is None:
         return None
-    # A unit after the number ("12 kg"): the number is what counts.
-    cleaned = cleaned.split(" ")[0].strip()
-    # German thousands: 1.234,56 -> 1234.56; a plain point stays a point.
+    cleaned = match.group(1)
     if "," in cleaned:
+        # German thousands: 1.234,56 -> 1234.56.
         cleaned = cleaned.replace(".", "").replace(",", ".")
+    elif _THOUSANDS.match(cleaned):
+        cleaned = cleaned.replace(".", "")
     try:
         return float(cleaned)
     except ValueError:
         return None
+
+
+#: A number, then optionally a unit that does not start with a digit ("12kg").
+_NUMBER_WITH_UNIT = re.compile(r"^\s*([+-]?[\d.,]*\d)\s*(?:[^\d\s.,][^\d]*)?$")
+#: Points as thousand separators only: "1.000", "12.345.678", never "0.125".
+_THOUSANDS = re.compile(r"^[+-]?[1-9]\d{0,2}(?:\.\d{3})+$")
 
 
 def check_math(payload: dict[str, Any], answer: object) -> CheckResult:

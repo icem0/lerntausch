@@ -50,6 +50,41 @@ def test_math_numeric_strings() -> None:
         check_math(MATH_PAYLOAD, "seven")
 
 
+@pytest.mark.parametrize(
+    ("written", "target"),
+    [
+        ("1.000", 1000),
+        ("12.345.678", 12345678),
+        ("1.234,56", 1234.56),
+        ("12kg", 12),
+        ("12 kg", 12),
+        ("5 €", 5),
+        ("-3°C", -3),
+        ("1,5m", 1.5),
+        ("0.125", 0.125),
+        ("2.5", 2.5),
+        ("12 Äpfel", 12),
+    ],
+)
+def test_math_reads_numbers_the_way_a_child_writes_them(written: str, target: float) -> None:
+    """Thousand points and units without a space are read (AP72)."""
+    result = check_math({"question": "q", "target": target}, written)
+    expect(result.correct, f"{written!r} reads as {target}")
+
+
+@pytest.mark.parametrize("written", ["3/4", "€5", "12 kg 5"])
+def test_math_does_not_guess_other_text(written: str) -> None:
+    """Text that is not one number with an optional unit is refused."""
+    with pytest.raises(ValueError, match="expected a number"):
+        check_math({"question": "q", "target": 12}, written)
+
+
+def test_math_four_digits_after_a_point_are_decimals() -> None:
+    """Only groups of exactly three digits are thousands: "1.0000" is one."""
+    expect(not check_math({"question": "q", "target": 1000}, "1.0000").correct, "not 1000")
+    expect(check_math({"question": "q", "target": 1}, "1.0000").correct, "but 1")
+
+
 def test_math_expected_alias() -> None:
     """The AP02 example payload shape (``expected``) works as target alias."""
     task = Task(task_id="t1", kind=TaskKind.MATH, payload={"question": "7 + 3 = ?", "expected": 10})

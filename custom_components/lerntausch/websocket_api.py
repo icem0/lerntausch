@@ -98,6 +98,12 @@ from .ws_registry import (
     set_approvers,
 )
 from .ws_subscriptions import register_subscription
+from .ws_tasks import (
+    CMD_EXPORT_TASKS,
+    CMD_IMPORT_TASKS,
+    handle_export_tasks,
+    handle_import_tasks,
+)
 
 if TYPE_CHECKING:
     from typing import Any
@@ -107,8 +113,10 @@ if TYPE_CHECKING:
 __all__ = [
     "CMD_APPROVE_ANSWER",
     "CMD_DENY_ANSWER",
+    "CMD_EXPORT_TASKS",
     "CMD_GET_CONFIG",
     "CMD_GET_STATE",
+    "CMD_IMPORT_TASKS",
     "CMD_OFFER_CHALLENGE",
     "CMD_RESET_LOCKOUT",
     "CMD_SET_CHILD_GRADE",
@@ -141,6 +149,9 @@ COMMANDS: tuple[str, ...] = (
     CMD_DENY_ANSWER,
     # **AP80**: the configuration document the config panel reads.
     CMD_GET_CONFIG,
+    # **AP81**: the task exchange of the config panel.
+    CMD_EXPORT_TASKS,
+    CMD_IMPORT_TASKS,
 )
 
 
@@ -330,5 +341,7 @@ def register_commands(hass: HomeAssistant) -> None:
         handle_approve_answer,
         handle_deny_answer,
         handle_get_config,
+        handle_export_tasks,
+        handle_import_tasks,
     ):
         websocket_api.async_register_command(hass, command)

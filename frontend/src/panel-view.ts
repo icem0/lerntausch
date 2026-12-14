@@ -34,6 +34,7 @@ import {
 import { type PanelStrings } from "./panel-strings";
 import { PANEL_STYLE } from "./panel-style";
 import { type TaskQuery } from "./panel-tasks";
+import type { ExchangeState } from "./panel-exchange";
 import { renderTaskPage } from "./panel-tasks-view";
 
 /** The pages of the panel, in the order of the tab bar. */
@@ -79,6 +80,8 @@ export interface PanelViewState {
   taskQuery: TaskQuery;
   /** The names of Fächer and topics from Home Assistant's translations. */
   labels?: PanelLabels;
+  /** The task exchange of the task page (AP81); it renders its own container. */
+  exchange?: ExchangeState;
 }
 
 /** The key that decides whether the panel has to be rendered again. */

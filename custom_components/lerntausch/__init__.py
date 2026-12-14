@@ -230,5 +230,5 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     coordinator = bucket.pop(entry.entry_id, None) if bucket else None
     if coordinator is not None:
         coordinator.clear_state_listeners()
-        await coordinator.async_save()
+        await coordinator.async_save(now=True)
     entry.runtime_data = None

@@ -137,7 +137,7 @@ def test_handlers_use_the_core_argument_order() -> None:
     """
     import inspect
 
-    from custom_components.lerntausch import websocket_answers, websocket_api, ws_config
+    from custom_components.lerntausch import websocket_answers, websocket_api, ws_config, ws_tasks
 
     handlers = [
         getattr(websocket_api, name)
@@ -153,6 +153,8 @@ def test_handlers_use_the_core_argument_order() -> None:
     ]
     # **AP80**: the configuration command of the panel lives in ``ws_config``.
     handlers.append(ws_config.handle_get_config)
+    # **AP81**: the task exchange of the panel lives in ``ws_tasks``.
+    handlers += [ws_tasks.handle_export_tasks, ws_tasks.handle_import_tasks]
     expect(len(handlers) == len(COMMANDS), "every command has a handler")
     for handler in handlers:
         parameters = list(inspect.signature(handler).parameters)

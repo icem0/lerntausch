@@ -157,6 +157,30 @@ export interface PanelStrings {
   kindMc: string;
   /** The kind short answer. */
   kindVocab: string;
+  /** The heading of the task exchange (AP81). */
+  exchange: string;
+  /** What the task exchange does. */
+  exchangeHint: string;
+  /** The export button, JSON form. */
+  exportJson: string;
+  /** The export button, table form. */
+  exportCsv: string;
+  /** An export was saved; %name% is replaced. */
+  exportDone: string;
+  /** Tasks the export left out; %count% is replaced. */
+  exchangeSkipped: string;
+  /** The text field of the import. */
+  importDocument: string;
+  /** The file picker of the import. */
+  importFile: string;
+  /** Checks a document without writing. */
+  importCheck: string;
+  /** Writes the tasks of a document. */
+  importRun: string;
+  /** The result of a check. */
+  exchangeChecked: string;
+  /** The result of an import. */
+  exchangeImported: string;
 }
 
 const DE: PanelStrings = {
@@ -251,6 +275,18 @@ const DE: PanelStrings = {
   kindMath: "Rechnen",
   kindMc: "Auswahl",
   kindVocab: "Kurzantwort",
+  exchange: "Aufgaben austauschen",
+  exchangeHint: "Exportiert alle Aufgaben als lerntausch.tasks-Datei oder importiert eine. Jede Aufgabe braucht genau eine eindeutige Lösung; ein Dokument mit einem Fehler wird ganz abgelehnt. Vorhandene Aufgaben werden ergänzt oder aktualisiert, nie gelöscht.",
+  exportJson: "Als JSON exportieren",
+  exportCsv: "Als CSV exportieren",
+  exportDone: "Gespeichert als %name%.",
+  exchangeSkipped: "%count% Aufgaben ohne eindeutige Lösung wurden nicht exportiert:",
+  importDocument: "Dokument zum Importieren (JSON oder CSV)",
+  importFile: "Datei wählen",
+  importCheck: "Prüfen",
+  importRun: "Importieren",
+  exchangeChecked: "Prüfung bestanden: %tasks% Aufgaben, davon %created% neu und %updated% zum Aktualisieren. Noch nichts gespeichert.",
+  exchangeImported: "Importiert: %tasks% Aufgaben, davon %created% neu und %updated% aktualisiert.",
 };
 
 const EN: PanelStrings = {
@@ -343,6 +379,18 @@ const EN: PanelStrings = {
   kindMath: "Arithmetic",
   kindMc: "Multiple choice",
   kindVocab: "Short answer",
+  exchange: "Exchange tasks",
+  exchangeHint: "Exports every task as a lerntausch.tasks file or imports one. Every task needs exactly one unambiguous solution; a document with one error is refused as a whole. Existing tasks are added to or updated, never deleted.",
+  exportJson: "Export as JSON",
+  exportCsv: "Export as CSV",
+  exportDone: "Saved as %name%.",
+  exchangeSkipped: "%count% tasks without an unambiguous solution were not exported:",
+  importDocument: "Document to import (JSON or CSV)",
+  importFile: "Choose a file",
+  importCheck: "Check",
+  importRun: "Import",
+  exchangeChecked: "Check passed: %tasks% tasks, %created% new and %updated% to update. Nothing saved yet.",
+  exchangeImported: "Imported: %tasks% tasks, %created% new and %updated% updated.",
 };
 
 /**

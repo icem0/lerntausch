@@ -11,6 +11,7 @@ with a fresh config directory. It drives what the shim used to hide:
   parent they work (core hands the entity the caller's context);
 * the clock carries the offset of the Home Assistant zone, the offer plans the
   timer for its deadline;
+* a transition's bundled write is still read back before it hit the disk;
 * the WebSocket commands and services are registered; the entry unloads cleanly.
 """
 
@@ -68,7 +69,9 @@ async def main(config_dir: str) -> None:
     check(await async_setup_component(hass, "lerntausch", {}), "component set up")
     services = hass.services.async_services().get("lerntausch", {})
     check("lerntausch_offer_challenge" in services, f"services: {sorted(services)}")
-    check("lerntausch/get_state" in hass.data.get("websocket_api", {}), "WS commands")
+    commands = hass.data.get("websocket_api", {})
+    for command in ("lerntausch/get_state", "lerntausch/export_tasks", "lerntausch/import_tasks"):
+        check(command in commands, f"WS command {command}")
 
     flow = await hass.config_entries.flow.async_init("lerntausch", context={"source": SOURCE_USER})
     result = await hass.config_entries.flow.async_configure(flow["flow_id"], {"title": "Fam"})
@@ -123,6 +126,10 @@ async def main(config_dir: str) -> None:
     await hass.async_block_till_done()
 
     coordinator = entry.runtime_data
+    # The offer waits for its bundled write; a reload from the store must
+    # still see it (core answers with the pending document).
+    await coordinator.async_update(entry)
+    check(len(coordinator.state.challenges) == 1, coordinator.state.challenges)
     clock = coordinator.clock()
     check(clock.endswith(("+01:00", "+02:00")), f"the clock has the Berlin offset: {clock}")
     due = hass.states.get(sensor).attributes.get("challenge_due_at")
