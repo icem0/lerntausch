@@ -169,7 +169,7 @@ def _setup(
                 },
                 CHOREOPS_SUBENTRY_TYPE,
                 "Ada",
-                unique_id="c1",
+                unique_id="choreops_link:c1",
             ),
         )
     hass.config_entries.async_add_subentry(
@@ -183,7 +183,7 @@ def _setup(
             },
             CHOREOPS_REWARD_SUBENTRY_TYPE,
             PRIVILEGE,
-            unique_id=PRIVILEGE,
+            unique_id=f"choreops_reward:{PRIVILEGE}",
         ),
     )
     asyncio.run(coordinator.async_update(entry))

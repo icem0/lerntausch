@@ -55,9 +55,11 @@ from .notifications import (
 )
 from .options import (
     APPROVERS_KEY,
+    CHOREOPS_ENABLED_KEY,
     MIN_HISTORY_DAYS,
     OPTION_KEYS,
     approver_ids_from_options,
+    choreops_enabled_from_options,
     entry_budgets,
     normalise_options,
     notify_allowed,
@@ -129,6 +131,7 @@ __all__ = [
     "ALLOWED_TASK_IDS_KEY",
     "ALLOWED_TOPICS_KEY",
     "APPROVERS_KEY",
+    "CHOREOPS_ENABLED_KEY",
     "BIRTH_YEAR_KEY",
     "BLOCKED_TASK_IDS_KEY",
     "BLOCKED_TOPICS_KEY",
@@ -174,6 +177,7 @@ __all__ = [
     "TASK_SUBENTRY_TYPE",
     "Parent",
     "approver_ids_from_options",
+    "choreops_enabled_from_options",
     "budgets_from_options",
     "child_from_subentry",
     "child_id_for",

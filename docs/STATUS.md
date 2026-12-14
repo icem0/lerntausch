@@ -47,7 +47,7 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 
 ## Decisions
 
-- Repo is a Marketplace/custom integration repository (integration + bundled card), version `0.8.0`; see `docs/marketplace.md`.
+- Repo is a Marketplace/custom integration repository (integration + bundled card), version `0.8.1`; see `docs/marketplace.md`.
 - Domain `lerntausch`; issue tracker key `lerntausch`.
 - Storage key `lerntausch.data`, version `1`, migration hook reserved.
 - Storage `Store` call fixed in AP09 to the HA core argument order `Store(hass, version, key)` (was swapped in AP07); the key/version semantics are unchanged, only the binding.
@@ -637,6 +637,28 @@ The hassfest build of the AP18 commit was red with one `[DEPENDENCIES]` error:
   collector over `custom_components/lerntausch/**/*.py` with the new manifest reports
   no unresolved component. `pytest -q`, `ruff check custom_components tests` and
   `mypy --strict custom_components/lerntausch/logic` are green.
+
+## v0.8.1 -- ChoreOps-Anbindung repariert und optional (2026-12-14)
+
+- **500 beim ChoreOps-Konfigurationsfluss:** `choreops_entities.py`/`choreops_pairs.py`
+  riefen `registry.async_entries_for_config_entry(...)` als Methode auf; Core kennt nur
+  den Modul-Helper `entity_registry.async_entries_for_config_entry(registry, id)`. Der
+  Shim bot die Methode an und verdeckte den Fehler; sie ist dort jetzt entfernt.
+- **Zuordnung ließ sich nie speichern:** Core hält Subentry-`unique_id`s über **alle**
+  Typen eindeutig. `choreops_link` (Kind-Id), `choreops_reward` und `reward` (Privileg)
+  kollidierten mit Kind bzw. Regel (`already_configured`). Diese drei Typen speichern jetzt
+  `"<typ>:<id>"` (`subentry_ids.py`); alte Ids ohne Präfix werden weiter gelesen. Der Shim
+  prüft die Eindeutigkeit jetzt wie Core.
+- **Robuste Flows:** `flow_choreops_guard.py` macht aus jedem unerwarteten Fehler den
+  Abbruch `choreops_unavailable` und prüft vorab (ChoreOps fehlt/startet noch, kein Kind,
+  kein Privileg, keine Belohnungen) mit verständlicher Meldung.
+- **Optional:** Options-Schalter `choreops_enabled` (nur sichtbar, wenn ChoreOps da ist).
+  Aus = keine Menüpunkte, keine Brücke, keine Meldungen. Ohne ChoreOps-Subentry gibt es
+  keine Support-Hinweise mehr; die Brücke wird nur mit Zuordnung aufgesetzt und kann den
+  Eintrag nicht mehr blockieren. Startet ChoreOps nach LernTausch, beobachtet die Brücke
+  alle Belohnungs-Status-Sensoren und ordnet beim ersten Wechsel zu.
+- Geprüft gegen echtes Home Assistant 2026.11.0 (`tests/realha`, plus manueller Lauf des
+  Subentry-Flows bis `create_entry`).
 
 ## v0.8.0 -- Einstellungsseite mit Bereichen und Aufgabenverwaltung (2026-12-14)
 

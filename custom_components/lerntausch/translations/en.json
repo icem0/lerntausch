@@ -412,7 +412,13 @@
       },
       "abort": {
         "reconfigure_successful": "The ChoreOps link was saved.",
-        "choreops_not_installed": "ChoreOps is not installed in this Home Assistant."
+        "choreops_not_installed": "ChoreOps is not installed in this Home Assistant.",
+        "choreops_not_ready": "ChoreOps is not ready yet (it is still starting, disabled or failed). Please try again later.",
+        "choreops_no_rewards": "No rewards were found in ChoreOps. Create a reward there and assign it to a user first.",
+        "no_children": "Add a child to LernTausch first, then it can be linked to ChoreOps.",
+        "no_privileges": "Add a rule with a privilege first: the ChoreOps reward is linked to a privilege.",
+        "choreops_unavailable": "The ChoreOps data could not be read; see the Home Assistant log for details. LernTausch keeps working without it.",
+        "choreops_disabled": "The ChoreOps link is switched off in the LernTausch options."
       }
     },
     "choreops_reward": {
@@ -465,7 +471,13 @@
       },
       "abort": {
         "reconfigure_successful": "The ChoreOps reward was saved.",
-        "choreops_not_installed": "ChoreOps is not installed in this Home Assistant."
+        "choreops_not_installed": "ChoreOps is not installed in this Home Assistant.",
+        "choreops_not_ready": "ChoreOps is not ready yet (it is still starting, disabled or failed). Please try again later.",
+        "choreops_no_rewards": "No rewards were found in ChoreOps. Create a reward there and assign it to a user first.",
+        "no_children": "Add a child to LernTausch first, then it can be linked to ChoreOps.",
+        "no_privileges": "Add a rule with a privilege first: the ChoreOps reward is linked to a privilege.",
+        "choreops_unavailable": "The ChoreOps data could not be read; see the Home Assistant log for details. LernTausch keeps working without it.",
+        "choreops_disabled": "The ChoreOps link is switched off in the LernTausch options."
       }
     }
   },

@@ -27,6 +27,7 @@ from homeassistant.config_entries import ConfigSubentryFlow
 
 from .choreops_entities import ChoreOpsCatalog, choreops_catalog, choreops_entries
 from .choreops_pairs import choreops_bonus_names
+from .flow_choreops_guard import ABORT_NOT_INSTALLED, choreops_guarded, choreops_precheck
 from .flow_choreops_schema import (
     child_options,
     choreops_link_data_from_form,
@@ -50,6 +51,7 @@ from .logic import (
     choreops_link_from_subentry,
     normalise_choreops_link_data,
 )
+from .subentry_ids import subentry_key, subentry_keys, subentry_unique_id
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -169,6 +171,7 @@ class LernTauschChoreOpsSubentryFlow(ConfigSubentryFlow):
             f"{CHOREOPS_ENTRY_ID_KEY}: the entry {entry_id!r} is not installed",
         )
 
+    @choreops_guarded
     async def async_step_user(
         self,
         user_input: dict[str, object] | None = None,
@@ -177,11 +180,22 @@ class LernTauschChoreOpsSubentryFlow(ConfigSubentryFlow):
         entry = self._get_entry()
         entries = choreops_entries(self.hass)
         if not entries:
-            return self.async_abort(reason="choreops_not_installed")
+            return self.async_abort(reason=ABORT_NOT_INSTALLED)
         known = {str(item.entry_id) for item in entries}
         chosen = self._chosen_entry(entries, self.context)
         catalog = choreops_catalog(self.hass, chosen)
         bonuses = choreops_bonus_names(self.hass, chosen)
+        reason = choreops_precheck(
+            self.hass,
+            entry,
+            entries,
+            catalog,
+            chosen,
+            need_children=True,
+            need_users=True,
+        )
+        if reason is not None:
+            return self.async_abort(reason=reason)
         schema = self._schema(entry, entries, catalog, bonuses)
         if user_input is None:
             return self.async_show_form(step_id="user", data_schema=schema)
@@ -237,10 +251,10 @@ class LernTauschChoreOpsSubentryFlow(ConfigSubentryFlow):
                 errors=form_errors(CHOREOPS_SCOPE, err),
             )
 
-        configured = {
-            subentry.unique_id
-            for subentry in entry.get_subentries_of_type(CHOREOPS_SUBENTRY_TYPE)
-        }
+        configured = subentry_keys(
+            CHOREOPS_SUBENTRY_TYPE,
+            entry.get_subentries_of_type(CHOREOPS_SUBENTRY_TYPE),
+        )
         if child_id in configured:
             return self.async_show_form(
                 step_id="user",
@@ -250,9 +264,10 @@ class LernTauschChoreOpsSubentryFlow(ConfigSubentryFlow):
         return self.async_create_entry(
             title=self._title(child_id, entry),
             data=data,
-            unique_id=child_id,
+            unique_id=subentry_unique_id(CHOREOPS_SUBENTRY_TYPE, child_id),
         )
 
+    @choreops_guarded
     async def async_step_reconfigure(
         self,
         user_input: dict[str, object] | None = None,
@@ -262,7 +277,7 @@ class LernTauschChoreOpsSubentryFlow(ConfigSubentryFlow):
         subentry = self._get_reconfigure_subentry()
         entries = choreops_entries(self.hass)
         if not entries:
-            return self.async_abort(reason="choreops_not_installed")
+            return self.async_abort(reason=ABORT_NOT_INSTALLED)
         known = {str(item.entry_id) for item in entries}
         stored_entry_id = str(subentry.data.get(CHOREOPS_ENTRY_ID_KEY) or "")
         chosen = stored_entry_id if stored_entry_id in known else self._chosen_entry(
@@ -271,7 +286,7 @@ class LernTauschChoreOpsSubentryFlow(ConfigSubentryFlow):
         )
         catalog = choreops_catalog(self.hass, chosen)
         bonuses = choreops_bonus_names(self.hass, chosen)
-        current_child = str(subentry.unique_id or "") or None
+        current_child = subentry_key(CHOREOPS_SUBENTRY_TYPE, subentry.unique_id) or None
         current = {
             "current_child": current_child,
             "current_privilege": str(subentry.data.get(PRIVILEGE_KEY) or "") or None,
@@ -346,11 +361,14 @@ class LernTauschChoreOpsSubentryFlow(ConfigSubentryFlow):
                 errors=form_errors(CHOREOPS_SCOPE, err),
             )
 
-        configured = {
-            other.unique_id
-            for other in entry.get_subentries_of_type(CHOREOPS_SUBENTRY_TYPE)
-            if other.unique_id != subentry.unique_id
-        }
+        configured = subentry_keys(
+            CHOREOPS_SUBENTRY_TYPE,
+            (
+                other
+                for other in entry.get_subentries_of_type(CHOREOPS_SUBENTRY_TYPE)
+                if other.unique_id != subentry.unique_id
+            ),
+        )
         if child_id in configured:
             return self.async_show_form(
                 step_id="reconfigure",
@@ -361,6 +379,6 @@ class LernTauschChoreOpsSubentryFlow(ConfigSubentryFlow):
             entry,
             subentry,
             data=data,
-            unique_id=child_id,
+            unique_id=subentry_unique_id(CHOREOPS_SUBENTRY_TYPE, child_id),
             title=self._title(child_id, entry),
         )

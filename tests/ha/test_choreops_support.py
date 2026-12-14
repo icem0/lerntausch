@@ -44,7 +44,10 @@ from homeassistant.config_entries import ConfigSubentry
 from custom_components.lerntausch import async_setup, async_setup_entry
 from custom_components.lerntausch.const import DOMAIN
 from custom_components.lerntausch.coordinator import LernTauschCoordinator
-from custom_components.lerntausch.logic import CHILD_SUBENTRY_TYPE
+from custom_components.lerntausch.logic import (
+    CHILD_SUBENTRY_TYPE,
+    CHOREOPS_REWARD_SUBENTRY_TYPE,
+)
 from custom_components.lerntausch.websocket_api import CMD_GET_STATE, register_commands
 
 #: The domain of the legacy integration LernTausch does not connect to any more.
@@ -66,8 +69,13 @@ def expect(condition: object, message: str) -> None:
         raise AssertionError(msg)
 
 
-def _entry(hass: HomeAssistant) -> ConfigEntry:
-    """Return a LernTausch entry with one child, as the setup would create it."""
+def _entry(hass: HomeAssistant, *, uses_choreops: bool = True) -> ConfigEntry:
+    """
+    Return a LernTausch entry with one child, as the setup would create it.
+
+    By default the entry **uses** ChoreOps (it holds a ChoreOps reward): the
+    support notes are only for an entry that uses the optional link (v0.8.1).
+    """
     entry = ConfigEntry("eid", {"title": "Familie"})
     entry.domain = DOMAIN
     asyncio.run(hass.config_entries.async_add(entry))
@@ -80,6 +88,16 @@ def _entry(hass: HomeAssistant) -> ConfigEntry:
             unique_id="c1",
         ),
     )
+    if uses_choreops:
+        hass.config_entries.async_add_subentry(
+            entry,
+            ConfigSubentry(
+                {"choreops_entry_id": "choreops-1", "reward_name": "Eis"},
+                CHOREOPS_REWARD_SUBENTRY_TYPE,
+                "Eis",
+                unique_id="choreops_reward:garden",
+            ),
+        )
     return entry
 
 
@@ -235,7 +253,7 @@ def test_an_integration_that_is_gone_is_reported() -> None:
 def test_without_choreops_there_is_no_note() -> None:
     """A Home Assistant without ChoreOps and without KidsChores gets no note."""
     hass = HomeAssistant()
-    entry = _entry(hass)
+    entry = _entry(hass, uses_choreops=False)
     coordinator = _coordinator(hass, entry)
     expect(coordinator.repair_issues == (), "nothing is reported")
 
@@ -276,4 +294,17 @@ def test_the_notes_reach_the_parent_view() -> None:
     expect(
         any(note.startswith("choreops_version_unsupported:") for note in issues),
         "the version note is in the parent's view",
+    )
+
+
+def test_an_entry_without_choreops_hears_nothing_about_it() -> None:
+    """The link is optional: without a ChoreOps subentry there is no support note."""
+    hass = HomeAssistant()
+    _kidschores_entry(hass)
+    _choreops(hass, "1.5.3")
+    entry = _entry(hass, uses_choreops=False)
+    coordinator = _coordinator(hass, entry)
+    expect(
+        not any(note.startswith(("kidschores", "choreops")) for note in coordinator.repair_issues),
+        "an entry that does not use ChoreOps gets no ChoreOps note",
     )

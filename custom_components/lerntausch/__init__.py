@@ -49,11 +49,14 @@ sets the entry up.
 
 from __future__ import annotations
 
+import logging
 from typing import TYPE_CHECKING
 
 from homeassistant.helpers.config_validation import config_entry_only_config_schema
 
 from .const import DOMAIN, PLATFORMS
+
+_LOGGER = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
     from homeassistant import ConfigEntry, HomeAssistant
@@ -160,9 +163,21 @@ async def _async_setup_bridge(
     """
     from .choreops_bridge import ChoreOpsBridge
 
+    if not coordinator.choreops_links:
+        # The link is optional (v0.8.1): no mapping -- or the link switched
+        # off -- means no bridge, no listener and nothing about ChoreOps.
+        return
     bridge = ChoreOpsBridge(hass, entry.entry_id, coordinator)
+    try:
+        await bridge.async_setup()
+    except Exception:  # noqa: BLE001 - an optional neighbour never stops the entry
+        _LOGGER.warning(
+            "ChoreOps link could not be set up; LernTausch runs without it",
+            exc_info=True,
+        )
+        await bridge.async_unload()
+        return
     coordinator.choreops_bridge = bridge
-    await bridge.async_setup()
     entry.async_on_unload(bridge.async_unload)
 
 

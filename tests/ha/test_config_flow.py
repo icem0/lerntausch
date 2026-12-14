@@ -74,7 +74,13 @@ def form_defaults(schema: object) -> dict[str, object]:
 
 
 def suggested_defaults(values: dict[str, object]) -> dict[str, object]:
-    """Return the form-default mapping the options dialog should show."""
+    """
+    Return the form-default mapping the options dialog should show.
+
+    The ChoreOps switch is only on the page where ChoreOps exists (v0.8.1),
+    and these tests run without it.
+    """
+    values = {key: value for key, value in values.items() if key != "choreops_enabled"}
     return {
         **values,
         "color_palette": ", ".join(str(colour) for colour in values["color_palette"]),

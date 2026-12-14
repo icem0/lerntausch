@@ -188,7 +188,7 @@ def test_the_form_creates_the_subentry_with_the_privilege_as_id() -> None:
     hass, entry = family_entry()
     step = asyncio.run(reward_flow(hass, entry).async_step_user(_form()))
     expect(step["type"] == "create_entry", "the form accepts the reward")
-    expect(step["unique_id"] == "garden", "the privilege is the handle")
+    expect(step["unique_id"] == "reward:garden", "the privilege is the handle")
     expect(step["data"][ENTITY_ID_KEY] == "switch.greenhouse", "the entity is stored")
     expect(step["data"][ACTION_KEY] == "turn_on", "the action is stored")
     expect(step["data"][REVERT_ACTION_KEY] is None, "the sentinel becomes no revert action")
@@ -204,7 +204,7 @@ def test_a_second_reward_for_one_privilege_is_refused() -> None:
             data={"privilege": "garden", "entity_id": "switch.x", "action": "turn_on"},
             subentry_type=REWARD_SUBENTRY_TYPE,
             title="garden",
-            unique_id="garden",
+            unique_id="reward:garden",
         ),
     )
     step = asyncio.run(reward_flow(hass, entry).async_step_user(_form()))
@@ -253,5 +253,5 @@ def test_the_reconfigure_step_keeps_the_handle() -> None:
     result = asyncio.run(flow.async_step_reconfigure(_form(**{ACTION_KEY: "turn_off"})))
     expect(result["type"] == "abort", "the flow aborts instead of adding a subentry")
     expect(hass.config_entries.reloads() == ["eid"], "core is told to reload the entry")
-    expect(subentry.unique_id == "garden", "the handle is kept")
+    expect(subentry.unique_id == "reward:garden", "the handle is kept")
     expect(subentry.data[ACTION_KEY] == "turn_off", "the new action is stored")

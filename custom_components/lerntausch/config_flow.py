@@ -98,6 +98,7 @@ from .logic import (
     REWARD_SUBENTRY_TYPE,
     RULE_SUBENTRY_TYPE,
     TASK_SUBENTRY_TYPE,
+    choreops_enabled_from_options,
 )
 
 if TYPE_CHECKING:
@@ -162,14 +163,22 @@ class LernTauschConfigFlow(ConfigFlow, domain=DOMAIN):
             # action that runs once the privilege is unlocked.
             REWARD_SUBENTRY_TYPE: LernTauschRewardSubentryFlow,
         }
+        # **AP75**/**AP79** (**Q20**): the mapping into ChoreOps and the
+        # ChoreOps reward -- only where ChoreOps exists and the optional link
+        # is switched on (v0.8.1). A type that already holds a subentry stays,
+        # so an existing mapping can still be edited or deleted.
         hass = cls._hass_of(config_entry)
-        if hass is not None and choreops_installed(hass):
-            # **AP75** (**Q20**): the mapping of a child, a privilege and a
-            # parent into ChoreOps -- only where ChoreOps exists.
-            flows[CHOREOPS_SUBENTRY_TYPE] = LernTauschChoreOpsSubentryFlow
-            # **AP79** (**Q20**): a reward defined in ChoreOps as the fulfilment
-            # of a privilege -- only where ChoreOps exists.
-            flows[CHOREOPS_REWARD_SUBENTRY_TYPE] = LernTauschChoreOpsRewardSubentryFlow
+        offered = (
+            hass is not None
+            and choreops_installed(hass)
+            and choreops_enabled_from_options(config_entry.options)
+        )
+        for kind, flow in (
+            (CHOREOPS_SUBENTRY_TYPE, LernTauschChoreOpsSubentryFlow),
+            (CHOREOPS_REWARD_SUBENTRY_TYPE, LernTauschChoreOpsRewardSubentryFlow),
+        ):
+            if offered or config_entry.get_subentries_of_type(kind):
+                flows[kind] = flow
         return flows
 
     @staticmethod

@@ -56,6 +56,7 @@ from .logic import (
     normalise_reward_data,
     reward_from_subentry,
 )
+from .subentry_ids import subentry_key, subentry_keys, subentry_unique_id
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -228,10 +229,10 @@ class LernTauschRewardSubentryFlow(ConfigSubentryFlow):
                 errors=form_errors(REWARD_SCOPE, err),
             )
 
-        configured = {
-            subentry.unique_id
-            for subentry in entry.get_subentries_of_type(REWARD_SUBENTRY_TYPE)
-        }
+        configured = subentry_keys(
+            REWARD_SUBENTRY_TYPE,
+            entry.get_subentries_of_type(REWARD_SUBENTRY_TYPE),
+        )
         if privilege in configured:
             return self.async_show_form(
                 step_id="user",
@@ -241,7 +242,7 @@ class LernTauschRewardSubentryFlow(ConfigSubentryFlow):
         return self.async_create_entry(
             title=privilege,
             data=data,
-            unique_id=privilege,
+            unique_id=subentry_unique_id(REWARD_SUBENTRY_TYPE, privilege),
         )
 
     async def async_step_reconfigure(
@@ -269,7 +270,7 @@ class LernTauschRewardSubentryFlow(ConfigSubentryFlow):
         try:
             data = normalise_reward_data(merged)
             privilege = str(data[PRIVILEGE_KEY])
-            reward_from_subentry(subentry.unique_id, data)
+            reward_from_subentry(subentry_key(REWARD_SUBENTRY_TYPE, subentry.unique_id), data)
         except ValueError as err:
             return self.async_show_form(
                 step_id="reconfigure",
@@ -279,9 +280,11 @@ class LernTauschRewardSubentryFlow(ConfigSubentryFlow):
                 ),
                 errors=form_errors(REWARD_SCOPE, err),
             )
-        if privilege != str(subentry.unique_id or "") and privilege in {
-            other.unique_id for other in entry.get_subentries_of_type(REWARD_SUBENTRY_TYPE)
-        }:
+        if privilege != subentry_key(
+            REWARD_SUBENTRY_TYPE, subentry.unique_id
+        ) and privilege in subentry_keys(
+            REWARD_SUBENTRY_TYPE, entry.get_subentries_of_type(REWARD_SUBENTRY_TYPE)
+        ):
             return self.async_show_form(
                 step_id="reconfigure",
                 data_schema=self.add_suggested_values_to_schema(

@@ -27,6 +27,7 @@ from typing import TYPE_CHECKING
 from homeassistant.config_entries import ConfigSubentryFlow
 
 from .choreops_entities import ChoreOpsCatalog, choreops_catalog, choreops_entries
+from .flow_choreops_guard import ABORT_NOT_INSTALLED, choreops_guarded, choreops_precheck
 from .flow_choreops_reward_schema import (
     choreops_reward_data_from_form,
     choreops_reward_form_values,
@@ -42,6 +43,7 @@ from .logic import (
     choreops_reward_from_subentry,
     normalise_choreops_reward_data,
 )
+from .subentry_ids import subentry_key, subentry_keys, subentry_unique_id
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -119,6 +121,7 @@ class LernTauschChoreOpsRewardSubentryFlow(ConfigSubentryFlow):
         msg = f"{REWARD_NAME_KEY}: the name {reward_name!r} is not one of the chosen ChoreOps entry"
         raise FormError("unknown_choreops_reward", msg)
 
+    @choreops_guarded
     async def async_step_user(
         self,
         user_input: dict[str, object] | None = None,
@@ -127,10 +130,21 @@ class LernTauschChoreOpsRewardSubentryFlow(ConfigSubentryFlow):
         entry = self._get_entry()
         entries = choreops_entries(self.hass)
         if not entries:
-            return self.async_abort(reason="choreops_not_installed")
+            return self.async_abort(reason=ABORT_NOT_INSTALLED)
         known = {str(item.entry_id) for item in entries}
         chosen = self._chosen_entry(entries, self.context)
         catalog = choreops_catalog(self.hass, chosen)
+        reason = choreops_precheck(
+            self.hass,
+            entry,
+            entries,
+            catalog,
+            chosen,
+            need_children=False,
+            need_users=False,
+        )
+        if reason is not None:
+            return self.async_abort(reason=reason)
         schema = self._schema(entry, entries, catalog)
         if user_input is None:
             return self.async_show_form(step_id="user", data_schema=schema)
@@ -184,10 +198,10 @@ class LernTauschChoreOpsRewardSubentryFlow(ConfigSubentryFlow):
                 errors=form_errors(CHOREOPS_REWARD_SCOPE, err),
             )
 
-        configured = {
-            subentry.unique_id
-            for subentry in entry.get_subentries_of_type(CHOREOPS_REWARD_SUBENTRY_TYPE)
-        }
+        configured = subentry_keys(
+            CHOREOPS_REWARD_SUBENTRY_TYPE,
+            entry.get_subentries_of_type(CHOREOPS_REWARD_SUBENTRY_TYPE),
+        )
         if privilege in configured:
             return self.async_show_form(
                 step_id="user",
@@ -197,9 +211,10 @@ class LernTauschChoreOpsRewardSubentryFlow(ConfigSubentryFlow):
         return self.async_create_entry(
             title=privilege,
             data=data,
-            unique_id=privilege,
+            unique_id=subentry_unique_id(CHOREOPS_REWARD_SUBENTRY_TYPE, privilege),
         )
 
+    @choreops_guarded
     async def async_step_reconfigure(
         self,
         user_input: dict[str, object] | None = None,
@@ -209,7 +224,7 @@ class LernTauschChoreOpsRewardSubentryFlow(ConfigSubentryFlow):
         subentry = self._get_reconfigure_subentry()
         entries = choreops_entries(self.hass)
         if not entries:
-            return self.async_abort(reason="choreops_not_installed")
+            return self.async_abort(reason=ABORT_NOT_INSTALLED)
         known = {str(item.entry_id) for item in entries}
         stored_entry_id = str(subentry.data.get(CHOREOPS_ENTRY_ID_KEY) or "")
         chosen = stored_entry_id if stored_entry_id in known else self._chosen_entry(
@@ -275,10 +290,12 @@ class LernTauschChoreOpsRewardSubentryFlow(ConfigSubentryFlow):
                 data_schema=self.add_suggested_values_to_schema(schema, suggestions),
                 errors=form_errors(CHOREOPS_REWARD_SCOPE, err),
             )
-        if privilege != str(subentry.unique_id or "") and privilege in {
-            other.unique_id
-            for other in entry.get_subentries_of_type(CHOREOPS_REWARD_SUBENTRY_TYPE)
-        }:
+        if privilege != subentry_key(
+            CHOREOPS_REWARD_SUBENTRY_TYPE, subentry.unique_id
+        ) and privilege in subentry_keys(
+            CHOREOPS_REWARD_SUBENTRY_TYPE,
+            entry.get_subentries_of_type(CHOREOPS_REWARD_SUBENTRY_TYPE),
+        ):
             return self.async_show_form(
                 step_id="reconfigure",
                 data_schema=self.add_suggested_values_to_schema(schema, suggestions),
@@ -288,6 +305,6 @@ class LernTauschChoreOpsRewardSubentryFlow(ConfigSubentryFlow):
             entry,
             subentry,
             data=data,
-            unique_id=privilege,
+            unique_id=subentry_unique_id(CHOREOPS_REWARD_SUBENTRY_TYPE, privilege),
             title=privilege,
         )

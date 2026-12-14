@@ -412,7 +412,13 @@
       },
       "abort": {
         "reconfigure_successful": "Die ChoreOps-Zuordnung wurde gespeichert.",
-        "choreops_not_installed": "ChoreOps ist in diesem Home Assistant nicht installiert."
+        "choreops_not_installed": "ChoreOps ist in diesem Home Assistant nicht installiert.",
+        "choreops_not_ready": "ChoreOps ist noch nicht bereit (die Integration startet noch, ist deaktiviert oder hatte einen Fehler). Bitte später erneut versuchen.",
+        "choreops_no_rewards": "In ChoreOps wurden keine Belohnungen gefunden. Lege dort zuerst eine Belohnung an und weise sie einem Nutzer zu.",
+        "no_children": "Lege zuerst in LernTausch ein Kind an, dann kann es ChoreOps zugeordnet werden.",
+        "no_privileges": "Lege zuerst eine Regel mit einem Privileg an: die ChoreOps-Belohnung wird einem Privileg zugeordnet.",
+        "choreops_unavailable": "Die Daten von ChoreOps konnten nicht gelesen werden; Details stehen im Home-Assistant-Protokoll. LernTausch funktioniert unabhängig davon weiter.",
+        "choreops_disabled": "Die ChoreOps-Anbindung ist in den LernTausch-Optionen ausgeschaltet."
       }
     },
     "choreops_reward": {
@@ -465,7 +471,13 @@
       },
       "abort": {
         "reconfigure_successful": "Die ChoreOps-Prämie wurde gespeichert.",
-        "choreops_not_installed": "ChoreOps ist in diesem Home Assistant nicht installiert."
+        "choreops_not_installed": "ChoreOps ist in diesem Home Assistant nicht installiert.",
+        "choreops_not_ready": "ChoreOps ist noch nicht bereit (die Integration startet noch, ist deaktiviert oder hatte einen Fehler). Bitte später erneut versuchen.",
+        "choreops_no_rewards": "In ChoreOps wurden keine Belohnungen gefunden. Lege dort zuerst eine Belohnung an und weise sie einem Nutzer zu.",
+        "no_children": "Lege zuerst in LernTausch ein Kind an, dann kann es ChoreOps zugeordnet werden.",
+        "no_privileges": "Lege zuerst eine Regel mit einem Privileg an: die ChoreOps-Belohnung wird einem Privileg zugeordnet.",
+        "choreops_unavailable": "Die Daten von ChoreOps konnten nicht gelesen werden; Details stehen im Home-Assistant-Protokoll. LernTausch funktioniert unabhängig davon weiter.",
+        "choreops_disabled": "Die ChoreOps-Anbindung ist in den LernTausch-Optionen ausgeschaltet."
       }
     }
   },

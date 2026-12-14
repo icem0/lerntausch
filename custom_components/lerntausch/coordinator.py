@@ -105,6 +105,7 @@ from .logic import (
     RewardRequests,
     State,
     approver_ids_from_options,
+    choreops_enabled_from_options,
     entry_budgets,
     history_days_from_options,
     options_defaults,
@@ -264,6 +265,9 @@ class LernTauschCoordinator:
             entry,
             privileges,
         )
+        if not choreops_enabled_from_options(entry.options):
+            # The ChoreOps link is optional and switched off (v0.8.1).
+            self.choreops_rewards, choreops_issues = (), ()
         return issues + choreops_issues
 
     async def async_apply_rewards(
