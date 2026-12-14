@@ -121,6 +121,17 @@ def test_config_flow_loads_in_real_homeassistant(tmp_path: Path) -> None:
             commands = hass.data.get("websocket_api", {})
             assert "lerntausch/get_state" in commands, commands
 
+            # 0.7.2: the ChoreOps bridge listens through core's *function*
+            # ``helpers.event.async_track_state_change_event`` -- the shim
+            # used to offer a ``HomeAssistant`` method that core does not have.
+            from homeassistant.helpers import event as core_event
+            from custom_components.lerntausch import choreops_bridge
+            assert not hasattr(HomeAssistant, "async_track_state_change_event")
+            assert (
+                choreops_bridge.async_track_state_change_event
+                is core_event.async_track_state_change_event
+            )
+
 
         asyncio.run(main())
         """

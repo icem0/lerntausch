@@ -47,6 +47,7 @@ from custom_components.lerntausch.const import DOMAIN
 from custom_components.lerntausch.coordinator import LernTauschCoordinator
 from custom_components.lerntausch.logic import (
     CHILD_SUBENTRY_TYPE,
+    CHOREOPS_REWARD_SUBENTRY_TYPE,
     CHOREOPS_SUBENTRY_TYPE,
     PARENT_SUBENTRY_TYPE,
     REWARD_SUBENTRY_TYPE,
@@ -83,6 +84,8 @@ SELECTOR_KEYS: dict[str, set[str]] = {
     },
     "config_entry": {"integration", "read_only"},
     "user": set(),
+    # helpers/selector.py: BooleanSelectorConfig has only BaseSelectorConfig's key.
+    "boolean": {"read_only"},
     "entity": {
         "exclude_entities",
         "include_entities",
@@ -126,6 +129,8 @@ REQUIRED_FIELDS: dict[str, set[str]] = {
     # import names the document itself. The entry picker is the expert knob.
     "lerntausch_export_config": set(),
     "lerntausch_import_config": {"document"},
+    "lerntausch_export_tasks": set(),
+    "lerntausch_import_tasks": {"document"},
 }
 ADVANCED_FIELDS: dict[str, set[str]] = {
     "lerntausch_offer_challenge": {"config_entry_id", "now", "seed"},
@@ -140,6 +145,8 @@ ADVANCED_FIELDS: dict[str, set[str]] = {
     "request_reward": {"config_entry_id"},
     "lerntausch_export_config": {"config_entry_id"},
     "lerntausch_import_config": {"config_entry_id"},
+    "lerntausch_export_tasks": {"config_entry_id"},
+    "lerntausch_import_tasks": {"config_entry_id"},
 }
 
 
@@ -247,6 +254,9 @@ def test_target_uses_entity_filters_only() -> None:
             # child -- there is no entity of the entry to point at.
             "lerntausch_export_config",
             "lerntausch_import_config",
+            # **AP81**: the task document addresses the entry as well.
+            "lerntausch_export_tasks",
+            "lerntausch_import_tasks",
         },
         "the child-addressing services are targeted, the others are not",
     )
@@ -312,7 +322,7 @@ def test_selectors_are_registered_with_legal_config() -> None:
                     expect(one.get("integration") == DOMAIN, "only our own entities")
                     expect(one.get("domain") == "sensor", "our status sensors")
     expect(
-        used == {"text", "number", "config_entry", "entity", "select"},
+        used == {"text", "number", "config_entry", "entity", "select", "boolean"},
         "the menu uses selector types",
     )
 
@@ -379,6 +389,7 @@ def test_every_subentry_type_is_translated() -> None:
     """Every subentry flow has a block: the three of AP15/AP16, parent, reward, mapping."""
     supported = {
         CHILD_SUBENTRY_TYPE,
+        CHOREOPS_REWARD_SUBENTRY_TYPE,
         CHOREOPS_SUBENTRY_TYPE,
         PARENT_SUBENTRY_TYPE,
         REWARD_SUBENTRY_TYPE,
@@ -389,7 +400,7 @@ def test_every_subentry_type_is_translated() -> None:
         subentries = language(name)["config_subentries"]
         expect(
             set(subentries) == supported,
-            "child, choreops_link, parent, reward, task and rule",
+            "child, choreops_link, choreops_reward, parent, reward, task and rule",
         )
         for kind in supported:
             block = subentries[kind]

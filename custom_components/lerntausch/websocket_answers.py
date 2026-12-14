@@ -26,7 +26,7 @@ from homeassistant.components import websocket_api
 from .services_answers import svc_approve_answer, svc_deny_answer
 from .services_rights import CALLER_USER_ID_KEY
 from .services_schemas import schema_approve_answer, schema_deny_answer
-from .ws_commands import broadcast, call_data, target, viewer
+from .ws_commands import broadcast, call_data, sends_result, target, viewer
 from .ws_payload_filter import require_role
 
 if TYPE_CHECKING:
@@ -60,6 +60,7 @@ def _account(connection: Any) -> str | None:
     }
 )
 @websocket_api.async_response
+@sends_result
 async def handle_approve_answer(
     hass: HomeAssistant,
     connection: Any,
@@ -93,6 +94,7 @@ async def handle_approve_answer(
     }
 )
 @websocket_api.async_response
+@sends_result
 async def handle_deny_answer(
     hass: HomeAssistant,
     connection: Any,

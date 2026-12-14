@@ -110,6 +110,7 @@ Assistant never handed the document to the caller.
 from __future__ import annotations
 
 import asyncio
+import functools
 import importlib
 import sys
 from collections.abc import Iterable, Mapping
@@ -324,19 +325,21 @@ class HomeAssistant:
         """
         return asyncio.get_running_loop().create_task(target, name=name)
 
-    def async_track_state_change_event(
+    def _track_state_change(
         self,
         entity_ids: str | list[str],
         action: object,
     ) -> Callable[[], None]:
         """
-        Listen for state changes of the given entities (core API).
+        Keep one state-change listener (shim internals, not a core API).
 
-        Core's helper (``helpers/event.py``) subscribes to the ``state_changed``
-        event and hands the action the **old** and the **new** state; it returns
-        the callback that removes the listener again. The shim keeps the
-        listeners next to the state machine and calls them on a write -- which is
-        what **AP76**'s bridge needs to see the ``requested`` of a reward.
+        Core has **no** ``HomeAssistant.async_track_state_change_event`` method:
+        the public API is the *function*
+        :func:`homeassistant.helpers.event.async_track_state_change_event`
+        (``helpers/event.py``:198), which the shim's module of the same name
+        routes here. Before 0.7.2 the shim offered the method, the bridge
+        called it, and every test was green while real core raised an
+        ``AttributeError``.
         """
         wanted = {entity_ids} if isinstance(entity_ids, str) else set(entity_ids)
         entry = (wanted, action)
@@ -359,7 +362,11 @@ class HomeAssistant:
         for wanted, action in list(self._state_listeners):
             if entity_id not in wanted:
                 continue
-            result = action(old_state, new_state)  # type: ignore[operator]
+            event = Event(
+                "state_changed",
+                {"entity_id": entity_id, "old_state": old_state, "new_state": new_state},
+            )
+            result = action(event)  # type: ignore[operator]
             if isawaitable(result):
                 asyncio.get_running_loop().create_task(result)
 
@@ -662,7 +669,14 @@ class _FakeWebSocket:
         for command in self._commands:
             if command.command_type == message_type:
                 validated = command.schema(msg)
-                return await command(hass, connection, validated)
+                await command(hass, connection, validated)
+                if validated.get("id") not in connection.answered_ids:
+                    error = (
+                        f"websocket: {message_type!r} never answered -- core would "
+                        "leave the caller waiting (no connection.send_result)"
+                    )
+                    raise AssertionError(error)
+                return connection.result
         msg = f"websocket: no command registered for {message_type!r}"
         raise KeyError(msg)
 
@@ -757,6 +771,8 @@ class Connection:
         self.user = user
         self.result: object = None
         self.events: list[object] = []
+        # The ids of the commands answered with ``send_result``.
+        self.answered_ids: list[object] = []
         # A connection that subscribed counts as open: core's map holds its
         # subscriptions, and an empty map means the browser hung up. The shim
         # starts with one entry, so a fresh connection behaves like a browser
@@ -770,6 +786,18 @@ class Connection:
     def send_result_message(self, payload: object) -> None:
         """Record the command acknowledgement on the connection."""
         self.result = payload
+
+    def send_result(self, msg_id: object, result: object = None) -> None:
+        """
+        Answer the command ``msg_id`` with ``result`` (core's method).
+
+        This is the **only** way a command answers in core: the value a handler
+        returns is discarded by ``async_response``. The shim records the answer
+        so the dispatcher can hand it to the test -- and can tell when a handler
+        never answered (the caller would wait for ever).
+        """
+        self.result = result
+        self.answered_ids.append(msg_id)
 
 
 def async_register_ws_command(hass: HomeAssistant, handler: object) -> None:
@@ -786,8 +814,24 @@ def async_register_ws_command(hass: HomeAssistant, handler: object) -> None:
 
 
 def async_response(handler: object) -> object:
-    """Core's ``async_response`` decorator: the shim's dispatcher awaits already."""
-    return handler
+    """
+    Core's ``async_response`` decorator: await the handler, **drop its value**.
+
+    Core runs ``await func(hass, connection, msg)`` and throws the return value
+    away (``components/websocket_api/decorators.py``); a command answers only
+    through ``connection.send_result``. The shim drops the value too -- before
+    0.7.1 it passed it through, so a handler that never answered looked fine
+    here while the panel waited for ever in real Home Assistant. Exceptions
+    still reach the test (core would turn them into the error answer).
+    """
+
+    @functools.wraps(handler)  # type: ignore[arg-type]
+    async def schedule_handler(
+        hass: object, connection: object, msg: dict[str, object]
+    ) -> None:
+        await handler(hass, connection, msg)  # type: ignore[operator]
+
+    return schedule_handler
 
 
 def cmd(*schema_args: dict[object, object]) -> object:
@@ -1802,7 +1846,7 @@ class StateMachine:
         Store one state write, replacing that entity id's record (core API).
 
         Since **AP76** the write also reaches the listeners of
-        ``hass.async_track_state_change_event``: core fires the
+        ``helpers.event.async_track_state_change_event``: core fires the
         ``state_changed`` event here, and the helper of the core listens to it.
         """
         old_state = self._states.get(entity_id)
@@ -2894,6 +2938,39 @@ class FlowOptional(probatio.Optional):
         self.visible = visible
 
 
+class Event:
+    """Core's ``homeassistant.core.Event``: an event type plus its ``data``."""
+
+    def __init__(self, event_type: str, data: Mapping[str, Any]) -> None:
+        """Keep the event type and its data, the two fields the bridge reads."""
+        self.event_type = event_type
+        self.data = data
+
+
+def callback(func: Any) -> Any:
+    """Core's ``homeassistant.core.callback``: mark a function as loop-safe."""
+    func._hass_callback = True
+    return func
+
+
+def async_track_state_change_event(
+    hass: HomeAssistant,
+    entity_ids: str | list[str],
+    action: object,
+) -> Callable[[], None]:
+    """
+    Core's ``helpers/event.py`` ``async_track_state_change_event`` (a function).
+
+    The action receives one ``state_changed`` :class:`Event`; the return value
+    removes the listener again. Core runs a non-``@callback`` action in the
+    executor, so the shim refuses one: that is the call shape real core needs.
+    """
+    if not getattr(action, "_hass_callback", False):
+        msg = "async_track_state_change_event: the action must be a @callback"
+        raise TypeError(msg)
+    return hass._track_state_change(entity_ids, action)
+
+
 def _install_homeassistant_shim() -> None:
     """
     Insert the fake ``homeassistant`` package tree into ``sys.modules``.
@@ -2931,6 +3008,7 @@ def _install_homeassistant_shim() -> None:
         "homeassistant.helpers.entity_component",
         "homeassistant.helpers.entity_platform",
         "homeassistant.helpers.entity_registry",
+        "homeassistant.helpers.event",
         "homeassistant.helpers.selector",
         "homeassistant.helpers.storage",
         "homeassistant.loader",
@@ -2953,6 +3031,8 @@ def _install_homeassistant_shim() -> None:
     core.Context = Context
     core.ServiceCall = ServiceCall
     core.SupportsResponse = SupportsResponse
+    core.Event = Event
+    core.callback = callback
 
     data_entry_flow = modules["homeassistant.data_entry_flow"]
     data_entry_flow.Required = FlowRequired
@@ -3000,6 +3080,10 @@ def _install_homeassistant_shim() -> None:
     helpers.entity_component = modules["homeassistant.helpers.entity_component"]
     helpers.entity_platform = modules["homeassistant.helpers.entity_platform"]
     helpers.entity_registry = modules["homeassistant.helpers.entity_registry"]
+    helpers.event = modules["homeassistant.helpers.event"]
+    modules["homeassistant.helpers.event"].async_track_state_change_event = (
+        async_track_state_change_event
+    )
     helpers.selector = modules["homeassistant.helpers.selector"]
     helpers.storage = modules["homeassistant.helpers.storage"]
 

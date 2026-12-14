@@ -1,12 +1,14 @@
 /**
- * The tests of the markup of the config panel (AP21).
+ * The tests of the markup of the config panel (AP21, **AP80**).
  *
  * The panel is a read-only overview: it shows what is configured and points at
  * the forms that change it. What is checked here:
  *
- *  * the three sections appear with the data of the document;
- *  * a document that is not a parent's shows the empty state -- and nothing
- *    else;
+ *  * the sections appear with the data of the document -- the children, the
+ *    tasks, the rules, the rewards, the ChoreOps mappings, the ChoreOps
+ *    rewards and the parents;
+ *  * a document that is not one shows the empty state -- and nothing else;
+ *  * a viewer without the parent's rights is told so in words;
  *  * the panel never offers to change anything.
  *
  * Run them with ``npm test`` (vitest).
@@ -14,10 +16,11 @@
 
 import { describe, expect, it } from "vitest";
 
-import { type PanelDocument, panelStringsFor, resolvePanel } from "./panel-model";
+import { type PanelDocument, resolvePanel } from "./panel-model";
 import { type PanelViewState, renderPanel } from "./panel-view";
+import { panelStringsFor } from "./panel-strings";
 
-/** A view of a parent document with two children, one task and one rule. */
+/** A view of a configured entry with one child, one task and one rule. */
 function view(overrides: Partial<PanelViewState> = {}): PanelViewState {
   const document: PanelDocument = {
     children: [
@@ -30,7 +33,7 @@ function view(overrides: Partial<PanelViewState> = {}): PanelViewState {
         ha_user_id: "u-anna",
       },
     ],
-    tasks: [{ task_id: "math-7-3", kind: "math", payload: { question: "7 - 3 = ?" } }],
+    tasks: [{ task_id: "math-7-3", kind: "math", question: "7 - 3 = ?" }],
     rules: [
       {
         rule_id: "rule-screen",
@@ -42,6 +45,45 @@ function view(overrides: Partial<PanelViewState> = {}): PanelViewState {
         require_approval: true,
       },
     ],
+    rewards: [
+      {
+        privilege: "screen_time",
+        entity_id: "switch.tv",
+        action: "turn_on",
+        value: null,
+        revert_action: "turn_off",
+      },
+    ],
+    choreops_links: [
+      {
+        child_id: "anna",
+        choreops_entry_id: "choreops-1",
+        privilege: "screen_time",
+        user_name: "Anna",
+        reward_name: "Screen time",
+        approver_name: "Mum",
+        cost_override: 0,
+        bonus_name: null,
+      },
+    ],
+    choreops_rewards: [
+      {
+        privilege: "garden",
+        choreops_entry_id: "choreops-1",
+        reward_name: "Garden",
+        cost_override: 10,
+      },
+    ],
+    parents: [
+      {
+        parent_id: "u-mum",
+        ha_user_id: "u-mum",
+        notify_service: "notify.mobile_app_mum",
+        notify_enabled: true,
+        own_view: false,
+      },
+    ],
+    approvers: ["u-dad"],
   };
   return {
     strings: panelStringsFor("en"),
@@ -52,7 +94,7 @@ function view(overrides: Partial<PanelViewState> = {}): PanelViewState {
   };
 }
 
-describe("the markup of the panel (AP21)", () => {
+describe("the markup of the panel (AP21, AP80)", () => {
   it("shows the children of the entry", () => {
     const html = renderPanel(view());
     expect(html).toContain("Children");
@@ -75,27 +117,78 @@ describe("the markup of the panel (AP21)", () => {
     expect(html).toContain("Confirmation by a parent");
   });
 
+  it("shows the rewards of the entry", () => {
+    const html = renderPanel(view());
+    expect(html).toContain("Rewards");
+    expect(html).toContain("switch.tv");
+    expect(html).toContain("turn_on");
+  });
+
+  it("shows the ChoreOps half of the entry", () => {
+    const html = renderPanel(view());
+    expect(html).toContain("ChoreOps mappings");
+    expect(html).toContain("Screen time");
+    expect(html).toContain("ChoreOps rewards");
+    expect(html).toContain("Garden");
+  });
+
+  it("shows the parents of the entry", () => {
+    const html = renderPanel(view());
+    expect(html).toContain("Parents");
+    expect(html).toContain("u-mum");
+    expect(html).toContain("notify.mobile_app_mum");
+  });
+
   it("points at the forms that change the configuration", () => {
     const html = renderPanel(view());
     expect(html).toContain("Configure");
   });
 
-  it("shows the empty state for a document that is not a parent's", () => {
+  it("shows the empty state for a document that is not one", () => {
     const html = renderPanel(
-      view({ resolution: resolvePanel({ viewer: "anna" } as unknown as PanelDocument) }),
+      view({ resolution: resolvePanel(undefined) }),
     );
-    expect(html).toContain("Nothing to show");
+    expect(html).toContain("parent");
     expect(html).not.toContain("Anna");
     expect(html).not.toContain("screen_time");
   });
 
   it("says that a list is empty", () => {
     const html = renderPanel(
-      view({ resolution: resolvePanel({ children: [], tasks: [], rules: [] }) }),
+      view({
+        resolution: resolvePanel({
+          children: [{ child_id: "anna", name: "Anna" }],
+          tasks: [],
+          rules: [],
+          rewards: [],
+          choreops_links: [],
+          choreops_rewards: [],
+          parents: [],
+          approvers: [],
+        }),
+      }),
     );
-    expect(html).toContain("No children configured.");
     expect(html).toContain("No tasks configured.");
     expect(html).toContain("No rules configured.");
+    expect(html).toContain("No rewards configured.");
+  });
+
+  it("says that the entry configures nothing at all", () => {
+    const html = renderPanel(
+      view({
+        resolution: resolvePanel({
+          children: [],
+          tasks: [],
+          rules: [],
+          rewards: [],
+          choreops_links: [],
+          choreops_rewards: [],
+          parents: [],
+          approvers: [],
+        }),
+      }),
+    );
+    expect(html).toContain("This entry has not set anything up yet.");
   });
 
   it("shows an error", () => {
@@ -104,10 +197,28 @@ describe("the markup of the panel (AP21)", () => {
     expect(html).toContain("unauthorized");
   });
 
+  it("shows a timeout in words", () => {
+    const html = renderPanel(view({ error: "timeout" }));
+    expect(html).toContain("The answer took too long.");
+  });
+
+  it("tells a viewer without the parent's rights what the page is for", () => {
+    const html = renderPanel(view({ noRights: true }));
+    expect(html).toContain("parent account");
+    expect(html).not.toContain("Anna");
+  });
+
   it("offers nothing but the reload", () => {
     const html = renderPanel(view());
     const actions = html.match(/data-action="[^"]*"/g) || [];
     expect(actions).toEqual(['data-action="reload"']);
+  });
+
+  it("offers the reload while the read is pending", () => {
+    // The button used to be disabled while the read was pending -- so a read
+    // that was never answered could not be repeated.
+    const html = renderPanel(view({ loading: true }));
+    expect(html).toContain('<button data-action="reload">');
   });
 
   it("escapes what it shows", () => {

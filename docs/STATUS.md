@@ -41,10 +41,13 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 | AP63a | Hotfix 0.6.1: the config flow imports `HomeAssistant` from `homeassistant.core`; a real-HA test (and a CI job) now catches a removed core API | done |
 | AP77 | KidsChores retirement + ChoreOps version floor (two repair notes) | done |
 | AP78 | selector_pool.py (one batch per class, one question per child) | done |
+| AP79 | A reward defined in ChoreOps fulfils a privilege (`choreops_reward` subentry, redeem + approve) | done |
+| AP80 | The config panel shows the whole configuration (`lerntausch/get_config`) and a read that cannot get stuck | done |
+| AP81 | Task exchange format `lerntausch.tasks` (Anki-style notes incl. cloze, JSON + CSV with Anki headers), strict unambiguity rules, `lerntausch_export_tasks`/`lerntausch_import_tasks` (parent-only, `dry_run`) | done |
 
 ## Decisions
 
-- Repo is a Marketplace/custom integration repository (integration + bundled card), version `0.6.1`; see `docs/marketplace.md`.
+- Repo is a Marketplace/custom integration repository (integration + bundled card), version `0.7.2`; see `docs/marketplace.md`.
 - Domain `lerntausch`; issue tracker key `lerntausch`.
 - Storage key `lerntausch.data`, version `1`, migration hook reserved.
 - Storage `Store` call fixed in AP09 to the HA core argument order `Store(hass, version, key)` (was swapped in AP07); the key/version semantics are unchanged, only the binding.
@@ -58,6 +61,9 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 - Marketplace-first distribution: single integration repository, bundled card/panel JS, static-path registration, and the release tag of the moment when AP23 is reached.
 - WS rights (AP13): the authenticated user is read from the connection (`ActiveConnection.user`), never from `msg`; parent role = `is_admin` **or** an explicit approver-id list (Q6 answered: both supported), child role = `Child.ha_user_id` with a `child_id` fallback while no account link exists. The payload whitelist in `ws_payload_filter.py` stays the single filter for every frontend-visible path.
 - Python 3.13 target (Marketplace v0.1.0 requires HA ≥ 2026.11; the code itself is written against HA 2025.1+ APIs); env here is 3.13/3.14 - tooling uses `py313` for ruff and `python_version = 3.13` for mypy so local dev matches CI.
+- **The 400-line budget is now a test, not a convention** (`tests/test_line_budget.py`): no *production* module under `custom_components/lerntausch` may exceed 400 lines, and the test names the file and its size when one does. The two modules that had drifted over the limit are split again:
+  - **The logic package's facade** (`logic/__init__.py`, was 408 lines) is now a thin collector over four topical modules that own the public API: `logic/api_state.py` (the document: the models, the validation, the workflow with its phases and the **AP59** approvals, the history, the progress and the school helpers), `logic/api_content.py` (the learning content: the **AP57** catalog, the checkers, the generators, the selector and the **AP58** filters), `logic/api_config.py` (the configuration: the **AP15**/**AP16** subentries, the **AP14** options and the **Q15** notification matrix) and `logic/api_rewards.py` (the **AP60** reward, its subentry, its transitions, the **AP61** requests and the **AP75**/**AP79** ChoreOps mapping). Every name the package exported before is exported still -- `from custom_components.lerntausch.logic import X` works for all of them, and `tests/logic/test_public_api.py` pins that set.
+  - **The coordinator** (`coordinator.py`, was 407 lines) gave its challenge transitions to `coordinator_challenges.py` (`request_challenge`, `submit_answer`, `challenge_ids`) -- the third half next to `coordinator_config.py` and `coordinator_rewards.py`, and the same "the work lives in the module" shape as `_apply_parents` and `_apply_choreops` already had. The coordinator's own methods (`async_request_challenge`, `async_submit_answer`) stay and delegate, so the service and WebSocket paths are untouched.
 
 ## AP10 notes (services)
 
@@ -631,6 +637,20 @@ The hassfest build of the AP18 commit was red with one `[DEPENDENCIES]` error:
   collector over `custom_components/lerntausch/**/*.py` with the new manifest reports
   no unresolved component. `pytest -q`, `ruff check custom_components tests` and
   `mypy --strict custom_components/lerntausch/logic` are green.
+
+## v0.7.2 hotfix release (2026-12-11)
+
+- **ChoreOps-Brücke lädt in echtem Home Assistant.** `choreops_bridge.py` rief
+  `hass.async_track_state_change_event(...)` auf; diese Methode gibt es in Core
+  nicht (die API ist die Funktion `homeassistant.helpers.event.async_track_state_change_event`,
+  `helpers/event.py`:198 in 2026.11.0). Sobald eine ChoreOps-Zuordnung einen
+  vorhandenen Sensor hatte, scheiterte `async_setup_entry` mit `AttributeError`
+  und der ganze Eintrag lud nicht. Der Listener nimmt jetzt das `state_changed`-Event
+  und ist ein `@callback`.
+- **Shim ehrlich gemacht:** `tests/ha/conftest.py` bietet die erfundene Methode nicht
+  mehr an, sondern das Modul `homeassistant.helpers.event` mit der Core-Signatur
+  (Event-Objekt, `@callback` verlangt). Ein Test sichert das ab, und der
+  `realha`-Job prüft gegen echtes Core, dass die Brücke Cores Funktion nutzt.
 
 ## AP54 -- das Notify-Ziel ist ein Dropdown (2026-12-09)
 
@@ -2000,6 +2020,88 @@ challenge". It surfaced as a rare flake in `tests/ha/test_sibling_leak.py`.
   pure logic layer, so what stays unverified is the flake's appearance in a
   real Home Assistant instance and the card's rendering of the question.
 
+## AP79 -- A reward of ChoreOps fulfils a privilege (done)
+
+A privilege could only be fulfilled by an **entity action** (AP60): LernTausch
+switches something of this Home Assistant on. A family that already runs
+**ChoreOps** has its own rewards there -- "Bildschirmzeit" for an hour of
+screen time, points for a chore -- and until now LernTausch could not hand one
+out: the privilege was unlocked in LernTausch and the reward had to be granted
+in ChoreOps by hand.
+
+- **A second kind of reward, as its own config subentry.** The new
+  `choreops_reward` subentry (`logic/choreops_reward.py`) binds **one**
+  privilege to **one** reward of **one** ChoreOps instance: the
+  `unique_id` **is** the privilege (as with a rule), the form offers the
+  privilege, the ChoreOps instance and the reward as **dropdowns** of what
+  really exists (**Q12**), and an optional `cost_override` changes what the
+  reward costs -- `0` is a real value (a gifted reward) and is not "not set".
+  The existing `reward` subentry stays untouched and backward compatible.
+- **Redeem, then approve.** When the privilege is unlocked, LernTausch calls
+  `choreops.redeem_reward` and then `choreops.approve_reward`
+  (`choreops_reward_runner.py`), with the **names** ChoreOps knows: the user
+  and the approver come from the child's `choreops_link` mapping (AP75), the
+  reward name from the subentry, the instance as `config_entry_id`, and the
+  cost override when one is set. Only ChoreOps' **public surface** is used --
+  no import of `custom_components/choreops`, no reading of its storage.
+- **A failure is a note, the approval stays.** A child without a mapping
+  (`choreops_reward_no_link`), a mapping of another ChoreOps instance
+  (`choreops_reward_entry_mismatch`) and a ChoreOps that refuses the call
+  (`choreops_link_broken`) are **repair notes**: the LernTausch approval
+  stands, the privilege stays unlocked, and the note says what did not run.
+- **No double redemption.** A challenge that came **from** ChoreOps has
+  already had its reward approved by the bridge (AP76), so the answer path
+  passes the pair (`skip_choreops`) and the reward is not redeemed twice.
+- **Files:** `logic/choreops_reward.py` (new), `choreops_reward_runner.py`
+  (new), `flow_choreops_reward.py` (new), `flow_choreops_reward_schema.py`
+  (new), `coordinator_rewards.py`, `coordinator_config.py`, `coordinator.py`,
+  `services_answers.py`, `config_flow.py`, `flow_errors.py`, `logic/__init__.py`,
+  `translations/*`, `tests/logic/test_choreops_reward.py` (new),
+  `tests/ha/test_flow_choreops_reward.py` (new),
+  `tests/ha/test_choreops_reward_execution.py` (new).
+- **Cannot be verified locally:** the real ChoreOps services and their rights
+  check (`is_user_authorized_for_action`) are not reachable in this workspace;
+  what stays unverified is ChoreOps' own reaction to the two calls.
+
+## AP80 -- The config panel: the configuration and a read that cannot get stuck (done)
+
+The page under **Settings > Devices & services** (`/lerntausch`) showed
+nothing useful: it read the **runtime** document of `lerntausch/get_state`, so
+it knew the children, the tasks and the rules -- and nothing about the
+rewards, the ChoreOps mappings or the parents. And it could get **stuck**: a
+read that starts before the frontend's websocket connection is up is never
+answered, the panel kept its "Lade …" for ever, and the button that would
+have read it again was **disabled** while the read was pending.
+
+- **The panel reads the configuration, not the runtime.** The new command
+  `lerntausch/get_config` (`ws_config.py`) answers with the document of
+  `ws_config_view.py`: the children, the tasks, the rules, the entity rewards
+  (AP60), the ChoreOps mappings (AP75), the ChoreOps rewards (AP79) and the
+  parents (AP55) -- plus the approvers and the repair notes. It is
+  **parent-only**, like every other parent command: a viewer without the
+  parent's rights is refused, and the panel says so **in words** instead of
+  showing an empty page. The document is a **whitelist**: the payload of a
+  task travels without the key that names the right answer.
+- **The page shows eight sections.** Kinder, Aufgaben, Regeln, Prämien,
+  ChoreOps-Zuordnungen, ChoreOps-Prämien, Elternteile and the accounts that
+  may approve -- plus the notes of the entry. An entry that configures
+  nothing says so in one sentence instead of showing eight empty tables.
+- **A read that cannot get stuck.** The panel waits for the connection
+  (`hass.connected`), gives every read a deadline (10 s) and lets a new read
+  supersede a pending one. The reload button is **always** usable. A read
+  that is never answered ends in the translated timeout, not in a page that
+  waits for ever.
+- **Files:** `ws_config.py` (new), `ws_config_view.py` (new),
+  `websocket_api.py`, `frontend/src/panel.ts`, `frontend/src/panel-model.ts`,
+  `frontend/src/panel-strings.ts` (new), `frontend/src/panel-view.ts`,
+  `frontend/src/panel-i18n.ts`, `frontend/src/panel-*.test.ts`,
+  `custom_components/lerntausch/frontend/lerntausch-cards.js` (build output),
+  `translations/*`, `tests/ha/test_ws_config.py` (new).
+- **Cannot be verified locally:** the real browser rendering of the panel and
+  core's websocket behaviour with a read that starts before the connection is
+  up cannot be reproduced here; the frontend tests pin the behaviour of the
+  element itself (wait, deadline, repeat, refusal).
+
 ## AP77 -- The KidsChores retirement and the version floor (done)
 
 LernTausch speaks **one** domain: `choreops`. Two things can be wrong around
@@ -2235,7 +2337,7 @@ AP21, AP22, AP62, AP77 and AP78; this section is the paperwork around it.
 ## Next AP
 
 **No package of `docs/WORKINGPLAN.md` §13 is open any more.** AP54-AP61,
-AP62, AP63, AP75-AP78 are done, and the two legacy packages AP21 and AP22
+AP62, AP63, AP75-AP80 are done, and the two legacy packages AP21 and AP22
 are delivered as far as they go (see the Progress table above). What is left
 is not a package but a list of ends -- none of them has an AP number yet:
 

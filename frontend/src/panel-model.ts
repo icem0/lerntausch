@@ -1,19 +1,24 @@
 /**
- * Types, strings and styles of the LernTausch config panel (AP21).
+ * Types and resolution of the LernTausch config panel (AP21, reworked in **AP80**).
  *
  * The panel is the integration's own page under **Settings > Devices &
- * services**: it shows the children, the tasks and the rules of the entry at
- * once, because the config subentries -- one little form per object -- make a
- * parent open every single one to see what is configured here.
+ * services**: it shows what the entry is configured to do, because the config
+ * subentries -- one little form per object -- make a parent open every single
+ * one to see what is configured here.
  *
  * The panel is **read-only**. The subentry flows stay the way the
  * configuration is changed: a second editor here could drift away from them.
  *
- * The document is the one the WebSocket command ``lerntausch/get_state``
- * returns -- the rights-filtered view of the entry (``ws_payload_filter``).
- * A **parent** gets the whole document, a **child** gets their own status and
- * their own challenges and nothing else, so the panel shows the empty state to
- * a viewer without the parent's rights.
+ * The document is the one the WebSocket command ``lerntausch/get_config``
+ * returns (``custom_components.lerntausch.ws_config_view``): the **config** of
+ * the entry -- the children, the tasks, the rules, the rewards, the ChoreOps
+ * mappings, the ChoreOps rewards and the parents. It is not the runtime
+ * document of ``lerntausch/get_state`` the panel read until **AP80**: that one
+ * knows nothing about the rewards and the ChoreOps half.
+ *
+ * The resolution below is a **pure function**, so the panel cannot show more
+ * than the document carries and the resolution can be tested without a browser
+ * (``panel-model.test.ts``).
  */
 
 /**
@@ -25,7 +30,7 @@
  */
 export const PANEL_TYPE = "lerntausch-panel";
 
-/** One child of the entry, as the rights-filtered document holds them. */
+/** One child of the entry, as the configuration document holds them. */
 export interface PanelChild {
   child_id?: string;
   name?: string;
@@ -37,14 +42,17 @@ export interface PanelChild {
   ha_user_id?: string | null;
 }
 
-/** One task of the entry, as the rights-filtered document holds them. */
+/** One task of the entry, as the configuration document holds them. */
 export interface PanelTask {
   task_id?: string;
   kind?: string;
-  payload?: { question?: unknown; grade?: unknown };
+  /** The question of the task -- the payload itself never travels. */
+  question?: string;
+  /** The class the task is meant for. */
+  grade?: number | null;
 }
 
-/** One rule of the entry, as the rights-filtered document holds them. */
+/** One rule of the entry, as the configuration document holds them. */
 export interface PanelRule {
   rule_id?: string;
   privilege?: string;
@@ -55,23 +63,74 @@ export interface PanelRule {
   require_approval?: boolean;
 }
 
+/** One reward of the entry: the entity action behind a privilege (AP60). */
+export interface PanelReward {
+  privilege?: string;
+  entity_id?: string;
+  action?: string;
+  value?: string | null;
+  revert_action?: string | null;
+}
+
+/** One ChoreOps mapping of the entry (AP75). */
+export interface PanelLink {
+  child_id?: string;
+  choreops_entry_id?: string;
+  privilege?: string;
+  user_name?: string;
+  reward_name?: string;
+  approver_name?: string | null;
+  cost_override?: number | null;
+  bonus_name?: string | null;
+}
+
+/** One ChoreOps reward of the entry (AP79). */
+export interface PanelChoreOpsReward {
+  privilege?: string;
+  choreops_entry_id?: string;
+  reward_name?: string;
+  cost_override?: number | null;
+}
+
+/** One parent of the entry (AP55). */
+export interface PanelParent {
+  parent_id?: string;
+  ha_user_id?: string;
+  notify_service?: string | null;
+  notify_enabled?: boolean;
+  own_view?: boolean;
+}
+
 /**
  * The document the panel reads.
  *
- * It is the parent's view of the entry: the whole state plus the repair notes
- * and (since AP62) the waiting answers. The panel reads the configuration
- * half of it and nothing else.
+ * It is the configuration of the entry -- and only the configuration: no open
+ * challenge, no recorded answer, no unlocked privilege.
  */
 export interface PanelDocument {
   children?: PanelChild[];
   tasks?: PanelTask[];
   rules?: PanelRule[];
+  rewards?: PanelReward[];
+  choreops_links?: PanelLink[];
+  choreops_rewards?: PanelChoreOpsReward[];
+  parents?: PanelParent[];
+  /** The accounts that hold the parent role without being an admin (AP36). */
+  approvers?: string[];
   repair_issues?: string[];
 }
 
 /** The part of `hass` the panel reads. */
 export interface PanelHass {
   language?: string;
+  /**
+   * Whether the frontend is connected to the backend.
+   *
+   * The panel reads the document over the websocket, and a read that starts
+   * before the connection is up never gets an answer -- so the panel waits
+   * for the connection instead of asking into the void (**AP80**).
+   */
+  connected?: boolean;
   callWS<T = unknown>(message: Record<string, unknown>): Promise<T>;
   loadBackendTranslation?(
     category: string,
@@ -124,19 +183,61 @@ export interface PanelRuleRow {
   requiresApproval: boolean;
 }
 
+/** One reward, ready to be shown. */
+export interface PanelRewardRow {
+  privilege: string;
+  entity: string;
+  action: string;
+  value: string;
+  revert: string;
+}
+
+/** One ChoreOps mapping, ready to be shown. */
+export interface PanelLinkRow {
+  child: string;
+  privilege: string;
+  user: string;
+  reward: string;
+  approver: string;
+  /** The price override -- empty when the reward costs what ChoreOps says. */
+  cost: string;
+  bonus: string;
+}
+
+/** One ChoreOps reward, ready to be shown. */
+export interface PanelChoreOpsRewardRow {
+  privilege: string;
+  reward: string;
+  /** The price override -- empty when the reward costs what ChoreOps says. */
+  cost: string;
+}
+
+/** One parent, ready to be shown. */
+export interface PanelParentRow {
+  account: string;
+  notify: string;
+  notifyEnabled: boolean;
+  ownView: boolean;
+}
+
 /** What the panel may show for one document. */
 export interface PanelResolution {
   /**
-   * Whether the document is a parent's view.
+   * Whether the document carries a configuration at all.
    *
-   * Only the parent's document carries the children; a child's carries their
-   * own status and their own challenges. The panel therefore shows the
-   * configuration to a parent and the empty state to everybody else.
+   * The command that hands the document out is parent-only, so a viewer
+   * without the parent's rights never gets one -- the panel says so instead of
+   * showing an empty page.
    */
   isParent: boolean;
   children: PanelChildRow[];
   tasks: PanelTaskRow[];
   rules: PanelRuleRow[];
+  rewards: PanelRewardRow[];
+  choreopsLinks: PanelLinkRow[];
+  choreopsRewards: PanelChoreOpsRewardRow[];
+  parents: PanelParentRow[];
+  approvers: string[];
   repairIssues: string[];
 }
 
@@ -152,11 +253,9 @@ function optionalNumber(value: unknown): number | undefined {
   return value;
 }
 
-/** The question of a task, or its id when the task carries none. */
-function questionOf(task: PanelTask): string {
-  const question = text(task.payload?.question);
-  if (question) return question;
-  return text(task.task_id);
+function list<T>(value: unknown): T[] {
+  // The value as a list, or an empty list when it is not one.
+  return Array.isArray(value) ? (value as T[]) : [];
 }
 
 /** One child of the document, ready to be shown. */
@@ -174,12 +273,11 @@ function childRow(child: PanelChild): PanelChildRow {
 
 /** One task of the document, ready to be shown. */
 function taskRow(task: PanelTask): PanelTaskRow {
-  const id = text(task.task_id);
   return {
-    id,
-    question: questionOf(task),
+    id: text(task.task_id),
+    question: text(task.question),
     kind: text(task.kind),
-    grade: optionalNumber(task.payload?.grade),
+    grade: optionalNumber(task.grade),
   };
 }
 
@@ -202,161 +300,86 @@ function ruleRow(rule: PanelRule, questions: Map<string, string>): PanelRuleRow 
   };
 }
 
+/** One reward of the document, ready to be shown. */
+function rewardRow(reward: PanelReward): PanelRewardRow {
+  return {
+    privilege: text(reward.privilege),
+    entity: text(reward.entity_id),
+    action: text(reward.action),
+    value: text(reward.value),
+    revert: text(reward.revert_action),
+  };
+}
+
+/** One ChoreOps mapping of the document, ready to be shown. */
+function linkRow(link: PanelLink): PanelLinkRow {
+  const cost = optionalNumber(link.cost_override);
+  return {
+    child: text(link.child_id),
+    privilege: text(link.privilege),
+    user: text(link.user_name),
+    reward: text(link.reward_name),
+    approver: text(link.approver_name),
+    cost: cost === undefined ? "" : String(cost),
+    bonus: text(link.bonus_name),
+  };
+}
+
+/** One ChoreOps reward of the document, ready to be shown. */
+function choreopsRewardRow(reward: PanelChoreOpsReward): PanelChoreOpsRewardRow {
+  const cost = optionalNumber(reward.cost_override);
+  return {
+    privilege: text(reward.privilege),
+    reward: text(reward.reward_name),
+    cost: cost === undefined ? "" : String(cost),
+  };
+}
+
+/** One parent of the document, ready to be shown. */
+function parentRow(parent: PanelParent): PanelParentRow {
+  return {
+    account: text(parent.ha_user_id),
+    notify: text(parent.notify_service),
+    notifyEnabled: parent.notify_enabled === true,
+    ownView: parent.own_view === true,
+  };
+}
+
 /**
- * Resolve one document into the three lists the panel shows.
+ * Resolve one document into the lists the panel shows.
  *
  * The function is pure, so the resolution can be tested without a browser
  * (see ``panel-model.test.ts``) -- and so the panel cannot show more than the
  * document carries.
  */
 export function resolvePanel(document?: PanelDocument): PanelResolution {
-  const children = Array.isArray(document?.children) ? document.children : [];
-  const tasks = Array.isArray(document?.tasks) ? document.tasks : [];
-  const rules = Array.isArray(document?.rules) ? document.rules : [];
+  const children = list<PanelChild>(document?.children);
+  const tasks = list<PanelTask>(document?.tasks);
+  const rules = list<PanelRule>(document?.rules);
   const questions = new Map<string, string>();
   for (const task of tasks) {
     const id = text(task.task_id);
-    if (id) questions.set(id, questionOf(task));
+    if (id) questions.set(id, text(task.question));
   }
-  const issues = Array.isArray(document?.repair_issues) ? document.repair_issues : [];
+  const issues = list<string>(document?.repair_issues);
   return {
-    isParent: Array.isArray(document?.children),
+    // The command is parent-only, so a document that carries no key at all is
+    // not a parent's document: the panel says so instead of showing nothing.
+    isParent: document !== undefined && document !== null,
     children: children.map(childRow),
     tasks: tasks.map(taskRow),
     rules: rules.map((rule) => ruleRow(rule, questions)),
+    rewards: list<PanelReward>(document?.rewards).map(rewardRow),
+    choreopsLinks: list<PanelLink>(document?.choreops_links).map(linkRow),
+    choreopsRewards: list<PanelChoreOpsReward>(document?.choreops_rewards).map(
+      choreopsRewardRow,
+    ),
+    parents: list<PanelParent>(document?.parents).map(parentRow),
+    approvers: list<string>(document?.approvers)
+      .map((id) => text(id))
+      .filter((id) => id !== ""),
     repairIssues: issues.map((issue) => text(issue)).filter((issue) => issue !== ""),
   };
-}
-
-/** The strings the panel shows. */
-export interface PanelStrings {
-  /** The heading of the page. */
-  heading: string;
-  /** The button that reads the document again. */
-  reload: string;
-  /** The pointer to the forms that change the configuration. */
-  hint: string;
-  loading: string;
-  error: string;
-  /** The empty state of a viewer without the parent's rights. */
-  empty: string;
-  children: string;
-  tasks: string;
-  rules: string;
-  name: string;
-  account: string;
-  /** The account of a child that is not linked to one. */
-  noAccount: string;
-  grade: string;
-  birthYear: string;
-  schoolType: string;
-  question: string;
-  kind: string;
-  privilege: string;
-  /** The tasks a rule names. */
-  ruleTasks: string;
-  attempts: string;
-  expiry: string;
-  lockout: string;
-  /** The rule asks a parent to confirm the answer. */
-  approval: string;
-  /** The rule unlocks on its own. */
-  noApproval: string;
-  noChildren: string;
-  noTasks: string;
-  noRules: string;
-  repairIssues: string;
-}
-
-const DE: PanelStrings = {
-  heading: "LernTausch",
-  reload: "Neu laden",
-  hint:
-    "Diese Seite zeigt nur, was konfiguriert ist. Geändert wird unter " +
-    "„Konfigurieren“ über die Kind-, Aufgaben- und Regel-Untereinträge.",
-  loading: "Lade …",
-  error: "Fehler",
-  empty:
-    "Nichts zu zeigen: diese Seite zeigt die Konfiguration eines Elternteils.",
-  children: "Kinder",
-  tasks: "Aufgaben",
-  rules: "Regeln",
-  name: "Name",
-  account: "Konto",
-  noAccount: "nicht verknüpft",
-  grade: "Klasse",
-  birthYear: "Geburtsjahr",
-  schoolType: "Schulart",
-  question: "Frage",
-  kind: "Art",
-  privilege: "Privileg",
-  ruleTasks: "Aufgaben",
-  attempts: "Versuche",
-  expiry: "Gültigkeit",
-  lockout: "Sperre",
-  approval: "Bestätigung durch ein Elternteil",
-  noApproval: "ohne Bestätigung",
-  noChildren: "Keine Kinder eingerichtet.",
-  noTasks: "Keine Aufgaben eingerichtet.",
-  noRules: "Keine Regeln eingerichtet.",
-  repairIssues: "Hinweise",
-};
-
-const EN: PanelStrings = {
-  heading: "LernTausch",
-  reload: "Reload",
-  hint:
-    "This page only shows what is configured. Change it under “Configure” " +
-    "with the child, task and rule subentries.",
-  loading: "Loading …",
-  error: "Error",
-  empty: "Nothing to show: this page shows the configuration of a parent.",
-  children: "Children",
-  tasks: "Tasks",
-  rules: "Rules",
-  name: "Name",
-  account: "Account",
-  noAccount: "not linked",
-  grade: "Class",
-  birthYear: "Birth year",
-  schoolType: "School type",
-  question: "Question",
-  kind: "Kind",
-  privilege: "Privilege",
-  ruleTasks: "Tasks",
-  attempts: "Attempts",
-  expiry: "Validity",
-  lockout: "Lockout",
-  approval: "Confirmation by a parent",
-  noApproval: "no confirmation",
-  noChildren: "No children configured.",
-  noTasks: "No tasks configured.",
-  noRules: "No rules configured.",
-  repairIssues: "Notes",
-};
-
-/**
- * Return the strings for a Home Assistant language code.
- *
- * The **translations of Home Assistant win** (the same order the card uses):
- * they are the ones the HA translators maintain, and they cover every language
- * the frontend knows. The built-in trees are the fallback -- they answer while
- * the translations are still loading and for every string Home Assistant does
- * not know.
- */
-export function panelStringsFor(
-  language?: string,
-  overrides?: Partial<PanelStrings>,
-): PanelStrings {
-  const base = (language || "en").toLowerCase().startsWith("de") ? DE : EN;
-  if (!overrides) return base;
-  const strings: PanelStrings = { ...base };
-  for (const [field, value] of Object.entries(overrides)) {
-    if (typeof value === "string" && value) {
-      strings[field as keyof PanelStrings] = value;
-    }
-  }
-  return strings;
 }
 
 /** The style of the panel: the settings page look, in the panel's own shadow root. */
@@ -374,6 +397,7 @@ export const PANEL_STYLE = `
   .muted { color: var(--secondary-text-color); }
   .error { color: var(--error-color); }
   .notes { margin: 8px 0 0; padding-left: 20px; color: var(--secondary-text-color); font-size: 0.9rem; }
+  .list { margin: 0; padding-left: 20px; color: var(--secondary-text-color); font-size: 0.95rem; }
   button { min-height: 44px; min-width: 44px; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--primary-color); background: var(--primary-color); color: var(--text-primary-color); font-size: 1rem; cursor: pointer; }
   button:disabled { opacity: 0.6; cursor: default; }
 `;

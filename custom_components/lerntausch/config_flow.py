@@ -80,6 +80,7 @@ from homeassistant.core import HomeAssistant
 from .choreops_entities import choreops_installed
 from .const import DOMAIN
 from .flow_choreops import LernTauschChoreOpsSubentryFlow
+from .flow_choreops_reward import LernTauschChoreOpsRewardSubentryFlow
 from .flow_options import LernTauschOptionsFlow
 from .flow_parents import LernTauschParentSubentryFlow
 from .flow_rewards import LernTauschRewardSubentryFlow
@@ -91,6 +92,7 @@ from .flow_task_rule import (
 )
 from .logic import (
     CHILD_SUBENTRY_TYPE,
+    CHOREOPS_REWARD_SUBENTRY_TYPE,
     CHOREOPS_SUBENTRY_TYPE,
     PARENT_SUBENTRY_TYPE,
     REWARD_SUBENTRY_TYPE,
@@ -103,6 +105,7 @@ if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigFlowResult
 
 __all__ = [
+    "LernTauschChoreOpsRewardSubentryFlow",
     "LernTauschChoreOpsSubentryFlow",
     "LernTauschChildSubentryFlow",
     "LernTauschConfigFlow",
@@ -164,6 +167,9 @@ class LernTauschConfigFlow(ConfigFlow, domain=DOMAIN):
             # **AP75** (**Q20**): the mapping of a child, a privilege and a
             # parent into ChoreOps -- only where ChoreOps exists.
             flows[CHOREOPS_SUBENTRY_TYPE] = LernTauschChoreOpsSubentryFlow
+            # **AP79** (**Q20**): a reward defined in ChoreOps as the fulfilment
+            # of a privilege -- only where ChoreOps exists.
+            flows[CHOREOPS_REWARD_SUBENTRY_TYPE] = LernTauschChoreOpsRewardSubentryFlow
         return flows
 
     @staticmethod

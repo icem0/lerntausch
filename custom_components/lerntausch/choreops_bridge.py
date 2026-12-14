@@ -45,6 +45,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from homeassistant.core import callback
+from homeassistant.helpers.event import async_track_state_change_event
+
 from .choreops_pairs import choreops_pair_sensors
 from .choreops_report import (
     NOTE_BROKEN,
@@ -59,6 +62,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
     from homeassistant import HomeAssistant
+    from homeassistant.core import Event
 
     from .coordinator import LernTauschCoordinator
     from .logic import State
@@ -129,7 +133,9 @@ class ChoreOpsBridge:
         self._watched = watched
         if watched:
             self._unsubscribers.append(
-                self._hass.async_track_state_change_event(list(watched), self._on_state_change),
+                async_track_state_change_event(
+                    self._hass, list(watched), self._on_state_change
+                ),
             )
         self._note(notes)
 
@@ -148,14 +154,21 @@ class ChoreOpsBridge:
 
     # --- ChoreOps -> LernTausch --------------------------------------------
 
-    def _on_state_change(self, old_state: object, new_state: object) -> None:
+    @callback
+    def _on_state_change(self, event: Event) -> None:
         """
         React to a change of a watched reward-status sensor.
 
-        Core calls this listener synchronously, so the request runs as a task:
-        the bridge asks for a task and waits for the answer of the child.
+        Core's :func:`homeassistant.helpers.event.async_track_state_change_event`
+        hands the listener **one** ``state_changed`` event whose ``data`` carries
+        ``entity_id``, ``old_state`` and ``new_state``. The listener is a
+        ``@callback``, so core runs it in the event loop (a plain function would
+        run in the executor, where ``async_create_task`` is not thread-safe);
+        the request itself runs as a task.
         """
-        entity_id = str(getattr(new_state, "entity_id", "") or "")
+        data = getattr(event, "data", None) or {}
+        new_state = data.get("new_state")
+        entity_id = str(data.get("entity_id") or getattr(new_state, "entity_id", "") or "")
         link = self._watched.get(entity_id)
         if link is None:
             return

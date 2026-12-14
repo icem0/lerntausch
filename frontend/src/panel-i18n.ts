@@ -21,7 +21,8 @@
  * always *the translations of Home Assistant first, the fallback second*.
  */
 
-import { type PanelHass, type PanelStrings } from "./panel-model";
+import { type PanelHass } from "./panel-model";
+import { type PanelStrings } from "./panel-strings";
 
 /** The category of the integration the panel strings live in. */
 export const PANEL_CATEGORY = "selector";
@@ -55,10 +56,18 @@ export const PANEL_STRING_NAMES: Record<keyof PanelStrings, string> = {
   hint: "hint",
   loading: "loading",
   error: "error",
+  noRights: "no_rights",
+  timeout: "timeout",
   empty: "empty",
   children: "children",
   tasks: "tasks",
   rules: "rules",
+  rewards: "rewards",
+  choreopsLinks: "choreops_links",
+  choreopsRewards: "choreops_rewards",
+  parents: "parents",
+  approvers: "approvers",
+  repairIssues: "repair_issues",
   name: "name",
   account: "account",
   noAccount: "no_account",
@@ -74,10 +83,30 @@ export const PANEL_STRING_NAMES: Record<keyof PanelStrings, string> = {
   lockout: "lockout",
   approval: "approval",
   noApproval: "no_approval",
+  entity: "entity",
+  action: "action",
+  value: "value",
+  revert: "revert",
+  child: "child",
+  choreopsUser: "choreops_user",
+  choreopsReward: "choreops_reward",
+  approverName: "approver_name",
+  cost: "cost",
+  bonus: "bonus",
+  notify: "notify",
+  notifyEnabled: "notify_enabled",
+  ownView: "own_view",
+  on: "on",
+  off: "off",
+  none: "none",
   noChildren: "no_children",
   noTasks: "no_tasks",
   noRules: "no_rules",
-  repairIssues: "repair_issues",
+  noRewards: "no_rewards",
+  noLinks: "no_links",
+  noChoreOpsRewards: "no_choreops_rewards",
+  noParents: "no_parents",
+  noApprovers: "no_approvers",
 };
 
 /**

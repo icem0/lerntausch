@@ -1,18 +1,26 @@
 """
 Check that every version marker of the repository carries the same version.
 
-The repository names its version in eight places: the integration's
+The repository names its version in nine places: the integration's
 ``manifest.json`` (what Home Assistant and the Marketplace read), the frontend
 cache handle ``const.FRONTEND_VERSION`` (the ``?v=`` query the browser gets),
 the Python package version, the frontend package version, the version the
-frontend module exports, the banner the frontend build writes, and the two
-documents that tell a human which version they are reading.
+frontend module exports, the two versions the **built** frontend module names
+in its banner, and the two documents that tell a human which version they are
+reading.
 
 Seven of those were once forgotten -- the release shipped a frontend module
 with a stale ``?v=`` handle, so the browser kept serving the old card from its
 cache. This script is the automation that makes that impossible: it reads every
 marker and fails when one of them differs, naming the file and the value it
 found.
+
+The **built module** is a marker of its own (**AP80**): its banner named the
+version twice -- once as the version and once as the ``?v=`` handle -- and the
+release bump forgot the second one. The banner reads the version from
+``package.json`` now, so the two cannot differ any more; and the check reads
+the **built file**, so a module that was not rebuilt after the bump fails the
+check instead of shipping a stale cache handle.
 
 Run it directly (``python scripts/check_version.py``) or through pytest
 (``tests/test_version_chain.py``). The release workflow runs it before it
@@ -36,7 +44,14 @@ MARKERS: tuple[tuple[str, str], ...] = (
     ("pyproject.toml", 'version = "{version}"'),
     ("frontend/package.json", '"version": "{version}",'),
     ("frontend/src/lerntausch-cards.ts", 'MODULE_VERSION = "{version}"'),
-    ("frontend/tsup.config.ts", "Version {version}:"),
+    (
+        "custom_components/lerntausch/frontend/lerntausch-cards.js",
+        "Version {version}: the integration registers it as",
+    ),
+    (
+        "custom_components/lerntausch/frontend/lerntausch-cards.js",
+        "lerntausch-cards.js?v={version},",
+    ),
     ("README.md", "**Status:** v{version}."),
     ("docs/STATUS.md", "version `{version}`;"),
 )

@@ -85,14 +85,17 @@ from typing import TYPE_CHECKING
 from homeassistant.core import SupportsResponse
 from homeassistant.exceptions import ServiceValidationError
 
+from . import services_tasks as tasks_svc
 from .choreops_adapter import repair_state
 from .const import (
     DOMAIN,
     SERVICE_APPROVE_ANSWER,
     SERVICE_DENY_ANSWER,
     SERVICE_EXPORT_CONFIG,
+    SERVICE_EXPORT_TASKS,
     SERVICE_IMPORT_CATALOG_TASKS,
     SERVICE_IMPORT_CONFIG,
+    SERVICE_IMPORT_TASKS,
     SERVICE_LINK_CHILD,
     SERVICE_OFFER_CHALLENGE,
     SERVICE_REPAIR_STATE,
@@ -188,6 +191,9 @@ SERVICE_NAMES = (
     # **AP22**: the export and the import of the entry's configuration.
     SERVICE_EXPORT_CONFIG,
     SERVICE_IMPORT_CONFIG,
+    # **AP81**: the task exchange format, out and in.
+    SERVICE_EXPORT_TASKS,
+    SERVICE_IMPORT_TASKS,
 )
 
 #: The actions that answer with a **response**, and what a caller may ask for.
@@ -203,6 +209,8 @@ RESPONSE_FLAGS: dict[str, SupportsResponse] = {
     # and answers with a summary a caller may ask for.
     SERVICE_EXPORT_CONFIG: SupportsResponse.ONLY,
     SERVICE_IMPORT_CONFIG: SupportsResponse.OPTIONAL,
+    SERVICE_EXPORT_TASKS: SupportsResponse.ONLY,
+    SERVICE_IMPORT_TASKS: SupportsResponse.OPTIONAL,
 }
 
 
@@ -371,6 +379,8 @@ def register_services(hass: HomeAssistant) -> None:
         # **AP22**: the configuration document of the entry, out and in.
         (SERVICE_EXPORT_CONFIG, svc_export_config, schema_export_config),
         (SERVICE_IMPORT_CONFIG, svc_import_config, schema_import_config),
+        (SERVICE_EXPORT_TASKS, tasks_svc.svc_export_tasks, tasks_svc.schema_export_tasks),
+        (SERVICE_IMPORT_TASKS, tasks_svc.svc_import_tasks, tasks_svc.schema_import_tasks),
     )
     for name, handler, schema in registrations:
         hass.services.async_register(

@@ -1,0 +1,15 @@
+{
+  "format": "lerntausch.tasks",
+  "version": 1,
+  "deck": "Beispiel Klasse 5",
+  "notes": [
+    {"id": "rechnen-7x8", "type": "number", "question": "7 · 8 = ?", "answer": 56, "grade": 3},
+    {"id": "bruch-viertel", "type": "number", "question": "Schreibe 1/4 als Dezimalzahl.", "answer": 0.25, "grade": 5},
+    {"id": "hauptstadt-fr", "type": "choice", "question": "Was ist die Hauptstadt von Frankreich?",
+     "options": ["Lyon", "Paris", "Marseille"], "correct": 1, "tags": ["erdkunde"]},
+    {"id": "englisch-hund", "type": "text", "question": "Was heißt 'Hund' auf Englisch?",
+     "answers": ["dog"], "tags": ["englisch"]},
+    {"id": "staedte-de", "type": "cloze",
+     "text": "{{c1::Berlin}} ist die Hauptstadt von {{c2::Deutschland::Land}}.", "tags": ["erdkunde"]}
+  ]
+}

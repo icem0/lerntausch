@@ -1,22 +1,31 @@
 /**
- * The LernTausch config panel (AP21).
+ * The LernTausch config panel (AP21, reworked in **AP80**).
  *
  * The panel is a **custom element**: the frontend creates it for the panel
  * core registered (``webcomponent_name``) and hands it the ``hass`` object and
  * the panel's own config. It therefore:
  *
  *  - reads the configuration of the entry **once**, through the integration's
- *    WebSocket command ``lerntausch/get_state`` -- the same rights-filtered
- *    path the cards use, never the stored state out of band;
+ *    WebSocket command ``lerntausch/get_config`` -- the rights-filtered path
+ *    the integration uses for the frontend, never the stored state out of
+ *    band;
  *  - never reads on every render: the ``hass`` object changes with every
  *    change in the home, and a read per render would be a read per heartbeat
  *    (``docs/WORKINGPLAN.md`` §5 rule 6);
- *  - shows **nothing** to a viewer without the parent's rights: a child's
- *    document carries no children, no tasks and no rules, so the panel shows
- *    the empty state.
+ *  - shows **nothing** to a viewer without the parent's rights: the command is
+ *    parent-only, so the refusal is what the panel shows -- in words, not as an
+ *    empty page.
  *
- * The panel is read-only. The config subentries of AP15/AP16 stay the way the
+ * The panel is read-only. The config subentries stay the way the
  * configuration is changed -- a second editor here could drift away from them.
+ *
+ * **The read must not get stuck** (**AP80**). A read that starts before the
+ * frontend's websocket connection is up is never answered -- core's frontend
+ * drops the message instead of answering it -- so the panel waits for the
+ * connection, gives every read a deadline and lets a new read supersede a
+ * pending one. Before **AP80** a single such read left the page on "Lade …"
+ * for ever: the button that would have read it again was disabled while the
+ * read was pending.
  */
 
 import { errorMessage } from "./card-model";
@@ -26,16 +35,41 @@ import {
   type PanelInfo,
   type PanelResolution,
   PANEL_TYPE,
-  panelStringsFor,
   resolvePanel,
 } from "./panel-model";
 import { PanelStringsLoader } from "./panel-i18n";
 import { type PanelViewState, panelRenderKey, renderPanel } from "./panel-view";
+import { panelStringsFor } from "./panel-strings";
 
 export { PANEL_TYPE };
 
-/** The command the panel reads its document with. */
-const GET_STATE = "lerntausch/get_state";
+/** The command the panel reads the configuration with. */
+const GET_CONFIG = "lerntausch/get_config";
+
+/**
+ * The deadline of one read, in milliseconds.
+ *
+ * A read that is not answered within this time is given up on: the panel
+ * shows the reason and offers the read again, instead of waiting for an
+ * answer that never comes.
+ */
+const READ_TIMEOUT_MS = 10000;
+
+/**
+ * Report whether an error is core's refusal of an unauthorized caller.
+ *
+ * The command is parent-only, so a viewer without the parent's rights gets
+ * this refusal -- and the panel says so in words instead of showing a raw
+ * error message.
+ */
+function isUnauthorized(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const record = error as { code?: unknown; message?: unknown };
+  const code = typeof record.code === "string" ? record.code.toLowerCase() : "";
+  if (code === "unauthorized") return true;
+  const message = typeof record.message === "string" ? record.message.toLowerCase() : "";
+  return message.includes("unauthorized");
+}
 
 /**
  * The panel element: the page under **Settings > Devices & services**.
@@ -45,10 +79,25 @@ export class LernTauschPanel extends HTMLElement {
   private _panel?: PanelInfo;
   private _resolution: PanelResolution = resolvePanel(undefined);
   private _error?: string;
-  private _loading = false;
+  /** The viewer is not a parent: the command refused them. */
+  private _noRights = false;
+  /** A read is in flight. */
+  private _pending = false;
+  /** The frontend is not connected yet: the read waits for the connection. */
+  private _waiting = false;
+  /** The last read did not answer: it is not repeated on every change. */
+  private _failed = false;
   private _loaded = false;
   private _loadedEntryId?: string;
   private _renderKey = "";
+  /**
+   * The number of the read that is running.
+   *
+   * Every read gets a number of its own: a read that answers after a newer
+   * read started is dropped -- its document belongs to an older state of the
+   * entry.
+   */
+  private _readId = 0;
   /**
    * The strings of Home Assistant (the same pattern the card uses).
    *
@@ -65,10 +114,17 @@ export class LernTauschPanel extends HTMLElement {
 
   /** Home Assistant hands the panel a fresh ``hass`` on every change. */
   set hass(hass: PanelHass) {
+    const wasConnected = this._hass?.connected !== false;
     this._hass = hass;
     void this._loadStrings();
     // Only the first read fetches: a new ``hass`` is not a reason to read the
     // document again.
+    if (wasConnected !== (hass.connected !== false)) {
+      // The connection came up (or went down): a read that waited for it is
+      // worth another try, and the page leaves its "waiting" state.
+      this._failed = false;
+      this._waiting = false;
+    }
     void this._load();
   }
 
@@ -109,33 +165,89 @@ export class LernTauschPanel extends HTMLElement {
   }
 
   /**
-   * Read the document of the entry.
+   * Read the configuration of the entry.
    *
-   * The command is the one the cards use: it answers with the rights-filtered
-   * view of the viewer, so a child gets their own document and the panel shows
-   * the empty state.
+   * The command is the one the panel owns: it answers with the configuration
+   * of the entry -- the children, the tasks, the rules, the rewards, the
+   * ChoreOps mappings and the parents -- and it is parent-only, so a viewer
+   * without the parent's rights is refused instead of served.
+   *
+   * The read is **bounded**: it has a deadline, and a new read supersedes a
+   * pending one. Both matter, because a read that is never answered would
+   * leave the page on "Lade …" for ever.
    */
   private async _load(force = false): Promise<void> {
     const hass = this._hass;
-    if (!hass || this._loading) return;
-    if (this._loaded && !force) return;
-    this._loading = true;
+    if (!hass) return;
+    if (!force && (this._pending || this._loaded || this._failed)) return;
+    if (hass.connected === false) {
+      // The frontend is not connected: a read now would never be answered.
+      // The panel waits for the connection -- the frontend hands out a new
+      // ``hass`` when the connection changes, and that one reads the document.
+      this._waiting = true;
+      this._render();
+      return;
+    }
+    this._waiting = false;
+    this._pending = true;
+    this._failed = false;
     this._error = undefined;
+    this._noRights = false;
+    const id = ++this._readId;
     this._render();
     try {
-      const message: Record<string, unknown> = { type: GET_STATE };
+      const message: Record<string, unknown> = { type: GET_CONFIG };
       const entryId = this._entryId();
       if (entryId) message.config_entry_id = entryId;
-      const document = await hass.callWS<PanelDocument>(message);
+      const document = await this._read(hass, message);
+      if (id !== this._readId) return; // A newer read answers now.
       this._resolution = resolvePanel(document);
       this._loadedEntryId = entryId;
       this._loaded = true;
       this._error = undefined;
+      this._noRights = false;
     } catch (error) {
-      this._error = errorMessage(error);
+      if (id !== this._readId) return; // A newer read answers now.
+      // The read did not answer: it is **not** repeated on every change in the
+      // home (the frontend hands out a new ``hass`` with every one), but the
+      // reload button reads it again.
+      this._failed = true;
+      if (isUnauthorized(error)) {
+        this._noRights = true;
+        this._error = undefined;
+      } else {
+        this._error = errorMessage(error);
+        this._noRights = false;
+      }
     } finally {
-      this._loading = false;
-      this._render();
+      if (id === this._readId) {
+        this._pending = false;
+        this._render();
+      }
+    }
+  }
+
+  /**
+   * One read, with a deadline.
+   *
+   * The read is abandoned when it is not answered within
+   * {@link READ_TIMEOUT_MS}: the caller reports the timeout as an error, so
+   * the page says what happened and offers the read again.
+   */
+  private async _read(
+    hass: PanelHass,
+    message: Record<string, unknown>,
+  ): Promise<PanelDocument> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const deadline = new Promise<never>((_resolve, reject) => {
+      timer = setTimeout(() => {
+        reject(new Error("timeout"));
+      }, READ_TIMEOUT_MS);
+    });
+    try {
+      return await Promise.race([hass.callWS<PanelDocument>(message), deadline]);
+    } finally {
+      if (timer !== undefined) clearTimeout(timer);
     }
   }
 
@@ -146,8 +258,9 @@ export class LernTauschPanel extends HTMLElement {
     const view: PanelViewState = {
       strings: panelStringsFor(this._language(), this._strings.overrides),
       resolution: this._resolution,
-      loading: this._loading,
+      loading: this._pending || this._waiting,
       error: this._error,
+      noRights: this._noRights,
       language: this._language(),
     };
     const key = panelRenderKey(view);

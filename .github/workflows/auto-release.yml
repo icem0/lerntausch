@@ -1,0 +1,78 @@
+name: auto-release
+
+# Publishes the GitHub release as soon as a version bump lands on main, so the
+# Marketplace offers the update without a manual step. It runs only when the
+# manifest names a version that has no tag yet; every other push to main is a
+# no-op. A release created with GITHUB_TOKEN does not trigger release.yml
+# (GitHub starts no workflows from GITHUB_TOKEN events), so this workflow
+# builds and attaches lerntausch.zip itself, exactly like release.yml.
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+concurrency:
+  group: auto-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Tag and publish the manifest version
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Read the manifest version
+        id: version
+        run: |
+          version=$(python -c 'import json; print(json.load(open("custom_components/lerntausch/manifest.json"))["version"])')
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "v$version is already tagged, nothing to release"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "releasing v$version"
+          fi
+
+      - name: Check every version marker agrees
+        if: steps.version.outputs.exists == 'false'
+        run: python scripts/check_version.py
+
+      - name: Build integration zip
+        if: steps.version.outputs.exists == 'false'
+        run: |
+          cd custom_components
+          zip -r ../lerntausch.zip lerntausch \
+            -x "*/__pycache__/*" "*.pyc" "*.pyo" ".DS_Store"
+          cd ..
+          if unzip -l lerntausch.zip | grep -q "__pycache__\|\.pyc"; then
+            echo "the release archive contains compiled leftovers" >&2
+            exit 1
+          fi
+
+      - name: Publish the release
+        if: steps.version.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          notes="docs/RELEASE-v${VERSION}.md"
+          if [ -f "$notes" ]; then
+            gh release create "v${VERSION}" lerntausch.zip \
+              --target "$GITHUB_SHA" --title "v${VERSION}" --notes-file "$notes"
+          else
+            gh release create "v${VERSION}" lerntausch.zip \
+              --target "$GITHUB_SHA" --title "v${VERSION}" --generate-notes
+          fi

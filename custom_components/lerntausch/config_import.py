@@ -50,7 +50,7 @@ if TYPE_CHECKING:
 
     from .coordinator import LernTauschCoordinator
 
-__all__ = ["import_config"]
+__all__ = ["SubentryWriter", "import_config"]
 
 
 class _Writer:
@@ -124,6 +124,10 @@ class _Writer:
             await coordinator.async_update(self.entry)
         except Exception:
             return
+
+
+#: The writer with its undo, shared with the task import of **AP81**.
+SubentryWriter = _Writer
 
 
 def _existing(entry: ConfigEntry) -> ExistingConfig:

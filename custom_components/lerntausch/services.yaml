@@ -366,3 +366,53 @@ lerntausch_import_config:
       selector:
         text:
           multiline: true
+
+lerntausch_export_tasks:
+  fields:
+    config_entry_id:
+      required: false
+      advanced: true
+      selector:
+        config_entry:
+          integration: lerntausch
+    format:
+      required: false
+      selector:
+        select:
+          mode: dropdown
+          translation_key: config_document_format
+          options:
+            - json
+            - csv
+    deck:
+      required: false
+      selector:
+        text: {}
+
+lerntausch_import_tasks:
+  fields:
+    config_entry_id:
+      required: false
+      advanced: true
+      selector:
+        config_entry:
+          integration: lerntausch
+    format:
+      required: false
+      selector:
+        select:
+          mode: dropdown
+          translation_key: config_document_format
+          options:
+            - json
+            - csv
+    dry_run:
+      required: false
+      default: false
+      selector:
+        boolean: {}
+    document:
+      required: true
+      selector:
+        text:
+          multiline: true

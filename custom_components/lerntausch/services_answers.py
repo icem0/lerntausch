@@ -51,7 +51,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from .choreops_report import report_choreops_decision
-from .logic import Workflow
+from .logic import REWARD_SOURCE_CHOREOPS, Workflow
 from .reward_events import fire_reward_decision
 from .services_rights import CALLER_USER_ID_KEY
 from .services_target import resolve_coordinator
@@ -129,7 +129,19 @@ async def svc_approve_answer(
         granted=True,
         user_id=user_id,
     )
-    await coordinator.async_apply_rewards(before)
+    # A challenge that came from ChoreOps has already had its reward approved
+    # by the bridge: the ChoreOps-reward path of AP79 must not redeem it a
+    # second time.
+    skip = (
+        ((request.child_id, request.privilege),)
+        if request is not None and request.source == REWARD_SOURCE_CHOREOPS
+        else ()
+    )
+    await coordinator.async_apply_rewards(
+        before,
+        user_id=user_id,
+        skip_choreops=skip,
+    )
     fire_reward_decision(
         hass,
         challenge_id,
@@ -186,7 +198,7 @@ async def svc_deny_answer(
         granted=False,
         user_id=user_id,
     )
-    await coordinator.async_apply_rewards(before)
+    await coordinator.async_apply_rewards(before, user_id=user_id)
     fire_reward_decision(
         hass,
         challenge_id,

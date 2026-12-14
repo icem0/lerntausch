@@ -557,3 +557,30 @@ def test_the_integration_unloads_the_bridge_with_its_entry() -> None:
     expect(hass.tracked_state_changes() == 0, "the listener is gone with the entry")
     _set_state(hass, entity_id, "requested")
     expect(coordinator.state.challenges == (), "the unloaded bridge offers no task")
+
+
+def test_the_bridge_uses_core_helper_not_a_hass_method() -> None:
+    """
+    The bridge listens through core's ``helpers.event`` function (0.7.2).
+
+    Core's ``HomeAssistant`` has no ``async_track_state_change_event`` method;
+    the shim used to offer one, and the bridge called it -- green here, an
+    ``AttributeError`` at entry setup in real Home Assistant.
+    """
+    from homeassistant.helpers import event as core_event
+
+    from custom_components.lerntausch import choreops_bridge
+
+    expect(
+        not hasattr(HomeAssistant, "async_track_state_change_event"),
+        "the shim must not offer a method core does not have",
+    )
+    expect(
+        choreops_bridge.async_track_state_change_event
+        is core_event.async_track_state_change_event,
+        "the bridge imports core's helper function",
+    )
+    expect(
+        getattr(ChoreOpsBridge._on_state_change, "_hass_callback", False),
+        "the listener is a @callback, so core runs it in the loop",
+    )
