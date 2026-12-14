@@ -23,6 +23,9 @@
       "invalid_budget": "The value has to be a whole number within the given bounds.",
       "invalid_history_days": "The retention has to lie between 1 and 3650 days.",
       "invalid_palette": "Please enter the colours as comma separated hex values (e.g. #e63946, #f77f00)."
+    },
+    "abort": {
+      "single_instance_allowed": "LernTausch is already set up. Children, tasks and rules are added as subentries of the existing entry."
     }
   },
   "config_subentries": {
@@ -1014,6 +1017,11 @@
         "scene_turn_on": "Run scene",
         "script_turn_on": "Run script"
       }
+    }
+  },
+  "exceptions": {
+    "duplicate_entry": {
+      "message": "LernTausch supports one entry only. The data belongs to \"{owner}\"; please delete the entry \"{entry}\"."
     }
   }
 }

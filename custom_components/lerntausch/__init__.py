@@ -120,11 +120,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """
     from .coordinator import LernTauschCoordinator
     from .devices import register_child_devices
+    from .entry_guard import ensure_store_owner
     from .frontend_resources import async_register_frontend
     from .notify_helper import LernTauschNotifier, push_child_notifications
     from .panel_registration import async_register_config_panel
     from .subentry_reload import async_reload_on_subentry_change
 
+    # A second entry from before 0.8.3 must not rebuild -- and overwrite --
+    # the shared store from its own subentries.
+    ensure_store_owner(hass, entry)
     coordinator = LernTauschCoordinator(hass)
     await coordinator.async_new(entry)
     await async_register_frontend(hass)
