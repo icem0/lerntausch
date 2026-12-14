@@ -47,6 +47,21 @@ const configDocument = {
   approvers: [],
 };
 
+/** Click the tab of one page. */
+function clickTab(panel: unknown, tab: string): void {
+  const element = {
+    dataset: { action: "tab", tab },
+    closest: () => element,
+  };
+  (panel as { shadowRoot: { click: (target: unknown) => void } }).shadowRoot.click(element);
+}
+
+/** Type into one filter of the task page. */
+function inputFilter(panel: unknown, filter: string, value: string): void {
+  const root = panel as { shadowRoot: { input: (target: unknown) => void } };
+  root.shadowRoot.input({ dataset: { filter }, value });
+}
+
 afterEach(() => {
   vi.useRealTimers();
 });
@@ -69,9 +84,53 @@ describe("the config panel element (AP21, AP80)", () => {
     const panel = new LernTauschPanel();
     panel.hass = hass;
     await settle();
+    clickTab(panel, "children");
     const markup = markupOf(panel);
     expect(markup).toContain("Anna");
     expect(markup).toContain("u-anna");
+  });
+
+  it("switches between its pages", async () => {
+    const { hass } = hassWithDocument(configDocument);
+    const panel = new LernTauschPanel();
+    panel.hass = hass;
+    await settle();
+    expect(markupOf(panel)).not.toContain("u-anna");
+    clickTab(panel, "children");
+    expect(markupOf(panel)).toContain("u-anna");
+    clickTab(panel, "tasks");
+    expect(markupOf(panel)).not.toContain("u-anna");
+    expect(markupOf(panel)).toContain("No tasks configured.");
+  });
+
+  it("filters the tasks while the parent types", async () => {
+    const { hass } = hassWithDocument({
+      ...configDocument,
+      tasks: [
+        { task_id: "fluss-1", kind: "mc", question: "Längster Fluss?", subject: "geography", grade: 5 },
+        { task_id: "rechnen-1", kind: "math", question: "7 · 8 = ?", subject: "math", grade: 3 },
+      ],
+    });
+    const panel = new LernTauschPanel();
+    panel.hass = hass;
+    await settle();
+    clickTab(panel, "tasks");
+    expect(markupOf(panel)).toContain("Längster Fluss?");
+    expect(markupOf(panel)).toContain("7 · 8 = ?");
+    inputFilter(panel, "search", "fluss");
+    expect(markupOf(panel)).toContain("Längster Fluss?");
+    expect(markupOf(panel)).not.toContain("7 · 8 = ?");
+  });
+
+  it("reads the document again when it is attached again", async () => {
+    const { hass, reads } = hassWithDocument(configDocument);
+    const panel = new LernTauschPanel();
+    panel.hass = hass;
+    await settle();
+    expect(reads()).toBe(1);
+    panel.connectedCallback();
+    await settle();
+    expect(reads()).toBe(2);
   });
 
   it("reads the configuration, not the runtime document", async () => {

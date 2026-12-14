@@ -14,9 +14,10 @@ record per configured object, in the order the entry configures them:
 
 * a **child** by its id, its name, its account, its class, its birth year and
   its school type;
-* a **task** by its id, its kind, its **question** and the class it is meant
-  for -- the payload's answer is never copied (the panel is a Settings page, but
-  the whitelist is the same one every other frontend surface uses);
+* a **task** by its id, its kind, its **question**, the class it is meant
+  for, its catalog Fach and its tags -- the payload's answer is never copied
+  (the panel is a Settings page, but the whitelist is the same one every other
+  frontend surface uses);
 * a **rule** by its id, its privilege, the tasks it names and its three budgets;
 * a **reward** by its privilege, its entity and its action (**AP60**);
 * a **ChoreOps mapping** by its child, its privilege and the ChoreOps names
@@ -38,6 +39,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from .logic.catalog import catalog_topics_of
+from .logic.catalog_query import catalog_subject_of
 from .ws_payload_filter import sanitize_task_payload
 
 if TYPE_CHECKING:
@@ -70,11 +73,17 @@ def _task_view(task: Task) -> dict[str, Any]:
     """
     payload = sanitize_task_payload(task)
     grade = task.payload.get("grade")
+    tags = task.payload.get("tags")
+    own_tags = [str(tag) for tag in tags] if isinstance(tags, list) else []
     return {
         "task_id": task.task_id,
         "kind": task.kind.value,
         "question": str(payload.get("question", "")),
         "grade": grade if isinstance(grade, int) and not isinstance(grade, bool) else None,
+        # The grouping keys of the task page: the Fach of a catalog task and
+        # the tags of the task (its own plus the catalog's), never the answer.
+        "subject": catalog_subject_of(task.task_id),
+        "tags": list(dict.fromkeys([*own_tags, *catalog_topics_of(task.task_id)])),
     }
 
 

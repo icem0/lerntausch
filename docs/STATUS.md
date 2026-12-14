@@ -47,7 +47,7 @@ Project state for the Coding Agent. Read alongside the Pflichtenheft.
 
 ## Decisions
 
-- Repo is a Marketplace/custom integration repository (integration + bundled card), version `0.7.2`; see `docs/marketplace.md`.
+- Repo is a Marketplace/custom integration repository (integration + bundled card), version `0.8.0`; see `docs/marketplace.md`.
 - Domain `lerntausch`; issue tracker key `lerntausch`.
 - Storage key `lerntausch.data`, version `1`, migration hook reserved.
 - Storage `Store` call fixed in AP09 to the HA core argument order `Store(hass, version, key)` (was swapped in AP07); the key/version semantics are unchanged, only the binding.
@@ -637,6 +637,19 @@ The hassfest build of the AP18 commit was red with one `[DEPENDENCIES]` error:
   collector over `custom_components/lerntausch/**/*.py` with the new manifest reports
   no unresolved component. `pytest -q`, `ruff check custom_components tests` and
   `mypy --strict custom_components/lerntausch/logic` are green.
+
+## v0.8.0 -- Einstellungsseite mit Bereichen und Aufgabenverwaltung (2026-12-14)
+
+- **Bug "nur ein Kind":** Core ruft beim Hinzufügen/Entfernen eines Subentries nur
+  Update-Listener auf (`_async_save_and_notify`) und lädt den Eintrag nicht neu. Ein
+  Update-Listener ist neben `OptionsFlowWithReload` und `async_update_reload_and_abort`
+  verboten, deshalb hört `subentry_reload.py` auf `SIGNAL_CONFIG_ENTRY_CHANGED` und lädt
+  den Eintrag einmal neu, sobald sich die Menge der Subentry-Ids ändert.
+- **Panel mit Reitern** (Übersicht, Kinder, Aufgaben, Regeln, Prämien, ChoreOps, Eltern),
+  Reiter im URL-Hash; das Panel liest beim erneuten Einhängen neu.
+- **Aufgabenseite** (`panel-tasks.ts`, `panel-tasks-view.ts`): Suche, Filter nach Fach,
+  Klasse, Art und Thema, Gruppierung, Paginierung. `get_config` liefert dafür je Aufgabe
+  `subject` (Katalog-Fach) und `tags` (eigene + Katalog-Themen).
 
 ## v0.7.2 hotfix release (2026-12-11)
 

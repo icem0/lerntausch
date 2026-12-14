@@ -115,6 +115,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     from .frontend_resources import async_register_frontend
     from .notify_helper import LernTauschNotifier, push_child_notifications
     from .panel_registration import async_register_config_panel
+    from .subentry_reload import async_reload_on_subentry_change
 
     coordinator = LernTauschCoordinator(hass)
     await coordinator.async_new(entry)
@@ -138,6 +139,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         coordinator.clock(),
     )
     await _async_setup_bridge(hass, entry, coordinator)
+    # A subentry added or removed in the UI reloads the entry: core only calls
+    # update listeners for that, and this integration has none.
+    async_reload_on_subentry_change(hass, entry)
     return True
 
 

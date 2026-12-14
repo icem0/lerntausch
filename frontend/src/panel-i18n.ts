@@ -21,6 +21,7 @@
  * always *the translations of Home Assistant first, the fallback second*.
  */
 
+import { type PanelLabels } from "./panel-labels";
 import { type PanelHass } from "./panel-model";
 import { type PanelStrings } from "./panel-strings";
 
@@ -107,6 +108,38 @@ export const PANEL_STRING_NAMES: Record<keyof PanelStrings, string> = {
   noChoreOpsRewards: "no_choreops_rewards",
   noParents: "no_parents",
   noApprovers: "no_approvers",
+  tabOverview: "tab_overview",
+  tabChoreops: "tab_choreops",
+  pages: "pages",
+  openSettings: "open_settings",
+  overviewHint: "overview_hint",
+  search: "search",
+  searchPlaceholder: "search_placeholder",
+  subject: "subject",
+  topics: "topics",
+  allSubjects: "all_subjects",
+  noSubject: "no_subject",
+  allGrades: "all_grades",
+  noGrade: "no_grade",
+  gradeN: "grade_n",
+  allKinds: "all_kinds",
+  allTopics: "all_topics",
+  groupBy: "group_by",
+  groupNone: "group_none",
+  usedBy: "used_by",
+  notUsed: "not_used",
+  range: "range",
+  filtered: "filtered",
+  noMatch: "no_match",
+  resetFilters: "reset_filters",
+  previous: "previous",
+  next: "next",
+  pageOf: "page_of",
+  perPage: "per_page",
+  more: "more",
+  kindMath: "kind_math",
+  kindMc: "kind_mc",
+  kindVocab: "kind_vocab",
 };
 
 /**
@@ -117,20 +150,35 @@ export const PANEL_STRING_NAMES: Record<keyof PanelStrings, string> = {
  * without the API and a failed load both leave the fallback in place.
  */
 export async function loadPanelStrings(hass: PanelHass): Promise<Partial<PanelStrings>> {
+  return (await loadPanelTranslations(hass)).overrides;
+}
+
+/** The panel strings plus a lookup of the other ``selector`` blocks. */
+async function loadPanelTranslations(
+  hass: PanelHass,
+): Promise<{ overrides: Partial<PanelStrings>; labels?: PanelLabels }> {
   const overrides: Partial<PanelStrings> = {};
   const load = hass.loadBackendTranslation;
-  if (!load) return overrides;
+  if (!load) return { overrides };
   let localize: (key: string) => string;
   try {
     localize = await load(PANEL_CATEGORY, PANEL_DOMAIN);
   } catch {
-    return overrides;
+    return { overrides };
   }
   for (const [field, name] of Object.entries(PANEL_STRING_NAMES)) {
     const value = localize(panelKey(name));
     if (value) overrides[field as keyof PanelStrings] = value;
   }
-  return overrides;
+  // The names of the Fächer and topics: the blocks the import action uses.
+  const labels: PanelLabels = (block, key) => {
+    try {
+      return localize(`component.${PANEL_DOMAIN}.${PANEL_CATEGORY}.${block}.options.${key}`) || "";
+    } catch {
+      return "";
+    }
+  };
+  return { overrides, labels };
 }
 
 /**
@@ -147,7 +195,13 @@ export async function loadPanelStrings(hass: PanelHass): Promise<Partial<PanelSt
  */
 export class PanelStringsLoader {
   private _overrides?: Partial<PanelStrings>;
+  private _labels?: PanelLabels;
   private _language?: string;
+
+  /** The names of Fächer and topics, once the translations have arrived. */
+  get labels(): PanelLabels | undefined {
+    return this._labels;
+  }
 
   /** The strings of Home Assistant, once they have arrived. */
   get overrides(): Partial<PanelStrings> | undefined {
@@ -163,10 +217,11 @@ export class PanelStringsLoader {
   async load(hass: PanelHass, language: string): Promise<boolean> {
     if (this._language === language) return false;
     this._language = language;
-    const overrides = await loadPanelStrings(hass);
+    const { overrides, labels } = await loadPanelTranslations(hass);
     // The language may have changed while the load was running.
     if (this._language !== language) return false;
     this._overrides = overrides;
+    this._labels = labels;
     return true;
   }
 }

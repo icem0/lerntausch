@@ -19,6 +19,13 @@
  * The panel is read-only. The config subentries stay the way the
  * configuration is changed -- a second editor here could drift away from them.
  *
+ * **Pages** (December 2026): the panel shows one page at a time -- an overview
+ * and one page per area -- and remembers the page in the URL's hash, so a
+ * reload stays on it. The task page keeps its search, filters and page as
+ * element state; typing re-renders only the results, so the field keeps focus.
+ * The document is read again whenever the panel is attached again, so a child
+ * added under "Configure" shows up when the parent comes back.
+ *
  * **The read must not get stuck** (**AP80**). A read that starts before the
  * frontend's websocket connection is up is never answered -- core's frontend
  * drops the message instead of answering it -- so the panel waits for the
@@ -38,8 +45,17 @@ import {
   resolvePanel,
 } from "./panel-model";
 import { PanelStringsLoader } from "./panel-i18n";
-import { type PanelViewState, panelRenderKey, renderPanel } from "./panel-view";
+import {
+  type PanelTab,
+  type PanelViewState,
+  SETTINGS_PATH,
+  isPanelTab,
+  panelRenderKey,
+  renderPanel,
+} from "./panel-view";
 import { panelStringsFor } from "./panel-strings";
+import { type TaskGrouping, type TaskQuery, defaultTaskQuery } from "./panel-tasks";
+import { renderTaskResults } from "./panel-tasks-view";
 
 export { PANEL_TYPE };
 
@@ -105,11 +121,28 @@ export class LernTauschPanel extends HTMLElement {
    * built-in fallback.
    */
   private readonly _strings = new PanelStringsLoader();
+  /** The page the parent is on. */
+  private _tab: PanelTab = readTab();
+  /** The search and filters of the task page. */
+  private _taskQuery: TaskQuery = defaultTaskQuery();
 
   constructor() {
     super();
     const root = this.attachShadow({ mode: "open" });
     root.addEventListener("click", (event) => this._onClick(event));
+    root.addEventListener("input", (event) => this._onInput(event));
+    root.addEventListener("change", (event) => this._onInput(event));
+  }
+
+  /**
+   * The panel was attached (again).
+   *
+   * The frontend keeps the element while the parent is on another page -- for
+   * example adding a child under "Configure". Coming back reads the document
+   * again, so the new child is there without pressing "Reload".
+   */
+  connectedCallback(): void {
+    if (this._loaded) void this._load(true);
   }
 
   /** Home Assistant hands the panel a fresh ``hass`` on every change. */
@@ -251,29 +284,115 @@ export class LernTauschPanel extends HTMLElement {
     }
   }
 
-  /** Render the panel. */
-  private _render(): void {
-    const root = this.shadowRoot;
-    if (!root) return;
-    const view: PanelViewState = {
+  private _view(): PanelViewState {
+    return {
       strings: panelStringsFor(this._language(), this._strings.overrides),
       resolution: this._resolution,
       loading: this._pending || this._waiting,
       error: this._error,
       noRights: this._noRights,
       language: this._language(),
+      tab: this._tab,
+      taskQuery: this._taskQuery,
+      labels: this._strings.labels,
     };
+  }
+
+  /** Render the panel. */
+  private _render(): void {
+    const root = this.shadowRoot;
+    if (!root) return;
+    const view = this._view();
     const key = panelRenderKey(view);
     if (key === this._renderKey) return;
     this._renderKey = key;
     root.innerHTML = renderPanel(view);
   }
 
+  /**
+   * Render the results of the task page only.
+   *
+   * The toolbar stays as it is, so the search field keeps its focus and caret
+   * while the parent types. Without the container the whole panel renders.
+   */
+  private _renderResults(): void {
+    const container = this.shadowRoot?.querySelector<HTMLElement>(".task-results");
+    if (!container) {
+      this._render();
+      return;
+    }
+    const view = this._view();
+    this._renderKey = panelRenderKey(view);
+    container.innerHTML = renderTaskResults(view);
+  }
+
   private _onClick(event: Event): void {
     const target = event.target as HTMLElement | null;
     if (!target) return;
-    const action = target.closest<HTMLElement>("[data-action]")?.dataset.action;
-    // The panel is read-only, so the only thing to do is to read it again.
+    const element = target.closest<HTMLElement>("[data-action]");
+    const action = element?.dataset.action;
+    // The panel is read-only: it reads again, switches pages and pages tasks.
     if (action === "reload") void this._load(true);
+    else if (action === "tab" && isPanelTab(element?.dataset.tab)) this._showTab(element.dataset.tab);
+    else if (action === "page") {
+      this._taskQuery = { ...this._taskQuery, page: Number(element?.dataset.page) || 1 };
+      this._renderResults();
+    } else if (action === "reset-filters") {
+      this._taskQuery = { ...defaultTaskQuery(), group: this._taskQuery.group, pageSize: this._taskQuery.pageSize };
+      this._renderKey = "";
+      this._render();
+    } else if (action === "settings") {
+      event.preventDefault();
+      navigate(SETTINGS_PATH);
+    }
   }
+
+  /** Show one page and remember it in the URL's hash. */
+  private _showTab(tab: PanelTab): void {
+    this._tab = tab;
+    writeTab(tab);
+    this._render();
+  }
+
+  /** A filter of the task page changed. */
+  private _onInput(event: Event): void {
+    const target = event.target as (HTMLInputElement | HTMLSelectElement) | null;
+    const filter = target?.dataset?.filter;
+    if (!target || !filter) return;
+    const value = String(target.value ?? "");
+    const query: TaskQuery = { ...this._taskQuery, page: 1 };
+    if (filter === "search") {
+      // Typing: only the results change, the field keeps its focus.
+      if (event.type !== "input" || value === query.search) return;
+      this._taskQuery = { ...query, search: value };
+      this._renderResults();
+      return;
+    }
+    if (filter === "group") query.group = value as TaskGrouping;
+    else if (filter === "pageSize") query.pageSize = Number(value) || query.pageSize;
+    else if (filter === "subject" || filter === "grade" || filter === "kind" || filter === "topic") {
+      query[filter] = value;
+    } else return;
+    this._taskQuery = query;
+    this._renderResults();
+  }
+}
+
+/** The page named in the URL's hash, the overview when it names none. */
+function readTab(): PanelTab {
+  const hash = typeof location === "undefined" ? "" : location.hash.replace(/^#/, "");
+  return isPanelTab(hash) ? hash : "overview";
+}
+
+/** Remember the page in the URL's hash without a new history entry. */
+function writeTab(tab: PanelTab): void {
+  if (typeof history === "undefined" || typeof location === "undefined") return;
+  history.replaceState(history.state, "", `${location.pathname}${location.search}#${tab}`);
+}
+
+/** Navigate inside the Home Assistant frontend (its own ``location-changed`` event). */
+function navigate(path: string): void {
+  if (typeof history === "undefined" || typeof window === "undefined") return;
+  history.pushState(null, "", path);
+  window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
 }

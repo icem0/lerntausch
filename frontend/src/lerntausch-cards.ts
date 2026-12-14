@@ -60,7 +60,7 @@ export { CARD_TYPE };
  * Version of this built module. It is the `?v=` cache handle the integration
  * registers (`custom_components/lerntausch/frontend_resources.py`).
  */
-export const MODULE_VERSION = "0.7.2";
+export const MODULE_VERSION = "0.8.0";
 
 /**
  * The card element: `type: custom:lerntausch-cards` on a dashboard.

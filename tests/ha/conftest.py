@@ -290,6 +290,8 @@ class HomeAssistant:
         self.auth = _FakeAuth(self)
         # **AP76**: the listeners of ``async_track_state_change_event``.
         self._state_listeners: list[tuple[set[str], object]] = []
+        # The targets of ``helpers.dispatcher``, keyed by signal.
+        self._dispatcher: dict[str, list[Callable[..., object]]] = {}
 
     async def async_add_executor_job(
         self,
@@ -1443,7 +1445,14 @@ class _FakeConfigEntries:
         """Add a subentry to an entry, refusing a duplicate ``unique_id`` (core API)."""
         self._raise_if_subentry_unique_id_exists(entry, subentry.unique_id, subentry.subentry_type)
         entry.subentries = entry.subentries | {subentry.subentry_id: subentry}
+        self._changed(entry)
         return True
+
+    def _changed(self, entry: ConfigEntry) -> None:
+        """Dispatch core's ``SIGNAL_CONFIG_ENTRY_CHANGED`` for an updated entry."""
+        async_dispatcher_send(
+            self.hass, SIGNAL_CONFIG_ENTRY_CHANGED, ConfigEntryChange.UPDATED, entry
+        )
 
     def async_remove_subentry(
         self,
@@ -1457,6 +1466,7 @@ class _FakeConfigEntries:
         except KeyError as err:
             raise UnknownSubEntryError from err
         entry.subentries = subentries
+        self._changed(entry)
         return True
 
     def async_update_subentry(
@@ -1482,6 +1492,8 @@ class _FakeConfigEntries:
         if data is not _UNCHANGED and dict(subentry.data) != data:
             changed = True
             object.__setattr__(subentry, "data", MappingProxyType(dict(data)))
+        if changed:
+            self._changed(entry)
         return changed
 
     async def async_forward_entry_setups(
@@ -2971,6 +2983,40 @@ def async_track_state_change_event(
     return hass._track_state_change(entity_ids, action)
 
 
+class ConfigEntryChange(StrEnum):
+    """Core's ``config_entries.ConfigEntryChange``: what a dispatched change was."""
+
+    ADDED = "added"
+    REMOVED = "removed"
+    UPDATED = "updated"
+
+
+#: Core's ``config_entries.SIGNAL_CONFIG_ENTRY_CHANGED``.
+SIGNAL_CONFIG_ENTRY_CHANGED = "config_entry_changed"
+
+
+def async_dispatcher_connect(
+    hass: HomeAssistant,
+    signal: str,
+    target: Callable[..., object],
+) -> Callable[[], None]:
+    """
+    Core's ``helpers/dispatcher.py`` ``async_dispatcher_connect``.
+
+    The target is remembered per signal; the return value disconnects it again.
+    Core's unsubscribe is not idempotent either, so the shim raises on a second call.
+    """
+    targets = hass._dispatcher.setdefault(signal, [])  # noqa: SLF001
+    targets.append(target)
+    return lambda: targets.remove(target)
+
+
+def async_dispatcher_send(hass: HomeAssistant, signal: str, *args: object) -> None:
+    """Call every target connected to ``signal`` with ``args`` (core's send)."""
+    for target in list(hass._dispatcher.get(signal, [])):  # noqa: SLF001
+        target(*args)
+
+
 def _install_homeassistant_shim() -> None:
     """
     Insert the fake ``homeassistant`` package tree into ``sys.modules``.
@@ -3004,6 +3050,7 @@ def _install_homeassistant_shim() -> None:
         "homeassistant.helpers",
         "homeassistant.helpers.config_validation",
         "homeassistant.helpers.device_registry",
+        "homeassistant.helpers.dispatcher",
         "homeassistant.helpers.entity",
         "homeassistant.helpers.entity_component",
         "homeassistant.helpers.entity_platform",
@@ -3050,6 +3097,8 @@ def _install_homeassistant_shim() -> None:
     config_entries.OptionsFlowWithReload = OptionsFlowWithReload
     config_entries.UnknownEntry = UnknownEntryError
     config_entries.UnknownSubEntry = UnknownSubEntryError
+    config_entries.ConfigEntryChange = ConfigEntryChange
+    config_entries.SIGNAL_CONFIG_ENTRY_CHANGED = SIGNAL_CONFIG_ENTRY_CHANGED
 
     exceptions = modules["homeassistant.exceptions"]
     exceptions.HomeAssistantError = HomeAssistantError
@@ -3076,6 +3125,11 @@ def _install_homeassistant_shim() -> None:
     helpers = modules["homeassistant.helpers"]
     helpers.config_validation = modules["homeassistant.helpers.config_validation"]
     helpers.device_registry = modules["homeassistant.helpers.device_registry"]
+    helpers.dispatcher = modules["homeassistant.helpers.dispatcher"]
+    modules["homeassistant.helpers.dispatcher"].async_dispatcher_connect = (
+        async_dispatcher_connect
+    )
+    modules["homeassistant.helpers.dispatcher"].async_dispatcher_send = async_dispatcher_send
     helpers.entity = modules["homeassistant.helpers.entity"]
     helpers.entity_component = modules["homeassistant.helpers.entity_component"]
     helpers.entity_platform = modules["homeassistant.helpers.entity_platform"]

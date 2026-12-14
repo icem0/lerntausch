@@ -8,7 +8,7 @@
  * load is pending and for every string Home Assistant does not know.
  *
  * The trees live in their own module so the model (the types and the
- * resolution) stays readable: the panel shows eight sections now, and every
+ * resolution) stays readable: the panel shows several pages now, and every
  * section brings its own headings and its own column names.
  */
 
@@ -91,15 +91,79 @@ export interface PanelStrings {
   noChoreOpsRewards: string;
   noParents: string;
   noApprovers: string;
+
+  /** The pages and the task page (December 2026). */
+  /** The tab of the overview page. */
+  tabOverview: string;
+  /** The tab of the ChoreOps page. */
+  tabChoreops: string;
+  /** The label of the tab bar. */
+  pages: string;
+  /** The link to the integration's settings page. */
+  openSettings: string;
+  /** What the overview page says above its tiles. */
+  overviewHint: string;
+  /** The search field of the task page. */
+  search: string;
+  /** The placeholder of the search field. */
+  searchPlaceholder: string;
+  /** The Fach of a task. */
+  subject: string;
+  /** The tags of a task. */
+  topics: string;
+  /** The filter option that keeps every Fach. */
+  allSubjects: string;
+  /** A task without a Fach. */
+  noSubject: string;
+  /** The filter option that keeps every class. */
+  allGrades: string;
+  /** A task without a class. */
+  noGrade: string;
+  /** One class, %grade% is replaced. */
+  gradeN: string;
+  /** The filter option that keeps every kind. */
+  allKinds: string;
+  /** The filter option that keeps every tag. */
+  allTopics: string;
+  /** The grouping select of the task page. */
+  groupBy: string;
+  /** No grouping at all. */
+  groupNone: string;
+  /** The column with the rules that name a task. */
+  usedBy: string;
+  /** A task no rule names. */
+  notUsed: string;
+  /** The range of the shown tasks; %from%, %to% and %count% are replaced. */
+  range: string;
+  /** How many of all tasks the filters keep; %count% and %total% are replaced. */
+  filtered: string;
+  /** No task passes the filters. */
+  noMatch: string;
+  /** The button that clears every filter. */
+  resetFilters: string;
+  /** The button to the previous page. */
+  previous: string;
+  /** The button to the next page. */
+  next: string;
+  /** The page indicator; %page% and %pages% are replaced. */
+  pageOf: string;
+  /** The page size select. */
+  perPage: string;
+  /** More entries than shown; %count% is replaced. */
+  more: string;
+  /** The kind math. */
+  kindMath: string;
+  /** The kind multiple choice. */
+  kindMc: string;
+  /** The kind short answer. */
+  kindVocab: string;
 }
 
 const DE: PanelStrings = {
   heading: "LernTausch",
   reload: "Neu laden",
   hint:
-    "Diese Seite zeigt, was dieser Eintrag eingerichtet hat. Geändert wird " +
-    "unter „Konfigurieren“ über die Kind-, Aufgaben-, Regel-, Prämien-, " +
-    "ChoreOps- und Eltern-Untereinträge.",
+    "Diese Seite zeigt, was dieser Eintrag eingerichtet hat.",
   loading: "Lade …",
   error: "Fehler",
   noRights:
@@ -155,14 +219,45 @@ const DE: PanelStrings = {
   noChoreOpsRewards: "Keine ChoreOps-Prämien eingerichtet.",
   noParents: "Keine Elternteile eingerichtet.",
   noApprovers: "Keine weiteren freigabeberechtigten Konten.",
+  tabOverview: "Übersicht",
+  tabChoreops: "ChoreOps",
+  pages: "Bereiche",
+  openSettings: "Ändern unter „Konfigurieren“ (Kinder, Aufgaben, Regeln, Prämien, Eltern)",
+  overviewHint: "Wähle einen Bereich, um alle Einträge zu sehen.",
+  search: "Suchen",
+  searchPlaceholder: "Frage, Id oder Thema …",
+  subject: "Fach",
+  topics: "Themen",
+  allSubjects: "Alle Fächer",
+  noSubject: "Ohne Fach",
+  allGrades: "Alle Klassen",
+  noGrade: "Ohne Klasse",
+  gradeN: "Klasse %grade%",
+  allKinds: "Alle Arten",
+  allTopics: "Alle Themen",
+  groupBy: "Gruppieren nach",
+  groupNone: "nicht gruppieren",
+  usedBy: "Verwendet in",
+  notUsed: "keiner Regel",
+  range: "%from%–%to% von %count%",
+  filtered: "%count% von %total% Aufgaben passen",
+  noMatch: "Keine Aufgabe passt zu den Filtern.",
+  resetFilters: "Filter zurücksetzen",
+  previous: "Zurück",
+  next: "Weiter",
+  pageOf: "Seite %page% von %pages%",
+  perPage: "pro Seite",
+  more: "… und %count% weitere",
+  kindMath: "Rechnen",
+  kindMc: "Auswahl",
+  kindVocab: "Kurzantwort",
 };
 
 const EN: PanelStrings = {
   heading: "LernTausch",
   reload: "Reload",
   hint:
-    "This page shows what this entry has set up. Change it under “Configure” " +
-    "with the child, task, rule, reward, ChoreOps and parent subentries.",
+    "This page shows what this entry has set up.",
   loading: "Loading …",
   error: "Error",
   noRights: "This page shows the configuration of a parent. Please sign in with a parent account.",
@@ -216,6 +311,38 @@ const EN: PanelStrings = {
   noChoreOpsRewards: "No ChoreOps rewards configured.",
   noParents: "No parents configured.",
   noApprovers: "No further accounts that may approve.",
+  tabOverview: "Overview",
+  tabChoreops: "ChoreOps",
+  pages: "Sections",
+  openSettings: "Change under “Configure” (children, tasks, rules, rewards, parents)",
+  overviewHint: "Pick a section to see all of its entries.",
+  search: "Search",
+  searchPlaceholder: "Question, id or topic …",
+  subject: "Subject",
+  topics: "Topics",
+  allSubjects: "All subjects",
+  noSubject: "No subject",
+  allGrades: "All classes",
+  noGrade: "No class",
+  gradeN: "Class %grade%",
+  allKinds: "All kinds",
+  allTopics: "All topics",
+  groupBy: "Group by",
+  groupNone: "no grouping",
+  usedBy: "Used by",
+  notUsed: "no rule",
+  range: "%from%–%to% of %count%",
+  filtered: "%count% of %total% tasks match",
+  noMatch: "No task matches the filters.",
+  resetFilters: "Reset filters",
+  previous: "Previous",
+  next: "Next",
+  pageOf: "Page %page% of %pages%",
+  perPage: "per page",
+  more: "… and %count% more",
+  kindMath: "Arithmetic",
+  kindMc: "Multiple choice",
+  kindVocab: "Short answer",
 };
 
 /**

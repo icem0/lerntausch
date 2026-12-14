@@ -50,6 +50,10 @@ export interface PanelTask {
   question?: string;
   /** The class the task is meant for. */
   grade?: number | null;
+  /** The Fach of a catalog task (``math``, ``geography`` …), ``null`` otherwise. */
+  subject?: string | null;
+  /** The tags of the task: its own and the ones the catalog gives it. */
+  tags?: string[];
 }
 
 /** One rule of the entry, as the configuration document holds them. */
@@ -169,6 +173,11 @@ export interface PanelTaskRow {
   kind: string;
   /** The class the task is meant for, when it names one. */
   grade?: number;
+  /** The Fach of the task -- empty when it has none. */
+  subject: string;
+  tags: string[];
+  /** The privileges of the rules that name this task. */
+  privileges: string[];
 }
 
 /** One rule, ready to be shown. */
@@ -272,12 +281,18 @@ function childRow(child: PanelChild): PanelChildRow {
 }
 
 /** One task of the document, ready to be shown. */
-function taskRow(task: PanelTask): PanelTaskRow {
+function taskRow(task: PanelTask, privileges: Map<string, string[]>): PanelTaskRow {
+  const id = text(task.task_id);
   return {
-    id: text(task.task_id),
+    id,
     question: text(task.question),
     kind: text(task.kind),
     grade: optionalNumber(task.grade),
+    subject: text(task.subject),
+    tags: list<unknown>(task.tags)
+      .map((tag) => text(tag))
+      .filter((tag) => tag !== ""),
+    privileges: privileges.get(id) ?? [],
   };
 }
 
@@ -361,13 +376,24 @@ export function resolvePanel(document?: PanelDocument): PanelResolution {
     const id = text(task.task_id);
     if (id) questions.set(id, text(task.question));
   }
+  // Which rules name a task: the task page shows where a task is used.
+  const privileges = new Map<string, string[]>();
+  for (const rule of rules) {
+    const privilege = text(rule.privilege);
+    for (const id of list<unknown>(rule.task_ids)) {
+      const key = text(id);
+      const known = privileges.get(key) ?? [];
+      if (privilege && !known.includes(privilege)) known.push(privilege);
+      privileges.set(key, known);
+    }
+  }
   const issues = list<string>(document?.repair_issues);
   return {
     // The command is parent-only, so a document that carries no key at all is
     // not a parent's document: the panel says so instead of showing nothing.
     isParent: document !== undefined && document !== null,
     children: children.map(childRow),
-    tasks: tasks.map(taskRow),
+    tasks: tasks.map((task) => taskRow(task, privileges)),
     rules: rules.map((rule) => ruleRow(rule, questions)),
     rewards: list<PanelReward>(document?.rewards).map(rewardRow),
     choreopsLinks: list<PanelLink>(document?.choreops_links).map(linkRow),
@@ -381,23 +407,3 @@ export function resolvePanel(document?: PanelDocument): PanelResolution {
     repairIssues: issues.map((issue) => text(issue)).filter((issue) => issue !== ""),
   };
 }
-
-/** The style of the panel: the settings page look, in the panel's own shadow root. */
-export const PANEL_STYLE = `
-  .panel { max-width: 960px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
-  .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  h1 { font-size: 1.5rem; font-weight: 600; margin: 0; }
-  h2 { font-size: 1.1rem; font-weight: 600; margin: 0 0 8px; }
-  .hint { color: var(--secondary-text-color); margin: 0; }
-  .block { background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 12px; padding: 16px; }
-  table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
-  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--divider-color); vertical-align: top; }
-  th { color: var(--secondary-text-color); font-weight: 500; }
-  tr:last-child td { border-bottom: none; }
-  .muted { color: var(--secondary-text-color); }
-  .error { color: var(--error-color); }
-  .notes { margin: 8px 0 0; padding-left: 20px; color: var(--secondary-text-color); font-size: 0.9rem; }
-  .list { margin: 0; padding-left: 20px; color: var(--secondary-text-color); font-size: 0.95rem; }
-  button { min-height: 44px; min-width: 44px; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--primary-color); background: var(--primary-color); color: var(--text-primary-color); font-size: 1rem; cursor: pointer; }
-  button:disabled { opacity: 0.6; cursor: default; }
-`;

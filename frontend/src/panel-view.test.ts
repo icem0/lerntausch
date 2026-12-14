@@ -19,6 +19,7 @@ import { describe, expect, it } from "vitest";
 import { type PanelDocument, resolvePanel } from "./panel-model";
 import { type PanelViewState, renderPanel } from "./panel-view";
 import { panelStringsFor } from "./panel-strings";
+import { defaultTaskQuery } from "./panel-tasks";
 
 /** A view of a configured entry with one child, one task and one rule. */
 function view(overrides: Partial<PanelViewState> = {}): PanelViewState {
@@ -90,13 +91,14 @@ function view(overrides: Partial<PanelViewState> = {}): PanelViewState {
     resolution: resolvePanel(document),
     loading: false,
     language: "en",
+    taskQuery: defaultTaskQuery(),
     ...overrides,
   };
 }
 
 describe("the markup of the panel (AP21, AP80)", () => {
   it("shows the children of the entry", () => {
-    const html = renderPanel(view());
+    const html = renderPanel(view({ tab: "children" }));
     expect(html).toContain("Children");
     expect(html).toContain("Anna");
     expect(html).toContain("u-anna");
@@ -104,28 +106,28 @@ describe("the markup of the panel (AP21, AP80)", () => {
   });
 
   it("shows the tasks of the entry", () => {
-    const html = renderPanel(view());
+    const html = renderPanel(view({ tab: "tasks" }));
     expect(html).toContain("Tasks");
     expect(html).toContain("7 - 3 = ?");
-    expect(html).toContain("math");
+    expect(html).toContain("Arithmetic");
   });
 
   it("shows the rules of the entry", () => {
-    const html = renderPanel(view());
+    const html = renderPanel(view({ tab: "rules" }));
     expect(html).toContain("Rules");
     expect(html).toContain("screen_time");
     expect(html).toContain("Confirmation by a parent");
   });
 
   it("shows the rewards of the entry", () => {
-    const html = renderPanel(view());
+    const html = renderPanel(view({ tab: "rewards" }));
     expect(html).toContain("Rewards");
     expect(html).toContain("switch.tv");
     expect(html).toContain("turn_on");
   });
 
   it("shows the ChoreOps half of the entry", () => {
-    const html = renderPanel(view());
+    const html = renderPanel(view({ tab: "choreops" }));
     expect(html).toContain("ChoreOps mappings");
     expect(html).toContain("Screen time");
     expect(html).toContain("ChoreOps rewards");
@@ -133,7 +135,7 @@ describe("the markup of the panel (AP21, AP80)", () => {
   });
 
   it("shows the parents of the entry", () => {
-    const html = renderPanel(view());
+    const html = renderPanel(view({ tab: "parents" }));
     expect(html).toContain("Parents");
     expect(html).toContain("u-mum");
     expect(html).toContain("notify.mobile_app_mum");
@@ -168,9 +170,17 @@ describe("the markup of the panel (AP21, AP80)", () => {
         }),
       }),
     );
-    expect(html).toContain("No tasks configured.");
-    expect(html).toContain("No rules configured.");
-    expect(html).toContain("No rewards configured.");
+    expect(html).toContain("Children");
+    const page = (tab: "tasks" | "rules" | "rewards") =>
+      renderPanel(
+        view({
+          tab,
+          resolution: resolvePanel({ children: [{ child_id: "anna", name: "Anna" }] }),
+        }),
+      );
+    expect(page("tasks")).toContain("No tasks configured.");
+    expect(page("rules")).toContain("No rules configured.");
+    expect(page("rewards")).toContain("No rewards configured.");
   });
 
   it("says that the entry configures nothing at all", () => {
@@ -208,10 +218,55 @@ describe("the markup of the panel (AP21, AP80)", () => {
     expect(html).not.toContain("Anna");
   });
 
-  it("offers nothing but the reload", () => {
+  it("offers nothing that writes: reading again, pages and the settings link", () => {
+    for (const tab of ["overview", "children", "tasks", "rules", "rewards", "choreops", "parents"] as const) {
+      const html = renderPanel(view({ tab }));
+      const actions = new Set(html.match(/data-action="[^"]*"/g) || []);
+      for (const action of actions) {
+        expect(['data-action="reload"', 'data-action="tab"', 'data-action="settings"', 'data-action="page"']).toContain(action);
+      }
+    }
+  });
+
+  it("shows one page at a time, with a tab per area", () => {
     const html = renderPanel(view());
-    const actions = html.match(/data-action="[^"]*"/g) || [];
-    expect(actions).toEqual(['data-action="reload"']);
+    expect(html).toContain('data-tab="children"');
+    expect(html).toContain('data-tab="tasks"');
+    expect(html).not.toContain("u-anna");
+    expect(html).not.toContain("switch.tv");
+  });
+
+  it("lists every child on the children page", () => {
+    const html = renderPanel(
+      view({
+        tab: "children",
+        resolution: resolvePanel({
+          children: [
+            { child_id: "anna", name: "Anna" },
+            { child_id: "ben", name: "Ben" },
+            { child_id: "carla", name: "Carla" },
+          ],
+        }),
+      }),
+    );
+    expect(html).toContain("Anna");
+    expect(html).toContain("Ben");
+    expect(html).toContain("Carla");
+  });
+
+  it("shortens the tasks of a rule", () => {
+    const html = renderPanel(
+      view({
+        tab: "rules",
+        resolution: resolvePanel({
+          tasks: ["a", "b", "c", "d", "e"].map((id) => ({ task_id: id, question: `Q-${id}` })),
+          rules: [{ rule_id: "r", privilege: "tv", task_ids: ["a", "b", "c", "d", "e"] }],
+        }),
+      }),
+    );
+    expect(html).toContain("Q-c");
+    expect(html).not.toContain("Q-d");
+    expect(html).toContain("… and 2 more");
   });
 
   it("offers the reload while the read is pending", () => {
@@ -227,6 +282,7 @@ describe("the markup of the panel (AP21, AP80)", () => {
         resolution: resolvePanel({
           children: [{ child_id: "x", name: "<script>alert(1)</script>" }],
         }),
+        tab: "children",
       }),
     );
     expect(html).not.toContain("<script>");

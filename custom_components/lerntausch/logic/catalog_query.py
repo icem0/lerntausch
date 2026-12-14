@@ -20,7 +20,15 @@ from __future__ import annotations
 from .catalog import CATALOG_TASKS, CATALOG_TOPICS, CatalogTask, catalog_subjects
 from .validation import validate_grade, validate_school_type
 
-__all__ = ["catalog_for"]
+__all__ = ["catalog_for", "catalog_subject_of"]
+
+#: The Fach of every catalog task keyed by task id (the config panel groups by it).
+_SUBJECT_BY_ID: dict[str, str] = {entry.task_id: entry.subject for entry in CATALOG_TASKS}
+
+
+def catalog_subject_of(task_id: str) -> str | None:
+    """Return the Fach of a catalog task id, ``None`` for a task not from the catalog."""
+    return _SUBJECT_BY_ID.get(task_id)
 
 
 def catalog_for(
