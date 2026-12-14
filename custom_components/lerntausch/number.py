@@ -131,11 +131,10 @@ class LerntauschGradeEntity(NumberEntity):
         action. The entity then re-reads the state instead of trusting the call's
         return value, which is what makes the number show what was stored.
 
-        The write runs in the **system context**: core does not hand the knob the
-        context of the browser session that turned it, so the service sees no
-        account and the parent-only rule of AP31 does not fire here. That is a
-        known gap of the *entity* surface (AP35/AP36 own it), and it is why the
-        card offers this knob to a parent only.
+        The call carries the **context of the entity call**: core sets it on the
+        entity before it runs the method (``entity.async_set_context``), so the
+        parent-only rule of the service sees the account behind it and a child
+        cannot use the entity to get around it.
         """
         try:
             grade = validate_grade(_whole_number(value), GRADE_KEY)
@@ -146,6 +145,7 @@ class LerntauschGradeEntity(NumberEntity):
             SERVICE_SET_CHILD_GRADE,
             {CHILD_KEY: self._child_id, GRADE_KEY: grade, CONFIG_ENTRY_KEY: self._entry_id},
             blocking=True,
+            context=self._context,
         )
         self.refresh()
         await push_child_notifications(

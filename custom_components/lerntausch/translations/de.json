@@ -23,6 +23,9 @@
       "invalid_budget": "Der Wert muss eine ganze Zahl in den angegebenen Grenzen sein.",
       "invalid_history_days": "Die Aufbewahrungsdauer muss zwischen 1 und 3650 Tagen liegen.",
       "invalid_palette": "Bitte gib die Farben als kommagetrennte Hex-Werte an (z. B. #e63946, #f77f00)."
+    },
+    "abort": {
+      "single_instance_allowed": "LernTausch ist bereits eingerichtet. Kinder, Aufgaben und Regeln kommen als Untereinträge in den bestehenden Eintrag."
     }
   },
   "config_subentries": {
@@ -1014,6 +1017,11 @@
         "scene_turn_on": "Szene starten",
         "script_turn_on": "Skript starten"
       }
+    }
+  },
+  "exceptions": {
+    "duplicate_entry": {
+      "message": "LernTausch unterstützt nur einen Eintrag. Die Daten gehören zu „{owner}“; bitte den Eintrag „{entry}“ löschen."
     }
   }
 }

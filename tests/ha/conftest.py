@@ -574,6 +574,19 @@ class Store:
 class HomeAssistantError(Exception):
     """Base of the core error types the integration raises (``homeassistant.exceptions``)."""
 
+    def __init__(
+        self,
+        *args: object,
+        translation_domain: str | None = None,
+        translation_key: str | None = None,
+        translation_placeholders: dict[str, str] | None = None,
+    ) -> None:
+        """Keep core's translation keywords next to the plain message."""
+        super().__init__(*args)
+        self.translation_domain = translation_domain
+        self.translation_key = translation_key
+        self.translation_placeholders = translation_placeholders
+
 
 class ConfigError(HomeAssistantError):
     """Core's base of the config-entry errors (``config_entries.py``)."""
@@ -1260,6 +1273,10 @@ class ConfigFlow(ConfigEntryBaseFlow):
         super().__init__(hass)
         self._reconfigure_entry: ConfigEntry | None = None
 
+    def _async_current_entries(self, include_ignore: bool | None = None) -> list[ConfigEntry]:
+        """Return the existing entries of the flow's domain (core API)."""
+        return self.hass.config_entries.async_entries(str(self.domain))
+
     def _get_reconfigure_entry(self) -> ConfigEntry:
         """Return the entry core handed the flow, or fail when there is none."""
         if self._reconfigure_entry is None:
@@ -1936,6 +1953,17 @@ class Entity:
     translation_key = _attr_read("translation_key")
     unit_of_measurement = _attr_read("unit_of_measurement")
     unique_id = _attr_read("unique_id")
+    _context: Context | None = None
+
+    def async_set_context(self, context: Context) -> None:
+        """
+        Remember the context of the call that drives this entity (core API).
+
+        Core's entity-service path (``helpers/service.py``) sets the context of
+        the ``number.set_value``/``button.press`` call on the entity before it
+        runs the method, so an entity that calls an action can pass it on.
+        """
+        self._context = context
 
     def async_write_ha_state(self) -> None:
         """Write this entity's state and attributes into ``hass.states`` (core API)."""
