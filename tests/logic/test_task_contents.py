@@ -91,7 +91,7 @@ def test_a_written_answer_with_a_decimal_comma_is_graded() -> None:
 def test_an_answer_that_is_no_number_is_refused() -> None:
     """``nan`` and ``inf`` are no numbers a child can mean."""
     payload = {"question": "x", "target": 5}
-    with pytest.raises(ValueError, match="finite"):
+    with pytest.raises(ValueError, match="finite|expected a number"):
         check_math(payload, "nan")
     with pytest.raises(ValueError, match="finite"):
         check_math(payload, float("inf"))

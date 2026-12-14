@@ -16,8 +16,9 @@
  *    parent-only, so the refusal is what the panel shows -- in words, not as an
  *    empty page.
  *
- * The panel is read-only. The config subentries stay the way the
- * configuration is changed -- a second editor here could drift away from them.
+ * The panel edits nothing by hand: the config subentries stay the way the
+ * configuration is changed. The one write is the task exchange of the task
+ * page (AP81), which goes through the same merge writer as the import action.
  *
  * **Pages** (December 2026): the panel shows one page at a time -- an overview
  * and one page per area -- and remembers the page in the URL's hash, so a
@@ -56,6 +57,7 @@ import {
 import { panelStringsFor } from "./panel-strings";
 import { type TaskGrouping, type TaskQuery, defaultTaskQuery } from "./panel-tasks";
 import { renderTaskResults } from "./panel-tasks-view";
+import { type ExchangeFormat, TaskExchange, renderExchange } from "./panel-exchange";
 
 export { PANEL_TYPE };
 
@@ -125,6 +127,11 @@ export class LernTauschPanel extends HTMLElement {
   private _tab: PanelTab = readTab();
   /** The search and filters of the task page. */
   private _taskQuery: TaskQuery = defaultTaskQuery();
+  /** The task exchange (AP81): an import that wrote reads the configuration again. */
+  private readonly _exchange = new TaskExchange(
+    () => this._renderExchange(),
+    () => void this._load(true),
+  );
 
   constructor() {
     super();
@@ -295,6 +302,7 @@ export class LernTauschPanel extends HTMLElement {
       tab: this._tab,
       taskQuery: this._taskQuery,
       labels: this._strings.labels,
+      exchange: this._exchange.state,
     };
   }
 
@@ -326,13 +334,40 @@ export class LernTauschPanel extends HTMLElement {
     container.innerHTML = renderTaskResults(view);
   }
 
+  /** Render the exchange block only, so the pasted text keeps its caret. */
+  private _renderExchange(): void {
+    const container = this.shadowRoot?.querySelector<HTMLElement>(".task-exchange");
+    if (container) {
+      container.innerHTML = renderExchange(this._exchange.state, this._view().strings);
+      return;
+    }
+    this._renderKey = "";
+    this._render();
+  }
+
+  /** Export or import tasks (AP81). */
+  private _onExchange(action: string, element: HTMLElement): void {
+    const hass = this._hass;
+    if (!hass) return;
+    const strings = this._view().strings;
+    if (action === "export-tasks") {
+      const format: ExchangeFormat = element.dataset.format === "csv" ? "csv" : "json";
+      void this._exchange.exportTasks(hass, this._entryId(), format, strings);
+    } else {
+      void this._exchange.importTasks(hass, this._entryId(), element.dataset.dryRun !== "false", strings);
+    }
+  }
+
   private _onClick(event: Event): void {
     const target = event.target as HTMLElement | null;
     if (!target) return;
     const element = target.closest<HTMLElement>("[data-action]");
     const action = element?.dataset.action;
-    // The panel is read-only: it reads again, switches pages and pages tasks.
+    // It reads again, switches pages, pages tasks and exchanges tasks.
     if (action === "reload") void this._load(true);
+    else if ((action === "export-tasks" || action === "import-tasks") && element) {
+      this._onExchange(action, element);
+    }
     else if (action === "tab" && isPanelTab(element?.dataset.tab)) this._showTab(element.dataset.tab);
     else if (action === "page") {
       this._taskQuery = { ...this._taskQuery, page: Number(element?.dataset.page) || 1 };
@@ -357,6 +392,11 @@ export class LernTauschPanel extends HTMLElement {
   /** A filter of the task page changed. */
   private _onInput(event: Event): void {
     const target = event.target as (HTMLInputElement | HTMLSelectElement) | null;
+    const exchange = (target as HTMLElement | null)?.dataset?.exchange;
+    if (target && exchange) {
+      this._onExchangeInput(exchange, target as HTMLInputElement, event.type);
+      return;
+    }
     const filter = target?.dataset?.filter;
     if (!target || !filter) return;
     const value = String(target.value ?? "");
@@ -375,6 +415,16 @@ export class LernTauschPanel extends HTMLElement {
     } else return;
     this._taskQuery = query;
     this._renderResults();
+  }
+
+  /** The pasted text or a picked file of the exchange block. */
+  private _onExchangeInput(field: string, target: HTMLInputElement, type: string): void {
+    if (field === "text" && type === "input") {
+      this._exchange.setText(String(target.value ?? ""));
+    } else if (field === "file" && type === "change") {
+      const file = target.files?.[0];
+      if (file) void file.text().then((text) => this._exchange.setText(text, true));
+    }
   }
 }
 

@@ -951,7 +951,19 @@
         "more": "… und %count% weitere",
         "kind_math": "Rechnen",
         "kind_mc": "Auswahl",
-        "kind_vocab": "Kurzantwort"
+        "kind_vocab": "Kurzantwort",
+        "exchange": "Aufgaben austauschen",
+        "exchange_hint": "Exportiert alle Aufgaben als lerntausch.tasks-Datei oder importiert eine. Jede Aufgabe braucht genau eine eindeutige Lösung; ein Dokument mit einem Fehler wird ganz abgelehnt. Vorhandene Aufgaben werden ergänzt oder aktualisiert, nie gelöscht.",
+        "export_json": "Als JSON exportieren",
+        "export_csv": "Als CSV exportieren",
+        "export_done": "Gespeichert als %name%.",
+        "exchange_skipped": "%count% Aufgaben ohne eindeutige Lösung wurden nicht exportiert:",
+        "import_document": "Dokument zum Importieren (JSON oder CSV)",
+        "import_file": "Datei wählen",
+        "import_check": "Prüfen",
+        "import_run": "Importieren",
+        "exchange_checked": "Prüfung bestanden: %tasks% Aufgaben, davon %created% neu und %updated% zum Aktualisieren. Noch nichts gespeichert.",
+        "exchange_imported": "Importiert: %tasks% Aufgaben, davon %created% neu und %updated% aktualisiert."
       }
     },
     "catalog_subject": {

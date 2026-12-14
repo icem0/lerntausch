@@ -284,6 +284,21 @@ surfaces use, so the key that names the right answer cannot leak. The
 **runtime data** (open challenges, results, unlocked privileges) is not part of
 the document either: the panel is a picture of what the entry is set up to do.
 
+## `export_tasks` / `import_tasks` (**AP81**)
+
+The task exchange of the config panel's task page. Both commands are
+**parent-only** and answer exactly what the actions
+`lerntausch_export_tasks`/`lerntausch_import_tasks` answer
+(`docs/aufgaben_austausch.md`).
+
+| Command | Fields | Answer |
+| --- | --- | --- |
+| `lerntausch/export_tasks` | `format` (`json`/`csv`, optional), `deck` (optional), `config_entry_id` | `document`, `skipped`, `csv` for the table form |
+| `lerntausch/import_tasks` | `document` (text, JSON or CSV), `format` (optional, guessed), `dry_run` (optional), `config_entry_id` | `tasks`, `created`, `updated`, `dry_run` |
+
+A document that breaks a rule is refused as a whole; the error message lists
+every problem.
+
 ## Why child payloads cannot leak answers
 
 `ws_payload_filter.py` serialises a child view **only** by reading a fixed

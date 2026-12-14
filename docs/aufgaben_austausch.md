@@ -151,10 +151,17 @@ jede Aufgabe ein Aufgaben-Subentry: Neue werden angelegt, gleiche Ids
 aktualisiert, und **nichts wird gelöscht**. Schlägt das anschließende Neuladen
 fehl, werden alle Schreibvorgänge zurückgenommen.
 
+## Im Einstellungs-Panel
+
+Auf der Seite **Aufgaben** des LernTausch-Panels gibt es den Block „Aufgaben
+austauschen“: alle Aufgaben als JSON oder CSV herunterladen, ein Dokument
+einfügen oder eine Datei wählen, **Prüfen** (schreibt nichts) und
+**Importieren**. Dahinter stehen die WebSocket-Befehle
+`lerntausch/export_tasks` und `lerntausch/import_tasks` (`docs/ws_api.md`),
+nur für Eltern.
+
 ## Grenzen der ersten Version
 
 - Kein `.apkg`-Import (siehe oben).
 - Keine Mehrfachauswahl und keine Lücken, die mehrere Antworten auf einmal
   verlangen. Beides bräuchte eine neue Eingabe in der Karte.
-- Noch kein WebSocket-Befehl und keine Oberfläche im Config-Panel. Bis dahin
-  geht der Weg über *Entwicklerwerkzeuge → Aktionen* oder eine Automation.

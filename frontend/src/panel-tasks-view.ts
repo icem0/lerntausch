@@ -7,6 +7,7 @@
  */
 
 import { escapeHtml } from "./card-model";
+import { emptyExchange, renderExchange } from "./panel-exchange";
 import { fill, kindLabel, subjectLabel, topicLabel } from "./panel-labels";
 import {
   ALL,
@@ -158,5 +159,6 @@ export function renderTaskPage(view: PanelViewState): string {
       <h2>${escapeHtml(strings.tasks)}</h2>
       ${toolbar}
       <div class="task-results">${renderTaskResults(view)}</div>
-    </section>`;
+    </section>
+    <section class="block task-exchange">${renderExchange(view.exchange ?? emptyExchange(), strings)}</section>`;
 }

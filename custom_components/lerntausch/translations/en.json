@@ -951,7 +951,19 @@
         "more": "… and %count% more",
         "kind_math": "Arithmetic",
         "kind_mc": "Multiple choice",
-        "kind_vocab": "Short answer"
+        "kind_vocab": "Short answer",
+        "exchange": "Exchange tasks",
+        "exchange_hint": "Exports every task as a lerntausch.tasks file or imports one. Every task needs exactly one unambiguous solution; a document with one error is refused as a whole. Existing tasks are added to or updated, never deleted.",
+        "export_json": "Export as JSON",
+        "export_csv": "Export as CSV",
+        "export_done": "Saved as %name%.",
+        "exchange_skipped": "%count% tasks without an unambiguous solution were not exported:",
+        "import_document": "Document to import (JSON or CSV)",
+        "import_file": "Choose a file",
+        "import_check": "Check",
+        "import_run": "Import",
+        "exchange_checked": "Check passed: %tasks% tasks, %created% new and %updated% to update. Nothing saved yet.",
+        "exchange_imported": "Imported: %tasks% tasks, %created% new and %updated% updated."
       }
     },
     "catalog_subject": {

@@ -41,4 +41,10 @@ export const PANEL_STYLE = `
   .toolbar input { min-width: 220px; }
   .pager { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
   .pager .buttons { display: flex; gap: 8px; align-items: center; }
+  .task-exchange { display: flex; flex-direction: column; gap: 8px; }
+  .exchange-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .exchange-text, .file { display: flex; flex-direction: column; gap: 2px; font-size: 0.8rem; color: var(--secondary-text-color); }
+  .exchange-text textarea { font-family: var(--code-font-family, monospace); font-size: 0.85rem; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); }
+  pre.error { white-space: pre-wrap; margin: 0; }
+  .ok { color: var(--success-color, var(--primary-color)); margin: 0; }
 `;

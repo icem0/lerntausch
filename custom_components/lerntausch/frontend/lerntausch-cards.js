@@ -1,6 +1,6 @@
 /*! LernTausch dashboard module -- built from frontend/src by tsup.
- * Version 0.9.0: the integration registers it as
- * /lerntausch/frontend/lerntausch-cards.js?v=0.9.0, and that query is the
+ * Version 0.10.0: the integration registers it as
+ * /lerntausch/frontend/lerntausch-cards.js?v=0.10.0, and that query is the
  * cache handle, since the file is served with long-lived cache headers. */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -385,9 +385,9 @@ var ChildBinding = class {
     if (!hass) return void 0;
     const resolution = resolveConfiguredChild(config, state, hass);
     const viewer = state == null ? void 0 : state.viewer;
-    const target = viewer || resolution.childId;
-    if (target && target !== this.childId) {
-      this.adopt(target, viewer ? void 0 : resolution.entityId, hass);
+    const target2 = viewer || resolution.childId;
+    if (target2 && target2 !== this.childId) {
+      this.adopt(target2, viewer ? void 0 : resolution.entityId, hass);
     } else if (!viewer && resolution.entityId) {
       this.statusEntity = resolution.entityId;
     }
@@ -869,7 +869,7 @@ function renderInto(root, view) {
 }
 
 // src/lerntausch-cards.ts
-var MODULE_VERSION = "0.9.0";
+var MODULE_VERSION = "0.10.0";
 var LernTauschCardsCard = class extends HTMLElement {
   constructor() {
     super();
@@ -894,8 +894,8 @@ var LernTauschCardsCard = class extends HTMLElement {
     root.addEventListener("submit", (event) => this._onSubmit(event));
     root.addEventListener("input", (event) => {
       var _a;
-      const target = event.target;
-      if (((_a = target == null ? void 0 : target.dataset) == null ? void 0 : _a.input) === "answer") this._draft = target.value;
+      const target2 = event.target;
+      if (((_a = target2 == null ? void 0 : target2.dataset) == null ? void 0 : _a.input) === "answer") this._draft = target2.value;
     });
   }
   static getStubConfig(hass) {
@@ -1108,9 +1108,9 @@ var LernTauschCardsCard = class extends HTMLElement {
   }
   _onClick(event) {
     var _a;
-    const target = event.target;
-    if (!target) return;
-    const element = target.closest("[data-action]");
+    const target2 = event.target;
+    if (!target2) return;
+    const element = target2.closest("[data-action]");
     const action = element == null ? void 0 : element.dataset.action;
     if (action === "offer") {
       void this._offer();
@@ -1121,7 +1121,7 @@ var LernTauschCardsCard = class extends HTMLElement {
       if (challengeId) void this._decide(challengeId, action === "approve");
       return;
     }
-    const answer = (_a = target.closest("[data-answer]")) == null ? void 0 : _a.dataset.answer;
+    const answer = (_a = target2.closest("[data-answer]")) == null ? void 0 : _a.dataset.answer;
     if (answer !== void 0) void this._submit(answer);
   }
   _onSubmit(event) {
@@ -1310,11 +1310,11 @@ function parentRow(parent) {
     ownView: parent.own_view === true
   };
 }
-function resolvePanel(document) {
+function resolvePanel(document2) {
   var _a;
-  const children = list(document == null ? void 0 : document.children);
-  const tasks = list(document == null ? void 0 : document.tasks);
-  const rules = list(document == null ? void 0 : document.rules);
+  const children = list(document2 == null ? void 0 : document2.children);
+  const tasks = list(document2 == null ? void 0 : document2.tasks);
+  const rules = list(document2 == null ? void 0 : document2.rules);
   const questions = /* @__PURE__ */ new Map();
   for (const task of tasks) {
     const id = text(task.task_id);
@@ -1330,21 +1330,21 @@ function resolvePanel(document) {
       privileges.set(key, known);
     }
   }
-  const issues = list(document == null ? void 0 : document.repair_issues);
+  const issues = list(document2 == null ? void 0 : document2.repair_issues);
   return {
     // The command is parent-only, so a document that carries no key at all is
     // not a parent's document: the panel says so instead of showing nothing.
-    isParent: document !== void 0 && document !== null,
+    isParent: document2 !== void 0 && document2 !== null,
     children: children.map(childRow),
     tasks: tasks.map((task) => taskRow(task, privileges)),
     rules: rules.map((rule) => ruleRow(rule, questions)),
-    rewards: list(document == null ? void 0 : document.rewards).map(rewardRow),
-    choreopsLinks: list(document == null ? void 0 : document.choreops_links).map(linkRow),
-    choreopsRewards: list(document == null ? void 0 : document.choreops_rewards).map(
+    rewards: list(document2 == null ? void 0 : document2.rewards).map(rewardRow),
+    choreopsLinks: list(document2 == null ? void 0 : document2.choreops_links).map(linkRow),
+    choreopsRewards: list(document2 == null ? void 0 : document2.choreops_rewards).map(
       choreopsRewardRow
     ),
-    parents: list(document == null ? void 0 : document.parents).map(parentRow),
-    approvers: list(document == null ? void 0 : document.approvers).map((id) => text(id)).filter((id) => id !== ""),
+    parents: list(document2 == null ? void 0 : document2.parents).map(parentRow),
+    approvers: list(document2 == null ? void 0 : document2.approvers).map((id) => text(id)).filter((id) => id !== ""),
     repairIssues: issues.map((issue) => text(issue)).filter((issue) => issue !== "")
   };
 }
@@ -1444,7 +1444,19 @@ var PANEL_STRING_NAMES = {
   more: "more",
   kindMath: "kind_math",
   kindMc: "kind_mc",
-  kindVocab: "kind_vocab"
+  kindVocab: "kind_vocab",
+  exchange: "exchange",
+  exchangeHint: "exchange_hint",
+  exportJson: "export_json",
+  exportCsv: "export_csv",
+  exportDone: "export_done",
+  exchangeSkipped: "exchange_skipped",
+  importDocument: "import_document",
+  importFile: "import_file",
+  importCheck: "import_check",
+  importRun: "import_run",
+  exchangeChecked: "exchange_checked",
+  exchangeImported: "exchange_imported"
 };
 async function loadPanelTranslations(hass) {
   const overrides = {};
@@ -1755,7 +1767,134 @@ var PANEL_STYLE = `
   .toolbar input { min-width: 220px; }
   .pager { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
   .pager .buttons { display: flex; gap: 8px; align-items: center; }
+  .task-exchange { display: flex; flex-direction: column; gap: 8px; }
+  .exchange-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .exchange-text, .file { display: flex; flex-direction: column; gap: 2px; font-size: 0.8rem; color: var(--secondary-text-color); }
+  .exchange-text textarea { font-family: var(--code-font-family, monospace); font-size: 0.85rem; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); }
+  pre.error { white-space: pre-wrap; margin: 0; }
+  .ok { color: var(--success-color, var(--primary-color)); margin: 0; }
 `;
+
+// src/panel-exchange.ts
+var CMD_EXPORT_TASKS = "lerntausch/export_tasks";
+var CMD_IMPORT_TASKS = "lerntausch/import_tasks";
+function emptyExchange() {
+  return { text: "", busy: false, skipped: [] };
+}
+function target(entryId) {
+  return entryId ? { config_entry_id: entryId } : {};
+}
+function exportMessage(entryId, format) {
+  return __spreadValues({ type: CMD_EXPORT_TASKS, format }, target(entryId));
+}
+function importMessage(entryId, text2, dryRun) {
+  return __spreadValues({ type: CMD_IMPORT_TASKS, document: text2, dry_run: dryRun }, target(entryId));
+}
+function exportFile(answer, format) {
+  var _a;
+  if (format === "csv") {
+    return { name: "lerntausch-aufgaben.csv", content: (_a = answer.csv) != null ? _a : "", mime: "text/csv" };
+  }
+  return {
+    name: "lerntausch-aufgaben.json",
+    content: `${JSON.stringify(answer.document, null, 2)}
+`,
+    mime: "application/json"
+  };
+}
+function summaryText(summary, strings) {
+  const values = {
+    tasks: summary.tasks,
+    created: summary.created.length,
+    updated: summary.updated.length
+  };
+  return fill(summary.dry_run ? strings.exchangeChecked : strings.exchangeImported, values);
+}
+function errorText(error) {
+  if (error && typeof error === "object" && "message" in error) {
+    return String(error.message);
+  }
+  return String(error);
+}
+function renderExchange(state, strings) {
+  const disabled = state.busy ? " disabled" : "";
+  const message = state.message ? `<p class="ok" role="status">${escapeHtml(state.message)}</p>` : "";
+  const error = state.error ? `<pre class="error" role="alert">${escapeHtml(state.error)}</pre>` : "";
+  const skipped = state.skipped.length ? `<p class="muted">${escapeHtml(fill(strings.exchangeSkipped, { count: state.skipped.length }))}</p>
+       <ul class="list">${state.skipped.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>` : "";
+  return `<h3>${escapeHtml(strings.exchange)}</h3>
+    <p class="hint">${escapeHtml(strings.exchangeHint)}</p>
+    <div class="exchange-row">
+      <button class="plain" data-action="export-tasks" data-format="json"${disabled}>${escapeHtml(strings.exportJson)}</button>
+      <button class="plain" data-action="export-tasks" data-format="csv"${disabled}>${escapeHtml(strings.exportCsv)}</button>
+    </div>
+    <label class="exchange-text">${escapeHtml(strings.importDocument)}
+      <textarea data-exchange="text" rows="6" spellcheck="false">${escapeHtml(state.text)}</textarea>
+    </label>
+    <div class="exchange-row">
+      <label class="file">${escapeHtml(strings.importFile)}
+        <input type="file" data-exchange="file" accept=".json,.csv,.txt,application/json,text/csv"></label>
+      <button class="plain" data-action="import-tasks" data-dry-run="true"${disabled}>${escapeHtml(strings.importCheck)}</button>
+      <button data-action="import-tasks" data-dry-run="false"${disabled}>${escapeHtml(strings.importRun)}</button>
+    </div>
+    ${message}${error}${skipped}`;
+}
+function download(name, content, mime) {
+  if (typeof document === "undefined" || typeof URL === "undefined" || !URL.createObjectURL) return;
+  const url = URL.createObjectURL(new Blob([content], { type: mime }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+var TaskExchange = class {
+  constructor(render, imported, save = download) {
+    this.render = render;
+    this.imported = imported;
+    this.save = save;
+    this.state = emptyExchange();
+  }
+  /** The parent typed or picked a document; nothing renders while typing. */
+  setText(text2, rerender = false) {
+    this.state = __spreadProps(__spreadValues({}, this.state), { text: text2 });
+    if (rerender) this.render();
+  }
+  async exportTasks(hass, entryId, format, strings) {
+    var _a;
+    this._start();
+    try {
+      const answer = await hass.callWS(exportMessage(entryId, format));
+      const file = exportFile(answer, format);
+      this.save(file.name, file.content, file.mime);
+      const skipped = ((_a = answer.skipped) != null ? _a : []).map((item) => `${item.task_id}: ${item.reason}`);
+      this.state = __spreadProps(__spreadValues({}, this.state), { busy: false, skipped, message: fill(strings.exportDone, { name: file.name }) });
+    } catch (error) {
+      this.state = __spreadProps(__spreadValues({}, this.state), { busy: false, error: errorText(error) });
+    }
+    this.render();
+  }
+  async importTasks(hass, entryId, dryRun, strings) {
+    if (!this.state.text.trim()) return;
+    this._start();
+    try {
+      const summary = await hass.callWS(
+        importMessage(entryId, this.state.text, dryRun)
+      );
+      this.state = __spreadProps(__spreadValues({}, this.state), { busy: false, message: summaryText(summary, strings) });
+      this.render();
+      if (!dryRun) this.imported();
+      return;
+    } catch (error) {
+      this.state = __spreadProps(__spreadValues({}, this.state), { busy: false, error: errorText(error) });
+    }
+    this.render();
+  }
+  _start() {
+    this.state = __spreadProps(__spreadValues({}, this.state), { busy: true, message: void 0, error: void 0, skipped: [] });
+    this.render();
+  }
+};
 
 // src/panel-tasks.ts
 var ALL = "";
@@ -1960,13 +2099,15 @@ function renderTaskResults(view) {
     </div>`;
 }
 function renderTaskPage(view) {
+  var _a;
   const { strings } = view;
   const toolbar = view.resolution.tasks.length ? renderTaskToolbar(view, taskOptions(view.resolution.tasks)) : "";
   return `<section class="block">
       <h2>${escapeHtml(strings.tasks)}</h2>
       ${toolbar}
       <div class="task-results">${renderTaskResults(view)}</div>
-    </section>`;
+    </section>
+    <section class="block task-exchange">${renderExchange((_a = view.exchange) != null ? _a : emptyExchange(), strings)}</section>`;
 }
 
 // src/panel-view.ts
@@ -2166,7 +2307,19 @@ var DE2 = {
   more: "\u2026 und %count% weitere",
   kindMath: "Rechnen",
   kindMc: "Auswahl",
-  kindVocab: "Kurzantwort"
+  kindVocab: "Kurzantwort",
+  exchange: "Aufgaben austauschen",
+  exchangeHint: "Exportiert alle Aufgaben als lerntausch.tasks-Datei oder importiert eine. Jede Aufgabe braucht genau eine eindeutige L\xF6sung; ein Dokument mit einem Fehler wird ganz abgelehnt. Vorhandene Aufgaben werden erg\xE4nzt oder aktualisiert, nie gel\xF6scht.",
+  exportJson: "Als JSON exportieren",
+  exportCsv: "Als CSV exportieren",
+  exportDone: "Gespeichert als %name%.",
+  exchangeSkipped: "%count% Aufgaben ohne eindeutige L\xF6sung wurden nicht exportiert:",
+  importDocument: "Dokument zum Importieren (JSON oder CSV)",
+  importFile: "Datei w\xE4hlen",
+  importCheck: "Pr\xFCfen",
+  importRun: "Importieren",
+  exchangeChecked: "Pr\xFCfung bestanden: %tasks% Aufgaben, davon %created% neu und %updated% zum Aktualisieren. Noch nichts gespeichert.",
+  exchangeImported: "Importiert: %tasks% Aufgaben, davon %created% neu und %updated% aktualisiert."
 };
 var EN2 = {
   heading: "LernTausch",
@@ -2256,7 +2409,19 @@ var EN2 = {
   more: "\u2026 and %count% more",
   kindMath: "Arithmetic",
   kindMc: "Multiple choice",
-  kindVocab: "Short answer"
+  kindVocab: "Short answer",
+  exchange: "Exchange tasks",
+  exchangeHint: "Exports every task as a lerntausch.tasks file or imports one. Every task needs exactly one unambiguous solution; a document with one error is refused as a whole. Existing tasks are added to or updated, never deleted.",
+  exportJson: "Export as JSON",
+  exportCsv: "Export as CSV",
+  exportDone: "Saved as %name%.",
+  exchangeSkipped: "%count% tasks without an unambiguous solution were not exported:",
+  importDocument: "Document to import (JSON or CSV)",
+  importFile: "Choose a file",
+  importCheck: "Check",
+  importRun: "Import",
+  exchangeChecked: "Check passed: %tasks% tasks, %created% new and %updated% to update. Nothing saved yet.",
+  exchangeImported: "Imported: %tasks% tasks, %created% new and %updated% updated."
 };
 function panelStringsFor(language, overrides) {
   const base = (language || "en").toLowerCase().startsWith("de") ? DE2 : EN2;
@@ -2314,6 +2479,11 @@ var LernTauschPanel = class extends HTMLElement {
     this._tab = readTab();
     /** The search and filters of the task page. */
     this._taskQuery = defaultTaskQuery();
+    /** The task exchange (AP81): an import that wrote reads the configuration again. */
+    this._exchange = new TaskExchange(
+      () => this._renderExchange(),
+      () => void this._load(true)
+    );
     const root = this.attachShadow({ mode: "open" });
     root.addEventListener("click", (event) => this._onClick(event));
     root.addEventListener("input", (event) => this._onInput(event));
@@ -2406,9 +2576,9 @@ var LernTauschPanel = class extends HTMLElement {
       const message = { type: GET_CONFIG };
       const entryId = this._entryId();
       if (entryId) message.config_entry_id = entryId;
-      const document = await this._read(hass, message);
+      const document2 = await this._read(hass, message);
       if (id !== this._readId) return;
-      this._resolution = resolvePanel(document);
+      this._resolution = resolvePanel(document2);
       this._loadedEntryId = entryId;
       this._loaded = true;
       this._error = void 0;
@@ -2460,7 +2630,8 @@ var LernTauschPanel = class extends HTMLElement {
       language: this._language(),
       tab: this._tab,
       taskQuery: this._taskQuery,
-      labels: this._strings.labels
+      labels: this._strings.labels,
+      exchange: this._exchange.state
     };
   }
   /** Render the panel. */
@@ -2490,13 +2661,38 @@ var LernTauschPanel = class extends HTMLElement {
     this._renderKey = panelRenderKey(view);
     container.innerHTML = renderTaskResults(view);
   }
+  /** Render the exchange block only, so the pasted text keeps its caret. */
+  _renderExchange() {
+    var _a;
+    const container = (_a = this.shadowRoot) == null ? void 0 : _a.querySelector(".task-exchange");
+    if (container) {
+      container.innerHTML = renderExchange(this._exchange.state, this._view().strings);
+      return;
+    }
+    this._renderKey = "";
+    this._render();
+  }
+  /** Export or import tasks (AP81). */
+  _onExchange(action, element) {
+    const hass = this._hass;
+    if (!hass) return;
+    const strings = this._view().strings;
+    if (action === "export-tasks") {
+      const format = element.dataset.format === "csv" ? "csv" : "json";
+      void this._exchange.exportTasks(hass, this._entryId(), format, strings);
+    } else {
+      void this._exchange.importTasks(hass, this._entryId(), element.dataset.dryRun !== "false", strings);
+    }
+  }
   _onClick(event) {
-    const target = event.target;
-    if (!target) return;
-    const element = target.closest("[data-action]");
+    const target2 = event.target;
+    if (!target2) return;
+    const element = target2.closest("[data-action]");
     const action = element == null ? void 0 : element.dataset.action;
     if (action === "reload") void this._load(true);
-    else if (action === "tab" && isPanelTab(element == null ? void 0 : element.dataset.tab)) this._showTab(element.dataset.tab);
+    else if ((action === "export-tasks" || action === "import-tasks") && element) {
+      this._onExchange(action, element);
+    } else if (action === "tab" && isPanelTab(element == null ? void 0 : element.dataset.tab)) this._showTab(element.dataset.tab);
     else if (action === "page") {
       this._taskQuery = __spreadProps(__spreadValues({}, this._taskQuery), { page: Number(element == null ? void 0 : element.dataset.page) || 1 });
       this._renderResults();
@@ -2517,11 +2713,16 @@ var LernTauschPanel = class extends HTMLElement {
   }
   /** A filter of the task page changed. */
   _onInput(event) {
-    var _a, _b;
-    const target = event.target;
-    const filter = (_a = target == null ? void 0 : target.dataset) == null ? void 0 : _a.filter;
-    if (!target || !filter) return;
-    const value = String((_b = target.value) != null ? _b : "");
+    var _a, _b, _c;
+    const target2 = event.target;
+    const exchange = (_a = target2 == null ? void 0 : target2.dataset) == null ? void 0 : _a.exchange;
+    if (target2 && exchange) {
+      this._onExchangeInput(exchange, target2, event.type);
+      return;
+    }
+    const filter = (_b = target2 == null ? void 0 : target2.dataset) == null ? void 0 : _b.filter;
+    if (!target2 || !filter) return;
+    const value = String((_c = target2.value) != null ? _c : "");
     const query = __spreadProps(__spreadValues({}, this._taskQuery), { page: 1 });
     if (filter === "search") {
       if (event.type !== "input" || value === query.search) return;
@@ -2536,6 +2737,16 @@ var LernTauschPanel = class extends HTMLElement {
     } else return;
     this._taskQuery = query;
     this._renderResults();
+  }
+  /** The pasted text or a picked file of the exchange block. */
+  _onExchangeInput(field, target2, type) {
+    var _a, _b;
+    if (field === "text" && type === "input") {
+      this._exchange.setText(String((_a = target2.value) != null ? _a : ""));
+    } else if (field === "file" && type === "change") {
+      const file = (_b = target2.files) == null ? void 0 : _b[0];
+      if (file) void file.text().then((text2) => this._exchange.setText(text2, true));
+    }
   }
 };
 function readTab() {

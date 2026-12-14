@@ -103,6 +103,29 @@ describe("the config panel element (AP21, AP80)", () => {
     expect(markupOf(panel)).toContain("No tasks configured.");
   });
 
+  it("offers the task exchange on the task page and imports through it (AP81)", async () => {
+    const { hass, messages } = hassWithDocument(configDocument);
+    const panel = new LernTauschPanel();
+    panel.hass = hass;
+    await settle();
+    clickTab(panel, "tasks");
+    expect(markupOf(panel)).toContain("Exchange tasks");
+    const root = (panel as unknown as {
+      shadowRoot: { input: (target: unknown) => void; click: (target: unknown) => void };
+    }).shadowRoot;
+    root.input({ dataset: { exchange: "text" }, value: '{"format": "lerntausch.tasks"}' });
+    const check = {
+      dataset: { action: "import-tasks", dryRun: "true" },
+      closest: () => check,
+    };
+    root.click(check);
+    await settle();
+    const sent = messages()[messages().length - 1];
+    expect(sent?.type).toBe("lerntausch/import_tasks");
+    expect(sent?.dry_run).toBe(true);
+    expect(sent?.document).toBe('{"format": "lerntausch.tasks"}');
+  });
+
   it("filters the tasks while the parent types", async () => {
     const { hass } = hassWithDocument({
       ...configDocument,

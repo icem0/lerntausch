@@ -365,9 +365,9 @@ class LernTauschCoordinator:
         """
         set_approvers(self.hass, approver_ids_from_options(self.options))
 
-    async def async_save(self) -> None:
-        """Persist the current state through the storage layer."""
-        await async_save_state(self.hass, self.state)
+    async def async_save(self, *, now: bool = False) -> None:
+        """Persist the current state: bundled with the next ones, or ``now``."""
+        await async_save_state(self.hass, self.state, delay=not now)
 
     async def async_request_challenge(
         self,

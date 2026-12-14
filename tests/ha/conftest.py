@@ -561,6 +561,8 @@ class Store:
         self._hass = hass
         self._version = version
         self._key = key
+        #: The delay of every write: ``0`` for an immediate one.
+        self.saves: list[float] = []
 
     async def async_load(self) -> object:
         """Return a fresh copy of the stored document, or ``None``."""
@@ -569,6 +571,18 @@ class Store:
     async def async_save(self, data: object) -> None:
         """Store a deep copy of ``data`` under the store key."""
         self._hass._storage[self._key] = deepcopy(data)
+        self.saves.append(0)
+
+    def async_delay_save(self, data_func: Callable[[], object], delay: float = 0) -> None:
+        """
+        Core's delayed write, written at once here; the delay is recorded.
+
+        Core keeps the document on the instance until the delay passed (and
+        answers ``async_load`` with it); the shim writes it immediately, so a
+        test sees the same document, and :attr:`saves` tells the two apart.
+        """
+        self._hass._storage[self._key] = deepcopy(data_func())
+        self.saves.append(delay)
 
 
 class HomeAssistantError(Exception):

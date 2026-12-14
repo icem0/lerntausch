@@ -140,6 +140,18 @@ export const PANEL_STRING_NAMES: Record<keyof PanelStrings, string> = {
   kindMath: "kind_math",
   kindMc: "kind_mc",
   kindVocab: "kind_vocab",
+  exchange: "exchange",
+  exchangeHint: "exchange_hint",
+  exportJson: "export_json",
+  exportCsv: "export_csv",
+  exportDone: "export_done",
+  exchangeSkipped: "exchange_skipped",
+  importDocument: "import_document",
+  importFile: "import_file",
+  importCheck: "import_check",
+  importRun: "import_run",
+  exchangeChecked: "exchange_checked",
+  exchangeImported: "exchange_imported",
 };
 
 /**
