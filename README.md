@@ -8,7 +8,7 @@
 Home Assistant custom integration and Lovelace card. Kids solve learning tasks to
 unlock privileges.
 
-> **Status:** v0.10.1. Setup, options, child/task/rule/parent/reward subentries,
+> **Status:** v0.11.0. Setup, options, child/task/rule/parent/reward subentries,
 > per-child entities, the task catalog, the parent approval, the entity
 > rewards, the parent's approvals on the card, the config panel and the
 > configuration export/import are usable. See [docs/STATUS.md](docs/STATUS.md) and
@@ -30,6 +30,21 @@ Use Home Assistant's built-in **Marketplace** from Home Assistant 2026.11 on:
 
 The Lovelace card is bundled with the integration and registers itself once the
 integration is set up.
+
+The module registers a **card feature** as well, so the progress of a child can
+be attached to a tile card -- or to a Mushroom card, whose `features:` take it
+too:
+
+```yaml
+type: tile
+entity: sensor.anna_status
+features:
+  - type: custom:lerntausch-progress
+```
+
+The feature shows the phase of the child in words, the attempts and the due
+window -- and nothing at all for an entity that is not a LernTausch status
+sensor.
 
 Requires Home Assistant 2026.11 or newer and Python 3.13.
 <!-- ha-marketplace:exclude-end -->
