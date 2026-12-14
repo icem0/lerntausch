@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-SCENARIO = Path(__file__).with_name("scenario_entry.py")
+SCENARIOS = ("scenario_entry.py", "scenario_task_tools.py")
 
 
 def _real_homeassistant_installed() -> bool:
@@ -32,8 +32,9 @@ def _real_homeassistant_installed() -> bool:
 @pytest.mark.skipif(
     not _real_homeassistant_installed(), reason="no real Home Assistant installed"
 )
-def test_a_whole_entry_on_real_homeassistant(tmp_path: Path) -> None:
-    """Flow, subentry, entity rights, clock, timer and unload on real core."""
+@pytest.mark.parametrize("scenario", SCENARIOS)
+def test_a_whole_entry_on_real_homeassistant(tmp_path: Path, scenario: str) -> None:
+    """Flow, subentry, entity rights, clock, timer, unload -- and the task tools -- on real core."""
     config_dir = tmp_path / "config"
     components = config_dir / "custom_components"
     components.mkdir(parents=True)
@@ -45,7 +46,7 @@ def test_a_whole_entry_on_real_homeassistant(tmp_path: Path) -> None:
         pytest.skip(f"cannot link the integration into a config dir: {err}")
     env = os.environ | {"PYTHONPATH": str(config_dir)}
     completed = subprocess.run(  # noqa: S603 - fixed argv, no shell, test-only
-        [sys.executable, str(SCENARIO), str(config_dir)],
+        [sys.executable, str(Path(__file__).with_name(scenario)), str(config_dir)],
         cwd=tmp_path,
         env=env,
         capture_output=True,

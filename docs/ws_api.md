@@ -299,6 +299,17 @@ The task exchange of the config panel's task page. Both commands are
 A document that breaks a rule is refused as a whole; the error message lists
 every problem.
 
+## `set_task_image` / `generate_tasks` (**AP82**, **AP83**)
+
+Both are **parent-only**.
+
+| Command | Fields | Answer |
+| --- | --- | --- |
+| `lerntausch/set_task_image` | `task_id`, `image` (`data:image/...;base64,...` or `null` to remove), `config_entry_id` | `task_id`, `image` (the stored path `/lerntausch/media/<hash>.<ext>` or `null`) |
+| `lerntausch/generate_tasks` | `subject`, `grade`, `count` (1-20, default 5), `language` (default `de`), `prompt` (≤ 500 chars), `kinds` (`number`/`choice`/`text`/`cloze`), `entity_id` (an `ai_task.*` entity, optional), `config_entry_id` | `document` (a `lerntausch.tasks` preview, nothing saved), `problems`, `rounds` |
+
+A child view carries the `image` of an open challenge next to its question.
+
 ## Why child payloads cannot leak answers
 
 `ws_payload_filter.py` serialises a child view **only** by reading a fixed

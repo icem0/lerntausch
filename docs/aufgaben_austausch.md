@@ -40,7 +40,14 @@ eine Antwort) und verschachtelte Klammern.
 | `cloze` | `text` | Kurzantwort je Lücke | Die Antwort der Lücke, Alternativen mit `\|` getrennt. |
 
 Für alle Typen gelten `id` (Pflicht: Kleinbuchstaben, Ziffern und `-._:`,
-höchstens 80 Zeichen), `grade` (optional, 1–12) und `tags` (optional).
+höchstens 80 Zeichen), `grade` (optional, 1–12) und `tags` (optional), seit
+v0.11.0 außerdem (alle optional):
+
+| Feld | Inhalt |
+|------|--------|
+| `subject` | Fach-Schlüssel in Kleinbuchstaben, z. B. `math`, `german`, `english`, `geography` |
+| `lang` | Sprache der Aufgabe als ISO-639-Code, z. B. `de`, `en`, `tr` |
+| `image` | Bild zur Aufgabe: `/lerntausch/media/<datei>`, `/local/<datei>` (aus `/config/www`), `https://...` oder eingebettet als `data:image/png;base64,...` (PNG, JPEG, WebP, GIF, höchstens 2 MB). Ein eingebettetes Bild speichert der Import unter `/config/www/lerntausch/` und merkt sich den Pfad. Der Bildpfad darf die Lösung nicht enthalten (`/local/paris.png` zur Frage nach der Hauptstadt Frankreichs wird abgelehnt). |
 
 ## Was abgelehnt wird (und warum)
 
@@ -89,8 +96,9 @@ Aus der Cloze-Notiz werden zwei Aufgaben:
 ## CSV (Tabelle, Anki-Kopfzeilen)
 
 Siehe [beispiele/aufgaben.csv](beispiele/aufgaben.csv). Die Spalten sind
-`id;type;question;answer;options;grade;tags`. Pflicht sind nur `id`, `type`
-und `question`.
+`id;type;question;answer;options;grade;tags;subject;lang;image`. Pflicht sind
+nur `id`, `type` und `question`; ältere Dateien ohne die letzten drei Spalten
+gehen weiter.
 
 ```
 #separator:Semicolon

@@ -39,6 +39,7 @@ from .logic import (
     task_id_for,
     task_title,
 )
+from .logic.task_extras import keep_extras
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry, SubentryFlowResult
@@ -121,6 +122,7 @@ class LernTauschTaskSubentryFlow(ConfigSubentryFlow):
 
         merged = dict(subentry.data)
         merged.update(task_data_from_form(_without_key(user_input, TASK_ID_KEY)))
+        merged[PAYLOAD_KEY] = keep_extras(subentry.data.get(PAYLOAD_KEY), merged.get(PAYLOAD_KEY))
         try:
             data = normalise_task_data(merged)
             task_from_subentry(subentry.unique_id, data)

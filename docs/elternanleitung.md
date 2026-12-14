@@ -336,6 +336,33 @@ mehrdeutigen Aufgabe wird ganz abgelehnt, und die Meldung nennt alle Probleme.
 Mit **Nur prüfen** testest du eine Datei, ohne etwas zu schreiben. Das Format
 und Beispiele stehen in [aufgaben_austausch.md](aufgaben_austausch.md).
 
+### Bilder zu Aufgaben
+
+*Konfigurationsseite → Aufgaben → Spalte „Bild“*
+
+„Bild hochladen“ hängt ein Bild (PNG, JPEG, WebP oder GIF, bis 2 MB) an eine
+Aufgabe; das Kind sieht es in seiner Karte über der Frage. „Bild entfernen“
+nimmt es wieder weg. Die Bilder liegen unter `/config/www/lerntausch/` und sind
+wie alles unter `www` ohne Anmeldung abrufbar: nimm keine privaten Fotos.
+
+### Aufgaben mit KI generieren
+
+*Konfigurationsseite → Aufgaben → „Aufgaben mit KI generieren“*
+
+1. Einmalig: in Home Assistant eine KI mit „AI Task“ einrichten, z. B.
+   *Einstellungen → Geräte & Dienste → Ollama → AI Task hinzufügen*.
+2. Entität, Fach, Klasse, Anzahl, Sprache und Aufgabenarten wählen und einen
+   Wunsch schreiben, etwa „Bayern, Bruchrechnung, Kapitel 4“.
+3. „Generieren“. Jeder Vorschlag wird wie ein Import geprüft (genau eine
+   eindeutige Lösung, keine Dubletten). Was durchfällt, steht unter der
+   Vorschau mit Grund.
+4. Vorschläge abwählen, die du nicht willst, dann „Übernehmen“ – oder „Neu
+   generieren“. Erst „Übernehmen“ speichert. Die Aufgaben tragen den Tag `ki`.
+
+Die KI sucht nicht im Internet. LernTausch gibt ihr einen groben Lehrplan-Rahmen
+je Fach und Klasse mit; den Lehrplan deines Landes oder ein Buchkapitel nennst
+du im Wunsch. Prüfe die Fakten in der Vorschau trotzdem kurz.
+
 ---
 
 ## 8. Was die Rechte bedeuten

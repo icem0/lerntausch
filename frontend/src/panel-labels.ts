@@ -22,6 +22,14 @@ const SUBJECTS: Record<"de" | "en", Record<string, string>> = {
     science: "Naturkunde",
     grammar: "Grammatik",
     history: "Historie",
+    german: "Deutsch",
+    english: "Englisch",
+    french: "Französisch",
+    latin: "Latein",
+    spanish: "Spanisch",
+    biology: "Biologie",
+    physics: "Physik",
+    chemistry: "Chemie",
   },
   en: {
     math: "Mathematics",
@@ -30,6 +38,14 @@ const SUBJECTS: Record<"de" | "en", Record<string, string>> = {
     science: "Science",
     grammar: "Grammar",
     history: "History",
+    german: "German",
+    english: "English",
+    french: "French",
+    latin: "Latin",
+    spanish: "Spanish",
+    biology: "Biology",
+    physics: "Physics",
+    chemistry: "Chemistry",
   },
 };
 
@@ -46,7 +62,26 @@ export function fill(template: string, values: Record<string, string | number>):
 
 /** The name of a Fach. */
 export function subjectLabel(key: string, language?: string, labels?: PanelLabels): string {
-  return labels?.("catalog_subject", key) || SUBJECTS[lang(language)][key] || key;
+  return (
+    labels?.("catalog_subject", key) ||
+    labels?.("task_subject", key) ||
+    SUBJECTS[lang(language)][key] ||
+    key
+  );
+}
+
+/** The name of a language code in the language of the panel (``de`` → „Deutsch“). */
+export function languageLabel(code: string, language?: string): string {
+  try {
+    // ``Intl.DisplayNames`` is in every browser Home Assistant supports; the
+    // build's ``lib`` predates it, hence the narrow type here.
+    type Names = new (locales: string[], options: { type: string }) => { of(code: string): string | undefined };
+    const DisplayNames = (Intl as unknown as { DisplayNames?: Names }).DisplayNames;
+    const name = DisplayNames ? new DisplayNames([language || "en"], { type: "language" }).of(code) : undefined;
+    return name ? name.charAt(0).toUpperCase() + name.slice(1) : code;
+  } catch {
+    return code;
+  }
 }
 
 /** The name of a topic; an unknown (self-made) tag is shown as it is. */

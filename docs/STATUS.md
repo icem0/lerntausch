@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `0.10.1`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `0.11.0`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,7 +22,10 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
-- Work packages AP01-AP81 are done, including the second review AP64-AP74 of
+- Work packages AP01-AP84 are done. The newest, AP82-AP84 of
+  `docs/WORKINGPLAN.md` §15, give tasks a picture, generate tasks through a Home
+  Assistant AI Task entity (Ollama and others) and add a language per task.
+- Before that: AP01-AP81, including the second review AP64-AP74 of
   `docs/WORKINGPLAN.md` §14 (one entry and one store, entity rights, time zone,
   wake-up timer, real-Home-Assistant tests, CI care, pinned release actions,
   bundled saves, number parsing, slimmer docstrings, this file).
@@ -41,6 +44,8 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 - **AP68 follow-up**: `tests/ha/conftest.py` (the core shim, a recorded deviation
   from the line budget) can shrink now that `tests/realha` covers setup, flows,
   entities, rights, timer and unload on a real core.
+- **AP82-AP84 follow-ups** (§15.3): more interface languages on request, pictures
+  embedded in the export, pictures as attachments for the generator.
 - **AP73 follow-up**: about 500 work-package references remain inside sentences
   of Python docstrings (the tagged parentheticals and leading markers are gone),
   and about 200 in the TypeScript sources.

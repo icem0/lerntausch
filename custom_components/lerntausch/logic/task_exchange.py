@@ -67,8 +67,8 @@ from .task_exchange_rules import (
     limited_text,
     short_answers,
 )
+from .task_extras import EXTRA_KEYS, IMAGE_KEY, check_answer_not_in_image, note_extras
 from .task_kinds import TaskKind
-from .validation import MAX_GRADE, MIN_GRADE
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
@@ -94,10 +94,9 @@ NOTE_TYPES: tuple[str, ...] = (NOTE_NUMBER, NOTE_CHOICE, NOTE_TEXT, NOTE_CLOZE)
 MAX_NOTES = 1000
 MIN_OPTIONS = 2
 MAX_OPTIONS = 8
-MAX_TAGS = 10
 MAX_PROBLEMS = 25
 
-_COMMON_KEYS = ("id", "type", "grade", "tags")
+_COMMON_KEYS = ("id", "type", *EXTRA_KEYS)
 _TYPE_KEYS: dict[str, tuple[str, ...]] = {
     NOTE_NUMBER: ("question", "answer"),
     NOTE_CHOICE: ("question", "options", "correct"),
@@ -106,7 +105,6 @@ _TYPE_KEYS: dict[str, tuple[str, ...]] = {
 }
 _DOCUMENT_KEYS = ("format", "version", "deck", "notes")
 _ID = re.compile(r"^[a-z0-9][a-z0-9._:-]{0,79}$")
-_TAG = re.compile(r"^[\w.-]{1,40}$")
 
 
 class TaskDocumentError(ValueError):
@@ -139,32 +137,6 @@ def _note_id(value: object) -> str:
         )
         raise ValueError(msg)
     return value
-
-
-def _extras(note: Mapping[str, Any]) -> dict[str, Any]:
-    """Return the optional class and tags a note hands on to its tasks."""
-    extras: dict[str, Any] = {}
-    grade = note.get("grade")
-    if grade is not None:
-        if isinstance(grade, bool) or not isinstance(grade, int):
-            msg = f"grade: expected a whole number, got {grade!r}"
-            raise ValueError(msg)
-        if not MIN_GRADE <= grade <= MAX_GRADE:
-            msg = f"grade: expected {MIN_GRADE}..{MAX_GRADE}, got {grade}"
-            raise ValueError(msg)
-        extras["grade"] = grade
-    tags = note.get("tags")
-    if tags is not None:
-        if not isinstance(tags, list) or len(tags) > MAX_TAGS:
-            msg = f"tags: expected a list of at most {MAX_TAGS} tags"
-            raise ValueError(msg)
-        for tag in tags:
-            if not isinstance(tag, str) or not _TAG.match(tag):
-                msg = f"tags: {tag!r} is no tag (letters, digits, '-._', no spaces)"
-                raise ValueError(msg)
-        if tags:
-            extras["tags"] = list(dict.fromkeys(tags))
-    return extras
 
 
 def _choice_payload(note: Mapping[str, Any], question: str) -> dict[str, Any]:
@@ -212,12 +184,15 @@ def _note_tasks(value: object) -> list[Task]:
     if unknown:
         msg = f"unknown keys {unknown} for a {note_type!r} note (allowed: {list(allowed)})"
         raise ValueError(msg)
-    extras = _extras(note)
+    extras = note_extras(note)
+    image = extras.get(IMAGE_KEY)
     if note_type == NOTE_CLOZE:
         tasks = []
         for gap in cloze_gaps(note.get("text"), "text"):
             task_id = f"{note_id}-c{gap.number}"
             check_answer_not_in_id(task_id, gap.answers, f"c{gap.number}")
+            if image:
+                check_answer_not_in_image(image, gap.answers, f"c{gap.number}")
             gap_payload = {"question": gap.question, "word": gap.answers[0], "answers": gap.answers}
             tasks.append(Task(task_id=task_id, kind=TaskKind.VOCAB, payload=gap_payload | extras))
         return tasks
@@ -227,15 +202,20 @@ def _note_tasks(value: object) -> list[Task]:
         answer = exact_number(note.get("answer"), "answer")
         check_answer_not_in_id(note_id, [answer], "answer")
         kind, payload = TaskKind.MATH, {"question": question, "target": answer}
+        solution: list[object] = [answer]
     elif note_type == NOTE_CHOICE:
         kind, payload = TaskKind.MC, _choice_payload(note, question)
-        check_answer_not_in_id(note_id, [payload["options"][payload["correct"]]], "correct")
+        solution = [payload["options"][payload["correct"]]]
+        check_answer_not_in_id(note_id, solution, "correct")
     else:
         answers = short_answers(note.get("answers"), "answers")
         check_answer_not_in_question(question, answers, "answers")
         check_answer_not_in_id(note_id, answers, "answers")
         kind, payload = TaskKind.VOCAB, {"question": question, "word": answers[0],
                                          "answers": answers}
+        solution = list(answers)
+    if image:
+        check_answer_not_in_image(image, solution, IMAGE_KEY)
     return [Task(task_id=note_id, kind=kind, payload=payload | extras)]
 
 
@@ -337,7 +317,7 @@ def _note_of(task: Task) -> dict[str, Any]:
     else:
         answers = payload.get("answers") or [payload.get("word")]
         note |= {"type": NOTE_TEXT, "question": payload.get("question"), "answers": answers}
-    for key in ("grade", "tags"):
+    for key in EXTRA_KEYS:
         if payload.get(key) is not None:
             note[key] = payload[key]
     return note
