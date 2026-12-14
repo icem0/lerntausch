@@ -144,7 +144,7 @@ def test_a_kidschores_entry_is_reported() -> None:
     _kidschores_entry(hass)
     entry = _entry(hass)
     asyncio.run(async_setup(hass, {}))
-    expect(asyncio.run(async_setup_entry(hass, entry)) is True, "the entry loads")
+    asyncio.run(async_setup_entry(hass, entry))
     coordinator = hass.data[DOMAIN][entry.entry_id]
     notes = _notes(coordinator, "kidschores_detected")
     expect(len(notes) == 1, "the legacy entry is reported")

@@ -62,7 +62,7 @@ def test_config_flow_loads_in_real_homeassistant(tmp_path: Path) -> None:
         import sys
 
         import custom_components.lerntausch as integration
-        from homeassistant import loader
+        from homeassistant import auth, loader
         from homeassistant.config_entries import (
             ConfigEntries,
             HANDLERS,
@@ -70,6 +70,8 @@ def test_config_flow_loads_in_real_homeassistant(tmp_path: Path) -> None:
             _load_integration,
         )
         from homeassistant.core import HomeAssistant
+        from homeassistant.helpers import device_registry as dr
+        from homeassistant.helpers import entity_registry
 
         async def main() -> None:
             # Every module must import against the real core. A removed or
@@ -85,6 +87,12 @@ def test_config_flow_loads_in_real_homeassistant(tmp_path: Path) -> None:
             loader.async_setup(hass)
             hass.config.components = set()
             hass.config_entries = ConfigEntries(hass, {})
+            # The registries and the accounts: the forms read them, and a
+            # missing one would hide a broken core API behind a fake error.
+            hass.data[dr.DATA_REGISTRY] = dr.DeviceRegistry(hass)
+            await dr.async_load(hass, load_empty=True)
+            entity_registry.async_get(hass)
+            hass.auth = await auth.auth_manager_from_config(hass, [], [])
             await _load_integration(hass, "lerntausch", {})
             assert "lerntausch" in HANDLERS, "config_flow did not register its handler"
             result = await hass.config_entries.flow.async_init(
@@ -112,6 +120,25 @@ def test_config_flow_loads_in_real_homeassistant(tmp_path: Path) -> None:
             assert result["type"] == "create_entry", result
             assert result["data"] == {"title": "Familie Muster"}, result
 
+            # Every subentry flow must open against the real core. A flow
+            # that raises there is a 500 in the dialog ("Der Konfigurationsfluss
+            # konnte nicht geladen werden") -- the user never gets a form.
+            entry = result["result"]
+            types = entry.supported_subentry_types
+            assert "child" in types, types
+            for subentry_type in types:
+                sub_result = await hass.config_entries.subentries.async_init(
+                    (entry.entry_id, subentry_type),
+                    context={"source": SOURCE_USER},
+                )
+                assert sub_result["type"] == "form", (subentry_type, sub_result)
+                assert sub_result["step_id"] == "user", (subentry_type, sub_result)
+
+            # The options flow must open, too.
+            options_result = await hass.config_entries.options.async_init(entry.entry_id)
+            assert options_result["type"] == "form", options_result
+            assert options_result["step_id"] == "init", options_result
+
             assert await integration.async_setup(hass, {}) is True
             services = hass.services.async_services().get("lerntausch", {})
             assert "lerntausch_offer_challenge" in services, services
@@ -133,14 +160,14 @@ def test_config_flow_loads_in_real_homeassistant(tmp_path: Path) -> None:
             # because it called ``registry.async_entries_for_config_entry()``
             # -- a method only the shim had. Core offers the module-level
             # helper; the integration reads the registry through it.
-            from homeassistant.helpers import entity_registry as er
+            from homeassistant.helpers import entity_registry as er_core
             from custom_components.lerntausch import choreops_entities
-            assert not hasattr(er.EntityRegistry, "async_entries_for_config_entry")
-            assert callable(er.async_entries_for_config_entry)
+            assert not hasattr(er_core.EntityRegistry, "async_entries_for_config_entry")
+            assert callable(er_core.async_entries_for_config_entry)
             registry = object()
             seen = []
-            er.async_get = lambda _hass: registry
-            er.async_entries_for_config_entry = (
+            er_core.async_get = lambda _hass: registry
+            er_core.async_entries_for_config_entry = (
                 lambda reg, entry_id: seen.append((reg, entry_id)) or ["entity"]
             )
             assert choreops_entities.choreops_registry_entries(hass, "co") == ["entity"]

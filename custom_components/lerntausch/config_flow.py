@@ -68,6 +68,7 @@ rule, which wins over the entry knobs -- nothing here clamps.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
@@ -77,10 +78,7 @@ from homeassistant.config_entries import (
 )
 from homeassistant.core import HomeAssistant
 
-from .choreops_entities import choreops_installed
 from .const import DOMAIN
-from .flow_choreops import LernTauschChoreOpsSubentryFlow
-from .flow_choreops_reward import LernTauschChoreOpsRewardSubentryFlow
 from .flow_options import LernTauschOptionsFlow
 from .flow_parents import LernTauschParentSubentryFlow
 from .flow_rewards import LernTauschRewardSubentryFlow
@@ -105,9 +103,9 @@ if TYPE_CHECKING:
     from homeassistant import ConfigEntry
     from homeassistant.config_entries import ConfigFlowResult
 
+_LOGGER = logging.getLogger(__name__)
+
 __all__ = [
-    "LernTauschChoreOpsRewardSubentryFlow",
-    "LernTauschChoreOpsSubentryFlow",
     "LernTauschChildSubentryFlow",
     "LernTauschConfigFlow",
     "LernTauschOptionsFlow",
@@ -153,6 +151,14 @@ class LernTauschConfigFlow(ConfigFlow, domain=DOMAIN):
         ``hass.config_entries.async_entries("choreops")`` -- read through the
         entry's runtime data, which is the coordinator and with it the Home
         Assistant the entry lives in.
+
+        **The ChoreOps half may never break this call.** The two ChoreOps
+        flows are imported *here* and not at module level, and both the
+        import and the check are guarded: a ChoreOps module that cannot be
+        loaded (a renamed core API, a missing dependency) or a check that
+        fails costs the two ChoreOps menu points -- nothing else. A 500 in
+        the dialog would take the whole integration with it, and LernTausch
+        works without ChoreOps.
         """
         flows: dict[str, type[ConfigSubentryFlow]] = {
             CHILD_SUBENTRY_TYPE: LernTauschChildSubentryFlow,
@@ -167,16 +173,60 @@ class LernTauschConfigFlow(ConfigFlow, domain=DOMAIN):
         # ChoreOps reward -- only where ChoreOps exists and the optional link
         # is switched on (v0.8.1). A type that already holds a subentry stays,
         # so an existing mapping can still be edited or deleted.
-        hass = cls._hass_of(config_entry)
-        offered = (
-            hass is not None
-            and choreops_installed(hass)
-            and choreops_enabled_from_options(config_entry.options)
-        )
+        try:
+            flows.update(cls._choreops_flows(config_entry))
+        except Exception as err:  # noqa: BLE001 -- the dialog must load
+            _LOGGER.warning(
+                "LernTausch: the ChoreOps menu points are not offered: %s",
+                err,
+            )
+        return flows
+
+    @staticmethod
+    def _choreops_flows(config_entry: ConfigEntry) -> dict[str, type[ConfigSubentryFlow]]:
+        """
+        Return the two ChoreOps subentry types -- empty when they do not apply.
+
+        Two guards, both of them about the same thing: the ChoreOps half of
+        LernTausch is **optional**, so it may never keep the config dialog
+        from loading. The import of the two ChoreOps flows happens here and
+        not at module level, and a failing import only means that the menu
+        points are missing. The check itself -- core's own API, no import of
+        ChoreOps and no reading of its storage (**§13.4**) -- is guarded the
+        same way.
+        """
+        hass = LernTauschConfigFlow._hass_of(config_entry)
+        if hass is None:
+            return {}
+        try:
+            from .choreops_entities import choreops_installed
+
+            installed = choreops_installed(hass)
+        except Exception as err:  # noqa: BLE001 -- ChoreOps is optional
+            _LOGGER.warning(
+                "LernTausch: the ChoreOps instances could not be read, "
+                "the ChoreOps menu points are not offered: %s",
+                err,
+            )
+            installed = False
+        try:
+            from .flow_choreops import LernTauschChoreOpsSubentryFlow
+            from .flow_choreops_reward import LernTauschChoreOpsRewardSubentryFlow
+        except ImportError as err:
+            _LOGGER.warning(
+                "LernTausch: the ChoreOps support could not be loaded, "
+                "its menu points are not offered: %s",
+                err,
+            )
+            return {}
+        offered = installed and choreops_enabled_from_options(config_entry.options)
+        flows: dict[str, type[ConfigSubentryFlow]] = {}
         for kind, flow in (
             (CHOREOPS_SUBENTRY_TYPE, LernTauschChoreOpsSubentryFlow),
             (CHOREOPS_REWARD_SUBENTRY_TYPE, LernTauschChoreOpsRewardSubentryFlow),
         ):
+            # A type that already holds a subentry stays, so an existing
+            # mapping can still be edited or deleted.
             if offered or config_entry.get_subentries_of_type(kind):
                 flows[kind] = flow
         return flows
