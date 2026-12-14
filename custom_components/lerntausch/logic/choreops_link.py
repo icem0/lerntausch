@@ -1,5 +1,5 @@
 """
-The **ChoreOps link** config subentry: its data and its roundtrip (**AP75**).
+The **ChoreOps link** config subentry: its data and its roundtrip.
 
 **Q20** of ``docs/WORKINGPLAN.md`` §13 makes ChoreOps the counterpart of
 LernTausch, and the link between the two is a **mapping**:
@@ -10,10 +10,10 @@ LernTausch, and the link between the two is a **mapping**:
 
 The ChoreOps services take **names**, not ids (``approve_reward`` takes
 ``approver_name``, ``user_name`` and ``reward_name``), so the subentry stores
-the *names* and never an id (**Q12**). A name ChoreOps does not know is
+the *names* and never an id. A name ChoreOps does not know is
 refused by the flow with a stable error key instead of being stored silently.
 
-The link is **config**, like a parent (**Q3**): it never reaches the stored
+The link is **config**, like a parent: it never reaches the stored
 ``State`` and it grants no right (**§13.4**'s first Leitplanke). The
 ``unique_id`` of the subentry **is** the LernTausch child, so one child has at
 most one link and a link is addressable without ever typing an id.
@@ -39,7 +39,7 @@ What one link subentry configures:
   reward relation awards ("Lernen bringt Punkte", **AP76**). Without it the
   bridge awards no bonus at all.
 * ``parent_approvers`` -- optional mapping of a LernTausch parent account to the
-  ChoreOps approver that may confirm **for that parent** (**AP76**). The
+  ChoreOps approver that may confirm **for that parent**. The
   mapping's own ``approver_name`` is the default that stands for every parent
   without an entry of its own.
 
@@ -64,7 +64,7 @@ from .validation import validate_optional_text, validate_text
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-#: The subentry type of the mapping (**AP75**).
+#: The subentry type of the mapping.
 CHOREOPS_SUBENTRY_TYPE = "choreops_link"
 
 #: The config entry of ChoreOps the mapping belongs to.
@@ -77,10 +77,10 @@ REWARD_NAME_KEY = "reward_name"
 APPROVER_NAME_KEY = "approver_name"
 #: The points the reward costs, when it should differ from ChoreOps' own.
 COST_OVERRIDE_KEY = "cost_override"
-#: The ChoreOps bonus a granted task without a reward relation awards (**AP76**).
+#: The ChoreOps bonus a granted task without a reward relation awards.
 BONUS_NAME_KEY = "bonus_name"
 #: The ChoreOps approvers of the mapping, per LernTausch parent account
-#: (**AP76**): the account of the parent that decides names its own approver.
+#:: the account of the parent that decides names its own approver.
 PARENT_APPROVERS_KEY = "parent_approvers"
 
 #: The keys of one link subentry.
@@ -128,10 +128,10 @@ class ChoreOpsLink:
     One configured mapping: a child, a privilege and their ChoreOps names.
 
     This is **config**, not a model of the stored document -- the ``State``
-    knows the children only (**Q3**), so a ``ChoreOpsLink`` is never part of it
-    and it grants no right (**§13.4**).
+    knows the children only, so a ``ChoreOpsLink`` is never part of it
+    and it grants no right.
 
-    ``parent_approvers`` holds the approver **per parent account** (**AP76**):
+    ``parent_approvers`` holds the approver **per parent account**:
     the account of the parent that decides may have an approver of its own,
     and the mapping's ``approver_name`` is the default for everyone else.
     """
@@ -152,7 +152,7 @@ class ChoreOpsLink:
 
         The mapping's own ``approver_name`` is the default of the mapping and
         stands for every parent without an entry of its own; a name that is
-        not configured is no name at all -- it is never guessed (**Q12**).
+        not configured is no name at all -- it is never guessed.
         """
         if account:
             for known, approver in self.parent_approvers:
@@ -222,7 +222,7 @@ def _parent_approvers(value: object) -> tuple[tuple[str, str], ...]:
     Return the per-parent approvers of a mapping, sorted by the account.
 
     The table is optional and may be empty: a mapping without one uses its
-    own ``approver_name`` for every parent (**AP76**). An account without a
+    own ``approver_name`` for every parent. An account without a
     name is skipped -- an empty approver is no approver.
     """
     if not value:

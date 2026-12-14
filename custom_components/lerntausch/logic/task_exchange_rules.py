@@ -1,5 +1,5 @@
 """
-The rules that make an exchanged task **unambiguous** (**AP81**).
+The rules that make an exchanged task **unambiguous**.
 
 Every task that enters LernTausch through the task exchange format
 (:mod:`.task_exchange`) must have exactly one, machine-checkable solution: the

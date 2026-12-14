@@ -1,5 +1,5 @@
 """
-JSON decoding helpers for LernTausch model documents (AP02).
+JSON decoding helpers for LernTausch model documents.
 
 Plain converters from parsed JSON values (objects, arrays, primitives) to the
 plain Python values the models use. They know nothing about the model classes,

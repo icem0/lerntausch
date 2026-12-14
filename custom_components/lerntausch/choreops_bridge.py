@@ -1,8 +1,8 @@
 """
-The **ChoreOps bridge** of LernTausch (**AP76**, **Q20** of §13).
+The **ChoreOps bridge** of LernTausch.
 
 A child claims a reward in ChoreOps, solves the task in LernTausch, and the
-parent's word decides -- in ChoreOps as well (**Q20**). The bridge speaks
+parent's word decides -- in ChoreOps as well. The bridge speaks
 **only ChoreOps' public surface** (services, entities, states; **§13.4**),
 and it is **optional**: without a mapping it is not even set up (v0.8.1).
 

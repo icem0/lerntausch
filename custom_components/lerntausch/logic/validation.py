@@ -1,5 +1,5 @@
 """
-Scalar validators for LernTausch values (AP02).
+Scalar validators for LernTausch values.
 
 Every validator raises ``ValueError`` with a precise message on invalid input
 and returns the validated value, so callers can inline the check. The module
@@ -17,7 +17,7 @@ MIN_EXPIRY_MINUTES = 1
 MIN_MAX_ATTEMPTS = 1
 MIN_LOCKOUT_MINUTES = 0
 MIN_STATE_VERSION = 1
-#: The longest lockout a child may ever get (AP38). The penalty doubles with
+#: The longest lockout a child may ever get. The penalty doubles with
 #: every strike, but it is **capped at a day**: a child who fails over and over
 #: is locked out for hours, never for weeks.
 MAX_LOCKOUT_MINUTES = 24 * 60

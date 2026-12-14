@@ -1,5 +1,5 @@
 """
-Shape, validation and consistency of the ``parent`` config subentries (AP55).
+Shape, validation and consistency of the ``parent`` config subentries.
 
 **Q14** of ``docs/WORKINGPLAN.md`` §13 decides what a parent is: a Home Assistant
 account with ``is_admin`` **or** an account the entry names in
@@ -28,7 +28,7 @@ What one parent subentry configures:
 * ``own_view`` -- whether the parent gets their own view (default on).
 
 The subentry's ``unique_id`` is the account id, so a parent is addressable
-without ever typing an id (**Q12**); two subentries for one account are refused.
+without ever typing an id; two subentries for one account are refused.
 
 The module is Home-Assistant-free (**rule 1** of ``docs/WORKINGPLAN.md`` §5): a
 subentry is handled as the ``(unique_id, data)`` pair the flow and the
@@ -91,8 +91,8 @@ class Parent:
     One configured parent: its account, its own target and its switches.
 
     This is **config**, not a model of the stored document -- the ``State``
-    knows the children only (**Q3**), so a ``Parent`` is never part of it and
-    never reaches the rights registry (**Q14**).
+    knows the children only, so a ``Parent`` is never part of it and
+    never reaches the rights registry.
     """
 
     parent_id: str
@@ -116,7 +116,7 @@ def parent_id_for(ha_user_id: object) -> str:
 
     The account **is** the handle of a parent -- the same rule the child's
     ``unique_id`` follows (**Q3**: the id is the model id) -- so a parent is
-    addressed without ever typing an id (**Q12**) and one account gets one
+    addressed without ever typing an id and one account gets one
     subentry.
     """
     account = validate_text(ha_user_id, HA_USER_ID_KEY).strip()
@@ -272,7 +272,7 @@ def parents_without_child_accounts(
     """
     Return the parent subentries the coordinator may take over.
 
-    A child is **never** a parent (**Q6**), so a subentry naming an account that
+    A child is **never** a parent, so a subentry naming an account that
     belongs to one of the entry's children is dropped -- dropping it also drops
     its target, which is the safe direction: a child's device must not receive
     the notes of a parent. :func:`parent_conflicts` names the drop.
@@ -312,7 +312,7 @@ def parent_conflicts(
     :func:`logic/children.reconcile_children` reports the drops of rule 5.
 
     * ``parent_account_is_child`` -- a subentry names an account that belongs to
-      one of the entry's children. A child is never a parent (**Q6**), and
+      one of the entry's children. A child is never a parent, and
       :func:`parents_without_child_accounts` drops the subentry, so its target
       is ignored.
     * ``parent_without_parent_rights`` -- the account is neither an approver

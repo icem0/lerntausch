@@ -9,7 +9,7 @@ clicked *Configure*. This module owns the real schemas and the conversion
 between what the browser submits (plain strings, comma-separated lists) and
 what the Home-Assistant-free ``logic`` layer validates.
 
-**AP24**: every field of every form carries a **selector**, because that is
+Every field of every form carries a **selector**, because that is
 what the frontend draws as an input field -- a plain ``str`` or
 ``probatio.Any("", probatio.Coerce(int))`` is drawn as a string input or (in
 the case of the ``Any``) as *static text* without any input field at all. The
@@ -163,16 +163,16 @@ OPTIONS_SCHEMA = probatio.Schema(
             default=HISTORY_MAX_DAYS,
         ): number_selector(MIN_HISTORY_DAYS, MAX_HISTORY_DAYS),
         # The matrix of **Q15**: which event goes to the child and to the
-        # parent. Twelve switches, no typed id and no free text (**Q12**) --
-        # the **targets** stay the dropdowns of the subentry forms (AP54/AP55).
+        # parent. Twelve switches, no typed id and no free text --
+        # the **targets** stay the dropdowns of the subentry forms.
         **_switch_fields(),
         # The two Ruhefenster: the window of the child side and of the parent
         # side, as two times ("21:00-07:00"). The empty text means no window.
         probatio.Required(QUIET_CHILD_KEY, default=""): text_selector(),
         probatio.Required(QUIET_PARENT_KEY, default=""): text_selector(),
         probatio.Required(PALETTE_KEY, default=_default_palette()): text_selector(),
-        # The approver list (AP36): the accounts that hold the parent role
-        # without being an admin (**Q6**). The options here are empty on
+        # The approver list: the accounts that hold the parent role
+        # without being an admin. The options here are empty on
         # purpose -- the real ones are the accounts this Home Assistant knows,
         # which only the flow can read; :func:`options_schema` fills them in.
         probatio.Required(APPROVERS_KEY, default=list): approvers_selector(),
@@ -185,7 +185,7 @@ def options_schema(
     current: Sequence[str] = (),
 ) -> probatio.Schema:
     """
-    Return the options form with the approver dropdown filled in (AP36).
+    Return the options form with the approver dropdown filled in.
 
     The approver list is **dynamic**: its options are the accounts this Home
     Assistant knows, minus the children's own accounts (a child is never a
@@ -225,7 +225,7 @@ def child_data_from_form(user_input: Mapping[str, Any]) -> dict[str, object]:
     """
     Convert one submitted child form (or subentry mapping) to logic data.
 
-    The form carries the **person's** data (**Q13**): the account, the birth
+    The form carries the **person's** data: the account, the birth
     year and the school type. The class, the privileges and the PIN are not
     fields of the form any more.
 
@@ -240,9 +240,9 @@ def child_data_from_form(user_input: Mapping[str, Any]) -> dict[str, object]:
     other key, so the flow takes it out of the way before it validates the
     data (:func:`split_notify_target`) and stores it beside it.
 
-    **AP58** (**Q17**) adds the four **task filters** -- whitelist and blacklist,
+    **AP58** adds the four **task filters** -- whitelist and blacklist,
     each of task ids and catalog topics. They are no person data, but the form
-    fills them from multiple dropdowns (**Q12**), so they are converted to
+    fills them from multiple dropdowns, so they are converted to
     **lists**, never to one typed comma-separated string.
     """
     data: dict[str, object] = dict(user_input)
@@ -253,7 +253,7 @@ def child_data_from_form(user_input: Mapping[str, Any]) -> dict[str, object]:
         data[SCHOOL_TYPE_KEY] = optional_text(data[SCHOOL_TYPE_KEY])
     if NOTIFY_SERVICE_KEY in data:
         data[NOTIFY_SERVICE_KEY] = optional_text(data[NOTIFY_SERVICE_KEY])
-    # **AP58** (**Q17**): a multiple selection arrives as a **list** (core's own
+    # A multiple selection arrives as a **list** (core's own
     # requirement, ``helpers/selector.py``:2020-2027) and is stored as one, so
     # an empty selection is an empty list -- "this filter restricts nothing",
     # which is not the same answer as leaving the field out.
@@ -289,7 +289,7 @@ def child_form_values(data: Mapping[str, Any]) -> dict[str, object]:
     # and a child without one suggests nothing at all.
     if birth_year is not None:
         values[BIRTH_YEAR_KEY] = int(birth_year)
-    # **AP58** (**Q17**): a multiple selection is suggested as a **list** -- core
+    # A multiple selection is suggested as a **list** -- core
     # refuses a string for one -- and a child without filters suggests empty
     # lists, which is what re-saving them means: nothing restricted.
     values.update({key: list(data.get(key) or ()) for key in FILTER_KEYS})
@@ -318,7 +318,7 @@ def rule_form_values(data: Mapping[str, Any]) -> dict[str, object]:
         # A multiple selection is suggested as a **list** -- core refuses a
         # string for it ("Value should be a list").
         TASK_IDS_KEY: [str(item) for item in task_ids],
-        # **AP59**: an existing rule keeps the switch it was saved with -- an
+        # An existing rule keeps the switch it was saved with -- an
         # old rule without the key suggests off, never Q18's new-rule default.
         REQUIRE_APPROVAL_KEY: bool(data.get(REQUIRE_APPROVAL_KEY, False)),
     }

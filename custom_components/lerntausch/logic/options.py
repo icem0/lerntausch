@@ -1,5 +1,5 @@
 """
-Shape, defaults and validation of the config entry's *options* (AP14).
+Shape, defaults and validation of the config entry's *options*.
 
 The Options dialog edits one flat mapping of the global knobs that live in
 ``const.py``: the challenge expiry window, the attempt budget, the lockout
@@ -28,7 +28,7 @@ empty by default, which is the safe direction: only admins hold the parent role
 until the user names somebody.
 
 **AP56** adds the **notification matrix** and the two **Ruhezeiten** to the
-same shape (**Q15** of ``docs/WORKINGPLAN.md`` §13): which event goes to the
+same shape: which event goes to the
 child and/or to the parent, and the quiet window of each side. The matrix is a
 knob like every other one, so it is validated by
 :mod:`custom_components.lerntausch.logic.notifications` -- the module that owns
@@ -103,18 +103,18 @@ LOCKOUT_KEY = "lockout_minutes"
 HISTORY_KEY = "history_max_days"
 PALETTE_KEY = "color_palette"
 #: The Home Assistant accounts that hold the parent role without being an admin
-#: (**Q6**). The list lives in the entry's **options** -- it is a setting of the
+#:. The list lives in the entry's **options** -- it is a setting of the
 #: entry, and the Options dialog is where the user picks the accounts.
 APPROVERS_KEY = "approvers"
 #: The switch of the **optional** ChoreOps link (v0.8.1): off, LernTausch
 #: neither offers the ChoreOps menu points nor watches or calls ChoreOps.
 CHOREOPS_ENABLED_KEY = "choreops_enabled"
-# The twelve switches of the notification matrix (**Q15**) and the two Ruhefenster
+# The twelve switches of the notification matrix and the two Ruhefenster
 # keep their key names in :mod:`custom_components.lerntausch.logic.notifications`,
 # the module that owns their shape -- the switches are ``notify_<event>_<role>``
 # -- and are imported here so that they join every other knob of
 # ``entry.options``. A switch is a **boolean** and a window is a time, so
-# neither of them carries a reference to an object (**Q12**).
+# neither of them carries a reference to an object.
 _QUIET_KEYS: dict[str, str] = {CHILD_ROLE: QUIET_CHILD_KEY, PARENT_ROLE: QUIET_PARENT_KEY}
 
 OPTION_KEYS: tuple[str, ...] = (
@@ -286,7 +286,7 @@ def entry_budgets(value: object) -> tuple[int, int, int]:
     Return the ``(max_attempts, expiry_minutes, lockout_minutes)`` of the entry.
 
     These are the **fallback** budgets of a challenge: a rule that names its own
-    values wins over them (**Q4**), and they in turn win over the ``const.py``
+    values wins over them, and they in turn win over the ``const.py``
     defaults. The coordinator reads them from the entry's options and passes
     them down, so the Options dialog really reaches the challenges.
 
@@ -324,12 +324,12 @@ def choreops_enabled_from_options(value: object) -> bool:
 
 def approver_ids_from_options(value: object) -> tuple[str, ...]:
     """
-    Return the approver account ids the entry's options name (AP36).
+    Return the approver account ids the entry's options name.
 
     This is what the coordinator hands to the rights registry
     (:func:`custom_components.lerntausch.ws_registry.set_approvers`) when the
     entry is set up or reloaded: the accounts of the Options dialog that hold
-    the parent role without being an admin (**Q6**).
+    the parent role without being an admin.
 
     An options mapping that names no approver gives the empty tuple -- the safe
     direction, in which only admins hold the parent role.
@@ -339,7 +339,7 @@ def approver_ids_from_options(value: object) -> tuple[str, ...]:
 
 def notify_matrix_from_options(value: object) -> dict[str, dict[str, bool]]:
     """
-    Return the notification matrix an entry's options carry (**Q15**).
+    Return the notification matrix an entry's options carry.
 
     This is what the delivery layer reads: the Options dialog writes the
     switches into ``entry.options``, the coordinator re-reads them there (**AP36**'s

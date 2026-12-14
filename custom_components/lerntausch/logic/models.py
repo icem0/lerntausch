@@ -1,5 +1,5 @@
 """
-Data models for the LernTausch domain (AP02).
+Data models for the LernTausch domain.
 
 Frozen dataclasses for children, tasks, challenges, results and rules plus a
 JSON roundtrip with plain JSON-serializable dicts (no custom codecs) and a
@@ -7,7 +7,7 @@ deterministic key order (the field order of the dataclasses). Validation is
 explicit: every ``*_from_json`` and ``validate_*`` function raises ``ValueError``
 with a precise message on invalid input.
 
-``Child.ha_user_id`` (AP13) links a child to one Home Assistant account so the
+``Child.ha_user_id`` links a child to one Home Assistant account so the
 rights model can resolve ``ActiveConnection.user`` to that child. It is optional:
 ``None``/absent means "no account link yet", and a document written without the
 key still decodes (see ``_expect_keys`` ``optional`` keys), which keeps the
@@ -26,8 +26,8 @@ written before AP58 still loads -- and an empty list filters nothing, which is
 the behaviour such a document had.
 
 Task kinds (math, multiple choice, vocabulary) are modelled generically with a
-kind discriminator plus a free-form payload, so the checkers (AP03) and
-generators (AP04) can plug in their own payload schema. The module stays free
+kind discriminator plus a free-form payload, so the checkers and
+generators can plug in their own payload schema. The module stays free
 of Home Assistant imports so the logic layer can be unit-tested standalone.
 """
 
@@ -84,19 +84,19 @@ class Child:
     privileges: tuple[str, ...] = ()
     ha_user_id: str | None = None
     locked_until: str | None = None
-    # AP24: the person behind the child. The birth year is what the class
+    # The person behind the child. The birth year is what the class
     # (Jahrgangsstufe) is derived from (``logic/school.py``), the school type is
     # the school the child attends -- both are facts about the person, not
     # about the learning rotation.
     birth_year: int | None = None
     school_type: str | None = None
-    # AP38: the strikes of the child (the lockout grows with every strike and
+    # The strikes of the child (the lockout grows with every strike and
     # ``reset_lockout`` sets them back) and the streak account of the child (the
     # class follows it: two correct answers in a row raise the class, two wrong
     # answers in a row lower it, a mixed pair leaves it standing).
     lockout_count: int = 0
     streak: int = 0
-    # **AP58** (**Q17** of ``docs/WORKINGPLAN.md`` §13): the per-child task
+    # The per-child task
     # filters. A non-empty **whitelist** restricts the candidates first, the
     # blacklist removes afterwards -- the order is decided in §13.1 and lives
     # in :mod:`logic/selector`, which is the only place that picks a task.
@@ -129,7 +129,7 @@ class TaskResult:
     attempts: int
     given_answer: object = None
     resolved_at: str = ""
-    # **AP59** (**Q18** of ``docs/WORKINGPLAN.md`` §13): whether the answer was
+    # Whether the answer was
     # approved. ``auto`` is the value of every result written before AP59 and of
     # a rule that asks for no confirmation, so those documents load and behave
     # unchanged; ``pending``/``granted``/``denied`` are the parent's decision.
@@ -166,7 +166,7 @@ class Rule:
     max_attempts: int
     expiry_minutes: int
     lockout_minutes: int
-    # **AP59** (**Q18**): a correct answer to one of the rule's tasks waits for
+    # A correct answer to one of the rule's tasks waits for
     # a parent before the privilege is unlocked. Absent in a rule from before
     # AP59 -- such a rule never asked, so it keeps unlocking on its own.
     require_approval: bool = False

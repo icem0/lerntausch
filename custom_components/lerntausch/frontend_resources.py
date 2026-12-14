@@ -1,5 +1,5 @@
 """
-Frontend resource registration: serving the bundled dashboard module (AP18).
+Frontend resource registration: serving the bundled dashboard module.
 
 The built module lives **inside** the integration folder,
 ``custom_components/lerntausch/frontend/lerntausch-cards.js``, and Marketplace

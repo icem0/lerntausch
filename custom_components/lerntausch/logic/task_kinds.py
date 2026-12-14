@@ -1,5 +1,5 @@
 """
-Kind discriminator for LernTausch tasks (AP02).
+Kind discriminator for LernTausch tasks.
 
 The discriminator enum lives in its own module so both ``models.py`` and the
 object validators in ``models_validation.py`` can import it at runtime without

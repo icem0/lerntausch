@@ -61,9 +61,9 @@ class LernTauschOptionsFlow(OptionsFlowWithReload):
         """
         Build the options form, suggested by the entry's current options.
 
-        The **approver list** (AP36) is dynamic: its dropdown lists the
+        The **approver list** is dynamic: its dropdown lists the
         accounts this Home Assistant knows, minus the children's own accounts --
-        a child is never a parent (**Q6**). The stored approvers stay
+        a child is never a parent. The stored approvers stay
         selectable, so an account that is not on the list any more is not
         dropped by re-saving the form.
         """
@@ -117,7 +117,7 @@ class LernTauschOptionsFlow(OptionsFlowWithReload):
             }
         try:
             data = normalise_options(options_data_from_form(user_input))
-            # A child is never a parent (**Q6**): an account that is linked to a
+            # A child is never a parent: an account that is linked to a
             # child of this entry may not be named as an approver.
             conflict = approver_conflict(
                 data[APPROVERS_KEY],

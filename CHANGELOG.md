@@ -1,0 +1,166 @@
+# Changelog
+
+Alle nennenswerten Änderungen an LernTausch. Format nach
+[Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach
+[Semantic Versioning](https://semver.org/lang/de/). Die ausführlichen Notizen jeder
+Version stehen in `docs/RELEASE-v<version>.md` und auf der
+[Release-Seite](https://github.com/icem0/lerntausch/releases).
+
+## [0.10.1] - 2026-12-14
+
+### Geändert
+
+- CI: Frontend baut mit Node 22, die Entwicklungswerkzeuge stehen als `dev`-Gruppe in
+  `pyproject.toml` (CI, README und CONTRIBUTING nutzen sie gemeinsam) (AP69).
+- Releases laufen erst nach grünen Tests; `hacs/action` und `hassfest` sind auf feste
+  Commits gepinnt; ein zusätzlicher Job testet gegen Home Assistant 2026.12.2 (AP70).
+- Docstrings ohne Arbeitspaket-Verweise in Klammern; `CHANGELOG.md` neu,
+  `docs/STATUS.md` auf den aktuellen Stand gekürzt (alte Notizen in `docs/archive/`) (AP73, AP74).
+- Elternanleitung: klare Empfehlung für eigene Home-Assistant-Konten pro Kind (AP74).
+
+## [0.10.0] - 2026-12-14
+
+- Aufgaben im Panel importieren und exportieren, Zahlen wie „1.000“ und „12kg“, weniger Schreibzugriffe.
+  Details: [`docs/RELEASE-v0.10.0.md`](docs/RELEASE-v0.10.0.md).
+
+## [0.9.0] - 2026-12-14
+
+- Fristen mit Zeitzone, Ablauf und Sperr-Ende kommen von selbst an, Tests gegen ein echtes Home Assistant.
+  Details: [`docs/RELEASE-v0.9.0.md`](docs/RELEASE-v0.9.0.md).
+
+## [0.8.3] - 2026-12-14
+
+- Sicherheits- und Datenfix: ein Eintrag, ein Speicher; Entitäten prüfen die Elternrechte.
+  Details: [`docs/RELEASE-v0.8.3.md`](docs/RELEASE-v0.8.3.md).
+
+## [0.8.2] - 2026-12-14
+
+- Hotfix: Die ChoreOps-Hälfte kann den Konfigurationsfluss nicht mehr killen.
+  Details: [`docs/RELEASE-v0.8.2.md`](docs/RELEASE-v0.8.2.md).
+
+## [0.8.1] - 2026-12-14
+
+- ChoreOps-Anbindung repariert (500 im Konfigurationsfluss) und optional schaltbar.
+
+## [0.8.0] - 2026-12-14
+
+- Die Einstellungsseite hat jetzt Bereiche und eine eigene Aufgabenverwaltung.
+  Details: [`docs/RELEASE-v0.8.0.md`](docs/RELEASE-v0.8.0.md).
+
+## [0.7.2] - 2026-12-11
+
+- Hotfix: Mit einer ChoreOps-Zuordnung lädt LernTausch wieder.
+  Details: [`docs/RELEASE-v0.7.2.md`](docs/RELEASE-v0.7.2.md).
+
+## [0.7.1] - 2026-12-11
+
+- Aufgaben austauschen wie bei Anki, und das Config-Panel lädt wieder.
+  Details: [`docs/RELEASE-v0.7.1.md`](docs/RELEASE-v0.7.1.md).
+
+## [0.7.0] - 2026-12-11
+
+- ChoreOps-Prämien und überarbeitetes Config-Panel.
+  Details: [`docs/RELEASE-v0.7.0.md`](docs/RELEASE-v0.7.0.md).
+
+## [0.6.1] - 2026-12-11
+
+- Hotfix: der Einrichtungsdialog lädt wieder.
+  Details: [`docs/RELEASE-v0.6.1.md`](docs/RELEASE-v0.6.1.md).
+
+## [0.6.0] - 2026-12-10
+
+- Die Eltern bekommen ihre eigene Oberfläche: wartende Antworten bestätigen oder ablehnen, Config-Panel, Export/Import.
+  Details: [`docs/RELEASE-v0.6.0.md`](docs/RELEASE-v0.6.0.md).
+
+## [0.5.0] - 2026-12-09
+
+- Dritte Ausbaustufe nach der Bestandsaufnahme: die Produktlücken.
+
+## [0.4.0] - 2026-12-08
+
+- Zweite Ausbaustufe nach der Bestandsaufnahme.
+
+## [0.3.2] - 2026-12-08
+
+- Frühe Ausbaustufe; Details im Commit-Verlauf.
+
+## [0.3.1] - 2026-12-08
+
+- Frühe Ausbaustufe; Details im Commit-Verlauf.
+
+## [0.3.0] - 2026-12-08
+
+- Frühe Ausbaustufe; Details im Commit-Verlauf.
+
+## [0.2.9] - 2026-12-08
+
+- Frühe Ausbaustufe; Details im Commit-Verlauf.
+
+## [0.2.8] - 2026-12-07
+
+- Frühe Ausbaustufe; Details im Commit-Verlauf.
+
+## [0.2.7] - 2026-12-07
+
+- Frühe Ausbaustufe; Details im Commit-Verlauf.
+
+## [0.2.6] - 2026-12-07
+
+- Frühe Ausbaustufe; Details im Commit-Verlauf.
+
+## [0.2.5] - 2026-12-07
+
+- Frühe Ausbaustufe; Details im Commit-Verlauf.
+
+## [0.2.4] - 2026-12-07
+
+- Frühe Ausbaustufe; Details im Commit-Verlauf.
+
+## [0.2.3] - 2026-12-07
+
+- Frühe Ausbaustufe; Details im Commit-Verlauf.
+
+## [0.2.2] - 2026-12-06
+
+- Frühe Ausbaustufe; Details im Commit-Verlauf.
+
+## [0.2.1] - 2026-12-06
+
+- Frühe Ausbaustufe; Details im Commit-Verlauf.
+
+## [0.2.0] - 2026-12-05
+
+- Frühe Ausbaustufe; Details im Commit-Verlauf.
+
+## [0.1.0] - 2026-12-05
+
+- Frühe Ausbaustufe; Details im Commit-Verlauf.
+
+[0.10.1]: https://github.com/icem0/lerntausch/compare/v0.10.0...v0.10.1
+[0.10.0]: https://github.com/icem0/lerntausch/compare/v0.9.0...v0.10.0
+[0.9.0]: https://github.com/icem0/lerntausch/compare/v0.8.3...v0.9.0
+[0.8.3]: https://github.com/icem0/lerntausch/compare/v0.8.2...v0.8.3
+[0.8.2]: https://github.com/icem0/lerntausch/compare/v0.8.1...v0.8.2
+[0.8.1]: https://github.com/icem0/lerntausch/compare/v0.8.0...v0.8.1
+[0.8.0]: https://github.com/icem0/lerntausch/compare/v0.7.2...v0.8.0
+[0.7.2]: https://github.com/icem0/lerntausch/compare/v0.7.1...v0.7.2
+[0.7.1]: https://github.com/icem0/lerntausch/compare/v0.7.0...v0.7.1
+[0.7.0]: https://github.com/icem0/lerntausch/compare/v0.6.1...v0.7.0
+[0.6.1]: https://github.com/icem0/lerntausch/compare/v0.6.0...v0.6.1
+[0.6.0]: https://github.com/icem0/lerntausch/compare/v0.5.0...v0.6.0
+[0.5.0]: https://github.com/icem0/lerntausch/compare/v0.4.0...v0.5.0
+[0.4.0]: https://github.com/icem0/lerntausch/compare/v0.3.2...v0.4.0
+[0.3.2]: https://github.com/icem0/lerntausch/compare/v0.3.1...v0.3.2
+[0.3.1]: https://github.com/icem0/lerntausch/compare/v0.3.0...v0.3.1
+[0.3.0]: https://github.com/icem0/lerntausch/compare/v0.2.9...v0.3.0
+[0.2.9]: https://github.com/icem0/lerntausch/compare/v0.2.8...v0.2.9
+[0.2.8]: https://github.com/icem0/lerntausch/compare/v0.2.7...v0.2.8
+[0.2.7]: https://github.com/icem0/lerntausch/compare/v0.2.6...v0.2.7
+[0.2.6]: https://github.com/icem0/lerntausch/compare/v0.2.5...v0.2.6
+[0.2.5]: https://github.com/icem0/lerntausch/compare/v0.2.4...v0.2.5
+[0.2.4]: https://github.com/icem0/lerntausch/compare/v0.2.3...v0.2.4
+[0.2.3]: https://github.com/icem0/lerntausch/compare/v0.2.2...v0.2.3
+[0.2.2]: https://github.com/icem0/lerntausch/compare/v0.2.1...v0.2.2
+[0.2.1]: https://github.com/icem0/lerntausch/compare/v0.2.0...v0.2.1
+[0.2.0]: https://github.com/icem0/lerntausch/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/icem0/lerntausch/releases/tag/v0.1.0

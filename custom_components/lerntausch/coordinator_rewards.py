@@ -2,8 +2,8 @@
 The **reward** half of the coordinator (**AP60**, **Q19** of §13; **AP79**).
 
 A reward names what a **privilege** causes: the entity action of AP60 or -- since
-AP79 -- the reward that is defined in ChoreOps. It is *config*, like a parent
-(**Q3**): it never reaches the stored ``State`` and it grants no right -- it only
+AP79 -- the reward that is defined in ChoreOps. It is *config*, like a parent:
+it never reaches the stored ``State`` and it grants no right -- it only
 says what happens when a rule unlocks that privilege.
 
 :func:`apply_rewards` and :func:`apply_choreops_rewards` read the entry's
@@ -80,7 +80,7 @@ def apply_choreops_rewards(
     privileges: set[str],
 ) -> tuple[tuple[ChoreOpsReward, ...], tuple[str, ...]]:
     """
-    Return the entry's ChoreOps rewards and the notes on them (**AP79**).
+    Return the entry's ChoreOps rewards and the notes on them.
 
     A ChoreOps reward whose privilege no rule unlocks is **reported**, never
     fixed and never a crash -- the entry has to load, and such a reward would
@@ -111,7 +111,7 @@ async def run_rewards(
     skip_choreops: Sequence[tuple[str, str]] = (),
 ) -> tuple[str, ...]:
     """
-    Run the rewards the transition from ``before`` earned (**AP60**, **AP79**).
+    Run the rewards the transition from ``before`` earned.
 
     The rewards of the entry are read already, so the work is the execution
     itself: the action of every reward whose privilege the transition unlocked

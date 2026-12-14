@@ -1,5 +1,5 @@
 """
-The config panel of the integration (**AP21**).
+The config panel of the integration.
 
 A **config panel** is the documented way to get an integration-owned page out of
 **Settings > Devices & services** (``docs/dashboard_integration.md`` §4): the

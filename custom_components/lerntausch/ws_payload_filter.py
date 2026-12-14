@@ -17,7 +17,7 @@ viewer follows from that record and the optional ``Child.ha_user_id``:
   challenge and submit answers to it.
 * missing / inactive / unknown connection user -- :exc:`PermissionsRequired`.
 
-The order of the three is the safe one (AP36): an admin is a parent even when
+The order of the three is the safe one: an admin is a parent even when
 the account is linked to a child, and a **child's** account stays a child even
 when the account id is (wrongly) named as an approver -- a child is never a parent.
 
@@ -185,13 +185,13 @@ def resolve_viewer(
 
     ``user`` is ``ActiveConnection.user`` -- it is never a field inside ``msg``.
     An admin is a parent, an account that is linked to a child is that child,
-    and an explicitly approved account id is a parent as well (**Q6**).
+    and an explicitly approved account id is a parent as well.
 
     The order is the safe one: an **admin** stays a parent even when the
     account is linked to a child (an admin has to be able to administer), and a
     **child's** account stays a child even when the account id is (wrongly)
     named as an approver -- a child is never a parent, and the Options dialog
-    refuses such an account anyway (AP36). An account that is neither has no
+    refuses such an account anyway. An account that is neither has no
     rights at all.
     """
     if user is None:
@@ -333,7 +333,7 @@ def transition_events(before: State, after: State) -> list[dict[str, Any]]:
     """
     Diff two state documents into lifecycle events.
 
-    ``offered``/``graded``/``lockout`` and -- since **AP59** (**Q18**) --
+    ``offered``/``graded``/``lockout`` and -- since **AP59** --
     ``approval``: a decision changes an existing result instead of adding one,
     so comparing ids alone would leave the child's card waiting forever. Only
     identity/verdict fields are emitted, never task payloads.
@@ -367,7 +367,7 @@ def transition_events(before: State, after: State) -> list[dict[str, Any]]:
                 }
             )
             continue
-        # **AP59**: the decision changed the result, not its id.
+        # The decision changed the result, not its id.
         if before_approval.get(result.challenge_id) is not result.approval:
             events.append(
                 {

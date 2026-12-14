@@ -1,5 +1,5 @@
 """
-The school data of a child: the birth year, the school type and the class (AP24).
+The school data of a child: the birth year, the school type and the class.
 
 **Q13** of ``docs/WORKINGPLAN.md`` §6: the child form carries the **person's**
 data only. The parent names the child by picking their Home Assistant account,

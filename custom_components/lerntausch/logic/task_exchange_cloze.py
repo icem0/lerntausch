@@ -1,5 +1,5 @@
 """
-Cloze notes of the task exchange format (**AP81**), after Anki's ``Cloze`` type.
+Cloze notes of the task exchange format, after Anki's ``Cloze`` type.
 
 A cloze note is one text with numbered gaps, written the way Anki writes them::
 

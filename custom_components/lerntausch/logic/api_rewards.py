@@ -9,7 +9,7 @@ with their source and their event.
 Since **AP75** it also carries the **ChoreOps mapping** (``choreops_link``):
 the child, the privilege and the ChoreOps names of the user, the reward and
 the approver -- config, like a parent and a reward, and never part of the
-stored ``State`` (**Q3**). The **AP79** reward defined in ChoreOps sits next
+stored ``State``. The **AP79** reward defined in ChoreOps sits next
 to it.
 
 The names live here so that :mod:`custom_components.lerntausch.logic` -- the

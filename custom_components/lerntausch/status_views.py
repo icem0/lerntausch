@@ -1,5 +1,5 @@
 """
-The status snapshots of a child (AP35).
+The status snapshots of a child.
 
 Two views of the same facts, and the difference between them is a **rights**
 difference:

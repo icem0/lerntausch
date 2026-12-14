@@ -1,5 +1,5 @@
 """
-The parent's list of the answers that wait for a confirmation (AP62).
+The parent's list of the answers that wait for a confirmation.
 
 **AP59** gave a correct answer a lifecycle: ``answered -> awaiting_approval ->
 granted|denied``. A correct answer to a rule with ``require_approval`` waits in

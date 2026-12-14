@@ -1,5 +1,5 @@
 """
-Answer checkers for the LernTausch task kinds (AP03).
+Answer checkers for the LernTausch task kinds.
 
 Every checker grades one child answer against the free-form payload of an AP02
 ``Task`` (kind discriminator plus payload). The kind-specific payload schemas
@@ -87,7 +87,7 @@ def _finite(value: float, label: str) -> float:
 
     ``nan`` and ``inf`` pass ``float()`` but are no numbers a child can mean --
     comparing them with a tolerance would even report them as *correct* for
-    every target. They are refused (AP37).
+    every target. They are refused.
     """
     if value != value or value in (float("inf"), float("-inf")):
         msg = f"{label}: expected a finite number, got {value!r}"
@@ -157,8 +157,8 @@ def _math_answer(answer: object) -> float:
     Coerce a child answer to a float, accepting numeric strings.
 
     A written answer may carry a **decimal comma** ("2,5"), a **thousand
-    separator** ("1.234,56") or a **unit** ("12 kg") -- all of them are read
-    (AP37). An answer that is no number at all is a **wrong answer**, not an
+    separator** ("1.234,56") or a **unit** ("12 kg") -- all of them are read.
+    An answer that is no number at all is a **wrong answer**, not an
     error: the child gets "falsch" instead of a crashed service.
     """
     if isinstance(answer, str):
@@ -242,7 +242,7 @@ def _mc_options(payload: dict[str, Any]) -> tuple[str, ...]:
 
     Two options that are equal **after the normalization** ("Apple" and
     "apple") would make the task ambiguous: the answer would always resolve to
-    the first of them, so picking the second would be graded wrong (AP37).
+    the first of them, so picking the second would be graded wrong.
     Such a task is refused here, before the child ever sees it.
     """
     options = payload.get("options")

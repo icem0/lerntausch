@@ -1,5 +1,5 @@
 """
-The **execution** of a reward that is defined in ChoreOps (**AP79**, **Q20**).
+The **execution** of a reward that is defined in ChoreOps.
 
 A privilege may be fulfilled by an entity action (:mod:`custom_components.
 lerntausch.reward_runner`) or by a reward the family already defines in

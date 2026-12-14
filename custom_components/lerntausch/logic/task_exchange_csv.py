@@ -1,5 +1,5 @@
 """
-The table form of the task exchange format (**AP81**), after Anki's text import.
+The table form of the task exchange format, after Anki's text import.
 
 A spreadsheet is how most people write many tasks at once, and Anki's text
 import is how most flashcard collections travel. The table form reads both

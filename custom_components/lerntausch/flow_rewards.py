@@ -1,10 +1,10 @@
 """
-The **reward** config subentry flow of LernTausch (**AP60**, **Q19** of §13).
+The **reward** config subentry flow of LernTausch.
 
 A reward says what a **privilege** does: which entity is addressed, which
 action runs and -- optionally -- which value it gets and which action undoes
 it. The flow is a **config subentry** like the task, the rule and the parent,
-and its ``unique_id`` **is** the privilege (**Q12**): the reward is addressed by
+and its ``unique_id`` **is** the privilege: the reward is addressed by
 the same name a rule unlocks, so nothing is typed twice.
 
 What the form offers:
@@ -90,7 +90,7 @@ def _options(
 #: The translation keys of the two action dropdowns. They point at the
 #: ``selector`` block of ``translations/{en,de}.json``, where the **German**
 #: labels of the six actions live -- the form itself carries no user-visible
-#: string (**Q9**), and the frontend resolves the label of an option through
+#: string, and the frontend resolves the label of an option through
 #: ``selector.<key>.options.<value>``.
 REWARD_ACTION_TRANSLATION_KEY = "reward_action"
 REWARD_REVERT_TRANSLATION_KEY = "reward_revert_action"
@@ -121,7 +121,7 @@ def reward_schema(
     Return the form of one reward: privilege, entity, action, value, revert.
 
     ``privileges`` are the ``(privilege, label)`` pairs the entry's rules
-    unlock; the privilege is a **dropdown** (**Q12**), because a reward is
+    unlock; the privilege is a **dropdown**, because a reward is
     addressed by that name and a name typed twice can only disagree.
     """
     return probatio.Schema(
@@ -197,7 +197,7 @@ class LernTauschRewardSubentryFlow(ConfigSubentryFlow):
     The subentry names a **privilege** (the ``unique_id``) and the entity
     action that fulfils it. It grants no right and changes no rule: it only
     says what happens when the rule's privilege is unlocked -- and that happens
-    **after** the parent's approval (**Q19**).
+    **after** the parent's approval.
     """
 
     def _privilege_options(self, entry: ConfigEntry) -> list[tuple[str, str]]:

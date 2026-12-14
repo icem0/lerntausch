@@ -1,5 +1,5 @@
 """
-Shape, builders and reconciliation of the child config subentries (AP15).
+Shape, builders and reconciliation of the child config subentries.
 
 **Q3** of ``docs/WORKINGPLAN.md`` §6 makes a child's *config subentry* the source of
 truth for what a parent configures about that child, while the ``State`` document keeps
@@ -30,11 +30,11 @@ What one child subentry configures (``docs/config_ui.md`` §3):
   never read here and never part of the rights model: the PIN is a card-level gate,
   not a websocket identity (``docs/config_ui.md`` §5), and rights stay AP13's.
 * ``allowed_task_ids``/``allowed_topics`` and ``blocked_task_ids``/``blocked_topics``
-  -- **AP58** (**Q17** of ``docs/WORKINGPLAN.md`` §13): the per-child task filters.
+  -- **AP58**: the per-child task filters.
   A non-empty whitelist restricts, the blacklist removes afterwards, and the order
   is applied in :mod:`custom_components.lerntausch.logic.selector`, the only place
   that picks a task. They are **not** person data, so the form draws them as their
-  own block of multiple dropdowns -- never as typed ids (**Q12**).
+  own block of multiple dropdowns -- never as typed ids.
 
 The subentry's ``unique_id`` **is** the ``Child.child_id``: the add step derives it
 from the name (``child_id_for``) and core stores it on the subentry, so duplicate ids
@@ -77,7 +77,7 @@ ALLOWED_TASK_IDS_KEY = "allowed_task_ids"
 ALLOWED_TOPICS_KEY = "allowed_topics"
 BLOCKED_TASK_IDS_KEY = "blocked_task_ids"
 BLOCKED_TOPICS_KEY = "blocked_topics"
-#: **AP58** (**Q17**): the filter keys of a child subentry, whitelist first.
+#: The filter keys of a child subentry, whitelist first.
 FILTER_KEYS: tuple[str, ...] = (
     ALLOWED_TASK_IDS_KEY,
     ALLOWED_TOPICS_KEY,
@@ -92,10 +92,10 @@ FILTER_KEYS: tuple[str, ...] = (
 # workflow unlocks (the rules name them), not a form field. The PIN is gone:
 # the card gate is not a right and belongs to the frontend, not to the model.
 #
-# **AP58** (**Q17** of §13) adds the four **task filters** of a child. They are
+# **AP58** adds the four **task filters** of a child. They are
 # not person data -- they say which tasks the child may work on -- so the form
 # draws them as a clearly separated second block of multiple dropdowns, never
-# as typed ids (**Q12**).
+# as typed ids.
 CHILD_DATA_KEYS: tuple[str, ...] = (
     NAME_KEY,
     HA_USER_ID_KEY,
@@ -187,8 +187,8 @@ def _child_config(
     """
     Return the validated ``(name, ha_user_id, birth_year, school_type, filters)``.
 
-    The first four are the **person's** data (**Q13**). The fifth holds the
-    **filters** of **AP58** (**Q17**): each of the four lists is a tuple or
+    The first four are the **person's** data. The fifth holds the
+    **filters** of **AP58**: each of the four lists is a tuple or
     ``None`` when the subentry stays silent about it -- an empty tuple means
     "restricts nothing", which is a different answer and must survive a reload.
     """
@@ -227,7 +227,7 @@ def normalise_child_data(value: object) -> dict[str, object]:
         BIRTH_YEAR_KEY: birth_year,
         SCHOOL_TYPE_KEY: school_type,
     }
-    # **AP58** (**Q17**): a filter the subentry **named** is kept as it stands --
+    # A filter the subentry **named** is kept as it stands --
     # an empty tuple means "restricts nothing" and has to survive a reload. A
     # filter it says nothing about is left **out**, which is the one shape a
     # document from before AP58 has and keeps the data of an unfiltered child
@@ -245,8 +245,8 @@ def child_from_subentry(
     Build a validated ``Child`` from one subentry, keeping the stored runtime data.
 
     ``runtime`` is the ``Child`` the same ``child_id`` had in the loaded document, or
-    ``None`` for a newly added child. The **person's** data comes from the subentry
-    (**Q13**): the account, the birth year and the school type. The **class** is
+    ``None`` for a newly added child. The **person's** data comes from the subentry:
+    the account, the birth year and the school type. The **class** is
     derived from the birth year (``logic/school.py``) -- it is no longer a field of
     the form -- and the privileges and the lockout are runtime data, so they always
     come from the stored child.
@@ -259,8 +259,8 @@ def child_from_subentry(
         birth_year = runtime.birth_year
     if school_type is None and runtime is not None:
         school_type = runtime.school_type
-    # **AP58** (**Q17**): a filter the subentry names **wins** over the stored
-    # one -- the subentry is the source of truth (**Q3**). A subentry that says
+    # A filter the subentry names **wins** over the stored
+    # one -- the subentry is the source of truth. A subentry that says
     # nothing keeps the stored list, which is what lets a document from before
     # AP58 keep its filters after a reload.
     resolved = {
@@ -271,7 +271,7 @@ def child_from_subentry(
         )
         for key, value in filters.items()
     }
-    # **AP58** (**Q17**): a **topic** is a fact of the catalog, so a topic name the
+    # A **topic** is a fact of the catalog, so a topic name the
     # catalog does not use is a typo the parent cannot read off the form any more,
     # and a filter naming one would silently restrict nothing. A **task id** gets
     # no such check: hand-made tasks are legitimate and have no topic at all.
@@ -346,7 +346,7 @@ def child_to_subentry(child: Child) -> dict[str, object]:
         HA_USER_ID_KEY: child.ha_user_id,
         BIRTH_YEAR_KEY: child.birth_year,
         SCHOOL_TYPE_KEY: child.school_type,
-        # **AP58** (**Q17**): a filter list is written back only when it does
+        # A filter list is written back only when it does
         # something -- an empty one restricts nothing, so leaving it out keeps
         # the subentry of an unfiltered child byte-identical to the old shape.
         **{

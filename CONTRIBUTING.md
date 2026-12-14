@@ -4,11 +4,14 @@ Thanks for helping with LernTausch.
 
 ## Development setup
 
-Requirements: Python 3.13+, git. Home Assistant itself is **not** required for
-the test suite; `tests/ha/conftest.py` installs a small shim.
+Requirements: Python 3.13+, Node 22, git. Home Assistant itself is **not**
+required for the main test suite; `tests/ha/conftest.py` installs a small shim.
+`tests/realha` runs against a real Home Assistant (Python 3.14) when one is
+installed.
 
 ```bash
-python -m pip install pytest pytest-asyncio ruff mypy
+python -m pip install --upgrade pip   # pip 25.1+ reads dependency groups
+python -m pip install --group dev
 ```
 
 ## Checks before a pull request
@@ -16,10 +19,12 @@ python -m pip install pytest pytest-asyncio ruff mypy
 ```bash
 pytest -q
 ruff check custom_components tests
-mypy --strict custom_components/lerntausch/logic
+mypy --strict custom_components/lerntausch
+python scripts/check_version.py
+cd frontend && npm ci && npm run check && npm test && npm run build
 ```
 
-All three must be green. CI runs the same commands on every push and pull
+All of them must be green, and the built `lerntausch-cards.js` must be committed. CI runs the same commands on every push and pull
 request (`.github/workflows/tests.yml`).
 
 ## Project conventions

@@ -6,7 +6,7 @@ LernTausch reuses the ChoreOps service pattern documented in
 but exposes only the surface the ``coordinator`` public API can drive: offering
 a challenge, grading an answer, changing a child's grade, clearing a lockout,
 running the invariant repair, linking a child to a Home Assistant account and
-asking for a reward (**AP61**).
+asking for a reward.
 Handlers resolve the coordinator for a call from ``hass.data[DOMAIN]`` -- either
 an explicit ``config_entry_id`` target or, when a single entry is set up, the
 implicit singleton.
@@ -48,7 +48,7 @@ in :mod:`custom_components.lerntausch.services_rights`.
 response to a caller only for a service that was registered with
 ``supports_response`` (``ServiceRegistry.async_register``, ``core.py``:2782),
 and such a response is a JSON object (``ServiceResponse``). The export of the
-configuration (**AP22**) is read-only and its output is the document, so it is
+configuration is read-only and its output is the document, so it is
 registered with ``SupportsResponse.ONLY``: the caller has to ask for the
 response. The import writes the configuration and answers with a summary, so it
 is registered with ``SupportsResponse.OPTIONAL``. The other actions change the
@@ -61,9 +61,9 @@ calls the very same handlers with the data its own schema produced (it has its
 own gate, on the connection's user); the actions path wraps them in the guard.
 ``register_services`` performs the registrations; :func:`async_setup_services`
 is the core hook that wraps it and is called from the integration's
-:func:`async_setup` (AP12), not from ``async_setup_entry``.
+:func:`async_setup`, not from ``async_setup_entry``.
 
-**The module was split for the line budget** (AP31): the call-data contract
+**The module was split for the line budget**: the call-data contract
 (:mod:`custom_components.lerntausch.services_schemas`), the rights model
 (:mod:`custom_components.lerntausch.services_rights`), what a call addresses
 (:mod:`custom_components.lerntausch.services_target`), the atomic account link
@@ -186,12 +186,12 @@ SERVICE_NAMES = (
     SERVICE_IMPORT_CATALOG_TASKS,
     SERVICE_APPROVE_ANSWER,
     SERVICE_DENY_ANSWER,
-    # **AP61** (**Q20**): the request for a reward.
+    # The request for a reward.
     SERVICE_REQUEST_REWARD,
-    # **AP22**: the export and the import of the entry's configuration.
+    # The export and the import of the entry's configuration.
     SERVICE_EXPORT_CONFIG,
     SERVICE_IMPORT_CONFIG,
-    # **AP81**: the task exchange format, out and in.
+    # The task exchange format, out and in.
     SERVICE_EXPORT_TASKS,
     SERVICE_IMPORT_TASKS,
 )
@@ -204,7 +204,7 @@ SERVICE_NAMES = (
 #: changes something and answers with a summary besides. The other actions of
 #: this integration answer with nothing: they change the state of the entry.
 RESPONSE_FLAGS: dict[str, SupportsResponse] = {
-    # **AP22**: the export is read-only -- the document is its output -- so the
+    # The export is read-only -- the document is its output -- so the
     # caller has to ask for the response; the import writes the configuration
     # and answers with a summary a caller may ask for.
     SERVICE_EXPORT_CONFIG: SupportsResponse.ONLY,
@@ -224,7 +224,7 @@ async def svc_set_child_grade(
     """
     Set one child's grade in place, persist it and return the new grade.
 
-    The action is **parent-only** (AP31): the class decides how hard the tasks
+    The action is **parent-only**: the class decides how hard the tasks
     are, so it is not the child's to set.
     """
     coordinator = resolve_coordinator(hass, call_data)
@@ -252,10 +252,10 @@ async def svc_reset_lockout(
     """
     Clear one child's lockout, persist it and return the previous penalty.
 
-    The action is **parent-only** (AP31): the penalty is the point of the
+    The action is **parent-only**: the penalty is the point of the
     rotation, so it is not the child's to clear.
 
-    Clearing the penalty also clears the **strikes** (AP38): the escalation is
+    Clearing the penalty also clears the **strikes**: the escalation is
     the parent's to undo, so the child starts over with the configured lockout
     and not with the escalated one.
     """
@@ -270,7 +270,7 @@ async def svc_reset_lockout(
     if not found:
         msg = f"services: unknown child_id {child_id!r}"
         raise ServiceValidationError(msg)
-    # ``reset_lockout`` knows the strike semantics (AP38): it clears the penalty
+    # ``reset_lockout`` knows the strike semantics: it clears the penalty
     # **and** the strikes, so the child starts over with the configured lockout.
     coordinator.state = reset_lockout(coordinator.state, child_id)
     await coordinator.async_save()
@@ -284,7 +284,7 @@ async def svc_repair_state(
     """
     Run the invariant repair on the coordinator's state, persist it and report fixes.
 
-    The action is **parent-only** (AP31): the repair drops runtime data that
+    The action is **parent-only**: the repair drops runtime data that
     does not belong to the configuration any more, which is not a child's
     decision.
     """
@@ -309,7 +309,7 @@ async def svc_link_child(
     rolls the configuration back (see
     :mod:`custom_components.lerntausch.services_link`).
 
-    The action is **parent-only** (AP31): it changes who a child *is* in the
+    The action is **parent-only**: it changes who a child *is* in the
     rights model.
     """
     entry_id, coordinator = resolve_entry(hass, call_data)
@@ -332,16 +332,16 @@ async def svc_import_catalog_tasks(
     call_data: Mapping[str, object],
 ) -> list[str]:
     """
-    Seed the entry with the catalog tasks the filters allow (**AP57**).
+    Seed the entry with the catalog tasks the filters allow.
 
     The write itself lives in :mod:`custom_components.lerntausch.flow_catalog`, the
     entry and its coordinator are resolved here exactly as ``link_child`` does: the
-    tasks become ``task`` config subentries, the source of truth (**Q3** of §6), so
+    tasks become ``task`` config subentries, the source of truth, so
     the reload the import runs makes them part of ``State.tasks`` right away.
 
     The action is **parent-only** like every other action that changes the
     configuration: a child must not seed their own tasks, and the filters name
-    content (Fach, tag, class, Schulart) and never a task id (**Q16** of §13). An
+    content (Fach, tag, class, Schulart) and never a task id. An
     unknown filter value -- a Fach the catalog does not have -- comes out of
     :func:`catalog_for` as a ``ValueError`` and is surfaced as a
     :exc:`ServiceValidationError`, the error the actions UI shows.
@@ -371,12 +371,12 @@ def register_services(hass: HomeAssistant) -> None:
         (SERVICE_REPAIR_STATE, svc_repair_state, schema_repair_state),
         (SERVICE_LINK_CHILD, svc_link_child, schema_link_child),
         (SERVICE_IMPORT_CATALOG_TASKS, svc_import_catalog_tasks, schema_import_catalog_tasks),
-        # **AP59** (**Q18**): the parent's decision about a waiting answer.
+        # The parent's decision about a waiting answer.
         (SERVICE_APPROVE_ANSWER, svc_approve_answer, schema_approve_answer),
         (SERVICE_DENY_ANSWER, svc_deny_answer, schema_deny_answer),
-        # **AP61** (**Q20**): the request for a reward -- child, privilege, reason.
+        # The request for a reward -- child, privilege, reason.
         (SERVICE_REQUEST_REWARD, svc_request_reward, schema_request_reward),
-        # **AP22**: the configuration document of the entry, out and in.
+        # The configuration document of the entry, out and in.
         (SERVICE_EXPORT_CONFIG, svc_export_config, schema_export_config),
         (SERVICE_IMPORT_CONFIG, svc_import_config, schema_import_config),
         (SERVICE_EXPORT_TASKS, tasks_svc.svc_export_tasks, tasks_svc.schema_export_tasks),

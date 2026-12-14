@@ -1,5 +1,5 @@
 """
-Shape of the notification matrix and the quiet windows (AP56, **Q15**).
+Shape of the notification matrix and the quiet windows.
 
 **Q15** of ``docs/WORKINGPLAN.md`` §13 decides *who* gets told about *what*: for
 every entry the user picks, per event, whether the note goes to the child and/or
@@ -60,7 +60,7 @@ NOTIFY_ROLES: tuple[str, ...] = (CHILD_ROLE, PARENT_ROLE)
 #: because the Options page is a page of switches and the frontend draws one
 #: input per key; :func:`matrix_from_switches` reads them back as **Q15**'s
 #: nested matrix. A switch is a **boolean** and a window is a time, so neither
-#: key carries a reference to an object (**Q12**, AP54/AP55).
+#: key carries a reference to an object.
 MATRIX_PREFIX = "notify"
 QUIET_CHILD_KEY = "quiet_hours_child"
 QUIET_PARENT_KEY = "quiet_hours_parent"

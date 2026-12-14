@@ -1,5 +1,5 @@
 """
-Object validators for the LernTausch models (AP02).
+Object validators for the LernTausch models.
 
 Each validator inspects a model instance, raises ``ValueError`` with a
 precise message on invalid data and returns the instance. The model classes
@@ -55,7 +55,7 @@ def validate_child(child: Child) -> Child:
     validate_lockout_count(child.lockout_count, "child.lockout_count")
     validate_streak(child.streak, "child.streak")
     _require_unique("child.privileges", child.privileges)
-    # **AP58** (**Q17**): the four filter lists. An empty list means "no filter"
+    # The four filter lists. An empty list means "no filter"
     # and is therefore valid; inside a list every entry has to be a real,
     # distinct name -- a whitelist that names the same task twice restricts
     # nothing more than naming it once, and a blacklist that does so is a
@@ -159,7 +159,7 @@ def validate_task_result(result: TaskResult) -> TaskResult:
     if result.correct and result.given_answer is None:
         msg = "result: a correct result must record the given answer"
         raise ValueError(msg)
-    # **AP59**: only a **correct** answer can wait for or carry an approval --
+    # Only a **correct** answer can wait for or carry an approval --
     # a wrong answer has no privilege to confirm.
     if not result.correct and result.approval is not Approval.AUTO:
         msg = f"result: a wrong answer cannot carry the approval {result.approval.value!r}"

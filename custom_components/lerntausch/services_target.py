@@ -1,5 +1,5 @@
 """
-What a LernTausch service call addresses (AP10, AP31, AP32).
+What a LernTausch service call addresses.
 
 Every LernTausch action works on **one child of one config entry**, and the
 call says which: ``config_entry_id`` picks the entry, ``child_id`` picks the
@@ -69,13 +69,13 @@ def resolve_entry(
     Return the entry id and the coordinator a LernTausch service call targets.
 
     A missing entry, an ambiguous singleton, an unknown ``config_entry_id`` or an
-    entry without a coordinator raises :exc:`ServiceValidationError` (AP12), the
+    entry without a coordinator raises :exc:`ServiceValidationError`, the
     user-facing core error the actions UI reports.
 
     ``source`` names the surface the call came from (``"services"`` or
     ``"websocket"``); it is only the prefix of the message, so a WebSocket
     client is told what *it* has to do. The ambiguous case **names the entries**
-    to choose from (AP32): a message that only says "several entries are set
+    to choose from: a message that only says "several entries are set
     up" leaves the caller without a way to pick one.
     """
     bucket = hass.data.get(DOMAIN)

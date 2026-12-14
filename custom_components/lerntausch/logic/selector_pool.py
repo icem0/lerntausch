@@ -1,22 +1,22 @@
 """
-The pool of the selector: the class of a task and the questions of one class (AP78).
+The pool of the selector: the class of a task and the questions of one class.
 
-The selector hands out two kinds of tasks (AP33): the tasks the entry
+The selector hands out two kinds of tasks: the tasks the entry
 **configures** (``state.tasks``) and the **generated** math questions it makes
 for the children no configured task fits. This module owns the facts that tell
 the two apart and the batch that keeps the questions of a class apart:
 
-* :func:`task_grade` reads the class of a task -- the **payload** first
-  (**AP33**), the id ``math:g3:7-3`` second. It is the **one** implementation of
+* :func:`task_grade` reads the class of a task -- the **payload** first,
+  the id ``math:g3:7-3`` second. It is the **one** implementation of
   that reading: :mod:`.selector` re-exports it, so no second copy can drift
   away from it and report a different class.
 * :func:`is_generated` tells a **computation** (one question, one child) from a
   **template** (a task the entry configures, which several children may work
   on at the same time).
 * :func:`grade_ok` decides whether a task reaches a child of a class: a
-  **configured** task keeps the tolerance of one class (**AP38**), a
+  **configured** task keeps the tolerance of one class, a
   **generated** task belongs to **exactly** the class it was generated for, and
-  a task without any class marker reaches everybody (**AP33**).
+  a task without any class marker reaches everybody.
 * :func:`class_batch` draws the **distinct questions of one class** -- at most
   the class's capacity (:func:`.generators.math_capacity`), so a class that
   runs out of questions says so instead of handing the same sum out twice;
@@ -31,13 +31,13 @@ same question. The selector's "used" set then skipped the duplicate and the
 second child of the class got **nothing** -- not a wrong answer, but an empty
 hand, which the workflow reported as a missing challenge. One batch per class
 makes the duplicate impossible: the questions of a class are drawn once and are
-pairwise distinct (**AP04**), so two children of one class never receive the
+pairwise distinct, so two children of one class never receive the
 same sum.
 
 The pool has **two layers**, and the order matters:
 
-1. the **templates** -- the tasks the entry configures. They are *reusable*
-   (AP33): several children may work on the same one at the same time, and a
+1. the **templates** -- the tasks the entry configures. They are *reusable*:
+   several children may work on the same one at the same time, and a
    rule that names one is what unlocks a privilege.
 2. the **computations** -- the generated questions. One question belongs to one
    child: the stored ones (the questions a previous round left behind) as well
@@ -45,7 +45,7 @@ The pool has **two layers**, and the order matters:
    child's desk stays there.
 
 The module lives on its own because ``selector.py`` ran past the repository's
-400-line budget once the class batches (**AP05**) joined it.
+400-line budget once the class batches joined it.
 """
 
 from __future__ import annotations
@@ -85,7 +85,7 @@ class Pool:
     The candidates of one allocation: the entry's own tasks and the questions.
 
     ``tasks`` are the **templates** the entry configures -- several children
-    may work on the same one (AP33), and ``reusable`` names them for
+    may work on the same one, and ``reusable`` names them for
     :func:`.selector.allocate`. ``questions`` maps a child id to the
     **computations** it may work on: the questions of its own class, each of
     them for this child alone.
@@ -128,7 +128,7 @@ def task_grade(task: Task) -> int | None:
     """
     Read the school grade of a task, or ``None`` if it carries none.
 
-    The **payload** comes first (AP33): a task the entry configures by hand
+    The **payload** comes first: a task the entry configures by hand
     names its class there (``{"grade": 3}``), because its id (``math-7-3``) says
     nothing about the difficulty. Only a generated math task encodes the class in
     its id (``math:g7:12/4``); other kinds carry no difficulty marker and are
@@ -136,7 +136,7 @@ def task_grade(task: Task) -> int | None:
 
     This is the **one** reading of a task's class in the whole logic layer:
     :mod:`.selector` re-exports it and :mod:`.progress` asks it, so the class
-    a task carries is the same fact everywhere (AP78).
+    a task carries is the same fact everywhere.
     """
     if _names_a_class(task):
         return _payload_grade(task)
@@ -145,12 +145,12 @@ def task_grade(task: Task) -> int | None:
 
 def is_generated(task: Task) -> bool:
     """
-    Return whether the task is one **generated** computation (AP04).
+    Return whether the task is one **generated** computation.
 
     A generated task names its class in its id (``math:g3:7-3``) and carries no
     class in its payload: it is one computation, so it goes to one child at a
     time. A task the entry configures names its class in the payload and is a
-    **template** -- several children may work on it at the same time (AP33).
+    **template** -- several children may work on it at the same time.
     """
     if _names_a_class(task):
         return False
@@ -161,10 +161,10 @@ def grade_ok(grade: int, task: Task) -> bool:
     """
     Report whether a task reaches a child of the class ``grade``.
 
-    Three kinds of task, three rules (AP78):
+    Three kinds of task, three rules:
 
     * a **configured** task -- one whose payload names a class -- keeps the
-      tolerance of **one class**. The class follows the child's streak (AP38)
+      tolerance of **one class**. The class follows the child's streak
       and the streak is bounded to one step, so a task of the child's
       **school-year** class is always within reach: without the tolerance a
       child who answered twice in a row would lose the tasks the entry
@@ -175,7 +175,7 @@ def grade_ok(grade: int, task: Task) -> bool:
       that class's own; a neighbour class does not get them.
     * a task **without** any class marker is **grade-neutral** and reaches every
       child: its difficulty is unknown, so it says nothing about the child's
-      level (AP33).
+      level.
     """
     task_grade_value = task_grade(task)
     if task_grade_value is None:
@@ -189,14 +189,14 @@ def class_batch(grade: int, count: int, source: random.Random) -> tuple[Task, ..
     """
     Return the **distinct** questions of one class.
 
-    The generator promises distinct questions within a batch (**AP04**), so the
+    The generator promises distinct questions within a batch, so the
     children of a class never get the same sum. The batch is capped at the
     capacity of the class (:func:`.generators.math_capacity`): a class that
     offers fewer distinct questions than the children ask for is served
     honestly -- the children who get nothing are named by the caller -- and
     never with the same computation twice. The generator's own "offers only N
     distinct questions" error must not reach the user here: the class simply
-    runs out (AP78).
+    runs out.
     """
     wanted = min(count, math_capacity(grade))
     if wanted < 1:
@@ -213,7 +213,7 @@ def questions_for(
     Give the questions of a class to the children that wait for one.
 
     A question goes to **one** child only (a generated task is one computation)
-    and a question the child's own filters forbid (**AP58**, **Q17**) is skipped
+    and a question the child's own filters forbid is skipped
     for them. The children take turns, so a child whose filters allow little is
     served before the others have taken their share.
     """
@@ -271,15 +271,15 @@ def build_pool(
     Build the candidates of one allocation.
 
     The **tasks of the entry** come first: a child a configured task reaches
-    may work on it, and several children may work on the same one (AP33). The
+    may work on it, and several children may work on the same one. The
     **children no configured task reaches** wait for a **question of their own
-    class**: the questions of a class are drawn **once** (AP78) and handed out
+    class**: the questions of a class are drawn **once** and handed out
     one by one, so two children of one class never get the same sum. A
     computation that is already on a child's desk stays there -- it is one
     sum, and a second child would work on the same question.
 
     A child whose filters strike every question gets the precise AP58 error
-    (**Q17**) instead of an empty card; a child whose class ran out of distinct
+    instead of an empty card; a child whose class ran out of distinct
     questions gets the same refusal with the class named.
     """
     solved = {result.task_id for result in state.results if result.correct}

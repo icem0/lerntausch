@@ -1,5 +1,5 @@
 """
-The configuration document of a LernTausch entry (**AP22**).
+The configuration document of a LernTausch entry.
 
 **Q3** of ``docs/WORKINGPLAN.md`` §6 makes a *config subentry* the source of truth
 for what an entry configures, while the stored ``State`` document keeps the

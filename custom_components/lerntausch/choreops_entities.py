@@ -1,5 +1,5 @@
 """
-The ChoreOps entities as LernTausch reads them (**AP75**, **Q20** of §13).
+The ChoreOps entities as LernTausch reads them.
 
 ChoreOps is reached **only through its public surface** -- its services, its
 entities and their states (**§13.4**'s last Leitplanke): no import out of
@@ -54,7 +54,7 @@ Two more rules keep the lists free of names no service would accept:
   user is the device name before it is the label of an entity.
 
 An object whose name stays unknown is not offered at all: a name ChoreOps
-would not accept is worse than no option (**Q12**).
+would not accept is worse than no option.
 
 **This is the one place of AP75 that cannot be checked against the real
 ChoreOps here**: the shapes above come from the ChoreOps sources of release
@@ -155,8 +155,8 @@ def choreops_installed(hass: HomeAssistant) -> bool:
     Say whether ChoreOps is installed in this Home Assistant.
 
     "Installed" means: there is a config entry of the domain ``choreops``.
-    Only then may the ``choreops_link`` menu point be offered at all
-    (**AP75**), because without ChoreOps there is nothing to map.
+    Only then may the ``choreops_link`` menu point be offered at all,
+    because without ChoreOps there is nothing to map.
     """
     return bool(hass.config_entries.async_entries(CHOREOPS_DOMAIN))
 
@@ -347,7 +347,7 @@ def _named_pairs(
     device of the sensor.
 
     A name that stays unknown is not offered at all: a name ChoreOps would
-    not accept is worse than no option (**Q12**).
+    not accept is worse than no option.
     """
     users: dict[str, str] = {}
     rewards: dict[str, str] = {}
@@ -379,14 +379,14 @@ def choreops_catalog(hass: HomeAssistant, entry_id: str) -> ChoreOpsCatalog:
     The walk is over the **entity registry** of that entry
     (``entity_registry.async_entries_for_config_entry(registry, entry_id)``), which
     is the public way to learn what ChoreOps exposes -- its services, its
-    entities and their states (**§13.4**).
+    entities and their states.
 
     The names of the **reward-status sensors** win: they carry the exact
     display names in their state attributes, while the label of an entity is
     only the name of that entity.
 
     A name that stays unknown is not offered: a name ChoreOps would not
-    accept is worse than no option (**Q12**).
+    accept is worse than no option.
     """
     users, rewards, approvers = _named_objects(hass, entry_id)
     pair_users, pair_rewards = _named_pairs(hass, entry_id)

@@ -1,5 +1,5 @@
 """
-The import and the export of the entry's configuration (**AP22**).
+The import and the export of the entry's configuration.
 
 Two actions carry the pair: ``lerntausch_export_config`` returns the entry's
 configuration as a document -- the canonical JSON or the flat CSV -- and
@@ -78,7 +78,7 @@ def schema_import_config(call_data: Mapping[str, object]) -> dict[str, object]:
 
     The document is the whole text of a configuration document -- the JSON form
     or the CSV form. It is free text on purpose: it is the document itself, not
-    a reference to an object of the entry (**Q12**).
+    a reference to an object of the entry.
     """
     out: dict[str, object] = {
         "document": text_value(require_field(call_data, "document"), "document"),

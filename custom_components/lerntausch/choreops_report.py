@@ -1,5 +1,5 @@
 """
-The **ChoreOps calls** of the bridge (**AP76**, **Q20** of §13).
+The **ChoreOps calls** of the bridge.
 
 The bridge of :mod:`custom_components.lerntausch.choreops_bridge` reports the
 parents' decisions back to ChoreOps. This module is the part that speaks:
@@ -65,7 +65,7 @@ SERVICE_APPROVE_REWARD = "approve_reward"
 SERVICE_DISAPPROVE_REWARD = "disapprove_reward"
 SERVICE_APPLY_BONUS = "apply_bonus"
 
-#: The repair note of a broken link (**AP76**): a name that was renamed, a
+#: The repair note of a broken link: a name that was renamed, a
 #: reward that was deleted, a ChoreOps that was unloaded -- or a decision
 #: without an approver, which is never guessed.
 NOTE_BROKEN = "choreops_link_broken"
@@ -234,7 +234,7 @@ async def report_choreops_decision(
     user_id: str | None,
 ) -> tuple[str, ...]:
     """
-    Report the parent's decision to ChoreOps (**AP76**).
+    Report the parent's decision to ChoreOps.
 
     The coordinator holds the bridge of its entry; an entry without one (no
     mapping, or a test that drives the coordinator directly) reports nothing.
@@ -259,7 +259,7 @@ async def report_choreops_transition(
     before: State,
 ) -> tuple[str, ...]:
     """
-    Report what a transition did to ChoreOps (**AP76**).
+    Report what a transition did to ChoreOps.
 
     The expiry of a claimed reward and the bonus of a task that was granted
     without a parent are reported here -- the hook that runs after every

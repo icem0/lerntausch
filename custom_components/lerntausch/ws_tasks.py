@@ -1,5 +1,5 @@
 """
-The WebSocket commands behind the task exchange of the config panel (AP81).
+The WebSocket commands behind the task exchange of the config panel.
 
 ``lerntausch/export_tasks`` and ``lerntausch/import_tasks`` are the panel's way
 to the two actions ``lerntausch_export_tasks``/``lerntausch_import_tasks``: the

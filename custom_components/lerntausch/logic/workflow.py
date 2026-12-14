@@ -1,11 +1,11 @@
 """
-The LernTausch challenge lifecycle state machine (AP06).
+The LernTausch challenge lifecycle state machine.
 
 ``Workflow`` runs on top of the AP02 ``State`` root: children move through
 ``idle -> offered -> answered -> graded -> unlocked`` (privileges gained) or
 ``wrong-attempt -> locked out -> idle`` (lockout penalty). Expired-but-open
 challenges are auto-missed on every transition (expiry window honoured); the
-selector (AP05) supplies the next task and the checkers (AP03) grade the
+selector supplies the next task and the checkers grade the
 answer; the recorded result history is pruned to the entry's own
 ``history_max_days`` window. Every transition is a pure function over the
 ``State``: the input document is never mutated, a new document is returned and
@@ -63,7 +63,7 @@ __all__ = ["ChallengeExpiredError", "ChallengePhase", "Workflow"]
 
 class ChallengeExpiredError(ValueError):
     """
-    The answer arrived after the challenge's window closed (AP34).
+    The answer arrived after the challenge's window closed.
 
     The error carries the **resolved state**: the auto-miss that the expiry
     recorded is in it, so the caller can persist the miss and report the
@@ -103,8 +103,8 @@ class Workflow:
 
         Rejects a child who is locked out or already has an open challenge;
         the selector (``generate_allocation``) picks the task. ``budgets`` are the
-        entry's own knobs -- the fallback for a task no rule names (**Q4**);
-        ``history_days`` is the window the result history is pruned to (AP34).
+        entry's own knobs -- the fallback for a task no rule names;
+        ``history_days`` is the window the result history is pruned to.
 
         **AP61**: ``task`` names the task to offer instead of letting the
         selector pick one -- the *reward request* offers the task of a
@@ -144,12 +144,12 @@ class Workflow:
         attempt; once the attempt budget is exhausted, records a miss and
         applies the ``lockout_minutes`` penalty from the matching rule (0
         disables the penalty). ``budgets`` are the entry's own knobs -- the
-        fallback for a task no rule names (**Q4**); ``history_days`` is the
-        window the result history is pruned to (AP34).
+        fallback for a task no rule names; ``history_days`` is the
+        window the result history is pruned to.
 
         An answer that arrives **after** the window closed raises
         :class:`ChallengeExpiredError`: the challenge is auto-missed, and the
-        error carries that resolved state so the miss is not lost (AP34). A
+        error carries that resolved state so the miss is not lost. A
         challenge that an earlier call already auto-missed reports the expiry
         too -- not the misleading "already resolved".
         """
@@ -174,7 +174,7 @@ class Workflow:
             for existing in advanced.challenges
         )
         if graded.correct:
-            # **AP59** (**Q18**): a rule that asks for a parent's confirmation
+            # A rule that asks for a parent's confirmation
             # records the answer as ``pending`` and unlocks nothing yet -- the
             # privilege follows the approval (``approve_result``), not the
             # answer. A rule without the switch records ``auto`` and unlocks
@@ -239,7 +239,7 @@ class Workflow:
         history_days: int | None = None,
     ) -> State:
         """
-        Grant the correct answer of ``challenge_id`` (AP59, **Q18**).
+        Grant the correct answer of ``challenge_id``.
 
         The answer must still be waiting -- :mod:`approvals` owns the check and
         the unlock; ``now`` and ``history_days`` are the caller's clock and
@@ -255,7 +255,7 @@ class Workflow:
         *,
         history_days: int | None = None,
     ) -> State:
-        """Refuse the waiting answer of ``challenge_id`` (AP59, **Q18**)."""
+        """Refuse the waiting answer of ``challenge_id``."""
         return prune_history(deny_result(state, challenge_id), now, history_days)
 
     def phase_of_challenge(self, state: State, challenge: Challenge, now: str) -> ChallengePhase:
@@ -284,7 +284,7 @@ def _require_open_child(state: State, child_id: str, now: str) -> None:
     if open_here:
         msg = f"start_challenge: child {child_id!r} already has an open challenge"
         raise ValueError(msg)
-    # **AP59**: while a parent has not decided about the last answer, the child
+    # While a parent has not decided about the last answer, the child
     # gets no new task -- otherwise the same rule could be farmed for a second
     # pending privilege before the first one is answered.
     if any(
@@ -331,7 +331,7 @@ def _expired_error(
     Build the error of an answer that arrived after the window closed.
 
     The error carries the **resolved state**: the auto-miss of the expiry is
-    in it, so the caller can persist the miss instead of losing it (AP34).
+    in it, so the caller can persist the miss instead of losing it.
     """
     deadline = deadline_of(challenge)
     msg = (
@@ -356,7 +356,7 @@ def _pick_assignment(
     """
     Ask the selector for the child's next task; raise if none is available.
 
-    **AP61**: a named ``task`` is the reward request's own choice -- the task
+    A named ``task`` is the reward request's own choice -- the task
     of the privilege the request named -- and it is used as it is: the selector
     would have picked a random one, which is exactly what a request must not
     do.

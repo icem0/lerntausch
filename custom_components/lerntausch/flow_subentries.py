@@ -1,5 +1,5 @@
 """
-The three config subentry flows of LernTausch (AP42).
+The three config subentry flows of LernTausch.
 
 The entry's children, tasks and rules are **config subentries** (core 2025.3+):
 each one has its own flow, its own ``unique_id`` and its own translations. The
@@ -63,9 +63,9 @@ def _task_options(entry: ConfigEntry) -> list[tuple[str, str]]:
     """
     Return the ``(task id, question)`` pairs of the entry's task subentries.
 
-    **AP58**: these are what the whitelist and the blacklist of a child offer --
+    These are what the whitelist and the blacklist of a child offer --
     a parent points at a task they can **read**, the question on its card, and
-    never types an id (**Q12**).
+    never types an id.
     """
     pairs: list[tuple[str, str]] = []
     for subentry in entry.get_subentries_of_type(TASK_SUBENTRY_TYPE):
@@ -89,7 +89,7 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
     """
     One enrolled child as an editable subentry of the entry: add, change, remove.
 
-    The form carries the **person's** data only (**Q13**): the Home Assistant
+    The form carries the **person's** data only: the Home Assistant
     **account** (a dropdown of the accounts this Home Assistant knows, labelled
     with their names), the **birth year** and the **school type**. The **class**
     is derived from the birth year, the **name** comes with the account and the
@@ -105,7 +105,7 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
         """
         Return the name of the account ``user_id``, or the id when it has none.
 
-        The account is what names a child (**Q13**), so an empty one is refused:
+        The account is what names a child, so an empty one is refused:
         without an account there is no name and therefore no child id.
         """
         if not user_id:
@@ -135,7 +135,7 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
             account_id = str(submitted.get(HA_USER_ID_KEY) or "")
             if not account_id:
                 raise ValueError("ha_user_id: an account is required")
-            # A parent account may not become a child (AP45): the child's name
+            # A parent account may not become a child: the child's name
             # comes from the account, so a parent would be enrolled under their
             # own name and see the rotation as a child.
             if await is_parent_account(self.hass, account_id):

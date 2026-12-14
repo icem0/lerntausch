@@ -8,7 +8,7 @@
 Home Assistant custom integration and Lovelace card. Kids solve learning tasks to
 unlock privileges.
 
-> **Status:** v0.10.0. Setup, options, child/task/rule/parent/reward subentries,
+> **Status:** v0.10.1. Setup, options, child/task/rule/parent/reward subentries,
 > per-child entities, the task catalog, the parent approval, the entity
 > rewards, the parent's approvals on the card, the config panel and the
 > configuration export/import are usable. See [docs/STATUS.md](docs/STATUS.md) and
@@ -113,10 +113,19 @@ Details: [docs/choreops_api.md](docs/choreops_api.md) and
 ## Development
 
 ```bash
-python -m pip install pytest pytest-asyncio ruff mypy
+python -m pip install --upgrade pip   # pip 25.1+ reads dependency groups
+python -m pip install --group dev     # pytest, ruff, mypy, probatio, … (pyproject.toml)
 pytest -q
 ruff check custom_components tests
-mypy --strict custom_components/lerntausch/logic
+mypy --strict custom_components/lerntausch
+cd frontend && npm ci && npm test     # Node 22
+```
+
+Against a real Home Assistant (Python 3.14), as the CI job `realha` does:
+
+```bash
+python -m pip install pytest homeassistant==2026.11.0
+pytest -q tests/realha
 ```
 
 Repository layout:
@@ -126,7 +135,7 @@ Repository layout:
 | `custom_components/lerntausch/` | Home Assistant integration |
 | `custom_components/lerntausch/logic/` | Pure Python domain logic |
 | `frontend/` | Lovelace card sources |
-| `tests/` | pytest suites (logic + HA shim) |
+| `tests/` | pytest suites (logic, HA shim, real Home Assistant in `tests/realha`) |
 | `docs/` | Status, protocol and research notes |
 
 ## License

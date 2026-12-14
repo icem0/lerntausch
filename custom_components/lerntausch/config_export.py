@@ -1,11 +1,11 @@
 """
-The export of the entry's configuration (**AP22**).
+The export of the entry's configuration.
 
 The export is the reading half of the import/export pair: it turns what an
 entry **configures** into a document that can be written down, sent to another
 Home Assistant or kept as a backup. What it reads is the entry's **config
 subentries** -- the children, the tasks and the rules -- because those are the
-source of truth (**Q3** of ``docs/WORKINGPLAN.md`` §6). The stored ``State`` is
+source of truth. The stored ``State`` is
 not read for the export: it also holds the runtime data and the tasks the
 generator produced at runtime, and neither belongs in a configuration document.
 

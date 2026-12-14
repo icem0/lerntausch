@@ -1,5 +1,5 @@
 """
-The two guards of the ChoreOps support (**AP77**, **Q20** of §13).
+The two guards of the ChoreOps support.
 
 LernTausch speaks **one** domain: ``choreops``. Two things can be wrong
 around that, and both of them are **notes** on the coordinator
@@ -33,7 +33,7 @@ A ChoreOps that is **not set up** is not reported at all: nobody configured
 it, so there is no release to judge and no connection that could need one.
 A broken instance -- set up, but not answering -- is not this guard's business
 either; it surfaces as the note ``choreops_link_broken`` when the bridge calls
-it (**AP76**).
+it.
 
 The floor is a **policy**, not a capability the public surface can prove: the
 release 1.5.2 already offers ``approve_reward``, ``disapprove_reward`` and
@@ -238,9 +238,9 @@ async def apply_choreops(
     """
     Take the ChoreOps half of the entry over and return the notes on it.
 
-    **AP75** (**Q20**): the ``choreops_link`` subentries are *config*, like a
-    parent and a reward (**Q3**): they never reach the stored ``State`` and
-    they grant no right (**§13.4**). The reading is in
+    The ``choreops_link`` subentries are *config*, like a
+    parent and a reward: they never reach the stored ``State`` and
+    they grant no right. The reading is in
     :func:`custom_components.lerntausch.coordinator_config.apply_choreops_links`.
 
     Since **AP77** the notes also carry the two guards of the support: a legacy

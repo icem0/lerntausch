@@ -1,5 +1,5 @@
 """
-Shape, builders and the shared reconciliation of the rule config subentries (AP16).
+Shape, builders and the shared reconciliation of the rule config subentries.
 
 **Q3** of ``docs/WORKINGPLAN.md`` §6 makes a *config subentry* the source of truth
 for what a parent entry configures, while the ``State`` document keeps the runtime
@@ -57,7 +57,7 @@ TASK_IDS_KEY = "task_ids"
 MAX_ATTEMPTS_KEY = "max_attempts"
 EXPIRY_MINUTES_KEY = "expiry_minutes"
 LOCKOUT_MINUTES_KEY = "lockout_minutes"
-# **AP59** (**Q18** of §13): whether a correct answer of the rule's tasks waits
+# Whether a correct answer of the rule's tasks waits
 # for a parent before the privilege is unlocked.
 REQUIRE_APPROVAL_KEY = "require_approval"
 
@@ -217,9 +217,9 @@ def rule_from_subentry(
 
     ``rule_id`` is the subentry's ``unique_id``, ``runtime`` the rule the same id
     had in the stored document and ``budgets`` the entry defaults from
-    :func:`budgets_from_options`. The subentry names identity (**Q3**): the
+    :func:`budgets_from_options`. The subentry names identity: the
     ``privilege`` and the ``task_ids`` always come from it, while an unnamed
-    budget falls back to the stored rule and then to the entry defaults (**Q4**),
+    budget falls back to the stored rule and then to the entry defaults,
     which keeps a budget changed at runtime alive across a reload.
     """
     identifier = validate_text(rule_id, "rule subentry unique_id")
@@ -242,7 +242,7 @@ def rule_from_subentry(
         lockout_minutes = (
             runtime.lockout_minutes if runtime is not None else defaults[LOCKOUT_MINUTES_KEY]
         )
-    # **AP59**: a rule that does not name the switch keeps what it had -- a
+    # A rule that does not name the switch keeps what it had -- a
     # rule from before AP59 says nothing and never asked for an approval, so it
     # keeps unlocking on its own; the form suggests the switch **on** for a new
     # rule (``flow_selectors.rule_schema``), which is Q18's default.

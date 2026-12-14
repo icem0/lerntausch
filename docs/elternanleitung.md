@@ -145,11 +145,18 @@ Kind aus einer **Liste** — es wird nichts getippt. Die Karte zeigt:
 Das Kind meldet sich mit seinem **eigenen** Home Assistant-Konto an und sieht
 nur seine Karte — nicht die der Geschwister.
 
+**Unsere Empfehlung: ein eigenes Home Assistant-Konto pro Kind.** Nur dann
+weiß LernTausch, wer vor dem Bildschirm sitzt: Ein Kind-Konto sieht nur die
+eigene Karte, kann die eigene Klasse nicht ändern und sich keine Aufgaben
+selbst geben. Ein gemeinsames Konto für alle Kinder (oder das Elternkonto auf
+dem Tablet) hebelt diese Trennung aus.
+
 **Optional: PIN.** Wenn du der Karte eine PIN gibst, wird sie erst nach der
 Eingabe gelesen — das Gate schützt die Daten, nicht nur die Anzeige. Die PIN
-ist **kein Recht**: sie steht im Karten-Config im Klartext und schützt nicht
-gegen ein Kind, das in den Entwicklerwerkzeugen nachschaut. Sie hält nur
-verhindert, dass am gemeinsamen Tablet versehentlich mitgelesen wird.
+ist **kein Recht** und **kein Ersatz für eigene Konten**: sie steht im
+Dashboard-YAML der Karte im Klartext und schützt nicht gegen ein Kind, das in
+den Karteneinstellungen oder den Entwicklerwerkzeugen nachschaut. Sie
+verhindert nur, dass am gemeinsamen Tablet versehentlich mitgelesen wird.
 
 ### Die wartenden Antworten
 

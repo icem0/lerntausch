@@ -1,5 +1,5 @@
 """
-The two **approval** actions of the parent (**AP59**, **Q18** of §13).
+The two **approval** actions of the parent.
 
 A correct answer to a rule with ``require_approval`` waits in
 ``awaiting_approval``: nobody has granted the privilege, and the reward of
@@ -13,9 +13,9 @@ the parent's decision, and they are the only way out of that phase:
 * ``lerntausch_deny_answer`` -- refuse it; the answer stays in the history with
   ``approval = denied``, no privilege is unlocked, and the reward runs its
   optional ``revert_action`` -- the counter-action of a reward that did not
-  happen (AP60/**Q19**).
+  happen.
 
-**AP61** (**Q20**) hangs the two reward events on these two handlers: the
+**AP61** hangs the two reward events on these two handlers: the
 decision that answers a *reward request* is reported on the bus as
 ``lerntausch_reward_granted`` or ``lerntausch_reward_denied``. The request
 itself lives on the coordinator (see the note below on when it is consumed), so
@@ -94,16 +94,16 @@ async def svc_approve_answer(
     :mod:`custom_components.lerntausch.logic.approvals`, which the actions UI
     shows as the rejection of the call.
 
-    **AP60**: the reward of the unlocked privilege runs here -- the entity
+    The reward of the unlocked privilege runs here -- the entity
     action of **Q19** happens after the parent's word and never before it.
 
-    **AP61**: a challenge that carries a **reward request** reports its grant
+    A challenge that carries a **reward request** reports its grant
     as ``lerntausch_reward_granted``. The request is taken out of the
     coordinator **after** this transition succeeded -- a transition that fails
     (the child has not answered yet) leaves the request and its reason open,
     so the parent can decide again later.
 
-    **AP76**: the decision is reported to ChoreOps **before** the entity
+    The decision is reported to ChoreOps **before** the entity
     action runs (ChoreOps first, the entity action behind it). ``user_id`` is
     the account that decided -- it travels into the context of the ChoreOps
     call, so ChoreOps' own rights check sees a real person.
@@ -163,18 +163,18 @@ async def svc_deny_answer(
     Refuse the waiting answer of ``challenge_id`` (parent-only) and persist it.
 
     The result keeps its answer and gets ``denial``; the privilege stays
-    locked -- a refusal is a decision, not a lost answer (**Q18**).
+    locked -- a refusal is a decision, not a lost answer.
 
-    **AP60**: the reward of that privilege runs its ``revert_action`` here, if
+    The reward of that privilege runs its ``revert_action`` here, if
     it has one -- the counter-action of a reward that did not happen.
 
-    **AP61**: a challenge that carries a **reward request** reports its refusal
+    A challenge that carries a **reward request** reports its refusal
     as ``lerntausch_reward_denied``. The request is taken out of the coordinator
     **after** this transition succeeded -- a transition that fails (the child has
     not answered yet) leaves the request and its reason open, so the parent can
     decide again later.
 
-    **AP76**: the refusal is reported to ChoreOps (``choreops.disapprove_reward``)
+    The refusal is reported to ChoreOps (``choreops.disapprove_reward``)
     before the entity action runs.
     """
     coordinator = resolve_coordinator(hass, call_data)

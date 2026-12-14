@@ -5,12 +5,16 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  # release.yml and auto-release.yml run the whole suite before they publish.
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: tests-${{ github.ref }}
+  # ``github.workflow`` is the caller's name in a called run, so a release
+  # never cancels (or is cancelled by) the push run of the same commit.
+  group: tests-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -38,6 +42,26 @@ jobs:
       - name: Config flow loads on real core
         run: pytest -q tests/realha
 
+  # The newest core as well: a renamed API shows up here before a user meets it.
+  # A separate job (not a matrix) keeps the required check name above unchanged.
+  realha-latest:
+    name: real Home Assistant (latest tested release)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install Home Assistant and pytest
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pytest homeassistant==2026.12.2
+      - name: A whole entry on real core
+        run: pytest -q tests/realha
+
   pytest:
     name: pytest + ruff + mypy
     runs-on: ubuntu-latest
@@ -51,10 +75,11 @@ jobs:
           cache: pip
           cache-dependency-path: pyproject.toml
 
+      # The same tools the README names: the ``dev`` group of pyproject.toml.
       - name: Install deps
         run: |
           python -m pip install --upgrade pip
-          python -m pip install pytest pytest-asyncio ruff mypy pyyaml probatio==0.13.0
+          python -m pip install --group dev
 
       - name: ruff check
         run: ruff check custom_components tests
@@ -76,7 +101,7 @@ jobs:
       # the release unnoticed and the shipped card drifts from its source.
       - uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version: "22"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 

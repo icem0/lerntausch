@@ -1,5 +1,5 @@
 """
-The notes of the notification layer (AP17, AP35).
+The notes of the notification layer.
 
 A **note** is the model of one notification: its kind, its tag (the handle that
 makes it replaceable), its title, its message and the safe data it carries.
@@ -271,7 +271,7 @@ def _window_closed(state: State, now: str) -> bool:
     )
 
 
-# The parent-facing texts (**Q15**, AP56): **generic** like the approver pointer,
+# The parent-facing texts: **generic** like the approver pointer,
 # because a parent's notify target is a notify service of the house -- the
 # details (which child, which outcome, how many attempts, until when) stay on
 # the rights-filtered WebSocket view (AP35/F7).
@@ -311,7 +311,7 @@ def parent_facing_notes(
     repair_issues: tuple[str, ...] = (),
 ) -> tuple[NotificationNote, ...]:
     """
-    Return the entry-wide notes a **parent** may be told about (**Q15**).
+    Return the entry-wide notes a **parent** may be told about.
 
     These are the events that have a parent-side meaning: an outcome was
     recorded, a parent has to confirm, a window closed, a child is locked. A

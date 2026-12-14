@@ -1,5 +1,5 @@
 """
-The **task filters** of a child as form fields (**AP58**, **Q17** of §13).
+The **task filters** of a child as form fields.
 
 A child may restrict the tasks they are offered -- a **whitelist** and a
 **blacklist**, each of task ids and catalog topics. In the config flow all four
@@ -10,7 +10,7 @@ by task id therefore asks the parent to point at a task they can read, and
 whitelisting by tag asks for a category.
 
 The four fields are a block of their own, drawn **after** the person's data:
-they say what a child may work on, not who the child is (**Q13** of §6). Their
+they say what a child may work on, not who the child is. Their
 order is the order the selector applies them -- whitelist first, blacklist
 removes afterwards -- so the form and :mod:`custom_components.lerntausch.logic.task_filters`
 read alike.

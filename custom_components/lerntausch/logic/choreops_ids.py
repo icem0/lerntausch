@@ -1,5 +1,5 @@
 """
-The **ChoreOps entity ids** and what they name (**AP75**, **AP76**).
+The **ChoreOps entity ids** and what they name.
 
 ChoreOps namespaces its entities by its config entry: every ``unique_id``
 starts with ``f"{entry_id}_"``, and what follows names the object the entity

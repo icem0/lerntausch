@@ -97,7 +97,7 @@ ACTION_FIELDS: dict[str, tuple[str, ...]] = {
     SERVICE_RESET_LOCKOUT: ("child_id", "config_entry_id"),
     SERVICE_REPAIR_STATE: ("config_entry_id",),
     SERVICE_LINK_CHILD: ("child_id", "ha_user_id", "config_entry_id"),
-    # **AP57**: the filters are *categories*, never a task id -- the parent picks
+    # The filters are *categories*, never a task id -- the parent picks
     # a Fach, a tag, a class or a Schulart in a dropdown, so the menu's options
     # and the catalog of ``logic/catalog.py`` have to agree (a test pins both).
     SERVICE_IMPORT_CATALOG_TASKS: (
@@ -108,23 +108,23 @@ ACTION_FIELDS: dict[str, tuple[str, ...]] = {
         "subject",
         "topic",
     ),
-    # **AP59** (**Q18**): the parent decides about one recorded answer, addressed
+    # The parent decides about one recorded answer, addressed
     # by the challenge id their card shows -- no clock is involved, so neither
     # action offers ``now``.
     SERVICE_APPROVE_ANSWER: ("challenge_id", "config_entry_id"),
     SERVICE_DENY_ANSWER: ("challenge_id", "config_entry_id"),
-    # **AP61** (**Q20**): the request names the child, the privilege and -- as
+    # The request names the child, the privilege and -- as
     # the only free text of the contract -- the reason. The *source* is no
-    # field: it is a fixed selection the handler decides (**Q12**), and the
+    # field: it is a fixed selection the handler decides, and the
     # task follows from the privilege.
     SERVICE_REQUEST_REWARD: ("child_id", "config_entry_id", "privilege", "reason"),
-    # **AP22**: the export names the form of the document it returns, the
+    # The export names the form of the document it returns, the
     # import names the document itself and the form it is written in. The
     # document is free text on purpose -- it is the document, not a reference
-    # to an object of the entry (**Q12**).
+    # to an object of the entry.
     SERVICE_EXPORT_CONFIG: ("config_entry_id", "format"),
     SERVICE_IMPORT_CONFIG: ("config_entry_id", "document", "format"),
-    # **AP81**: tasks only; ``dry_run`` checks a document without writing.
+    # Tasks only; ``dry_run`` checks a document without writing.
     SERVICE_EXPORT_TASKS: ("config_entry_id", "deck", "format"),
     SERVICE_IMPORT_TASKS: ("config_entry_id", "document", "dry_run", "format"),
 }
@@ -179,7 +179,7 @@ def now_value(value: object) -> str | None:
     Return the validated ISO-8601 ``now`` of a call, or ``None`` when absent.
 
     The field is **not** defaulted here: which clock a call runs with is a
-    rights question, not a validation question (AP31) -- a call from a user
+    rights question, not a validation question -- a call from a user
     context never keeps its own ``now``, and the handler fills in the
     coordinator's clock instead.
     """
@@ -337,7 +337,7 @@ def _decision_call(call_data: Mapping[str, object]) -> dict[str, object]:
 
 def schema_approve_answer(call_data: Mapping[str, object]) -> dict[str, object]:
     """
-    Validate an ``approve_answer`` call (**AP59**): the challenge to grant.
+    Validate an ``approve_answer`` call: the challenge to grant.
 
     The id comes from the parent's card (or an automation) -- it is no
     configuration value, so **Q12**'s "nothing typed" is untouched; what a
@@ -347,13 +347,13 @@ def schema_approve_answer(call_data: Mapping[str, object]) -> dict[str, object]:
 
 
 def schema_deny_answer(call_data: Mapping[str, object]) -> dict[str, object]:
-    """Validate a ``deny_answer`` call (**AP59**): the challenge to refuse."""
+    """Validate a ``deny_answer`` call: the challenge to refuse."""
     return _decision_call(call_data)
 
 
 def schema_request_reward(call_data: Mapping[str, object]) -> dict[str, object]:
     """
-    Validate a ``request_reward`` call (**AP61**): child, privilege, reason.
+    Validate a ``request_reward`` call: child, privilege, reason.
 
     The child is the child's own **entity** -- the action menu offers the
     status sensors of the entry, so the user picks "Anna" instead of typing
@@ -362,7 +362,7 @@ def schema_request_reward(call_data: Mapping[str, object]) -> dict[str, object]:
     both. The privilege is checked against the entry's own rules by the
     handler, because a static menu cannot know which rules an entry has.
 
-    The reason is the only free text of the contract (**Q12**): it is the
+    The reason is the only free text of the contract: it is the
     parent's own words and it is optional -- a request without one is a
     request, and the event then carries no reason at all.
     """

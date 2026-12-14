@@ -1,10 +1,10 @@
 """
-The **ChoreOps reward** config subentry flow of LernTausch (**AP79**, **Q20**).
+The **ChoreOps reward** config subentry flow of LernTausch.
 
 A reward defined in ChoreOps can fulfil a LernTausch privilege: the subentry
 names the privilege, the ChoreOps instance and one of the rewards that instance
 offers. It is a **config subentry** like the task, the rule, the parent and the
-reward, and its ``unique_id`` **is** the privilege (**Q12**): the reward is
+reward, and its ``unique_id`` **is** the privilege: the reward is
 addressed by the same name a rule unlocks, so nothing is typed twice.
 
 The form itself is drawn by
@@ -14,7 +14,7 @@ offers their rewards as a dropdown (**Q12**: never free text) and refuses a
 reward that the chosen entry does not know -- with a stable error key
 (``flow_errors.py``), never a raw Python message.
 
-The subentry grants no right and changes no stored state (**Q3**, **§13.4**):
+The subentry grants no right and changes no stored state:
 it only says which ChoreOps reward a privilege stands for. The runner of AP79
 redeems and approves it, using the ChoreOps user and approver of the child's
 ``choreops_link`` mapping.

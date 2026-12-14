@@ -1,5 +1,5 @@
 """
-The **reward** config subentry: its data and its roundtrip (**AP60**).
+The **reward** config subentry: its data and its roundtrip.
 
 A reward subentry names one **privilege** and the entity action that fulfils
 it. The keys and the normalisation live in their own module, because the model
@@ -7,9 +7,9 @@ itself (:mod:`custom_components.lerntausch.logic.rewards`) already carries the
 allowlist and the service resolution, and the repository keeps every production
 module under 400 lines.
 
-The ``unique_id`` of a subentry **is** the privilege (**Q19**): a reward is
-addressed by the same name a rule unlocks, so nothing is typed twice
-(**Q12**). A subentry whose unique id disagrees with its privilege is refused
+The ``unique_id`` of a subentry **is** the privilege: a reward is
+addressed by the same name a rule unlocks, so nothing is typed twice.
+A subentry whose unique id disagrees with its privilege is refused
 rather than silently ignored -- two names for one reward would make the
 reward unreachable.
 """
@@ -129,7 +129,7 @@ def reward_from_subentry(reward_id: object, data: object) -> Reward:
     """
     Build one validated ``Reward`` from a subentry's ``(unique_id, data)`` pair.
 
-    The ``unique_id`` **is** the privilege (**Q19**): a different one would make
+    The ``unique_id`` **is** the privilege: a different one would make
     the reward addressable by two names, so it is refused instead of silently
     ignored.
     """

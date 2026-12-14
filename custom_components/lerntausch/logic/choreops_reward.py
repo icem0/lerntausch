@@ -1,5 +1,5 @@
 """
-The **ChoreOps reward** config subentry: a Prämie defined in ChoreOps (**AP79**).
+The **ChoreOps reward** config subentry: a Prämie defined in ChoreOps.
 
 **Q20** of ``docs/WORKINGPLAN.md`` §13 makes ChoreOps the counterpart of
 LernTausch. Since **AP79** a LernTausch privilege may also be fulfilled by a
@@ -7,11 +7,11 @@ reward that is **defined in ChoreOps** instead of by an entity action: the
 ``choreops_reward`` subentry names the privilege (its ``unique_id``), the
 ChoreOps instance and one of the rewards that instance offers.
 
-The subentry is **config**, like a parent, a reward and a mapping (**Q3**): it
+The subentry is **config**, like a parent, a reward and a mapping: it
 never reaches the stored ``State`` and it grants no right. What it does is name
 the reward the runner of AP79 redeems and approves -- with the ChoreOps user and
 approver of the child's ``choreops_link`` mapping, so the two subentries stay
-one story and no name is typed twice (**Q12**).
+one story and no name is typed twice.
 
 This module is Home-Assistant-free (rule 1 of ``docs/WORKINGPLAN.md`` §5): it
 knows the shape of the data, and nothing else. The reward names offered by the
@@ -32,7 +32,7 @@ from .validation import validate_text
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-#: The subentry type of a reward that is defined in ChoreOps (**AP79**).
+#: The subentry type of a reward that is defined in ChoreOps.
 CHOREOPS_REWARD_SUBENTRY_TYPE = "choreops_reward"
 
 #: The keys of one ChoreOps-reward subentry.
@@ -82,7 +82,7 @@ def _cost(value: object) -> float | None:
     """
     Return the optional cost override as a number, ``None`` when it is not set.
 
-    The rule is the one of the mapping (**AP75**): ``0`` is a real value, a
+    The rule is the one of the mapping: ``0`` is a real value, a
     negative cost is refused (it would give points instead of charging them),
     and anything that is not a number is a precise ``ValueError``.
     """
@@ -152,7 +152,7 @@ def choreops_reward_from_subentry(
     """
     Build one validated ``ChoreOpsReward`` from a subentry's ``(unique_id, data)``.
 
-    The ``unique_id`` **is** the privilege (**Q19**/**AP79**): a different one
+    The ``unique_id`` **is** the privilege: a different one
     would make the reward addressable by two names, so it is refused instead of
     silently ignored.
     """

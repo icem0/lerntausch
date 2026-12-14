@@ -1,5 +1,5 @@
 """
-The rights model of the LernTausch **service** path (AP31).
+The rights model of the LernTausch **service** path.
 
 Core checks no rights on a service call: the REST view
 (:class:`homeassistant.components.api.APIDomainServicesView`) and the WebSocket
@@ -112,21 +112,21 @@ __all__ = [
 # configuration, not one child's runtime.
 PARENT_ONLY_SERVICES: frozenset[str] = frozenset(
     {
-        # **AP59**: an approval is the parent's word, never the child's.
+        # An approval is the parent's word, never the child's.
         SERVICE_APPROVE_ANSWER,
         SERVICE_DENY_ANSWER,
-        # **AP22**: the configuration of the entry is the parents' business --
+        # The configuration of the entry is the parents' business --
         # a child may neither read the whole of it nor rewrite it.
         SERVICE_EXPORT_CONFIG,
         SERVICE_IMPORT_CATALOG_TASKS,
         SERVICE_IMPORT_CONFIG,
-        # **AP81**: the tasks carry their solutions.
+        # The tasks carry their solutions.
         SERVICE_EXPORT_TASKS,
         SERVICE_IMPORT_TASKS,
         SERVICE_LINK_CHILD,
         SERVICE_OFFER_CHALLENGE,
         SERVICE_REPAIR_STATE,
-        # **AP61** (**Q20**): a reward is the parent's to give -- a child may
+        # A reward is the parent's to give -- a child may
         # not ask for one for themselves.
         SERVICE_REQUEST_REWARD,
         SERVICE_RESET_LOCKOUT,
@@ -137,7 +137,7 @@ PARENT_ONLY_SERVICES: frozenset[str] = frozenset(
 
 #: The key under which the gate hands the **caller's account** to a handler.
 #: It is not a menu field: the gate writes it into the validated call data,
-#: so a caller cannot name another account (**Q12**). Since **AP76** the
+#: so a caller cannot name another account. Since **AP76** the
 #: approval handlers read it -- the account that decided travels into the
 #: context of the ChoreOps call.
 CALLER_USER_ID_KEY = "caller_user_id"
@@ -278,7 +278,7 @@ async def guard_service_call(
     call: ServiceCall,
 ) -> Any:
     """
-    Run one service handler behind the rights gate of the service path (AP31).
+    Run one service handler behind the rights gate of the service path.
 
     The caller is the account the call was made for -- core puts it into the
     call's ``context``; a call without one is a system call (an automation),

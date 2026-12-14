@@ -1,5 +1,5 @@
 """
-The actions of the task exchange format (**AP81**).
+The actions of the task exchange format.
 
 ``lerntausch_export_tasks`` returns the entry's tasks as a ``lerntausch.tasks``
 document (JSON, plus an Anki-style table when asked for);
