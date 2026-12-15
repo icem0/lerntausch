@@ -158,6 +158,28 @@ Dashboard-YAML der Karte im Klartext und schützt nicht gegen ein Kind, das in
 den Karteneinstellungen oder den Entwicklerwerkzeugen nachschaut. Sie
 verhindert nur, dass am gemeinsamen Tablet versehentlich mitgelesen wird.
 
+### Der Fortschritt in einer Kachel
+
+Statt der ganzen Karte kannst du den Fortschritt eines Kindes auch klein in
+eine **Kachelkarte** hängen, z. B. auf dem Eltern-Dashboard. Kachelkarte mit
+dem Status-Sensor des Kindes anlegen, dann unter **Features → Feature
+hinzufügen** den Eintrag **LernTausch** wählen. In YAML:
+
+```yaml
+type: tile
+entity: sensor.anna_status
+features:
+  - type: custom:lerntausch-progress
+```
+
+Das Feature zeigt die Phase in Worten, die Versuche und bis wann die Aufgabe
+offen ist. Bei einer Kachel für eine andere Entität zeigt es nichts. Eine
+**Mushroom-Vorlagenkarte** (aus dem Marketplace) nimmt das Feature genauso in
+ihre `features:`-Liste.
+
+**Fertige Dashboards** zum Einfügen (Eltern, Kind-Tablet, Mushroom) liegen in
+[`beispiele/`](beispiele/README.md).
+
 ### Die wartenden Antworten
 
 Hat das Kind eine Aufgabe richtig beantwortet und verlangt die Regel eine
@@ -527,6 +549,7 @@ wurde deinstalliert. Prüfe dann die Zuordnung (Schritt 10).
 
 ## 12. Mehr
 
+- [Beispiel-Dashboards und Beispiel-Aufgaben](beispiele/README.md)
 - [Projektstatus und Roadmap](STATUS.md)
 - [Home Assistant Marketplace / Installation](marketplace.md)
 - [WebSocket-API (für Automationen)](ws_api.md)

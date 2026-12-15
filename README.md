@@ -8,7 +8,7 @@
 Home Assistant custom integration and Lovelace card. Kids solve learning tasks to
 unlock privileges.
 
-> **Status:** v0.13.0. Setup, options, child/task/rule/parent/reward subentries,
+> **Status:** v0.13.1. Setup, options, child/task/rule/parent/reward subentries,
 > per-child entities, the task catalog, the parent approval, the entity
 > rewards, the parent's approvals on the card, the config panel and the
 > configuration export/import are usable. See [docs/STATUS.md](docs/STATUS.md) and
@@ -45,6 +45,9 @@ features:
 The feature shows the phase of the child in words, the attempts and the due
 window -- and nothing at all for an entity that is not a LernTausch status
 sensor.
+
+Ready-made dashboards (parents, a child's tablet, Mushroom) are in
+[`docs/beispiele/`](docs/beispiele/README.md).
 
 Requires Home Assistant 2026.11 or newer and Python 3.13.
 <!-- ha-marketplace:exclude-end -->

@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `0.13.0`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `0.13.1`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -43,7 +43,6 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Open points
 
-- **AP23**: sample dashboards and a catalog contribution checklist.
 - **AP68 follow-up**: `tests/ha/conftest.py` (the core shim, a recorded deviation
   from the line budget) can shrink now that `tests/realha` covers setup, flows,
   entities, rights, timer and unload on a real core.
