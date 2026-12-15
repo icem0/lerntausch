@@ -94,7 +94,7 @@ real API names. Proposal: rename the pending range, keep the content.
 | AP20 | ✅ Parent card: approvals (AP62, v0.6.0) + statistics (v0.13.0, `show_statistics`) (top-level dashboard card, `hass.user.is_admin` gate) | `frontend/*` | old AP15 | — |
 | AP21 | **Config panel** instead of the second parent card: `panel_custom.async_register_panel(..., config_panel_domain=DOMAIN)`, JS for the panel from the same folder; task/template/rule editor + CSV surface; removal via `async_remove_panel` on unload; **card features** (`window.customCardFeatures` + `isSupported`) for progress/controls attachable to `mushroom-template-card`/`hui-tile-card` | `__init__.py`, `frontend/*`, `docs/dashboard_integration.md` §4 | old AP16 | panel cannot be installed as a plugin (fine: it ships inside the integration); extra JS asset budget |
 | AP22 | Import/export JSON + CSV backend | `logic/*`, `storage.py`, `coordinator.py` | old AP17 | — |
-| AP23 | Docs, README, samples, release `v0.1.0` + catalog PR checklist | `README.md`, `docs/*`, `hacs.json` | old AP18 | — |
+| AP23 | ✅ Docs, README, samples (`docs/beispiele/dashboard-*.yaml`, v0.13.1), catalog checklist (`docs/marketplace.md`), release `v0.1.0` + catalog PR checklist | `README.md`, `docs/*`, `hacs.json` | old AP18 | — |
 
 Kept: AP01–AP11 unchanged, AP12 (old sensors) renumbered to AP17.
 Conventions stay: one AP per session, `pytest` + `ruff check` + `mypy --strict
@@ -144,17 +144,21 @@ renumbering).**
 | Q4 | entry options are **defaults**, never caps | `logic/options.py` validates but never clamps; `logic/workflow_phases.rule_config_for` still returns a rule's own `max_attempts`/`expiry_minutes`/`lockout_minutes`, so the entry knobs only cover tasks no rule names (AP14 + AP16) |
 | Q5 | `MIN_GRADE`/`MAX_GRADE` (1..12) stay **fixed** in `const.py` | the Options dialog exposes no grade bounds; `logic/options.py` rejects `min_grade`/`max_grade` as unknown keys, so an edited bound can never invalidate a stored `State` |
 
-Still open (answer before the AP that needs it):
+**Decided by implementation (status 2026-12-15):** Q6-Q13 were asked as open questions
+and answered by the code with the recorded default -- `hacs.json` still names
+`2026.11.0`, `icons.json` came with AP16, the config panel replaced the second parent
+card, every reference is a dropdown, and the child form has the three person fields.
+The column "Decision" is what the repository does.
 
-| Q | Question | Why it matters | My default |
+| Q | Question | Why it matters | Decision |
 |---|----------|----------------|------------|
-| Q6 | Parent identity: is the parent always the HA user with `is_admin`, or also an explicit approver list per config entry (stored in `entry.data`)? | AP13 rights migration | **Kinder und Eltern sind jeweils eigene HA-Benutzer.** Jeder Child trägt ein `ha_user_id` (seine eigene HA-User-ID). Eltern = HA-Benutzer mit `is_admin` ODER eine explizite approver-Liste in `entry.data`. Beides wird unterstützt. |
-| Q7 | Shared tablet: does the PIN only unlock the *card* (frontend), never the WS identity? | AP13, AP19 | confirmed: card-level gate |
-| Q8 | May `hacs.json` `homeassistant` stay `2026.11.0`? | AP23; child devices need ≥ 2026.9 (ok), ZIP/panel extras need 2026.12 | stay 2026.11.0, raise only when a feature needs it |
-| Q9 | Do we ship `icons.json` (action icons) in AP16 or in AP23? | hassfest cleanliness | AP16 |
-| Q11 | Where does the **config panel** live in the AP list: replace AP21 content (parent card pt.2) or add AP21b? | AP20/AP21 split | replace: parent editing = panel, one parent **card** (approvals + stats) remains in AP20 |
-| Q12 | **No manual IDs anywhere** — every user/child reference must be a **dropdown selection**, never a typed ID. | All AP13-AP16 surfaces | Every `ha_user_id`, `child_id`, `task_id`, `rule_id` field that references an existing object becomes a selector/dropdown. `probatio`-based Config Subentry flows keep text fields (probatio limitation) but get clear helper text; all `services.yaml` actions use HA native selectors (`user`, `select` with dynamic options where possible). |
-| Q13 | **The child form holds the person's data only.** Which fields belong to a child, and which are configured elsewhere? | AP24 | The child subentry form has **three inputs**: the Home Assistant **account** (dropdown, the name comes with it), the **birth year** and the **school type** (dropdown: Mittelschule / Realschule / Gymnasium). The **class is derived** from the birth year (school year starts 1 August, entry at 6) -- no field for it. **Everything else leaves the form**: the privileges come from the rules (the workflow unlocks them, they are runtime data), the card PIN is gone, and the child id is derived from the account name, so no id is ever typed. |
+| Q6 ✅ | Parent identity: is the parent always the HA user with `is_admin`, or also an explicit approver list per config entry (stored in `entry.data`)? | AP13 rights migration | **Kinder und Eltern sind jeweils eigene HA-Benutzer.** Jeder Child trägt ein `ha_user_id` (seine eigene HA-User-ID). Eltern = HA-Benutzer mit `is_admin` ODER eine explizite approver-Liste in `entry.data`. Beides wird unterstützt. |
+| Q7 ✅ | Shared tablet: does the PIN only unlock the *card* (frontend), never the WS identity? | AP13, AP19 | confirmed: card-level gate |
+| Q8 ✅ | May `hacs.json` `homeassistant` stay `2026.11.0`? | AP23; child devices need ≥ 2026.9 (ok), ZIP/panel extras need 2026.12 | stay 2026.11.0, raise only when a feature needs it |
+| Q9 ✅ | Do we ship `icons.json` (action icons) in AP16 or in AP23? | hassfest cleanliness | AP16 |
+| Q11 ✅ | Where does the **config panel** live in the AP list: replace AP21 content (parent card pt.2) or add AP21b? | AP20/AP21 split | replace: parent editing = panel, one parent **card** (approvals + stats) remains in AP20 |
+| Q12 ✅ | **No manual IDs anywhere** — every user/child reference must be a **dropdown selection**, never a typed ID. | All AP13-AP16 surfaces | Every `ha_user_id`, `child_id`, `task_id`, `rule_id` field that references an existing object becomes a selector/dropdown. `probatio`-based Config Subentry flows keep text fields (probatio limitation) but get clear helper text; all `services.yaml` actions use HA native selectors (`user`, `select` with dynamic options where possible). |
+| Q13 ✅ | **The child form holds the person's data only.** Which fields belong to a child, and which are configured elsewhere? | AP24 | The child subentry form has **three inputs**: the Home Assistant **account** (dropdown, the name comes with it), the **birth year** and the **school type** (dropdown: Mittelschule / Realschule / Gymnasium). The **class is derived** from the birth year (school year starts 1 August, entry at 6) -- no field for it. **Everything else leaves the form**: the privileges come from the rules (the workflow unlocks them, they are runtime data), the card PIN is gone, and the child id is derived from the account name, so no id is ever typed. |
 
 ## 7. Risks to watch (research-side, not yet code)
 

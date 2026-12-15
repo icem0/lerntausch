@@ -6,6 +6,20 @@ Alle nennenswerten Änderungen an LernTausch. Format nach
 Version stehen in `docs/RELEASE-v<version>.md` und auf der
 [Release-Seite](https://github.com/icem0/lerntausch/releases).
 
+## [0.13.1] - 2026-12-15
+
+### Neu
+
+- Beispiel-Dashboards in `docs/beispiele/` (Eltern, Kind-Tablet, Mushroom), ein Abschnitt
+  zum Fortschritt in der Kachel (`custom:lerntausch-progress`) in der Elternanleitung und
+  eine Checkliste für den Marketplace-Katalog in `docs/marketplace.md` (AP23).
+
+### Geändert
+
+- Arbeitsplan: Q6-Q13 als entschieden markiert; Changelog-Link zu v0.11.0 ergänzt.
+
+Details: [`docs/RELEASE-v0.13.1.md`](docs/RELEASE-v0.13.1.md).
+
 ## [0.13.0] - 2026-12-15
 
 ### Neu
@@ -45,6 +59,8 @@ Details: [`docs/RELEASE-v0.12.0.md`](docs/RELEASE-v0.12.0.md).
   Tile-Karte von Home Assistant hängen und an eine Mushroom-Karte, deren `features:`
   sie ebenfalls nimmt. Die Anzeige liest nur `hass.states` (kein Rundlauf, keine
   WebSocket-Frage) und zeigt für jede andere Entität nichts an.
+
+Details: [`docs/RELEASE-v0.11.0.md`](docs/RELEASE-v0.11.0.md).
 
 ## [0.10.1] - 2026-12-14
 

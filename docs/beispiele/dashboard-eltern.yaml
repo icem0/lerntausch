@@ -1,0 +1,55 @@
+# LernTausch -- Beispiel-Dashboard für Eltern
+#
+# Einfügen: Einstellungen -> Dashboards -> "Dashboard hinzufügen" -> "Neu
+# beginnen" -> Dashboard öffnen -> Stift -> Drei-Punkte-Menü ->
+# "Raw-Konfigurationseditor" -> diesen Inhalt einfügen -> Speichern.
+#
+# Die Entitäten heißen nach dem Namen des Kindes: sensor.<name>_status,
+# number.<name>_klassenstufe und button.<name>_herausforderung_anbieten
+# (in einer englischen Installation ..._grade und ..._offer_challenge).
+# "anna" und "ben" ersetzen, nicht benötigte Kinder löschen.
+title: LernTausch
+views:
+  - title: Eltern
+    path: eltern
+    icon: mdi:school
+    cards:
+      # Die Elternkarte: offene Freigaben und die Statistik aller Kinder.
+      # Sie spricht für ein Kind (child_entity), zeigt Freigaben und
+      # Statistik aber für alle.
+      - type: custom:lerntausch-cards
+        child_entity: sensor.anna_status
+        title: Freigaben und Statistik
+        show_approvals: true
+        show_statistics: true
+
+      # Je Kind eine Kachel mit dem Fortschritt als Feature.
+      - type: grid
+        columns: 2
+        square: false
+        cards:
+          - type: tile
+            entity: sensor.anna_status
+            name: Anna
+            icon: mdi:account-school
+            features:
+              - type: custom:lerntausch-progress
+          - type: tile
+            entity: sensor.ben_status
+            name: Ben
+            icon: mdi:account-school
+            features:
+              - type: custom:lerntausch-progress
+
+      # Klasse anpassen und eine Aufgabe von Hand stellen.
+      - type: entities
+        title: Steuerung
+        entities:
+          - entity: number.anna_klassenstufe
+            name: Anna – Klasse
+          - entity: button.anna_herausforderung_anbieten
+            name: Anna – Aufgabe stellen
+          - entity: number.ben_klassenstufe
+            name: Ben – Klasse
+          - entity: button.ben_herausforderung_anbieten
+            name: Ben – Aufgabe stellen

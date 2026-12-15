@@ -1,0 +1,19 @@
+# LernTausch -- Beispiel-Dashboard für ein Kind (z. B. ein Tablet)
+#
+# Am besten meldet sich das Kind mit seinem eigenen Home-Assistant-Konto an:
+# dann zeigt die Karte nur seine eigenen Daten, ganz ohne PIN. Die PIN ist nur
+# ein Anzeigeschutz für ein geteiltes Tablet und steht im Klartext in dieser
+# Konfiguration.
+#
+# Einfügen wie in dashboard-eltern.yaml beschrieben; "anna" ersetzen.
+title: Anna lernt
+views:
+  - title: Lernen
+    path: lernen
+    icon: mdi:pencil
+    type: panel
+    cards:
+      - type: custom:lerntausch-cards
+        child_entity: sensor.anna_status
+        title: Deine Aufgabe
+        # pin: "1234"
