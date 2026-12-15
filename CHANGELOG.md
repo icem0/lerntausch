@@ -44,13 +44,28 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
 - **Das Panel** bekommt den Look der Karten und zeigt Level, Punkte und Serie
   in der Kinder-Tabelle.
 
+### Behoben
+
+- Das **Formular zum Anlegen eines Kindes** war auf einer frischen
+  Installation nicht abschickbar: ohne einen Notify-Dienst hatte die Auswahl
+  keine Einträge, und Home Assistant weist auch den leeren Wert ab. Die
+  Auswahl bietet jetzt immer „kein Notify-Ziel" an.
+- **Punkte, Serie und Abzeichen** gingen bei jedem Neustart von Home Assistant
+  verloren: sie gehören jetzt zu den Laufzeitdaten des Kindes.
+- Die **Schulart** steht in der Karte als Name („Mittelschule") und nicht
+  mehr als Schlüssel („mittelschule").
+- Die **Wochenbalken** der Elternkarte sind an Tagen ohne Aufgabe grau und
+  nicht mehr grün.
+
 ### Geändert
 
 - **Modernes Layout:** die Karten folgen dem Home-Assistant-Theme, haben große
   Touch-Ziele, Fortschrittsbalken, Animationen und eine Erfolgs-Anzeige mit
   Punkten.
-- Die Karten sind **Lit-Elemente**: der Fokus bleibt beim Tippen erhalten, und
-  die Frontend-Tests laufen gegen ein echtes DOM.
+- Die Karten und das **Config-Panel** sind **Lit-Elemente**: der Fokus bleibt
+  beim Tippen erhalten, und die Frontend-Tests laufen gegen ein echtes DOM.
+- Die Karten wurden in einem **echten Home Assistant** geprüft (die Bilder im
+  README stammen daraus).
 
 Details: [`docs/RELEASE-v0.18.0.md`](docs/RELEASE-v0.18.0.md).
 
