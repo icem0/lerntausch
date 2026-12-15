@@ -41,8 +41,8 @@ function hassWith(document: DashboardDocument): {
       return document as unknown as T;
     },
     connection: {
-      subscribeMessage: async (callback: (message: unknown) => void) => {
-        listener = callback;
+      subscribeMessage: async <T>(callback: (message: T) => void) => {
+        listener = callback as (message: unknown) => void;
         return () => undefined;
       },
     },

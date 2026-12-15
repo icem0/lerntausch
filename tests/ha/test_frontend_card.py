@@ -382,6 +382,21 @@ def test_module_registers_the_card_feature() -> None:
     expect("isSupported: isProgressSupported" in text, "the feature says where it works")
 
 
+def test_the_module_bundles_lit() -> None:
+    """
+    The browser loads one module from the integration's folder -- it cannot fetch npm.
+
+    ``lit`` is a runtime dependency of the package, but the built module has to
+    carry it: Home Assistant serves the file ``/lerntausch/frontend/...`` and
+    nothing else. A module that imports ``lit`` would fail in the browser with
+    a bare "Failed to resolve module specifier".
+    """
+    text = module_text()
+    expect('from "lit"' not in text, "the module does not import lit")
+    expect('require("lit")' not in text, "and does not require it either")
+    expect("litElement" in text or "ReactiveElement" in text, "lit is bundled")
+
+
 def test_the_module_carries_the_gamification() -> None:
     """The cards show the points, the level, the streak and the badges (AP87/AP90)."""
     text = module_text()
