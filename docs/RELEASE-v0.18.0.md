@@ -1,5 +1,9 @@
 # Release v0.18.0 — Das Dashboard wird neu gebaut
 
+![Die Kinderkarte](bilder/karte-kind.png)
+
+![Die Elternkarte](bilder/karte-eltern.png)
+
 Dieses Release baut das **Dashboard** von Grund auf neu. Die Karten sind über
 zehn Arbeitspakete organisch gewachsen und folgten dabei keinem Plan mehr; der
 Plan steht jetzt in `docs/WORKINGPLAN.md` §16, und dieses Release setzt ihn um.

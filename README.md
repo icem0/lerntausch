@@ -5,8 +5,12 @@
 [![hacs](https://github.com/icem0/lerntausch/actions/workflows/hacs.yml/badge.svg)](https://github.com/icem0/lerntausch/actions/workflows/hacs.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Home Assistant custom integration and Lovelace card. Kids solve learning tasks to
-unlock privileges.
+Home Assistant custom integration and Lovelace cards. Kids solve learning tasks to
+unlock privileges -- and collect points, levels and badges while they do.
+
+![The card of the child](docs/bilder/karte-kind.png)
+
+![The card of the parents](docs/bilder/karte-eltern.png)
 
 > **Status:** v0.18.0. The dashboard has **two cards** -- the card of the
 > child (level, points, streak, badges and the open task) and the card of the
