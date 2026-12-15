@@ -21,6 +21,39 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
   Kind ohne Punkte. Die direkte Genehmigung prüft den eingetragenen Preis und bucht die
   Belohnung in einem Schritt.
 
+## [0.18.0] - 2026-12-15
+
+### Neu
+
+- **Zwei Karten statt einer.** `LernTausch – Kind` zeigt Level, Punkte, Serie,
+  Abzeichen und die offene Aufgabe. `LernTausch – Eltern` zeigt die offenen
+  Freigaben (mit dem Hinweis, was die Freigabe auslöst) und den Stand aller
+  Kinder. Der alte Kartentyp `custom:lerntausch-cards` bleibt als Alias
+  erhalten – bestehende Dashboards laufen weiter.
+- **Gamifikation:** Punkte für richtige Antworten, Level mit Fortschrittsbalken,
+  eine Tages-Serie (🔥 Tage in Folge) und Abzeichen (erste Aufgabe, 10 Aufgaben,
+  5 Tage in Folge, Level 5, perfekte Übung …).
+- **Punkte erst nach der Freigabe:** eine Antwort, die auf die Bestätigung
+  wartet, zählt erst, wenn ein Elternteil sie freigibt.
+- **Die Karte kennt alle neun Zustände des Ablaufs** – auch „wartet auf
+  Freigabe" und „abgelehnt", die die alte Karte nicht anzeigen konnte.
+- **Neuer WebSocket-Befehl** `lerntausch/get_dashboard`: die Karten lesen ein
+  schlankes Dokument statt des kompletten Zustands.
+- **Neue Optionen:** Punkte je richtiger Antwort, Bonus für den ersten Versuch,
+  Serienbonus, Tagesziel und der Schalter für die Abzeichen.
+- **Das Panel** bekommt den Look der Karten und zeigt Level, Punkte und Serie
+  in der Kinder-Tabelle.
+
+### Geändert
+
+- **Modernes Layout:** die Karten folgen dem Home-Assistant-Theme, haben große
+  Touch-Ziele, Fortschrittsbalken, Animationen und eine Erfolgs-Anzeige mit
+  Punkten.
+- Die Karten sind **Lit-Elemente**: der Fokus bleibt beim Tippen erhalten, und
+  die Frontend-Tests laufen gegen ein echtes DOM.
+
+Details: [`docs/RELEASE-v0.18.0.md`](docs/RELEASE-v0.18.0.md).
+
 ## [0.17.1] - 2026-12-15
 
 ### Neu

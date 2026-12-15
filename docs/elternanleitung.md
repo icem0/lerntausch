@@ -19,7 +19,7 @@ dein Kind wie gut lösen muss. Eine Belohnung ist das, was es für eine bestande
 3. Belohnung anlegen     (Panel → Belohnungen: Name, optional ChoreOps-Belohnung)
 4. Übung anlegen         (Panel → Übungen: welche Aufgaben, X davon, Y richtig, Belohnung)
 5. Mit ChoreOps: jedes Kind einmal verbinden (Panel → Belohnungen, unten)
-6. Karte ins Dashboard   (das Kind sieht seine Karte)
+6. Karten ins Dashboard   (das Kind sieht seine Karte, du deine)
 ```
 
 Belohnung und Übung lassen sich auch in einem Schritt anlegen: Im Übungsformular
@@ -201,17 +201,24 @@ Gegenaktion, falls du eine angegeben hast.
 
 ## 6. Im Alltag
 
-### Die Karte
+### Die Karten
 
-Füge die Karte **LernTausch** zu einem Dashboard hinzu. Im Editor wählst du das
-Kind aus einer **Liste** — es wird nichts getippt. Die Karte zeigt:
+Es gibt **zwei Karten**: eine für das Kind und eine für die Eltern. Beide
+findest du im Karten-Picker unter **LernTausch**.
 
-- die **Klassenstufe** und die **Schulart** des Kindes,
-- die **Phase**: keine Aufgabe offen, Aufgabe wartet, Challenge offen,
-  beantwortet, gesperrt, abgelaufen oder Privileg freigeschaltet,
-- die **Antwort-Eingabe** für die offene Aufgabe — bei Multiple Choice als
-  **Knöpfe** mit den Antwortmöglichkeiten,
-- den **Fortschritt**.
+**Die Kinderkarte** (`LernTausch – Kind`) kommt auf das Dashboard des Kindes
+(meist ein Tablet). Im Editor wählst du das Kind aus einer **Liste** — es wird
+nichts getippt. Die Karte zeigt:
+
+- **Level**, **Punkte** und die **Serie** (🔥 Tage in Folge) des Kindes,
+- den **Fortschrittsbalken** zum nächsten Level,
+- die **offene Aufgabe** — bei Multiple Choice als große **Kacheln** mit den
+  Antwortmöglichkeiten, sonst als Zahlenfeld,
+- was der Ablauf gerade erwartet: „Deine Antwort wartet auf die Freigabe",
+  „Die Aufgabe ist abgelaufen", „Gesperrt bis …" mit Countdown oder
+  „Alles erledigt",
+- die **Übung** des Kindes („6 von 10 geschafft") und das, was sie bringt,
+- die **Abzeichen**, die das Kind verdient hat.
 
 Das Kind meldet sich mit seinem **eigenen** Home Assistant-Konto an und sieht
 nur seine Karte — nicht die der Geschwister.
@@ -228,6 +235,27 @@ ist **kein Recht** und **kein Ersatz für eigene Konten**: sie steht im
 Dashboard-YAML der Karte im Klartext und schützt nicht gegen ein Kind, das in
 den Karteneinstellungen oder den Entwicklerwerkzeugen nachschaut. Sie
 verhindert nur, dass am gemeinsamen Tablet versehentlich mitgelesen wird.
+
+### Punkte, Level und Abzeichen
+
+Für jede **richtige** Antwort gibt es Punkte. Daraus wird das **Level**, und
+der Fortschrittsbalken zeigt, wie weit das Kind zum nächsten Level ist. Die
+**Serie** zählt die Tage in Folge, an denen das Kind gearbeitet hat — sie
+wächst, aber sie **nimmt nichts weg**: ein Tag ohne Aufgabe beginnt eine neue
+Serie, keine Strafe.
+
+**Abzeichen** sind Meilensteine: die erste Aufgabe, zehn Aufgaben, fünfzig
+Aufgaben, zehn richtige Antworten, drei Tage in Folge, sieben Tage in Folge,
+Level 5 und eine perfekte Übung (alle Aufgaben im ersten Versuch).
+
+> **Wichtig:** Die Punkte gibt es **erst nach der Freigabe**. Eine richtige
+> Antwort, die auf deine Bestätigung wartet, zählt erst, wenn du sie
+> freigibst. Eine abgelehnte Antwort zählt gar nicht. Und: es wird **nichts
+> nachgerechnet** — ein Kind, das schon da war, startet bei 0 Punkten.
+
+Die Werte stellst du in **Einstellungen → Geräte & Dienste → LernTausch →
+Konfigurieren** ein: Punkte je richtiger Antwort, Bonus für den ersten
+Versuch, Serienbonus, Tagesziel und ein Schalter für die Abzeichen.
 
 ### Der Fortschritt in einer Kachel
 
@@ -251,50 +279,35 @@ ihre `features:`-Liste.
 **Fertige Dashboards** zum Einfügen (Eltern, Kind-Tablet, Mushroom) liegen in
 [`beispiele/`](beispiele/README.md).
 
-### Die wartenden Antworten
+### Die Elternkarte
 
-Hat das Kind eine Aufgabe richtig beantwortet und verlangt die Regel eine
-Bestätigung, wartet die Antwort auf dich. Die Karte eines Elternteils zeigt
-diese Antworten — **je Kind gruppiert** — mit der Frage, der Antwort, den
-Versuchen und dem Zeitpunkt.
+Die Karte **LernTausch – Eltern** (Typ `custom:lerntausch-parent-card`) kommt
+auf dein eigenes Dashboard. Sie braucht **keine Auswahl**: sie spricht für
+alle Kinder des Eintrags. Sie zeigt
 
-Bei jeder Antwort stehen zwei Knöpfe:
+- die **offenen Freigaben** — die Antworten, die auf deine Bestätigung warten,
+  **je Kind gruppiert**, mit der Frage, der gegebenen Antwort, den Versuchen,
+  dem Zeitpunkt und dem Hinweis, **was die Freigabe auslöst** (den Namen der
+  Belohnung),
+- **alle Kinder** mit Level, Punkten, Serie, dem Stand der Übung, den Tasks
+  der Woche und zwei schnellen Aktionen: *Aufgabe stellen* und (über die
+  Entitäten) *Sperre zurücksetzen*.
+
+Bei jeder wartenden Antwort stehen zwei Knöpfe:
 
 | Knopf | Was passiert |
 |-------|--------------|
-| **Freigeben** | Die Antwort gilt als bestätigt: das Privileg wird freigeschaltet, und eine Prämie dahinter läuft. |
+| **Freigeben** | Die Antwort gilt als bestätigt: das Privileg wird freigeschaltet, eine Prämie dahinter läuft — und das Kind bekommt seine Punkte. |
 | **Ablehnen** | Die Antwort bleibt als Ergebnis erhalten, aber das Privileg wird **nicht** freigeschaltet. |
 
-> **Wichtig:** Die Liste ist **aus** (Vorgabe). Im Editor der Karte findest du
-> den Schalter **„Freigaben anzeigen"** (im Karten-Config heißt er
-> `show_approvals`); erst wenn du ihn einschaltest, erscheint die Liste. Eine
-> Kinderkarte bleibt damit genau so, wie sie vorher war.
+Oben über der Liste steht **„Alle freigeben"** — damit bestätigst du mehrere
+Antworten in einem Durchgang.
 
-### Die Statistik
-
-Die Karte eines Elternteils kann zusätzlich eine kleine Tabelle zeigen, eine
-Zeile je Kind:
-
-| Spalte | Bedeutung |
-|--------|-----------|
-| **Heute** / **7 Tage** / **Gesamt** | richtig gelöst / gelöst, z. B. `3/4`. „Gesamt“ zählt alles im Verlaufsfenster (Optionen → „Aufbewahrte Ergebnisse (Tage)“). |
-| **Richtig** | Anteil der richtigen Ergebnisse im Verlaufsfenster. |
-| **Ø Versuche** | wie viele Versuche eine richtige Antwort im Schnitt gebraucht hat. |
-| **Offen** | gestellte Aufgaben ohne Ergebnis. |
-
-„Gelöst“ heißt: die Aufgabe ist abgeschlossen, richtig oder mit allen
-Versuchen falsch. Einzelne Fehlversuche vor einer richtigen Antwort stecken in
-**Ø Versuche**.
-
-> Den Schalter **„Statistik anzeigen"** (`show_statistics`) findest du im
-> Editor der Karte; er ist **aus** (Vorgabe). Eine Kinderkarte zeigt die
-> Statistik nie, auch wenn der Schalter an ist: ein Kind bekommt keinen Verlauf.
+> Ist dein Konto kein Elternkonto, sagt die Karte das in einem Satz: „Diese
+> Karte ist für Elternkonten." Sie zeigt dir dann keine Daten.
 
 ```yaml
-type: custom:lerntausch-cards
-child_entity: sensor.anna_status
-show_approvals: true
-show_statistics: true
+type: custom:lerntausch-parent-card
 ```
 
 ### Das Privileg freischalten
@@ -557,6 +570,8 @@ die Aufgabe eines Geschwisters beantworten — auch nicht über die Aktionen.
 |----------|---------------------|
 | Die Karte zeigt „nicht angemeldet" oder „unauthorized" | Das Kind hat **kein** HA-Konto oder es ist keinem Kind zugeordnet. Prüfe: *Konfigurieren → Kind ändern* → Feld „Home Assistant-Benutzer des Kindes". |
 | Das Kind sieht die Karte eines Geschwisters | Die Karte ist noch auf das falsche Kind eingestellt — im Karten-Editor das Kind wählen. |
+| Die Elternkarte bleibt leer | Das Konto ist kein Elternkonto (keine Adminrechte und nicht in den Optionen als Elternkonto eingetragen). Die Karte sagt das in einem Satz. |
+| Die Punkte bleiben bei 0 | Punkte gibt es erst nach der Freigabe, und es wird nichts nachgerechnet — ein Kind, das schon da war, startet bei 0. |
 | Eine Aufgabe lässt sich nicht speichern | Der Name ist schon vergeben. Nimm einen anderen Namen oder ändere das Kind. |
 | Eine Regel lässt sich nicht speichern | Mindestens eine Aufgabe muss ausgewählt sein (lege zuerst Aufgaben an), und das Privileg darf nicht schon durch eine andere Regel vergeben sein. |
 | Das Privileg wird nie freigeschaltet | Die Regel nennt Aufgaben, die das Kind nie bekommt. Lege die Aufgaben **als Aufgaben-Subentry** an (nicht nur in der Regel) oder prüfe, ob die Aufgabe in der Klassenstufe des Kindes liegt. |

@@ -22,6 +22,17 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
+- v0.18.0: **the dashboard is new.** Two cards instead of one: `custom:lerntausch-child-card`
+  and `custom:lerntausch-parent-card`; the old type stays as an alias (AP92). The
+  frontend is **Lit** (`frontend/src/ui/`, `child-card/`, `parent-card/`), the
+  tests run against a real DOM (AP89). The gamification lives on the child
+  (`logic/points.py`, `logic/badges.py`, `logic/scoring.py`): points, level, day
+  streak and badges; the points come **after** the approval (Q24) and travel in
+  the WebSocket view, never in an entity attribute (Q25). One command for both
+  cards: `lerntausch/get_dashboard` (`ws_dashboard.py`, `ws_dashboard_view.py`,
+  AP88). The card knows all nine states of the rotation now -- including
+  `awaiting_approval` and `denied`, which the old card could not show (B3).
+  The plan of the whole rework is `docs/WORKINGPLAN.md` §16.
 - v0.17.1: recurring exercises `daily`/`weekly`/`monthly` (`logic/exercise_periods.py`:
   `period_weekday`, `period_day`, `period_time`, local time) and `start_date`/`end_date`;
   an open run whose period or dates ran out expires (`expired`, not failed) on the
@@ -73,12 +84,19 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
   (`single_config_entry`), writes bundled with `Store.async_delay_save` (10 s).
 - Timestamps carry the offset of the Home Assistant time zone; naive values of
   older documents are read as local time.
-- Dashboard: the bundled card, the config panel and a **card feature**
+- Dashboard: the two bundled cards (`lerntausch-child-card`,
+  `lerntausch-parent-card`), the config panel and a **card feature**
   (`custom:lerntausch-progress`) that shows the progress of a child in the
   tile card of Home Assistant and in a Mushroom card.
 
 ## Open points
 
+- **AP93 (partly)**: the panel carries the new design tokens and the score of
+  the children, but its element is still the old string renderer -- the port
+  to Lit is the rest of AP93 (or v0.19.0).
+- **The points are not in the card feature**: the feature reads only
+  `hass.states`, and the points live in the rights-filtered view (Q25). A
+  Mushroom card therefore shows the phase, not the level.
 - **AP68 follow-up**: `tests/ha/conftest.py` (the core shim, a recorded deviation
   from the line budget) can shrink now that `tests/realha` covers setup, flows,
   entities, rights, timer and unload on a real core.
