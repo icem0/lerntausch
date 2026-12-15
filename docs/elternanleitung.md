@@ -177,6 +177,33 @@ Bei jeder Antwort stehen zwei Knöpfe:
 > `show_approvals`); erst wenn du ihn einschaltest, erscheint die Liste. Eine
 > Kinderkarte bleibt damit genau so, wie sie vorher war.
 
+### Die Statistik
+
+Die Karte eines Elternteils kann zusätzlich eine kleine Tabelle zeigen, eine
+Zeile je Kind:
+
+| Spalte | Bedeutung |
+|--------|-----------|
+| **Heute** / **7 Tage** / **Gesamt** | richtig gelöst / gelöst, z. B. `3/4`. „Gesamt“ zählt alles im Verlaufsfenster (Optionen → „Aufbewahrte Ergebnisse (Tage)“). |
+| **Richtig** | Anteil der richtigen Ergebnisse im Verlaufsfenster. |
+| **Ø Versuche** | wie viele Versuche eine richtige Antwort im Schnitt gebraucht hat. |
+| **Offen** | gestellte Aufgaben ohne Ergebnis. |
+
+„Gelöst“ heißt: die Aufgabe ist abgeschlossen, richtig oder mit allen
+Versuchen falsch. Einzelne Fehlversuche vor einer richtigen Antwort stecken in
+**Ø Versuche**.
+
+> Den Schalter **„Statistik anzeigen"** (`show_statistics`) findest du im
+> Editor der Karte; er ist **aus** (Vorgabe). Eine Kinderkarte zeigt die
+> Statistik nie, auch wenn der Schalter an ist: ein Kind bekommt keinen Verlauf.
+
+```yaml
+type: custom:lerntausch-cards
+child_entity: sensor.anna_status
+show_approvals: true
+show_statistics: true
+```
+
 ### Das Privileg freischalten
 
 Hat das Kind die Aufgabe richtig gelöst, meldet die Karte **„Privileg

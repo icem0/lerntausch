@@ -12,7 +12,8 @@
 import { describe, expect, it } from "vitest";
 
 import { type CardViewState, renderCard, renderKey } from "./card-view";
-import { STYLE, pickerDescription, stringsFor } from "./card-model";
+import { pickerDescription, stringsFor } from "./card-model";
+import { STYLE } from "./card-style";
 import { schoolTypeLabel } from "./card-school";
 
 /** A card state with an open question and a draft in the answer field. */

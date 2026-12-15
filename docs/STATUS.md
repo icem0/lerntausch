@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `0.12.0`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `0.13.0`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,7 +22,9 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
-- Work packages AP01-AP84 are done. The newest, AP82-AP84 of
+- Work packages AP01-AP84 are done; AP20 is complete since v0.13.0 (the
+  parent card shows the learning statistics per child, `show_statistics`).
+- The newest packages, AP82-AP84 of
   `docs/WORKINGPLAN.md` §15, give tasks a picture, generate tasks through a Home
   Assistant AI Task entity (Ollama and others) and add a language per task.
 - Before that: AP01-AP81, including the second review AP64-AP74 of
@@ -41,7 +43,6 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Open points
 
-- **AP20**: the statistics of the parent card (the approvals are done).
 - **AP23**: sample dashboards and a catalog contribution checklist.
 - **AP68 follow-up**: `tests/ha/conftest.py` (the core shim, a recorded deviation
   from the line budget) can shrink now that `tests/realha` covers setup, flows,

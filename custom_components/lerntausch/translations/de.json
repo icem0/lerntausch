@@ -859,7 +859,17 @@
         "phases_unlocked": "Freigeschaltet",
         "phases_graded": "Bewertet",
         "phases_locked_out": "Gesperrt",
-        "phases_expired": "Aufgabe abgelaufen"
+        "phases_expired": "Aufgabe abgelaufen",
+        "statistics": "Statistik",
+        "stat_child": "Kind",
+        "stat_today": "Heute",
+        "stat_week": "7 Tage",
+        "stat_total": "Gesamt",
+        "stat_rate": "Richtig",
+        "stat_attempts": "Ø Versuche",
+        "stat_open": "Offen",
+        "no_statistics": "Noch keine Ergebnisse.",
+        "stat_note": "Richtig/gelöst; Gesamt im Verlaufsfenster der Integration."
       }
     },
     "panel": {

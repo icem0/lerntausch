@@ -8,7 +8,7 @@
 Home Assistant custom integration and Lovelace card. Kids solve learning tasks to
 unlock privileges.
 
-> **Status:** v0.12.0. Setup, options, child/task/rule/parent/reward subentries,
+> **Status:** v0.13.0. Setup, options, child/task/rule/parent/reward subentries,
 > per-child entities, the task catalog, the parent approval, the entity
 > rewards, the parent's approvals on the card, the config panel and the
 > configuration export/import are usable. See [docs/STATUS.md](docs/STATUS.md) and
@@ -75,6 +75,11 @@ offer challenges, change grades and clear lockouts.
   for a confirmation, grouped per child, with an **approve** and a **deny**
   button each. Switch it on in the card's editor (`show_approvals`); it is
   **off** by default, so a child's card stays as it was.
+- **Statistics on the card** -- a parent's card can show a small table per
+  child: solved and correct today, in the last 7 days and in the whole history
+  window, the share of correct answers, the average attempts of a correct
+  answer and the open challenges. Switch it on in the card's editor
+  (`show_statistics`); it is **off** by default and a child's card never shows it.
 - **The config panel** -- under **Settings > Devices & services > LernTausch**
   there is a page that shows the whole configuration at once: the children, the
   tasks, the rules, the rewards, the ChoreOps mappings, the ChoreOps rewards

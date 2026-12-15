@@ -1,6 +1,6 @@
 /*! LernTausch dashboard module -- built from frontend/src by tsup.
- * Version 0.12.0: the integration registers it as
- * /lerntausch/frontend/lerntausch-cards.js?v=0.12.0, and that query is the
+ * Version 0.13.0: the integration registers it as
+ * /lerntausch/frontend/lerntausch-cards.js?v=0.13.0, and that query is the
  * cache handle, since the file is served with long-lived cache headers. */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -49,6 +49,16 @@ var DE = {
   noApprovals: "Keine offenen Freigaben.",
   approved: "Antwort freigegeben.",
   denied: "Antwort abgelehnt.",
+  statistics: "Statistik",
+  statChild: "Kind",
+  statToday: "Heute",
+  statWeek: "7 Tage",
+  statTotal: "Gesamt",
+  statRate: "Richtig",
+  statAttempts: "\xD8 Versuche",
+  statOpen: "Offen",
+  noStatistics: "Noch keine Ergebnisse.",
+  statNote: "Richtig/gel\xF6st; Gesamt im Verlaufsfenster der Integration.",
   phases: {
     idle: "Bereit",
     offered: "Aufgabe offen",
@@ -83,6 +93,16 @@ var EN = {
   noApprovals: "No open approvals.",
   approved: "Answer approved.",
   denied: "Answer denied.",
+  statistics: "Statistics",
+  statChild: "Child",
+  statToday: "Today",
+  statWeek: "7 days",
+  statTotal: "Total",
+  statRate: "Correct",
+  statAttempts: "Avg. attempts",
+  statOpen: "Open",
+  noStatistics: "No results yet.",
+  statNote: "Correct/solved; total within the history window of the integration.",
   phases: {
     idle: "Ready",
     offered: "Challenge open",
@@ -100,40 +120,6 @@ var PICKER_DESCRIPTION = {
 function pickerDescription(language) {
   return (language || "en").toLowerCase().startsWith("de") ? PICKER_DESCRIPTION.de : PICKER_DESCRIPTION.en;
 }
-var STYLE = `
-  ha-card { overflow: hidden; }
-  .lt { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
-  .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .who { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
-  .name { font-size: 1.2rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .grade { color: var(--secondary-text-color); font-size: 0.9rem; }
-  .school { color: var(--secondary-text-color); font-size: 0.9rem; }
-  .badge { font-size: 0.8rem; padding: 2px 8px; border-radius: 12px; background: var(--secondary-background-color); color: var(--primary-text-color); white-space: nowrap; }
-  .badge.bad { background: var(--error-color); color: var(--text-primary-color); }
-  .meta { display: flex; flex-wrap: wrap; gap: 12px; color: var(--secondary-text-color); font-size: 0.9rem; }
-  .question { font-size: 1.35rem; font-weight: 500; margin: 4px 0; }
-  .options { display: flex; flex-direction: column; gap: 8px; }
-  .options button { text-align: left; }
-  form { display: flex; gap: 8px; }
-  input { flex: 1; min-width: 0; min-height: 44px; padding: 10px; border-radius: 8px; border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); font-size: 1rem; }
-  /* Touch targets: WCAG 2.5.8 asks for 44px, the buttons were 38px (AP50). */
-  button { min-height: 44px; min-width: 44px; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--primary-color); background: var(--primary-color); color: var(--text-primary-color); font-size: 1rem; cursor: pointer; }
-  button.secondary { background: transparent; color: var(--primary-color); }
-  button:disabled { opacity: 0.6; cursor: default; }
-  .verdict.ok { color: var(--success-color, #2e7d32); font-weight: 600; }
-  .verdict.no { color: var(--error-color); font-weight: 600; }
-  .decision { font-weight: 600; }
-  .approvals { display: flex; flex-direction: column; gap: 12px; border-top: 1px solid var(--divider-color); padding-top: 12px; }
-  .approvals-head { font-weight: 600; }
-  .approval-group { display: flex; flex-direction: column; gap: 8px; }
-  .approval-child { font-weight: 600; }
-  .approval { display: flex; flex-direction: column; gap: 6px; }
-  .approval-question { font-size: 1.05rem; }
-  .approval-meta { display: flex; flex-wrap: wrap; gap: 12px; color: var(--secondary-text-color); font-size: 0.9rem; }
-  .approval-actions { display: flex; gap: 8px; }
-  .locked, .error { color: var(--error-color); font-size: 0.95rem; }
-  .muted { color: var(--secondary-text-color); }
-`;
 function stringsFor(language, overrides) {
   const base = (language || "en").toLowerCase().startsWith("de") ? DE : EN;
   if (!overrides) return base;
@@ -431,13 +417,69 @@ var ChildBinding = class {
   }
 };
 
+// src/card-statistics.ts
+var DAY_MS = 24 * 60 * 60 * 1e3;
+function resolveStatistics(state, now) {
+  var _a;
+  if (!state || !Array.isArray(state.results) || !Array.isArray(state.children)) {
+    return { present: false, children: [] };
+  }
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const startOfWeek = startOfToday - 6 * DAY_MS;
+  const resolved = new Set(
+    state.results.map((result) => result == null ? void 0 : result.challenge_id).filter((id) => typeof id === "string")
+  );
+  const rows = [];
+  for (const child of state.children) {
+    const childId = typeof (child == null ? void 0 : child.child_id) === "string" ? child.child_id : "";
+    if (!childId) continue;
+    const results = state.results.filter((result) => (result == null ? void 0 : result.child_id) === childId);
+    const total = tally(results);
+    const today = tally(results.filter((result) => since(result, startOfToday)));
+    const week = tally(results.filter((result) => since(result, startOfWeek)));
+    const attempts = results.filter((result) => result.correct === true && typeof result.attempts === "number").map((result) => result.attempts);
+    const open = ((_a = state.challenges) != null ? _a : []).filter(
+      (challenge) => (challenge == null ? void 0 : challenge.child_id) === childId && typeof challenge.challenge_id === "string" && !resolved.has(challenge.challenge_id)
+    ).length;
+    rows.push({
+      childId,
+      name: typeof child.name === "string" && child.name.trim() ? child.name.trim() : childId,
+      today,
+      week,
+      total,
+      rate: total.solved > 0 ? Math.round(100 * total.correct / total.solved) : void 0,
+      attempts: attempts.length > 0 ? roundOne(average(attempts)) : void 0,
+      open
+    });
+  }
+  return { present: true, children: rows };
+}
+function tally(results) {
+  return {
+    solved: results.length,
+    correct: results.filter((result) => result.correct === true).length
+  };
+}
+function since(result, start) {
+  if (typeof result.resolved_at !== "string" || !result.resolved_at) return false;
+  const moment = new Date(result.resolved_at).getTime();
+  return !Number.isNaN(moment) && moment >= start;
+}
+function average(values) {
+  return values.reduce((sum, value) => sum + value, 0) / values.length;
+}
+function roundOne(value) {
+  return Math.round(value * 10) / 10;
+}
+
 // src/card-config.ts
 var FORM_LABELS = {
   child_entity: { de: "Kind", en: "Child" },
   child_id: { de: "Kind-ID", en: "Child id" },
   pin: { de: "PIN (optional)", en: "PIN (optional)" },
   title: { de: "Titel (optional)", en: "Title (optional)" },
-  show_approvals: { de: "Freigaben anzeigen", en: "Show approvals" }
+  show_approvals: { de: "Freigaben anzeigen", en: "Show approvals" },
+  show_statistics: { de: "Statistik anzeigen", en: "Show statistics" }
 };
 function configLabel(name, german) {
   const label = FORM_LABELS[name];
@@ -455,7 +497,8 @@ function normalizeCardConfig(config) {
     child_id: optionalText(source.child_id, "child_id"),
     pin: optionalText(source.pin, "pin"),
     title: optionalText(source.title, "title"),
-    show_approvals: optionalBoolean(source.show_approvals, "show_approvals")
+    show_approvals: optionalBoolean(source.show_approvals, "show_approvals"),
+    show_statistics: optionalBoolean(source.show_statistics, "show_statistics")
   };
 }
 function optionalText(value, name) {
@@ -491,7 +534,9 @@ function configForm(german) {
         // opt-in.
         name: "show_approvals",
         selector: { boolean: {} }
-      }
+      },
+      // The learning statistics of every child (AP20), the parent's opt-in too.
+      { name: "show_statistics", selector: { boolean: {} } }
     ],
     computeLabel: (schema) => configLabel(schema.name, german)
   };
@@ -544,7 +589,17 @@ var STRING_NAMES = {
   deny: "deny",
   noApprovals: "no_approvals",
   approved: "approved",
-  denied: "denied"
+  denied: "denied",
+  statistics: "statistics",
+  statChild: "stat_child",
+  statToday: "stat_today",
+  statWeek: "stat_week",
+  statTotal: "stat_total",
+  statRate: "stat_rate",
+  statAttempts: "stat_attempts",
+  statOpen: "stat_open",
+  noStatistics: "no_statistics",
+  statNote: "stat_note"
 };
 var PHASE_NAMES = {
   idle: "phases_idle",
@@ -702,6 +757,49 @@ function taskImage(value) {
   return /^(\/(?!\/)|https:\/\/)/.test(text2) ? text2 : void 0;
 }
 
+// src/card-style.ts
+var STYLE = `
+  ha-card { overflow: hidden; }
+  .lt { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .who { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+  .name { font-size: 1.2rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .grade { color: var(--secondary-text-color); font-size: 0.9rem; }
+  .school { color: var(--secondary-text-color); font-size: 0.9rem; }
+  .badge { font-size: 0.8rem; padding: 2px 8px; border-radius: 12px; background: var(--secondary-background-color); color: var(--primary-text-color); white-space: nowrap; }
+  .badge.bad { background: var(--error-color); color: var(--text-primary-color); }
+  .meta { display: flex; flex-wrap: wrap; gap: 12px; color: var(--secondary-text-color); font-size: 0.9rem; }
+  .question { font-size: 1.35rem; font-weight: 500; margin: 4px 0; }
+  .options { display: flex; flex-direction: column; gap: 8px; }
+  .options button { text-align: left; }
+  form { display: flex; gap: 8px; }
+  input { flex: 1; min-width: 0; min-height: 44px; padding: 10px; border-radius: 8px; border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); font-size: 1rem; }
+  /* Touch targets: WCAG 2.5.8 asks for 44px, the buttons were 38px (AP50). */
+  button { min-height: 44px; min-width: 44px; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--primary-color); background: var(--primary-color); color: var(--text-primary-color); font-size: 1rem; cursor: pointer; }
+  button.secondary { background: transparent; color: var(--primary-color); }
+  button:disabled { opacity: 0.6; cursor: default; }
+  .verdict.ok { color: var(--success-color, #2e7d32); font-weight: 600; }
+  .verdict.no { color: var(--error-color); font-weight: 600; }
+  .decision { font-weight: 600; }
+  .approvals { display: flex; flex-direction: column; gap: 12px; border-top: 1px solid var(--divider-color); padding-top: 12px; }
+  .approvals-head { font-weight: 600; }
+  .approval-group { display: flex; flex-direction: column; gap: 8px; }
+  .approval-child { font-weight: 600; }
+  .approval { display: flex; flex-direction: column; gap: 6px; }
+  .approval-question { font-size: 1.05rem; }
+  .approval-meta { display: flex; flex-wrap: wrap; gap: 12px; color: var(--secondary-text-color); font-size: 0.9rem; }
+  .approval-actions { display: flex; gap: 8px; }
+  .locked, .error { color: var(--error-color); font-size: 0.95rem; }
+  .muted { color: var(--secondary-text-color); }
+  .stats { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--divider-color); padding-top: 12px; }
+  .stats-head { font-weight: 600; }
+  .stats table { width: 100%; border-collapse: collapse; font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+  .stats th, .stats td { padding: 4px 6px; text-align: right; white-space: nowrap; }
+  .stats th:first-child, .stats td:first-child { text-align: left; white-space: normal; }
+  .stats thead th { color: var(--secondary-text-color); font-weight: 500; font-size: 0.85rem; border-bottom: 1px solid var(--divider-color); }
+  .stats-note { color: var(--secondary-text-color); font-size: 0.85rem; }
+`;
+
 // src/card-approvals-view.ts
 function renderApprovals(state) {
   const approvals = state.approvals;
@@ -745,6 +843,57 @@ function renderEntry(entry, state) {
   )}</button>
       </div>
     </div>`;
+}
+
+// src/card-statistics-view.ts
+function renderStatistics(statistics, strings, language) {
+  if (!statistics || !statistics.present) return "";
+  const head = `<div class="stats-head">${escapeHtml(strings.statistics)}</div>`;
+  const withResults = statistics.children.some((row) => row.total.solved > 0 || row.open > 0);
+  if (!withResults) {
+    return `<div class="stats">${head}<div class="muted">${escapeHtml(
+      strings.noStatistics
+    )}</div></div>`;
+  }
+  const columns = [
+    strings.statChild,
+    strings.statToday,
+    strings.statWeek,
+    strings.statTotal,
+    strings.statRate,
+    strings.statAttempts,
+    strings.statOpen
+  ].map((label) => `<th scope="col">${escapeHtml(label)}</th>`).join("");
+  const rows = statistics.children.map((row) => renderRow(row, language)).join("");
+  return `<div class="stats">
+      ${head}
+      <table>
+        <thead><tr>${columns}</tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <div class="stats-note">${escapeHtml(strings.statNote)}</div>
+    </div>`;
+}
+function renderRow(row, language) {
+  const cells = [
+    tallyText(row.today),
+    tallyText(row.week),
+    tallyText(row.total),
+    row.rate === void 0 ? "\u2013" : `${row.rate} %`,
+    row.attempts === void 0 ? "\u2013" : formatNumber(row.attempts, language),
+    String(row.open)
+  ].map((cell) => `<td>${escapeHtml(cell)}</td>`).join("");
+  return `<tr><th scope="row">${escapeHtml(row.name)}</th>${cells}</tr>`;
+}
+function tallyText(tally2) {
+  return tally2.solved > 0 ? `${tally2.correct}/${tally2.solved}` : "\u2013";
+}
+function formatNumber(value, language) {
+  try {
+    return value.toLocaleString(language, { maximumFractionDigits: 1 });
+  } catch (e) {
+    return String(value);
+  }
 }
 
 // src/card-school.ts
@@ -808,7 +957,8 @@ function renderKey(view) {
     title: view.title,
     childId: view.childId,
     approvals: view.approvals,
-    decision: view.decision
+    decision: view.decision,
+    statistics: view.statistics
   });
 }
 function renderCard(view) {
@@ -838,6 +988,7 @@ function renderCard(view) {
     outcome: view.decision,
     language: view.language
   }) : "";
+  const statistics = view.unlocked ? renderStatistics(view.statistics, strings, view.language) : "";
   return `<style>${STYLE}</style>
     <ha-card>
       <div class="lt">
@@ -853,6 +1004,7 @@ function renderCard(view) {
         ${locked}
         ${renderBody(view)}
         ${approvals}
+        ${statistics}
         ${verdict}
         ${error}
       </div>
@@ -878,7 +1030,7 @@ function renderInto(root, view) {
 }
 
 // src/lerntausch-cards.ts
-var MODULE_VERSION = "0.12.0";
+var MODULE_VERSION = "0.13.0";
 var LernTauschCardsCard = class extends HTMLElement {
   constructor() {
     super();
@@ -1089,7 +1241,7 @@ var LernTauschCardsCard = class extends HTMLElement {
    * handed its value and its focus back.
    */
   _render() {
-    var _a, _b, _c;
+    var _a, _b, _c, _d;
     const root = this.shadowRoot;
     if (!root) return;
     const view = {
@@ -1108,7 +1260,9 @@ var LernTauschCardsCard = class extends HTMLElement {
       // The approvals are the parent's opt-in (AP62): without the switch the
       // card says nothing about them.
       approvals: ((_c = this._config) == null ? void 0 : _c.show_approvals) ? this._approvals : void 0,
-      decision: this._decision
+      decision: this._decision,
+      // The statistics are the parent's opt-in too (AP20).
+      statistics: ((_d = this._config) == null ? void 0 : _d.show_statistics) ? resolveStatistics(this._state, /* @__PURE__ */ new Date()) : void 0
     };
     const key = renderKey(view);
     if (key === this._renderKey) return;

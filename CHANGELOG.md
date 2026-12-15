@@ -6,6 +6,16 @@ Alle nennenswerten Änderungen an LernTausch. Format nach
 Version stehen in `docs/RELEASE-v<version>.md` und auf der
 [Release-Seite](https://github.com/icem0/lerntausch/releases).
 
+## [0.13.0] - 2026-12-15
+
+### Neu
+
+- **Statistik in der Elternkarte** (Schalter `show_statistics`, Vorgabe aus): je Kind
+  richtig/gelöst heute, in 7 Tagen und im Verlaufsfenster, Anteil richtig, Ø Versuche
+  einer richtigen Antwort und offene Aufgaben. Eine Kinderkarte zeigt sie nie (AP20).
+
+Details: [`docs/RELEASE-v0.13.0.md`](docs/RELEASE-v0.13.0.md).
+
 ## [0.12.0] - 2026-12-14
 
 ### Neu

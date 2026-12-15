@@ -50,7 +50,7 @@ describe("the editor form (AP48)", () => {
     // The slug of a child is not something a user can know (Q12).
     const names = schemaOf(configForm(false)).map((field) => field.name);
     expect(names).not.toContain("child_id");
-    expect(names).toEqual(["child_entity", "pin", "title", "show_approvals"]);
+    expect(names).toEqual(["child_entity", "pin", "title", "show_approvals", "show_statistics"]);
   });
 
   it("offers the approvals of the parent as a switch (AP62)", () => {
@@ -66,6 +66,7 @@ describe("the editor form (AP48)", () => {
     expect(english({ name: "child_entity" })).toBe("Child");
     expect(german({ name: "show_approvals" })).toBe("Freigaben anzeigen");
     expect(english({ name: "show_approvals" })).toBe("Show approvals");
+    expect(german({ name: "show_statistics" })).toBe("Statistik anzeigen");
   });
 });
 
@@ -98,6 +99,7 @@ describe("the normalisation of a configuration (AP49)", () => {
       pin: undefined,
       title: undefined,
       show_approvals: false,
+      show_statistics: false,
     });
   });
 

@@ -15,12 +15,14 @@ import {
   type ChallengeView,
   type StatusView,
   type Strings,
-  STYLE,
   escapeHtml,
   formatTime,
 } from "./card-model";
+import { STYLE } from "./card-style";
 import { type ApprovalView } from "./card-approvals";
 import { renderApprovals } from "./card-approvals-view";
+import { type StatisticsView } from "./card-statistics";
+import { renderStatistics } from "./card-statistics-view";
 import { schoolTypeLabel } from "./card-school";
 
 /** Everything the card's markup needs; resolved by the element before render. */
@@ -41,6 +43,8 @@ export interface CardViewState {
   approvals?: ApprovalView;
   /** The announced outcome of the last decision (AP62). */
   decision?: string;
+  /** The learning statistics of every child (AP20). */
+  statistics?: StatisticsView;
 }
 
 export function renderBody(view: CardViewState): string {
@@ -107,6 +111,7 @@ export function renderKey(view: CardViewState): string {
     childId: view.childId,
     approvals: view.approvals,
     decision: view.decision,
+    statistics: view.statistics,
   });
 }
 
@@ -160,6 +165,9 @@ export function renderCard(view: CardViewState): string {
         language: view.language,
       })
     : "";
+  const statistics = view.unlocked
+    ? renderStatistics(view.statistics, strings, view.language)
+    : "";
 
   return `<style>${STYLE}</style>
     <ha-card>
@@ -176,6 +184,7 @@ export function renderCard(view: CardViewState): string {
         ${locked}
         ${renderBody(view)}
         ${approvals}
+        ${statistics}
         ${verdict}
         ${error}
       </div>
