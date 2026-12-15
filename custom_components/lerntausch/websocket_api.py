@@ -20,8 +20,7 @@ Commands:
   own status and their own open challenges -- with the options of a
   multiple-choice task, but never the key that names the right one
   (AP35/F14).
-* ``lerntausch/set_child_grade`` and ``lerntausch/reset_lockout`` -- parent-role
-  adjustments.
+* ``lerntausch/set_child_grade``/``reset_lockout`` -- parent-role adjustments.
 
 **The wire protocol is core's, not ours.** Core validates every message
 before a handler sees it (``components/websocket_api/connection.py``:325 calls
@@ -47,8 +46,7 @@ inactive or unknown user raises :exc:`~.ws_payload_filter.PermissionsRequired`
 Every handler resolves the **entry** first and the viewer **against that very
 entry**: the targeted entry's coordinator decides which children exist, so a
 viewer resolved against another entry would be resolved against the wrong
-children (AP32 -- the old order resolved the viewer against the singleton and
-broke every command as soon as a second entry was set up). Every handler then
+children (AP32). Every handler then
 runs ``require_role`` before it does anything at all, and ``submit_answer``
 runs ``require_challenge_owner`` on top of it. See ``docs/ws_api.md`` for the
 full wire protocol.
@@ -82,6 +80,7 @@ from .ws_commands import broadcast, sends_result, target
 from .ws_commands import call_data as message_data
 from .ws_commands import viewer as target_viewer
 from .ws_config import CMD_GET_CONFIG, handle_get_config
+from .ws_exercises import EXERCISE_COMMANDS, EXERCISE_HANDLERS
 from .ws_payload_filter import (
     filter_payload,
     is_parent,
@@ -194,6 +193,8 @@ COMMANDS: tuple[str, ...] = (
     CMD_SAVE_REWARD,
     CMD_DELETE_REWARD,
     CMD_SAVE_CHOREOPS_CHILD,
+    # The exercises page of the config panel (v0.17.0).
+    *EXERCISE_COMMANDS,
 )
 
 
@@ -394,5 +395,6 @@ def register_commands(hass: HomeAssistant) -> None:
         handle_save_reward,
         handle_delete_reward,
         handle_save_choreops_child,
+        *EXERCISE_HANDLERS,
     ):
         websocket_api.async_register_command(hass, command)

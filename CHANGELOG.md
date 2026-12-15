@@ -6,6 +6,30 @@ Alle nennenswerten Änderungen an LernTausch. Format nach
 Version stehen in `docs/RELEASE-v<version>.md` und auf der
 [Release-Seite](https://github.com/icem0/lerntausch/releases).
 
+## [0.17.0] - 2026-12-15
+
+### Neu
+
+- Panel-Reiter **„Übungen“**: welche Aufgaben (Filter nach Fach, Klasse, Themen,
+  Sätzen, Sprache oder feste Aufgaben), wie viele (X), wie viele richtig (Y), für
+  welche Kinder, welche Belohnung, einmal oder immer wieder, optionale Wartezeit
+  nach „nicht bestanden“. Nur der erste Versuch zählt. Je Kind der Stand („6 von 10
+  erledigt, 5 richtig, braucht noch 2“), „Neu starten“, Hinweis bei zu wenig Aufgaben.
+- Sobald es eine Übung gibt, bekommt ein Kind nur noch Aufgaben aus seinen Übungen,
+  eine nach der anderen. Abgelaufene Aufgaben zählen nicht als falsch.
+
+### Geändert
+
+- **Belohnungen ohne Aufgaben**: eine Belohnung ist nur noch Name und optional
+  ChoreOps-Belohnung; sie wird für eine bestandene Übung gegeben.
+
+### Migration
+
+- Einmalig beim Start: jede alte Belohnung (Regel) wird zu einer Belohnung und einer
+  Übung mit genau ihren Aufgaben (alle richtig, „Immer wieder“).
+
+Details: [`docs/RELEASE-v0.17.0.md`](docs/RELEASE-v0.17.0.md).
+
 ## [0.16.0] - 2026-12-15
 
 ### Geändert

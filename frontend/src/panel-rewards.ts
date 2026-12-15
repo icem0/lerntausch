@@ -1,9 +1,9 @@
 /**
- * The rewards page of the panel (December 2026): "which solved task earns what".
+ * The rewards page of the panel (December 2026, without tasks since v0.17.0).
  *
- * One reward on one form: its name, the tasks that earn it, whether a parent
- * confirms, and -- with ChoreOps -- the ChoreOps reward it books. Below it the
- * parent connects every child once with its ChoreOps account and an approver.
+ * One reward on one form: its name and -- with ChoreOps -- the ChoreOps reward
+ * it books. Which tasks earn it is the exercise's business (``panel-exercises.ts``).
+ * Below it the parent connects every child once with its ChoreOps account and an approver.
  *
  * The writes go through the parent-only commands ``lerntausch/save_reward``,
  * ``lerntausch/delete_reward`` and ``lerntausch/save_choreops_child``; the
@@ -32,8 +32,8 @@ export interface ChoreOpsInstance {
 /** One reward as the page shows it. */
 export interface RewardItem {
   privilege: string;
-  taskIds: string[];
-  requireApproval: boolean;
+  /** The names of the exercises that give the reward. */
+  exercises: string[];
   choreopsReward: string;
   choreopsEntry: string;
   /** The cost override; empty when ChoreOps' own price applies. */
@@ -87,15 +87,19 @@ export function resolveRewardPage(document?: PanelDocument): RewardPage {
     (document?.choreops_rewards ?? []).map((one) => [text(one.privilege), one]),
   );
   const devices = new Map((document?.rewards ?? []).map((one) => [text(one.privilege), one]));
-  const items = (document?.rules ?? []).map((rule) => {
-    const privilege = text(rule.privilege);
+  // The rewards themselves (v0.17.0), and the privileges of rules not yet migrated.
+  const privileges = [
+    ...names(document?.reward_defs),
+    ...(document?.rules ?? []).map((rule) => text(rule.privilege)),
+  ].filter((one, index, all) => one !== "" && all.indexOf(one) === index);
+  const exercises = document?.exercises ?? [];
+  const items = privileges.map((privilege) => {
     const booked = choreopsRewards.get(privilege);
     const device = devices.get(privilege);
     const cost = booked?.cost_override;
     return {
       privilege,
-      taskIds: names(rule.task_ids),
-      requireApproval: rule.require_approval === true,
+      exercises: exercises.filter((one) => text(one.reward) === privilege).map((one) => text(one.name)),
       choreopsReward: text(booked?.reward_name),
       choreopsEntry: text(booked?.choreops_entry_id),
       cost: typeof cost === "number" ? String(cost) : "",
@@ -121,13 +125,9 @@ export function resolveRewardPage(document?: PanelDocument): RewardPage {
 export interface RewardForm {
   existing: boolean;
   privilege: string;
-  taskIds: string[];
-  requireApproval: boolean;
   choreopsReward: string;
   choreopsEntry: string;
   cost: string;
-  /** The set picked to take its tasks over. */
-  set: string;
 }
 
 /** The connection form of one child, while the parent changes it. */
@@ -185,10 +185,6 @@ export class RewardEditor {
     this.render();
   }
 
-  private patchForm(patch: Partial<RewardForm>): void {
-    if (this.state.form) this.set({ form: { ...this.state.form, ...patch } });
-  }
-
   /** A button of the page. */
   action(action: string, element: HTMLElement, ctx: RewardContext): void {
     const page = ctx.resolution.rewardPage;
@@ -196,7 +192,7 @@ export class RewardEditor {
     if (action === "r-new") {
       const entry = page.instances.length === 1 ? page.instances[0].id : "";
       this.set({
-        form: { existing: false, privilege: "", taskIds: [], requireApproval: true, choreopsReward: "", choreopsEntry: entry, cost: "", set: "" },
+        form: { existing: false, privilege: "", choreopsReward: "", choreopsEntry: entry, cost: "" },
         message: undefined,
         error: undefined,
       });
@@ -204,10 +200,9 @@ export class RewardEditor {
       const item = page.items.find((one) => one.privilege === privilege);
       if (!item) return;
       const entry = item.choreopsEntry || (page.instances.length === 1 ? page.instances[0].id : "");
-      this.set({ form: { existing: true, ...item, choreopsEntry: entry, set: "" }, message: undefined, error: undefined });
+      const { privilege: name, choreopsReward, cost } = item;
+      this.set({ form: { existing: true, privilege: name, choreopsReward, cost, choreopsEntry: entry }, message: undefined, error: undefined });
     } else if (action === "r-cancel") this.set({ form: undefined, confirmDelete: undefined });
-    else if (action === "r-take-set") this.takeSet(ctx);
-    else if (action === "r-clear") this.patchForm({ taskIds: [] });
     else if (action === "r-save") void this.save(ctx);
     else if (action === "r-delete") this.set({ confirmDelete: privilege });
     else if (action === "r-delete-yes") void this.remove(ctx, privilege);
@@ -218,13 +213,7 @@ export class RewardEditor {
   input(field: string, target: HTMLInputElement | HTMLSelectElement, ctx: RewardContext): void {
     const value = String(target.value ?? "");
     const form = this.state.form;
-    if (field === "task" && form) {
-      const id = target.dataset.task ?? "";
-      const checked = (target as HTMLInputElement).checked;
-      const taskIds = form.taskIds.filter((one) => one !== id);
-      this.patchForm({ taskIds: checked ? [...taskIds, id] : taskIds });
-    } else if (field === "approval") this.patchForm({ requireApproval: value === "yes" });
-    else if (["privilege", "choreopsReward", "choreopsEntry", "cost", "set"].includes(field)) {
+    if (["privilege", "choreopsReward", "choreopsEntry", "cost"].includes(field)) {
       // Typing in a field keeps its focus: only the state changes.
       if (form) this.state = { ...this.state, form: { ...form, [field]: value } };
       if (field === "choreopsEntry") this.render();
@@ -237,13 +226,6 @@ export class RewardEditor {
       const next = key === "entry" ? { entry: value, user: "", approver: "" } : { ...current, [key]: value };
       this.set({ childForms: { ...this.state.childForms, [child.childId]: next } });
     }
-  }
-
-  private takeSet(ctx: RewardContext): void {
-    const form = this.state.form;
-    const set = ctx.resolution.taskSets.find((one) => one.id === form?.set);
-    if (!form || !set) return;
-    this.patchForm({ taskIds: [...new Set([...form.taskIds, ...set.taskIds])] });
   }
 
   private async call(ctx: RewardContext, message: Record<string, unknown>): Promise<boolean> {
@@ -267,12 +249,9 @@ export class RewardEditor {
     const { strings } = ctx;
     const privilege = form.privilege.trim();
     if (!privilege) return this.set({ error: strings.rwNeedName });
-    if (!form.taskIds.length) return this.set({ error: strings.rwNeedTasks });
     const message: Record<string, unknown> = {
       type: CMD_SAVE_REWARD,
       privilege,
-      task_ids: form.taskIds,
-      require_approval: form.requireApproval,
       choreops_reward: form.choreopsReward,
     };
     if (form.choreopsEntry) message.choreops_entry_id = form.choreopsEntry;

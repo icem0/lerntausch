@@ -24,7 +24,7 @@ from .logic import (
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
 
-__all__ = ["configured_task_sets", "derive_task_sets"]
+__all__ = ["configured_task_sets", "derive_exercises", "derive_task_sets"]
 
 
 def configured_task_sets(entry: ConfigEntry) -> tuple[TaskSet, ...]:
@@ -46,3 +46,15 @@ def derive_task_sets(state: State, entry: ConfigEntry) -> tuple[State, tuple[str
         (child.child_id for child in state.children),
     )
     return replace(state, task_sets=reconciled), ()
+
+
+def derive_exercises(state: State, entry: ConfigEntry) -> tuple[State, tuple[str, ...]]:
+    """Return ``state`` with the entry's exercises (v0.17.0), plus a note for an unreadable one."""
+    from .logic.exercises import EXERCISE_SUBENTRY_TYPE, exercises_from_subentries
+
+    subentries = entry.get_subentries_of_type(EXERCISE_SUBENTRY_TYPE)
+    try:
+        exercises = exercises_from_subentries((one.unique_id, one.data) for one in subentries)
+    except ValueError as err:
+        return replace(state, exercises=()), (f"unreadable_exercises: {err}",)
+    return replace(state, exercises=exercises), ()

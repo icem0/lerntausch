@@ -122,26 +122,22 @@ def test_the_document_offers_the_choreops_names() -> None:
     expect(one["approvers"] == ["Mama"], "the approver is offered")
 
 
-def test_a_reward_writes_the_rule_and_the_choreops_reward() -> None:
-    """One step: the tasks, the confirmation and the ChoreOps reward."""
+def test_a_reward_writes_its_name_and_the_choreops_reward() -> None:
+    """One step: the reward (v0.17.0: no tasks) and the ChoreOps reward."""
     hass, entry = _setup()
     _ws(
         hass, ADMIN, CMD_SAVE_REWARD,
-        privilege="Tablet", task_ids=["rechnen-1", "rechnen-2"],
-        choreops_reward="30 Min Tablet", cost_override=0,
+        privilege="Tablet", choreops_reward="30 Min Tablet", cost_override=0,
     )
-    rules = _data(entry, RULE_SUBENTRY_TYPE)
-    expect(len(rules) == 1 and rules[0]["task_ids"] == ["rechnen-1", "rechnen-2"], "rule")
-    expect(rules[0]["require_approval"] is True, "a new reward asks the parent by default")
+    expect(not _data(entry, RULE_SUBENTRY_TYPE), "no rule any more")
+    expect(_data(entry, "reward_def") == [{"name": "Tablet"}], "the reward itself")
     rewards = _data(entry, CHOREOPS_REWARD_SUBENTRY_TYPE)
     expect(rewards[0]["reward_name"] == "30 Min Tablet", "the ChoreOps reward is stored")
     expect(rewards[0]["choreops_entry_id"] == "choreops-1", "the only instance is taken")
     expect(rewards[0]["cost_override"] == 0, "0 is a real cost")
-    # A change keeps the rule and drops the ChoreOps reward when it is emptied.
-    _ws(hass, ADMIN, CMD_SAVE_REWARD, privilege="Tablet", task_ids=["rechnen-2"],
-        require_approval=False, choreops_reward="")
-    rules = _data(entry, RULE_SUBENTRY_TYPE)
-    expect(rules[0]["task_ids"] == ["rechnen-2"] and rules[0]["require_approval"] is False, "kept")
+    # A change keeps the reward and drops the ChoreOps reward when it is emptied.
+    _ws(hass, ADMIN, CMD_SAVE_REWARD, privilege="Tablet", choreops_reward="")
+    expect(_data(entry, "reward_def") == [{"name": "Tablet"}], "kept")
     expect(not _data(entry, CHOREOPS_REWARD_SUBENTRY_TYPE), "the ChoreOps reward is gone")
 
 
@@ -151,7 +147,7 @@ def test_an_unknown_choreops_reward_is_refused() -> None:
     with pytest.raises(ServiceValidationError, match="does not know the reward"):
         _ws(hass, ADMIN, CMD_SAVE_REWARD, privilege="Tablet", task_ids=["rechnen-1"],
             choreops_reward="Eis")
-    expect(not _data(entry, RULE_SUBENTRY_TYPE), "nothing was written")
+    expect(not _data(entry, "reward_def"), "nothing was written")
 
 
 def test_deleting_a_reward_removes_everything() -> None:

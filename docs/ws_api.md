@@ -343,16 +343,45 @@ The rewards page of the panel; all three are **parent-only**.
 
 | Command | Fields | Answer |
 | --- | --- | --- |
-| `lerntausch/save_reward` | `privilege` (the name), `task_ids`, `require_approval` (new: `true`), `choreops_reward` (empty: none), `choreops_entry_id` (only with several instances), `cost_override` (`null` = ChoreOps price, `0` = free), `config_entry_id` | `privilege`, `rule_id`, `choreops_reward` |
+| `lerntausch/save_reward` | `privilege` (the name), `choreops_reward` (empty: none), `choreops_entry_id` (only with several instances), `cost_override` (`null` = ChoreOps price, `0` = free), `config_entry_id`; `task_ids` is accepted and ignored since v0.17.0 | `privilege`, `choreops_reward` |
 | `lerntausch/delete_reward` | `privilege`, `config_entry_id` | `privilege` |
 | `lerntausch/save_choreops_child` | `child_id`, `user_name` (empty: disconnect), `approver_name`, `choreops_entry_id`, `config_entry_id` | `child_id`, `connected` |
 
-`save_reward` writes the `rule` and the `choreops_reward` subentry of the
-privilege together (an existing rule keeps its budgets); `delete_reward` removes
-the rule, the entity reward and the ChoreOps reward. Every ChoreOps name is
+Since v0.17.0 `save_reward` writes a `reward_def` subentry (unique id
+`belohnung:<name>`) and the `choreops_reward` subentry of the privilege;
+`delete_reward` removes the reward, a legacy rule of the same name, the entity
+reward and the ChoreOps reward, and clears the `reward` of every exercise that
+named it. `get_config` lists the rewards as `reward_defs` (names). Every ChoreOps name is
 checked against the names ChoreOps exposes; `get_config` carries them as
 `choreops: {installed, entries: [{entry_id, title, users, rewards, approvers}]}`.
-A reward fires for every solved task of its rule.
+Since v0.17.0 a reward is given for every **passed exercise** (below).
+
+## Exercises (v0.17.0)
+
+An exercise (`exercise` subentry, unique id `uebung-<slug>`) draws `count` (X)
+tasks for a child and is passed with `required` (Y) right first tries. Once an
+entry has at least one exercise, a child is only offered tasks of its open run.
+
+| Command | Fields | Answer |
+| --- | --- | --- |
+| `lerntausch/save_exercise` | `exercise_id` (none: new), `name`, `enabled`, `source` (`filter` or `tasks`), `task_ids`, `filter_subject`, `filter_grade` (`null`: any), `filter_tags`, `filter_set_ids`, `filter_lang`, `count` (1..50), `required` (1..count), `all_children`, `child_ids`, `reward` (a new name creates the reward), `repeat` (`once` or `again`), `retry_minutes` (0..10080), `require_approval`, `max_attempts`, `expiry_minutes`, `config_entry_id` | `exercise_id` and the stored fields |
+| `lerntausch/delete_exercise` | `exercise_id`, `config_entry_id` | `exercise_id` |
+| `lerntausch/preview_exercise` | the fields of `save_exercise` | `count`, `children: {child_id: matching tasks}` |
+| `lerntausch/reset_exercise_run` | `exercise_id`, `child_id`, `config_entry_id` | `exercise_id`, `child_id`, `removed` |
+
+Candidates are the tasks assigned to the child through its task sets (minus its
+exceptions) that match the filter, or the fixed `task_ids`. Only the first try
+of a task counts; an expired task without an attempt is not counted and comes
+again. A failed run starts anew after `retry_minutes` (with `once` and `0`: never)
+and prefers tasks the last run did not use.
+
+`get_config` carries `exercises` (the fields above plus `available: {child_id:
+matching tasks}`) and per child `runs` (newest first: `run_id`, `exercise_id`,
+`name`, `status` `open`/`passed`/`failed`, `current`, `count`, `required`,
+`right`, `wrong`, `started_at`, `finished_at`, `reward`). The runs live in the
+store (`exercise_runs`). A one-time migration (`entry.data.reward_version = 2`)
+turns every legacy `rule` into a `reward_def` plus an exercise with exactly its
+tasks (`count = required =` the number of tasks, `repeat: again`).
 
 ## Why child payloads cannot leak answers
 

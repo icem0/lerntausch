@@ -9,46 +9,86 @@ und steuerst den Ablauf.
 
 ## 1. Reihenfolge
 
-Kurz gesagt: **Eine Aufgabe ist eine Frage. Eine Belohnung legt fest, was dein Kind
-bekommt, wenn es eine bestimmte Aufgabe richtig löst.** Mit ChoreOps wird diese
-Belohnung direkt in ChoreOps gebucht.
+Kurz gesagt: **Eine Aufgabe ist eine Frage. Eine Übung legt fest, welche Aufgaben
+dein Kind wie gut lösen muss. Eine Belohnung ist das, was es für eine bestandene
+Übung bekommt.** Mit ChoreOps wird diese Belohnung direkt in ChoreOps gebucht.
 
 ```
 1. Kind anlegen         (mit eigenem HA-Konto)
 2. Aufgaben anlegen      (die Fragen, die das Kind beantwortet)
-3. Belohnung anlegen     (Panel → Belohnungen: welche Aufgaben, welche Belohnung)
-4. Mit ChoreOps: jedes Kind einmal verbinden (Panel → Belohnungen, unten)
-5. Karte ins Dashboard   (das Kind sieht seine Karte)
+3. Belohnung anlegen     (Panel → Belohnungen: Name, optional ChoreOps-Belohnung)
+4. Übung anlegen         (Panel → Übungen: welche Aufgaben, X davon, Y richtig, Belohnung)
+5. Mit ChoreOps: jedes Kind einmal verbinden (Panel → Belohnungen, unten)
+6. Karte ins Dashboard   (das Kind sieht seine Karte)
 ```
 
-Der schnellste Weg ist die Seite **LernTausch → Belohnungen** in der Seitenleiste
-(Abschnitt [„Belohnungen im Panel“](#belohnungen-im-panel)). Intern ist eine
-Belohnung eine **Regel** (Aufgaben + Privileg) und optional eine **Prämie**
-(Geräte-Aktion) oder **ChoreOps-Prämie**; die Formulare dafür unter *Konfigurieren*
-gibt es weiterhin (Schritte 4, 5 und 10).
+Belohnung und Übung lassen sich auch in einem Schritt anlegen: Im Übungsformular
+einfach unter „oder neue Belohnung“ einen Namen eintragen.
 
 ---
+
+### Übungen im Panel
+
+*Seitenleiste → LernTausch → Übungen*
+
+Eine Übung bringt deinem Kind gezielt einen Schwerpunkt nahe:
+
+1. **Neue Übung**: Name (z. B. „Mathe-Woche“).
+2. **Aufgaben**: entweder **„Nach Filter“** (Fach, Klasse, Themen, nur aus bestimmten
+   Sätzen, Sprache; leere Felder schränken nicht ein) oder **„Feste Aufgaben“**
+   (ankreuzen oder einen ganzen Satz übernehmen). In Frage kommen nur Aufgaben, die
+   dem Kind über seine Aufgabensätze zugewiesen sind. **„Passende Aufgaben zählen“**
+   zeigt je Kind, wie viele Aufgaben passen.
+3. **Anzahl Aufgaben (X)** und **Davon richtig (Y)**, z. B. 10 und 7 (70 %).
+4. **Für**: alle Kinder oder einzelne.
+5. **Belohnung**: eine vorhandene wählen oder einen neuen Namen eintragen.
+6. **Wiederholen**: „Einmal“ (nach dem Bestehen ist Schluss) oder „Immer wieder“
+   (nach dem Bestehen startet sofort die nächste Runde).
+7. **Wartezeit nach „nicht bestanden“** in Minuten: 0 = sofort neu. Bei „Einmal“
+   heißt 0: kein neuer Versuch. Beim Neustart zieht LernTausch neue Aufgaben, wenn es
+   genug gibt.
+8. **Bestätigung**: ob ein Elternteil jede Antwort bestätigt.
+
+So wird gewertet:
+
+* LernTausch zieht X Aufgaben aus den passenden. **Es zählt nur der erste Versuch**
+  einer Aufgabe.
+* Sobald Y richtig sind, ist die Übung **bestanden** und die Belohnung wird gegeben
+  (mit ChoreOps gebucht). Ist Y nicht mehr erreichbar, ist sie **nicht bestanden**.
+* Eine **abgelaufene** Aufgabe gilt als nicht versucht: sie zählt nicht als falsch
+  und kommt in der Runde später noch einmal.
+* **Sobald es mindestens eine Übung gibt, bekommt dein Kind nur noch Aufgaben aus
+  seinen Übungen**, eine Übung nach der anderen (in der Reihenfolge der Liste).
+  Ohne Übung bleibt alles wie bisher.
+
+In der Liste steht je Kind der Stand, z. B. „Anna: 6 von 10 erledigt, 5 richtig,
+braucht noch 2“. **„Neu starten“** verwirft eine laufende oder nicht bestandene
+Runde. Gibt es für ein Kind weniger passende Aufgaben als X, steht dort ein roter
+Hinweis; die Übung startet für dieses Kind erst, wenn es genug gibt.
 
 ### Belohnungen im Panel
 
 *Seitenleiste → LernTausch → Belohnungen*
 
-1. **Neue Belohnung**: Name eingeben (z. B. „30 Minuten Tablet“), die Aufgaben
-   anhaken oder mit **„Aufgaben aus einem Satz übernehmen“** alle Aufgaben eines
-   Satzes holen, die Bestätigung wählen und, mit ChoreOps, die **ChoreOps-Belohnung**
-   aus der Liste. **Punkte**: leer = Preis aus ChoreOps, 0 = geschenkt.
+1. **Neue Belohnung**: Name eingeben (z. B. „30 Minuten Tablet“) und, mit ChoreOps,
+   die **ChoreOps-Belohnung** aus der Liste. **Punkte**: leer = Preis aus ChoreOps,
+   0 = geschenkt. Welche Aufgaben sie auslösen, legt die **Übung** fest; in der Liste
+   steht, welche Übungen eine Belohnung geben.
 2. **Kinder mit ChoreOps verbinden** (nur mit ChoreOps): für jedes Kind sein
    ChoreOps-Konto und den **Genehmiger** wählen und speichern.
 
-**Jede richtig gelöste Aufgabe löst die Belohnung einmal aus** (bei „Bestätigung“
-erst nach deiner Freigabe). LernTausch bucht sie dann in ChoreOps mit
-`approve_reward` für das ChoreOps-Konto des Kindes.
+**Jede bestandene Übung gibt ihre Belohnung einmal.** LernTausch bucht sie dann in
+ChoreOps mit `approve_reward` für das ChoreOps-Konto des Kindes.
+
+> **Seit v0.17.0:** Alte Belohnungen (Aufgaben + Belohnung) wurden beim Update
+> automatisch zu je einer Belohnung und einer Übung mit genau diesen Aufgaben
+> („alle richtig“, „Immer wieder“).
 
 > **Warum ein Genehmiger?** ChoreOps bucht eine Belohnung immer im Namen eines
 > Genehmigers; das Feld ist in ChoreOps Pflicht. Bestätigst du die Antwort in
 > LernTausch, prüft ChoreOps außerdem dein Home Assistant-Konto: es muss
 > **Administrator** sein oder in ChoreOps als **Genehmiger dieses Kindes**
-> eingetragen sein. Bei „Sofort, ohne Bestätigung“ entfällt diese Prüfung.
+> eingetragen sein. Ohne Bestätigung entfällt diese Prüfung.
 
 ---
 

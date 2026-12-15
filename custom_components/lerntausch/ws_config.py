@@ -27,7 +27,7 @@ from typing import TYPE_CHECKING, Any
 import probatio
 from homeassistant.components import websocket_api
 
-from .reward_links import choreops_choices
+from .reward_links import choreops_choices, reward_names
 from .services_target import resolve_entry
 from .ws_commands import call_data as message_data
 from .ws_commands import sends_result
@@ -79,4 +79,7 @@ async def handle_get_config(
     )
     # The real ChoreOps names, so the rewards page offers dropdowns.
     document["choreops"] = choreops_choices(hass)
+    # The rewards of v0.17.0: names of their own, an exercise earns them.
+    entry = hass.config_entries.async_get_entry(_entry_id)
+    document["reward_defs"] = reward_names(entry) if entry is not None else []
     return document

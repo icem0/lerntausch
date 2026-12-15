@@ -9,8 +9,9 @@
  *
  * Since December 2026 the panel has **pages**: an overview with one tile per
  * area, and one page each for the children, the tasks, the rewards and the
- * parents. Since December 2026 the rules, the rewards and ChoreOps share one
- * page, "Belohnungen", where a reward is also *made* (``panel-rewards.ts``). The task page has its own search, filters, groups
+ * parents. The rewards and ChoreOps share one page, "Belohnungen"
+ * (``panel-rewards.ts``); since v0.17.0 the page "Übungen" says which tasks
+ * earn a reward (``panel-exercises.ts``). The task page has its own search, filters, groups
  * and paging (``panel-tasks-view.ts``), because an entry may hold hundreds of
  * tasks for many Fächer and classes.
  *
@@ -23,6 +24,8 @@ import { escapeHtml } from "./card-model";
 import { type PanelLabels } from "./panel-labels";
 import { type PanelResolution } from "./panel-model";
 import { renderApprovers, renderChildren, renderIssues, renderParents } from "./panel-pages";
+import type { ExerciseState } from "./panel-exercises";
+import { renderExercisePage } from "./panel-exercises-view";
 import type { RewardState } from "./panel-rewards";
 import { renderRewardPage } from "./panel-rewards-view";
 import { type PanelStrings } from "./panel-strings";
@@ -34,7 +37,7 @@ import type { ManageState } from "./panel-manage";
 import { renderTaskPage } from "./panel-tasks-view";
 
 /** The pages of the panel, in the order of the tab bar. */
-export const PANEL_TABS = ["overview", "children", "tasks", "rewards", "parents"] as const;
+export const PANEL_TABS = ["overview", "children", "tasks", "exercises", "rewards", "parents"] as const;
 
 /** One page of the panel. */
 export type PanelTab = (typeof PANEL_TABS)[number];
@@ -80,6 +83,8 @@ export interface PanelViewState {
   manage?: ManageState;
   /** The rewards page: its form, its question before deleting, its message. */
   rewards?: RewardState;
+  /** The exercises page (v0.17.0): its form, its question before deleting, its message. */
+  exercises?: ExerciseState;
 }
 
 /** The key that decides whether the panel has to be rendered again. */
@@ -94,6 +99,7 @@ export function panelRenderKey(view: PanelViewState): string {
     imageError: view.imageError,
     manage: view.manage,
     rewards: view.rewards,
+    exercises: view.exercises,
   });
 }
 
@@ -135,7 +141,8 @@ function counts(resolution: PanelResolution): Record<PanelTab, number> {
     overview: 0,
     children: resolution.children.length,
     tasks: resolution.tasks.length,
-    rewards: resolution.rules.length,
+    exercises: resolution.exercisePage.items.length,
+    rewards: resolution.rewardPage.items.length,
     parents: resolution.parents.length + resolution.approvers.length,
   };
 }
@@ -144,6 +151,7 @@ function counts(resolution: PanelResolution): Record<PanelTab, number> {
 function tabLabel(tab: PanelTab, strings: PanelStrings): string {
   if (tab === "overview") return strings.tabOverview;
   if (tab === "rewards") return strings.tabRewards;
+  if (tab === "exercises") return strings.tabExercises;
   return strings[tab];
 }
 
@@ -181,6 +189,8 @@ function renderPage(
       return renderChildren(resolution.children, view);
     case "tasks":
       return renderTaskPage(view);
+    case "exercises":
+      return renderExercisePage(view);
     case "rewards":
       return renderRewardPage(view);
     case "parents":
