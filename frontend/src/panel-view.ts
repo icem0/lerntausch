@@ -8,8 +8,9 @@
  * and the page the parent is on.
  *
  * Since December 2026 the panel has **pages**: an overview with one tile per
- * area, and one page each for the children, the tasks, the rules, the rewards,
- * ChoreOps and the parents. The task page has its own search, filters, groups
+ * area, and one page each for the children, the tasks, the rewards and the
+ * parents. Since December 2026 the rules, the rewards and ChoreOps share one
+ * page, "Belohnungen", where a reward is also *made* (``panel-rewards.ts``). The task page has its own search, filters, groups
  * and paging (``panel-tasks-view.ts``), because an entry may hold hundreds of
  * tasks for many Fächer and classes.
  *
@@ -21,16 +22,9 @@
 import { escapeHtml } from "./card-model";
 import { type PanelLabels } from "./panel-labels";
 import { type PanelResolution } from "./panel-model";
-import {
-  renderApprovers,
-  renderChildren,
-  renderChoreOpsRewards,
-  renderIssues,
-  renderLinks,
-  renderParents,
-  renderRewards,
-  renderRules,
-} from "./panel-pages";
+import { renderApprovers, renderChildren, renderIssues, renderParents } from "./panel-pages";
+import type { RewardState } from "./panel-rewards";
+import { renderRewardPage } from "./panel-rewards-view";
 import { type PanelStrings } from "./panel-strings";
 import { PANEL_STYLE } from "./panel-style";
 import { type TaskQuery } from "./panel-tasks";
@@ -40,15 +34,7 @@ import type { ManageState } from "./panel-manage";
 import { renderTaskPage } from "./panel-tasks-view";
 
 /** The pages of the panel, in the order of the tab bar. */
-export const PANEL_TABS = [
-  "overview",
-  "children",
-  "tasks",
-  "rules",
-  "rewards",
-  "choreops",
-  "parents",
-] as const;
+export const PANEL_TABS = ["overview", "children", "tasks", "rewards", "parents"] as const;
 
 /** One page of the panel. */
 export type PanelTab = (typeof PANEL_TABS)[number];
@@ -92,6 +78,8 @@ export interface PanelViewState {
   imageError?: string;
   /** The task management: selection, deleting, task sets. */
   manage?: ManageState;
+  /** The rewards page: its form, its question before deleting, its message. */
+  rewards?: RewardState;
 }
 
 /** The key that decides whether the panel has to be rendered again. */
@@ -105,6 +93,7 @@ export function panelRenderKey(view: PanelViewState): string {
     taskQuery: view.taskQuery,
     imageError: view.imageError,
     manage: view.manage,
+    rewards: view.rewards,
   });
 }
 
@@ -146,9 +135,7 @@ function counts(resolution: PanelResolution): Record<PanelTab, number> {
     overview: 0,
     children: resolution.children.length,
     tasks: resolution.tasks.length,
-    rules: resolution.rules.length,
-    rewards: resolution.rewards.length,
-    choreops: resolution.choreopsLinks.length + resolution.choreopsRewards.length,
+    rewards: resolution.rules.length,
     parents: resolution.parents.length + resolution.approvers.length,
   };
 }
@@ -156,7 +143,7 @@ function counts(resolution: PanelResolution): Record<PanelTab, number> {
 /** The name of a page. */
 function tabLabel(tab: PanelTab, strings: PanelStrings): string {
   if (tab === "overview") return strings.tabOverview;
-  if (tab === "choreops") return strings.tabChoreops;
+  if (tab === "rewards") return strings.tabRewards;
   return strings[tab];
 }
 
@@ -194,15 +181,8 @@ function renderPage(
       return renderChildren(resolution.children, view);
     case "tasks":
       return renderTaskPage(view);
-    case "rules":
-      return renderRules(resolution.rules, view);
     case "rewards":
-      return renderRewards(resolution.rewards, view);
-    case "choreops":
-      return (
-        renderLinks(resolution.choreopsLinks, view) +
-        renderChoreOpsRewards(resolution.choreopsRewards, view)
-      );
+      return renderRewardPage(view);
     case "parents":
       return renderParents(resolution.parents, view) + renderApprovers(resolution.approvers, view);
     default:

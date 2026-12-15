@@ -141,6 +141,7 @@ def test_handlers_use_the_core_argument_order() -> None:
         websocket_answers,
         websocket_api,
         ws_config,
+        ws_rewards,
         ws_task_sets,
         ws_tasks,
     )
@@ -166,6 +167,10 @@ def test_handlers_use_the_core_argument_order() -> None:
     # The task management (delete, task sets) lives in ``ws_task_sets``.
     handlers += [
         getattr(ws_task_sets, name) for name in ws_task_sets.__all__ if name.startswith("handle_")
+    ]
+    # The rewards page of the panel lives in ``ws_rewards``.
+    handlers += [
+        getattr(ws_rewards, name) for name in ws_rewards.__all__ if name.startswith("handle_")
     ]
     expect(len(handlers) == len(COMMANDS), "every command has a handler")
     for handler in handlers:

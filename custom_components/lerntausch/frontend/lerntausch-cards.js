@@ -1,6 +1,6 @@
 /*! LernTausch dashboard module -- built from frontend/src by tsup.
- * Version 0.14.1: the integration registers it as
- * /lerntausch/frontend/lerntausch-cards.js?v=0.14.1, and that query is the
+ * Version 0.15.0: the integration registers it as
+ * /lerntausch/frontend/lerntausch-cards.js?v=0.15.0, and that query is the
  * cache handle, since the file is served with long-lived cache headers. */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -190,16 +190,16 @@ function approvalEntry(record) {
     resolvedAt: trimmed(record == null ? void 0 : record.resolved_at)
   };
 }
-function answerText(given, options) {
-  if (options && options.length > 0) {
+function answerText(given, options2) {
+  if (options2 && options2.length > 0) {
     const values = Array.isArray(given) ? given : [given];
-    return values.map((value) => optionText(value, options)).join(", ");
+    return values.map((value) => optionText(value, options2)).join(", ");
   }
   return rawText(given);
 }
-function optionText(value, options) {
-  if (typeof value === "number" && Number.isInteger(value) && value >= 0 && value < options.length) {
-    return options[value];
+function optionText(value, options2) {
+  if (typeof value === "number" && Number.isInteger(value) && value >= 0 && value < options2.length) {
+    return options2[value];
   }
   return rawText(value);
 }
@@ -228,8 +228,8 @@ function statusFromEntity(hass, entityId) {
     dueAt: typeof attributes.challenge_due_at === "string" ? attributes.challenge_due_at : null
   };
 }
-function withEntityStatus(status2, entity) {
-  return __spreadProps(__spreadValues({}, status2 != null ? status2 : { phase: "", locked: false }), {
+function withEntityStatus(status3, entity) {
+  return __spreadProps(__spreadValues({}, status3 != null ? status3 : { phase: "", locked: false }), {
     phase: entity.phase,
     locked: entity.locked,
     attempts: entity.attempts,
@@ -237,9 +237,9 @@ function withEntityStatus(status2, entity) {
     dueAt: entity.dueAt
   });
 }
-function withPersonStatus(status2, person) {
+function withPersonStatus(status3, person) {
   var _a;
-  return __spreadProps(__spreadValues({}, status2 != null ? status2 : { phase: "", locked: false }), {
+  return __spreadProps(__spreadValues({}, status3 != null ? status3 : { phase: "", locked: false }), {
     name: person == null ? void 0 : person.name,
     grade: person == null ? void 0 : person.grade,
     schoolType: person == null ? void 0 : person.schoolType,
@@ -347,8 +347,8 @@ function nameSlugOfEntity(entityId) {
   const slug = objectId.slice(0, -STATUS_SUFFIX.length);
   return slug || void 0;
 }
-function slugify(text2) {
-  return text2.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_+|_+$/g, "").toLowerCase();
+function slugify(text3) {
+  return text3.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_+|_+$/g, "").toLowerCase();
 }
 
 // src/card-binding.ts
@@ -399,9 +399,9 @@ var ChildBinding = class {
    * stays where it is.
    */
   updateFromEntities(hass) {
-    const status2 = statusFromEntity(hass, this.statusEntity);
-    if (!status2) return;
-    this.status = withEntityStatus(this.status, status2);
+    const status3 = statusFromEntity(hass, this.statusEntity);
+    if (!status3) return;
+    this.status = withEntityStatus(this.status, status3);
   }
   /**
    * Merge the person data of the view into the status.
@@ -682,8 +682,8 @@ function resolveCardState(state, configuredChildId) {
   } else if (role === "parent" && childExists && childId !== void 0 && state) {
     challenge = openChallengeFromParentView(state, childId);
   }
-  const status2 = childStatusFrom(state, role, childId);
-  return { childId, role, canOffer, challenge, status: status2 };
+  const status3 = childStatusFrom(state, role, childId);
+  return { childId, role, canOffer, challenge, status: status3 };
 }
 function childStatusFrom(state, role, childId) {
   var _a;
@@ -700,13 +700,13 @@ function childStatusFrom(state, role, childId) {
     lockedUntil: typeof child.locked_until === "string" ? child.locked_until : null
   };
 }
-function statusFromChildView(status2) {
-  if (!status2) return void 0;
+function statusFromChildView(status3) {
+  if (!status3) return void 0;
   return {
-    name: trimmed2(status2.child_name),
-    grade: typeof status2.grade === "number" ? status2.grade : void 0,
-    schoolType: trimmed2(status2.school_type),
-    lockedUntil: typeof status2.locked_until === "string" ? status2.locked_until : null
+    name: trimmed2(status3.child_name),
+    grade: typeof status3.grade === "number" ? status3.grade : void 0,
+    schoolType: trimmed2(status3.school_type),
+    lockedUntil: typeof status3.locked_until === "string" ? status3.locked_until : null
   };
 }
 function openChallengeFromChildView(open) {
@@ -753,8 +753,8 @@ function trimmed2(value) {
 }
 function taskImage(value) {
   if (typeof value !== "string") return void 0;
-  const text2 = value.trim();
-  return /^(\/(?!\/)|https:\/\/)/.test(text2) ? text2 : void 0;
+  const text3 = value.trim();
+  return /^(\/(?!\/)|https:\/\/)/.test(text3) ? text3 : void 0;
 }
 
 // src/card-style.ts
@@ -962,24 +962,24 @@ function renderKey(view) {
   });
 }
 function renderCard(view) {
-  const { strings, status: status2 } = view;
-  const name = (status2 == null ? void 0 : status2.name) || view.title || view.childId;
-  const phase = (status2 == null ? void 0 : status2.phase) ? strings.phases[status2.phase] || status2.phase : "";
+  const { strings, status: status3 } = view;
+  const name = (status3 == null ? void 0 : status3.name) || view.title || view.childId;
+  const phase = (status3 == null ? void 0 : status3.phase) ? strings.phases[status3.phase] || status3.phase : "";
   const meta = [];
-  if (typeof (status2 == null ? void 0 : status2.attempts) === "number" && typeof (status2 == null ? void 0 : status2.maxAttempts) === "number") {
-    meta.push(`${strings.attempts} ${status2.attempts}/${status2.maxAttempts}`);
+  if (typeof (status3 == null ? void 0 : status3.attempts) === "number" && typeof (status3 == null ? void 0 : status3.maxAttempts) === "number") {
+    meta.push(`${strings.attempts} ${status3.attempts}/${status3.maxAttempts}`);
   }
-  if (status2 == null ? void 0 : status2.dueAt) meta.push(`${strings.due} ${formatTime(status2.dueAt, view.language)}`);
+  if (status3 == null ? void 0 : status3.dueAt) meta.push(`${strings.due} ${formatTime(status3.dueAt, view.language)}`);
   const verdict = view.verdict === void 0 ? "" : `<div class="verdict ${view.verdict ? "ok" : "no"}" role="status" aria-live="polite">${escapeHtml(
     view.verdict ? strings.correct : strings.wrong
   )}</div>`;
-  const locked = (status2 == null ? void 0 : status2.locked) && status2.lockedUntil ? `<div class="locked">${escapeHtml(strings.locked)} ${escapeHtml(
-    formatTime(status2.lockedUntil, view.language)
+  const locked = (status3 == null ? void 0 : status3.locked) && status3.lockedUntil ? `<div class="locked">${escapeHtml(strings.locked)} ${escapeHtml(
+    formatTime(status3.lockedUntil, view.language)
   )}</div>` : "";
   const error = view.error ? `<div class="error">${escapeHtml(strings.error)}: ${escapeHtml(view.error)}</div>` : "";
-  const grade = (status2 == null ? void 0 : status2.grade) !== void 0 ? `<span class="grade">${escapeHtml(strings.grade)} ${status2.grade}</span>` : "";
-  const school = (status2 == null ? void 0 : status2.schoolType) !== void 0 ? `<span class="school">${escapeHtml(strings.schoolType)} ${escapeHtml(
-    schoolTypeLabel(status2.schoolType, view.language)
+  const grade = (status3 == null ? void 0 : status3.grade) !== void 0 ? `<span class="grade">${escapeHtml(strings.grade)} ${status3.grade}</span>` : "";
+  const school = (status3 == null ? void 0 : status3.schoolType) !== void 0 ? `<span class="school">${escapeHtml(strings.schoolType)} ${escapeHtml(
+    schoolTypeLabel(status3.schoolType, view.language)
   )}</span>` : "";
   const approvals = view.unlocked ? renderApprovals({
     approvals: view.approvals,
@@ -998,7 +998,7 @@ function renderCard(view) {
             ${grade}
             ${school}
           </div>
-          <span class="badge ${(status2 == null ? void 0 : status2.locked) ? "bad" : ""}">${escapeHtml(phase)}</span>
+          <span class="badge ${(status3 == null ? void 0 : status3.locked) ? "bad" : ""}">${escapeHtml(phase)}</span>
         </div>
         ${meta.length ? `<div class="meta">${meta.map(escapeHtml).join("")}</div>` : ""}
         ${locked}
@@ -1030,7 +1030,7 @@ function renderInto(root, view) {
 }
 
 // src/lerntausch-cards.ts
-var MODULE_VERSION = "0.14.1";
+var MODULE_VERSION = "0.15.0";
 var LernTauschCardsCard = class extends HTMLElement {
   constructor() {
     super();
@@ -1513,9 +1513,273 @@ function taskSetRow(set) {
   };
 }
 
+// src/panel-labels.ts
+var SUBJECTS = {
+  de: {
+    math: "Mathematik",
+    vocabulary: "Vokabular",
+    geography: "Erdkunde",
+    science: "Naturkunde",
+    grammar: "Grammatik",
+    history: "Historie",
+    german: "Deutsch",
+    english: "Englisch",
+    french: "Franz\xF6sisch",
+    latin: "Latein",
+    spanish: "Spanisch",
+    biology: "Biologie",
+    physics: "Physik",
+    chemistry: "Chemie"
+  },
+  en: {
+    math: "Mathematics",
+    vocabulary: "Vocabulary",
+    geography: "Geography",
+    science: "Science",
+    grammar: "Grammar",
+    history: "History",
+    german: "German",
+    english: "English",
+    french: "French",
+    latin: "Latin",
+    spanish: "Spanish",
+    biology: "Biology",
+    physics: "Physics",
+    chemistry: "Chemistry"
+  }
+};
+function lang(language) {
+  return (language || "en").toLowerCase().startsWith("de") ? "de" : "en";
+}
+function fill(template, values) {
+  return template.replace(
+    /%(\w+)%/g,
+    (match, name) => name in values ? String(values[name]) : match
+  );
+}
+function subjectLabel(key, language, labels) {
+  return (labels == null ? void 0 : labels("catalog_subject", key)) || (labels == null ? void 0 : labels("task_subject", key)) || SUBJECTS[lang(language)][key] || key;
+}
+function languageLabel(code, language) {
+  try {
+    const DisplayNames = Intl.DisplayNames;
+    const name = DisplayNames ? new DisplayNames([language || "en"], { type: "language" }).of(code) : void 0;
+    return name ? name.charAt(0).toUpperCase() + name.slice(1) : code;
+  } catch (e) {
+    return code;
+  }
+}
+function topicLabel(key, labels) {
+  return (labels == null ? void 0 : labels("catalog_topic", key)) || key;
+}
+function kindLabel(kind, strings) {
+  if (kind === "math") return strings.kindMath;
+  if (kind === "mc") return strings.kindMc;
+  if (kind === "vocab") return strings.kindVocab;
+  return kind;
+}
+
+// src/panel-rewards.ts
+var CMD_SAVE_REWARD = "lerntausch/save_reward";
+var CMD_DELETE_REWARD = "lerntausch/delete_reward";
+var CMD_SAVE_CHOREOPS_CHILD = "lerntausch/save_choreops_child";
+function text(value) {
+  return typeof value === "string" ? value.trim() : "";
+}
+function names(value) {
+  return Array.isArray(value) ? value.map(text).filter((one) => one !== "") : [];
+}
+function resolveRewardPage(document2) {
+  var _a, _b, _c, _d, _e, _f;
+  const choreops = (_a = document2 == null ? void 0 : document2.choreops) != null ? _a : {};
+  const instances = (Array.isArray(choreops.entries) ? choreops.entries : []).map((one) => ({
+    id: text(one.entry_id),
+    title: text(one.title) || text(one.entry_id),
+    users: names(one.users),
+    rewards: names(one.rewards),
+    approvers: names(one.approvers)
+  }));
+  const choreopsRewards = new Map(
+    ((_b = document2 == null ? void 0 : document2.choreops_rewards) != null ? _b : []).map((one) => [text(one.privilege), one])
+  );
+  const devices = new Map(((_c = document2 == null ? void 0 : document2.rewards) != null ? _c : []).map((one) => [text(one.privilege), one]));
+  const items = ((_d = document2 == null ? void 0 : document2.rules) != null ? _d : []).map((rule) => {
+    const privilege = text(rule.privilege);
+    const booked = choreopsRewards.get(privilege);
+    const device = devices.get(privilege);
+    const cost = booked == null ? void 0 : booked.cost_override;
+    return {
+      privilege,
+      taskIds: names(rule.task_ids),
+      requireApproval: rule.require_approval === true,
+      choreopsReward: text(booked == null ? void 0 : booked.reward_name),
+      choreopsEntry: text(booked == null ? void 0 : booked.choreops_entry_id),
+      cost: typeof cost === "number" ? String(cost) : "",
+      device: device ? `${text(device.entity_id)} (${text(device.action)})` : ""
+    };
+  });
+  const links = new Map(((_e = document2 == null ? void 0 : document2.choreops_links) != null ? _e : []).map((one) => [text(one.child_id), one]));
+  const children = ((_f = document2 == null ? void 0 : document2.children) != null ? _f : []).map((child) => {
+    const id = text(child.child_id);
+    const link = links.get(id);
+    return {
+      childId: id,
+      name: text(child.name) || id,
+      entry: text(link == null ? void 0 : link.choreops_entry_id),
+      user: text(link == null ? void 0 : link.user_name),
+      approver: text(link == null ? void 0 : link.approver_name)
+    };
+  });
+  return { installed: choreops.installed === true, instances, items, children };
+}
+function emptyRewards() {
+  return { childForms: {}, busy: false };
+}
+function childForm(state, page, child) {
+  var _a;
+  const open = state.childForms[child.childId];
+  if (open) return open;
+  const entry = child.entry || ((_a = page.instances[0]) == null ? void 0 : _a.id) || "";
+  const instance = page.instances.find((one) => one.id === entry);
+  const user = child.user || (instance == null ? void 0 : instance.users.find((one) => one.toLowerCase() === child.name.toLowerCase())) || "";
+  const approver = child.approver || ((instance == null ? void 0 : instance.approvers.length) === 1 ? instance.approvers[0] : "");
+  return { entry, user, approver };
+}
+var RewardEditor = class {
+  constructor(render, changed) {
+    this.render = render;
+    this.changed = changed;
+    this.state = emptyRewards();
+  }
+  set(patch) {
+    this.state = __spreadValues(__spreadValues({}, this.state), patch);
+    this.render();
+  }
+  patchForm(patch) {
+    if (this.state.form) this.set({ form: __spreadValues(__spreadValues({}, this.state.form), patch) });
+  }
+  /** A button of the page. */
+  action(action, element, ctx) {
+    var _a, _b;
+    const page = ctx.resolution.rewardPage;
+    const privilege = (_a = element.dataset.privilege) != null ? _a : "";
+    if (action === "r-new") {
+      const entry = page.instances.length === 1 ? page.instances[0].id : "";
+      this.set({
+        form: { existing: false, privilege: "", taskIds: [], requireApproval: true, choreopsReward: "", choreopsEntry: entry, cost: "", set: "" },
+        message: void 0,
+        error: void 0
+      });
+    } else if (action === "r-edit") {
+      const item = page.items.find((one) => one.privilege === privilege);
+      if (!item) return;
+      const entry = item.choreopsEntry || (page.instances.length === 1 ? page.instances[0].id : "");
+      this.set({ form: __spreadProps(__spreadValues({ existing: true }, item), { choreopsEntry: entry, set: "" }), message: void 0, error: void 0 });
+    } else if (action === "r-cancel") this.set({ form: void 0, confirmDelete: void 0 });
+    else if (action === "r-take-set") this.takeSet(ctx);
+    else if (action === "r-clear") this.patchForm({ taskIds: [] });
+    else if (action === "r-save") void this.save(ctx);
+    else if (action === "r-delete") this.set({ confirmDelete: privilege });
+    else if (action === "r-delete-yes") void this.remove(ctx, privilege);
+    else if (action === "r-connect") void this.connect(ctx, (_b = element.dataset.child) != null ? _b : "");
+  }
+  /** A field of the page changed. */
+  input(field, target2, ctx) {
+    var _a, _b;
+    const value = String((_a = target2.value) != null ? _a : "");
+    const form = this.state.form;
+    if (field === "task" && form) {
+      const id = (_b = target2.dataset.task) != null ? _b : "";
+      const checked = target2.checked;
+      const taskIds = form.taskIds.filter((one) => one !== id);
+      this.patchForm({ taskIds: checked ? [...taskIds, id] : taskIds });
+    } else if (field === "approval") this.patchForm({ requireApproval: value === "yes" });
+    else if (["privilege", "choreopsReward", "choreopsEntry", "cost", "set"].includes(field)) {
+      if (form) this.state = __spreadProps(__spreadValues({}, this.state), { form: __spreadProps(__spreadValues({}, form), { [field]: value }) });
+      if (field === "choreopsEntry") this.render();
+    } else if (field.startsWith("child-")) {
+      const page = ctx.resolution.rewardPage;
+      const child = page.children.find((one) => one.childId === target2.dataset.child);
+      if (!child) return;
+      const key = field.slice("child-".length);
+      const current = childForm(this.state, page, child);
+      const next = key === "entry" ? { entry: value, user: "", approver: "" } : __spreadProps(__spreadValues({}, current), { [key]: value });
+      this.set({ childForms: __spreadProps(__spreadValues({}, this.state.childForms), { [child.childId]: next }) });
+    }
+  }
+  takeSet(ctx) {
+    const form = this.state.form;
+    const set = ctx.resolution.taskSets.find((one) => one.id === (form == null ? void 0 : form.set));
+    if (!form || !set) return;
+    this.patchForm({ taskIds: [.../* @__PURE__ */ new Set([...form.taskIds, ...set.taskIds])] });
+  }
+  async call(ctx, message) {
+    if (!ctx.hass) return false;
+    if (ctx.entryId) message.config_entry_id = ctx.entryId;
+    this.set({ busy: true, message: void 0, error: void 0 });
+    try {
+      await ctx.hass.callWS(message);
+      return true;
+    } catch (error) {
+      this.set({ error: errorMessage(error) });
+      return false;
+    } finally {
+      this.state = __spreadProps(__spreadValues({}, this.state), { busy: false });
+    }
+  }
+  async save(ctx) {
+    const form = this.state.form;
+    if (!form) return;
+    const { strings } = ctx;
+    const privilege = form.privilege.trim();
+    if (!privilege) return this.set({ error: strings.rwNeedName });
+    if (!form.taskIds.length) return this.set({ error: strings.rwNeedTasks });
+    const message = {
+      type: CMD_SAVE_REWARD,
+      privilege,
+      task_ids: form.taskIds,
+      require_approval: form.requireApproval,
+      choreops_reward: form.choreopsReward
+    };
+    if (form.choreopsEntry) message.choreops_entry_id = form.choreopsEntry;
+    const cost = form.cost.trim().replace(",", ".");
+    if (form.choreopsReward) message.cost_override = cost === "" ? null : Number(cost);
+    if (await this.call(ctx, message)) {
+      this.set({ form: void 0, message: fill(strings.rwSaved, { name: privilege }) });
+      this.changed();
+    }
+  }
+  async remove(ctx, privilege) {
+    if (await this.call(ctx, { type: CMD_DELETE_REWARD, privilege })) {
+      this.set({ confirmDelete: void 0, form: void 0, message: ctx.strings.rwDeleted });
+      this.changed();
+    }
+  }
+  async connect(ctx, childId) {
+    var _a;
+    const page = ctx.resolution.rewardPage;
+    const child = page.children.find((one) => one.childId === childId);
+    if (!child) return;
+    const form = (_a = this.state.childForms[childId]) != null ? _a : childForm(this.state, page, child);
+    const message = {
+      type: CMD_SAVE_CHOREOPS_CHILD,
+      child_id: childId,
+      user_name: form.user,
+      approver_name: form.approver
+    };
+    if (form.entry) message.choreops_entry_id = form.entry;
+    if (await this.call(ctx, message)) {
+      const rest = __spreadValues({}, this.state.childForms);
+      delete rest[childId];
+      this.set({ childForms: rest, message: fill(ctx.strings.rwConnected, { name: child.name }) });
+      this.changed();
+    }
+  }
+};
+
 // src/panel-model.ts
 var PANEL_TYPE = "lerntausch-panel";
-function text(value) {
+function text2(value) {
   if (typeof value !== "string") return "";
   return value.trim();
 }
@@ -1527,29 +1791,29 @@ function list(value) {
   return Array.isArray(value) ? value : [];
 }
 function childRow(child) {
-  const id = text(child.child_id);
+  const id = text2(child.child_id);
   return {
     id,
-    name: text(child.name) || id,
-    account: text(child.ha_user_id),
+    name: text2(child.name) || id,
+    account: text2(child.ha_user_id),
     grade: optionalNumber(child.grade),
     birthYear: optionalNumber(child.birth_year),
-    schoolType: text(child.school_type) || void 0,
+    schoolType: text2(child.school_type) || void 0,
     taskIds: ids(child.task_ids)
   };
 }
 function taskRow(task, privileges) {
   var _a;
-  const id = text(task.task_id);
+  const id = text2(task.task_id);
   return {
     id,
-    question: text(task.question),
-    kind: text(task.kind),
+    question: text2(task.question),
+    kind: text2(task.kind),
     grade: optionalNumber(task.grade),
-    subject: text(task.subject),
-    tags: list(task.tags).map((tag) => text(tag)).filter((tag) => tag !== ""),
-    lang: text(task.lang),
-    image: text(task.image),
+    subject: text2(task.subject),
+    tags: list(task.tags).map((tag) => text2(tag)).filter((tag) => tag !== ""),
+    lang: text2(task.lang),
+    image: text2(task.image),
     privileges: (_a = privileges.get(id)) != null ? _a : [],
     sets: ids(task.sets)
   };
@@ -1557,11 +1821,11 @@ function taskRow(task, privileges) {
 function ruleRow(rule, questions) {
   const ids2 = Array.isArray(rule.task_ids) ? rule.task_ids : [];
   return {
-    id: text(rule.rule_id),
-    privilege: text(rule.privilege),
+    id: text2(rule.rule_id),
+    privilege: text2(rule.privilege),
     tasks: ids2.map((id) => {
       var _a;
-      return (_a = questions.get(text(id))) != null ? _a : text(id);
+      return (_a = questions.get(text2(id))) != null ? _a : text2(id);
     }),
     maxAttempts: optionalNumber(rule.max_attempts),
     expiryMinutes: optionalNumber(rule.expiry_minutes),
@@ -1571,37 +1835,37 @@ function ruleRow(rule, questions) {
 }
 function rewardRow(reward) {
   return {
-    privilege: text(reward.privilege),
-    entity: text(reward.entity_id),
-    action: text(reward.action),
-    value: text(reward.value),
-    revert: text(reward.revert_action)
+    privilege: text2(reward.privilege),
+    entity: text2(reward.entity_id),
+    action: text2(reward.action),
+    value: text2(reward.value),
+    revert: text2(reward.revert_action)
   };
 }
 function linkRow(link) {
   const cost = optionalNumber(link.cost_override);
   return {
-    child: text(link.child_id),
-    privilege: text(link.privilege),
-    user: text(link.user_name),
-    reward: text(link.reward_name),
-    approver: text(link.approver_name),
+    child: text2(link.child_id),
+    privilege: text2(link.privilege),
+    user: text2(link.user_name),
+    reward: text2(link.reward_name),
+    approver: text2(link.approver_name),
     cost: cost === void 0 ? "" : String(cost),
-    bonus: text(link.bonus_name)
+    bonus: text2(link.bonus_name)
   };
 }
 function choreopsRewardRow(reward) {
   const cost = optionalNumber(reward.cost_override);
   return {
-    privilege: text(reward.privilege),
-    reward: text(reward.reward_name),
+    privilege: text2(reward.privilege),
+    reward: text2(reward.reward_name),
     cost: cost === void 0 ? "" : String(cost)
   };
 }
 function parentRow(parent) {
   return {
-    account: text(parent.ha_user_id),
-    notify: text(parent.notify_service),
+    account: text2(parent.ha_user_id),
+    notify: text2(parent.notify_service),
     notifyEnabled: parent.notify_enabled === true,
     ownView: parent.own_view === true
   };
@@ -1613,14 +1877,14 @@ function resolvePanel(document2) {
   const rules = list(document2 == null ? void 0 : document2.rules);
   const questions = /* @__PURE__ */ new Map();
   for (const task of tasks) {
-    const id = text(task.task_id);
-    if (id) questions.set(id, text(task.question));
+    const id = text2(task.task_id);
+    if (id) questions.set(id, text2(task.question));
   }
   const privileges = /* @__PURE__ */ new Map();
   for (const rule of rules) {
-    const privilege = text(rule.privilege);
+    const privilege = text2(rule.privilege);
     for (const id of list(rule.task_ids)) {
-      const key = text(id);
+      const key = text2(id);
       const known = (_a = privileges.get(key)) != null ? _a : [];
       if (privilege && !known.includes(privilege)) known.push(privilege);
       privileges.set(key, known);
@@ -1641,10 +1905,120 @@ function resolvePanel(document2) {
       choreopsRewardRow
     ),
     parents: list(document2 == null ? void 0 : document2.parents).map(parentRow),
-    approvers: list(document2 == null ? void 0 : document2.approvers).map((id) => text(id)).filter((id) => id !== ""),
-    repairIssues: issues.map((issue) => text(issue)).filter((issue) => issue !== "")
+    approvers: list(document2 == null ? void 0 : document2.approvers).map((id) => text2(id)).filter((id) => id !== ""),
+    repairIssues: issues.map((issue) => text2(issue)).filter((issue) => issue !== ""),
+    rewardPage: resolveRewardPage(document2)
   };
 }
+
+// src/panel-strings-rewards.ts
+var REWARDS_DE = {
+  tabRewards: "Belohnungen",
+  rwHowTitle: "So h\xE4ngt es zusammen",
+  rwHowTask: "Eine Aufgabe ist eine Frage, die dein Kind l\xF6st.",
+  rwHowReward: "Eine Belohnung legt fest, was dein Kind bekommt, wenn es eine der gew\xE4hlten Aufgaben richtig l\xF6st (fr\xFCher \u201ERegel\u201C und \u201EPr\xE4mie\u201C). Sie wird bei jeder gel\xF6sten Aufgabe ausgel\xF6st, nicht nur beim ersten Mal.",
+  rwHowChoreops: "Mit ChoreOps w\xE4hlst du einfach eine ChoreOps-Belohnung aus: LernTausch bucht sie dann direkt in ChoreOps. Daf\xFCr muss jedes Kind einmal unten mit seinem ChoreOps-Konto und einem Genehmiger verbunden sein.",
+  rwListTitle: "Belohnungen",
+  rwNone: "Noch keine Belohnung. Lege eine an.",
+  rwName: "Name der Belohnung",
+  rwNameHint: "z. B. \u201E30 Minuten Tablet\u201C. Der Name l\xE4sst sich sp\xE4ter nicht mehr \xE4ndern.",
+  rwTasks: "Aufgaben, die die Belohnung ausl\xF6sen",
+  rwTasksCount: "%count% Aufgaben gew\xE4hlt",
+  rwTasksHint: "Jede richtig gel\xF6ste Aufgabe dieser Liste l\xF6st die Belohnung einmal aus.",
+  rwFromSet: "Aufgaben aus einem Satz \xFCbernehmen",
+  rwTakeSet: "\xDCbernehmen",
+  rwClearTasks: "Alle abw\xE4hlen",
+  rwApproval: "Best\xE4tigung",
+  rwApprovalYes: "Ein Elternteil best\xE4tigt die Antwort, erst dann gibt es die Belohnung",
+  rwApprovalNo: "Sofort, ohne Best\xE4tigung",
+  rwChoreops: "ChoreOps-Belohnung",
+  rwChoreopsNone: "keine (nur in LernTausch)",
+  rwInstance: "ChoreOps-Instanz",
+  rwCost: "Punkte",
+  rwCostHint: "Leer: Preis aus ChoreOps, die Punkte werden abgezogen. 0: geschenkt.",
+  rwDevice: "Ger\xE4t",
+  rwNew: "Neue Belohnung",
+  rwEdit: "Bearbeiten",
+  rwSave: "Speichern",
+  rwCancel: "Abbrechen",
+  rwDelete: "L\xF6schen",
+  rwDeleteConfirm: "Belohnung \u201E%name%\u201C l\xF6schen? Die Aufgaben bleiben erhalten.",
+  rwSaved: "Belohnung \u201E%name%\u201C gespeichert.",
+  rwDeleted: "Belohnung gel\xF6scht.",
+  rwNeedName: "Gib der Belohnung einen Namen.",
+  rwNeedTasks: "W\xE4hle mindestens eine Aufgabe.",
+  rwChildrenTitle: "Kinder mit ChoreOps verbinden",
+  rwChildrenHint: "ChoreOps bucht eine Belohnung immer f\xFCr eine Person und im Namen eines Genehmigers. W\xE4hle deshalb f\xFCr jedes Kind sein ChoreOps-Konto und den Genehmiger (ein Elternteil in ChoreOps).",
+  rwApproverHint: "Best\xE4tigst du eine Antwort, pr\xFCft ChoreOps zus\xE4tzlich dein Home Assistant-Konto: Es muss Administrator sein oder in ChoreOps als Genehmiger dieses Kindes eingetragen sein. Ohne Best\xE4tigung entf\xE4llt diese Pr\xFCfung.",
+  rwUser: "ChoreOps-Konto des Kindes",
+  rwNotConnected: "nicht verbunden",
+  rwApprover: "Genehmiger",
+  rwApproverNone: "bitte w\xE4hlen",
+  rwConnect: "Speichern",
+  rwConnected: "%name% ist mit ChoreOps verbunden.",
+  rwMissingChild: "Noch nicht mit ChoreOps verbunden: %name%. F\xFCr diese Kinder wird nichts gebucht.",
+  rwNoChoreops: "ChoreOps ist nicht installiert. Belohnungen funktionieren trotzdem: in der Karte und als Ereignis f\xFCr Automationen.",
+  rwChoreopsEmpty: "ChoreOps zeigt noch keine Namen. Lege in ChoreOps Kinder, Belohnungen und Genehmiger an und lade die Seite neu.",
+  rwDetails: "Technische Details",
+  rwDetailsHint: "So ist es intern gespeichert. Ger\xE4te-Aktionen, Versuche und Sperren \xE4nderst du unter Konfigurieren."
+};
+var REWARDS_EN = {
+  tabRewards: "Rewards",
+  rwHowTitle: "How it fits together",
+  rwHowTask: "A task is a question your child solves.",
+  rwHowReward: "A reward says what your child gets when it solves one of the chosen tasks correctly (formerly \u201Crule\u201D and \u201Creward\u201D). It fires for every solved task, not only the first time.",
+  rwHowChoreops: "With ChoreOps you simply pick a ChoreOps reward: LernTausch then books it in ChoreOps directly. For that, connect every child once below with its ChoreOps account and an approver.",
+  rwListTitle: "Rewards",
+  rwNone: "No reward yet. Create one.",
+  rwName: "Name of the reward",
+  rwNameHint: "e.g. \u201C30 minutes tablet\u201D. The name cannot be changed later.",
+  rwTasks: "Tasks that earn the reward",
+  rwTasksCount: "%count% tasks chosen",
+  rwTasksHint: "Every correctly solved task of this list earns the reward once.",
+  rwFromSet: "Take the tasks of a set",
+  rwTakeSet: "Take",
+  rwClearTasks: "Clear",
+  rwApproval: "Confirmation",
+  rwApprovalYes: "A parent confirms the answer before the reward is given",
+  rwApprovalNo: "At once, without confirmation",
+  rwChoreops: "ChoreOps reward",
+  rwChoreopsNone: "none (LernTausch only)",
+  rwInstance: "ChoreOps instance",
+  rwCost: "Points",
+  rwCostHint: "Empty: the ChoreOps price, the points are deducted. 0: free.",
+  rwDevice: "Device",
+  rwNew: "New reward",
+  rwEdit: "Edit",
+  rwSave: "Save",
+  rwCancel: "Cancel",
+  rwDelete: "Delete",
+  rwDeleteConfirm: "Delete the reward \u201C%name%\u201D? The tasks stay.",
+  rwSaved: "Reward \u201C%name%\u201D saved.",
+  rwDeleted: "Reward deleted.",
+  rwNeedName: "Give the reward a name.",
+  rwNeedTasks: "Choose at least one task.",
+  rwChildrenTitle: "Connect children with ChoreOps",
+  rwChildrenHint: "ChoreOps always books a reward for one person and in the name of an approver. Pick each child's ChoreOps account and the approver (a parent in ChoreOps).",
+  rwApproverHint: "When you confirm an answer, ChoreOps also checks your Home Assistant account: it has to be an administrator or an approver of this child in ChoreOps. Without confirmation there is no such check.",
+  rwUser: "The child's ChoreOps account",
+  rwNotConnected: "not connected",
+  rwApprover: "Approver",
+  rwApproverNone: "please choose",
+  rwConnect: "Save",
+  rwConnected: "%name% is connected with ChoreOps.",
+  rwMissingChild: "Not connected with ChoreOps yet: %name%. Nothing is booked for these children.",
+  rwNoChoreops: "ChoreOps is not installed. Rewards still work: in the card and as an event for automations.",
+  rwChoreopsEmpty: "ChoreOps shows no names yet. Add children, rewards and approvers in ChoreOps and reload the page.",
+  rwDetails: "Technical details",
+  rwDetailsHint: "This is how it is stored. Device actions, attempts and lockouts are changed under Configure."
+};
+function snake(field) {
+  return field.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+}
+var REWARD_STRING_NAMES = Object.keys(REWARDS_EN).reduce(
+  (names2, field) => __spreadProps(__spreadValues({}, names2), { [field]: snake(field) }),
+  {}
+);
 
 // src/panel-strings-sets.ts
 var TASK_SETS_DE = {
@@ -1739,11 +2113,11 @@ var TASK_SETS_EN = {
   addedToSet: "%count% tasks added to \u201C%name%\u201D.",
   removedFromSet: "%count% tasks removed from \u201C%name%\u201D."
 };
-function snake(field) {
+function snake2(field) {
   return field.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 }
 var TASK_SET_STRING_NAMES = Object.keys(TASK_SETS_EN).reduce(
-  (names, field) => __spreadProps(__spreadValues({}, names), { [field]: snake(field) }),
+  (names2, field) => __spreadProps(__spreadValues({}, names2), { [field]: snake2(field) }),
   {}
 );
 
@@ -1806,11 +2180,11 @@ var TASK_TOOLS_EN = {
   solution: "Solution",
   kindCloze: "Gap text"
 };
-function snake2(field) {
+function snake3(field) {
   return field.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 }
 var TASK_TOOL_STRING_NAMES = Object.keys(TASK_TOOLS_EN).reduce(
-  (names, field) => __spreadProps(__spreadValues({}, names), { [field]: snake2(field) }),
+  (names2, field) => __spreadProps(__spreadValues({}, names2), { [field]: snake3(field) }),
   {}
 );
 
@@ -1821,7 +2195,7 @@ var PANEL_BLOCK = "panel";
 function panelKey(name) {
   return `component.${PANEL_DOMAIN}.${PANEL_CATEGORY}.${PANEL_BLOCK}.options.${name}`;
 }
-var PANEL_STRING_NAMES = __spreadProps(__spreadValues(__spreadValues({}, TASK_TOOL_STRING_NAMES), TASK_SET_STRING_NAMES), {
+var PANEL_STRING_NAMES = __spreadProps(__spreadValues(__spreadValues(__spreadValues({}, TASK_TOOL_STRING_NAMES), TASK_SET_STRING_NAMES), REWARD_STRING_NAMES), {
   heading: "heading",
   reload: "reload",
   hint: "hint",
@@ -1971,72 +2345,6 @@ var PanelStringsLoader = class {
     return true;
   }
 };
-
-// src/panel-labels.ts
-var SUBJECTS = {
-  de: {
-    math: "Mathematik",
-    vocabulary: "Vokabular",
-    geography: "Erdkunde",
-    science: "Naturkunde",
-    grammar: "Grammatik",
-    history: "Historie",
-    german: "Deutsch",
-    english: "Englisch",
-    french: "Franz\xF6sisch",
-    latin: "Latein",
-    spanish: "Spanisch",
-    biology: "Biologie",
-    physics: "Physik",
-    chemistry: "Chemie"
-  },
-  en: {
-    math: "Mathematics",
-    vocabulary: "Vocabulary",
-    geography: "Geography",
-    science: "Science",
-    grammar: "Grammar",
-    history: "History",
-    german: "German",
-    english: "English",
-    french: "French",
-    latin: "Latin",
-    spanish: "Spanish",
-    biology: "Biology",
-    physics: "Physics",
-    chemistry: "Chemistry"
-  }
-};
-function lang(language) {
-  return (language || "en").toLowerCase().startsWith("de") ? "de" : "en";
-}
-function fill(template, values) {
-  return template.replace(
-    /%(\w+)%/g,
-    (match, name) => name in values ? String(values[name]) : match
-  );
-}
-function subjectLabel(key, language, labels) {
-  return (labels == null ? void 0 : labels("catalog_subject", key)) || (labels == null ? void 0 : labels("task_subject", key)) || SUBJECTS[lang(language)][key] || key;
-}
-function languageLabel(code, language) {
-  try {
-    const DisplayNames = Intl.DisplayNames;
-    const name = DisplayNames ? new DisplayNames([language || "en"], { type: "language" }).of(code) : void 0;
-    return name ? name.charAt(0).toUpperCase() + name.slice(1) : code;
-  } catch (e) {
-    return code;
-  }
-}
-function topicLabel(key, labels) {
-  return (labels == null ? void 0 : labels("catalog_topic", key)) || key;
-}
-function kindLabel(kind, strings) {
-  if (kind === "math") return strings.kindMath;
-  if (kind === "mc") return strings.kindMc;
-  if (kind === "vocab") return strings.kindVocab;
-  return kind;
-}
 
 // src/panel-pages.ts
 var RULE_TASKS_SHOWN = 3;
@@ -2214,8 +2522,174 @@ function renderIssues(issues, view) {
       <ul class="notes">${items}</ul>
     </section>`;
 }
-function emptyRow(columns, text2) {
-  return `<tr><td colspan="${columns}" class="muted">${escapeHtml(text2)}</td></tr>`;
+function emptyRow(columns, text3) {
+  return `<tr><td colspan="${columns}" class="muted">${escapeHtml(text3)}</td></tr>`;
+}
+
+// src/panel-rewards-view.ts
+function esc(value) {
+  return escapeHtml(value);
+}
+function options(values, selected, first) {
+  const head = first === void 0 ? "" : `<option value="">${esc(first)}</option>`;
+  const all = selected && !values.includes(selected) ? [selected, ...values] : values;
+  return head + all.map((value) => `<option value="${esc(value)}"${value === selected ? " selected" : ""}>${esc(value)}</option>`).join("");
+}
+function instanceOf(page, id) {
+  var _a;
+  return (_a = page.instances.find((one) => one.id === id)) != null ? _a : page.instances.length === 1 ? page.instances[0] : void 0;
+}
+function status(state) {
+  const message = state.message ? `<p class="ok" role="status">${esc(state.message)}</p>` : "";
+  const error = state.error ? `<pre class="error" role="alert">${esc(state.error)}</pre>` : "";
+  return message + error;
+}
+function how(strings, page) {
+  const choreops = page.installed ? `<li>${esc(strings.rwHowChoreops)}</li>` : "";
+  return `<section class="block">
+      <h2>${esc(strings.rwHowTitle)}</h2>
+      <ol class="list"><li>${esc(strings.rwHowTask)}</li><li>${esc(strings.rwHowReward)}</li>${choreops}</ol>
+      ${page.installed ? "" : `<p class="hint small">${esc(strings.rwNoChoreops)}</p>`}
+    </section>`;
+}
+function itemRow(item, view, state) {
+  const { strings } = view;
+  const id = ` data-privilege="${esc(item.privilege)}"`;
+  const booked = item.choreopsReward ? `${item.choreopsReward}${item.cost ? ` (${strings.rwCost}: ${item.cost})` : ""}` : strings.none;
+  const confirm = state.confirmDelete === item.privilege ? `<tr><td colspan="5"><div class="confirm" role="alertdialog">${esc(
+    fill(strings.rwDeleteConfirm, { name: item.privilege })
+  )} <button class="danger" data-action="r-delete-yes"${id}${state.busy ? " disabled" : ""}>${esc(
+    strings.rwDelete
+  )}</button> <button class="plain small" data-action="r-cancel">${esc(strings.rwCancel)}</button></div></td></tr>` : "";
+  return `<tr>
+      <td><strong>${esc(item.privilege)}</strong>${item.device ? `<div class="muted small">${esc(strings.rwDevice)}: ${esc(item.device)}</div>` : ""}</td>
+      <td>${esc(fill(strings.rwTasksCount, { count: item.taskIds.length }))}</td>
+      <td>${esc(item.requireApproval ? strings.approval : strings.noApproval)}</td>
+      <td>${esc(booked)}</td>
+      <td class="actions"><button class="plain small" data-action="r-edit"${id}>${esc(strings.rwEdit)}</button><button class="plain small" data-action="r-delete"${id}>${esc(
+    strings.rwDelete
+  )}</button></td>
+    </tr>${confirm}`;
+}
+function taskChoice(form, resolution, strings) {
+  const chosen = new Set(form.taskIds);
+  const tasks = [...resolution.tasks].sort((a, b) => Number(chosen.has(b.id)) - Number(chosen.has(a.id)));
+  const boxes = tasks.map(
+    (task) => `<label class="check"><input type="checkbox" data-reward="task" data-task="${esc(task.id)}"${chosen.has(task.id) ? " checked" : ""}> ${esc(task.question || task.id)}</label>`
+  ).join("<br>");
+  const sets = resolution.taskSets.length ? `<label>${esc(strings.rwFromSet)}<select data-reward="set"><option value="">\u2014</option>${resolution.taskSets.map((set) => `<option value="${esc(set.id)}"${set.id === form.set ? " selected" : ""}>${esc(set.name)}</option>`).join("")}</select></label>
+      <button class="plain small" data-action="r-take-set">${esc(strings.rwTakeSet)}</button>` : "";
+  return `<div class="exchange-row"><strong>${esc(strings.rwTasks)}</strong>
+      <span class="muted">${esc(fill(strings.rwTasksCount, { count: form.taskIds.length }))}</span></div>
+    <p class="hint small">${esc(strings.rwTasksHint)}</p>
+    <div class="toolbar">${sets}<button class="plain small" data-action="r-clear">${esc(strings.rwClearTasks)}</button></div>
+    <div class="task-pick">${boxes || `<span class="muted">${esc(strings.noTasks)}</span>`}</div>`;
+}
+function choreopsChoice(form, page, strings) {
+  var _a;
+  if (!page.installed) return "";
+  if (!page.instances.length) return `<p class="hint small">${esc(strings.rwChoreopsEmpty)}</p>`;
+  const instance = instanceOf(page, form.choreopsEntry);
+  const pickInstance = page.instances.length > 1 ? `<label>${esc(strings.rwInstance)}<select data-reward="choreopsEntry">${page.instances.map((one) => `<option value="${esc(one.id)}"${one.id === (instance == null ? void 0 : instance.id) ? " selected" : ""}>${esc(one.title)}</option>`).join("")}</select></label>` : "";
+  const empty = instance && !instance.rewards.length ? `<p class="hint small">${esc(strings.rwChoreopsEmpty)}</p>` : "";
+  return `<div class="toolbar">${pickInstance}
+      <label>${esc(strings.rwChoreops)}<select data-reward="choreopsReward">${options(
+    (_a = instance == null ? void 0 : instance.rewards) != null ? _a : [],
+    form.choreopsReward,
+    strings.rwChoreopsNone
+  )}</select></label>
+      <label>${esc(strings.rwCost)}<input type="text" inputmode="decimal" data-reward="cost" value="${esc(form.cost)}" style="min-width:80px"></label>
+    </div>
+    <p class="hint small">${esc(strings.rwCostHint)}</p>${empty}`;
+}
+function editor(view, state) {
+  const form = state.form;
+  if (!form) return "";
+  const { strings, resolution } = view;
+  const name = form.existing ? `<p><strong>${esc(form.privilege)}</strong></p>` : `<label>${esc(strings.rwName)}<input type="text" maxlength="80" data-reward="privilege" value="${esc(form.privilege)}"></label>`;
+  return `<div class="set-editor">
+      <h3>${esc(form.existing ? strings.rwEdit : strings.rwNew)}</h3>
+      <div class="toolbar">${name}</div>
+      ${form.existing ? "" : `<p class="hint small">${esc(strings.rwNameHint)}</p>`}
+      ${taskChoice(form, resolution, strings)}
+      <div class="toolbar"><label>${esc(strings.rwApproval)}<select data-reward="approval">
+        <option value="yes"${form.requireApproval ? " selected" : ""}>${esc(strings.rwApprovalYes)}</option>
+        <option value="no"${form.requireApproval ? "" : " selected"}>${esc(strings.rwApprovalNo)}</option>
+      </select></label></div>
+      ${choreopsChoice(form, resolution.rewardPage, strings)}
+      <div class="exchange-row">
+        <button data-action="r-save"${state.busy ? " disabled" : ""}>${esc(strings.rwSave)}</button>
+        <button class="plain small" data-action="r-cancel">${esc(strings.rwCancel)}</button>
+      </div>
+    </div>`;
+}
+function childrenBlock(view, state) {
+  const { strings } = view;
+  const page = view.resolution.rewardPage;
+  if (!page.installed || !page.children.length) return "";
+  if (!page.instances.length) {
+    return `<section class="block"><h2>${esc(strings.rwChildrenTitle)}</h2><p class="hint">${esc(strings.rwChoreopsEmpty)}</p></section>`;
+  }
+  const rows = page.children.map((child) => {
+    var _a, _b;
+    const form = childForm(state, page, child);
+    const instance = instanceOf(page, form.entry);
+    const id = ` data-child="${esc(child.childId)}"`;
+    const pickInstance = page.instances.length > 1 ? `<select data-reward="child-entry"${id}>${page.instances.map((one) => `<option value="${esc(one.id)}"${one.id === (instance == null ? void 0 : instance.id) ? " selected" : ""}>${esc(one.title)}</option>`).join("")}</select> ` : "";
+    return `<tr>
+        <td><strong>${esc(child.name)}</strong>${child.user ? "" : ` <span class="chip">${esc(strings.rwNotConnected)}</span>`}</td>
+        <td>${pickInstance}<select data-reward="child-user"${id} aria-label="${esc(strings.rwUser)}">${options(
+      (_a = instance == null ? void 0 : instance.users) != null ? _a : [],
+      form.user,
+      strings.rwNotConnected
+    )}</select></td>
+        <td><select data-reward="child-approver"${id} aria-label="${esc(strings.rwApprover)}">${options(
+      (_b = instance == null ? void 0 : instance.approvers) != null ? _b : [],
+      form.approver,
+      strings.rwApproverNone
+    )}</select></td>
+        <td class="actions"><button class="plain small" data-action="r-connect"${id}${state.busy ? " disabled" : ""}>${esc(
+      strings.rwConnect
+    )}</button></td>
+      </tr>`;
+  }).join("");
+  return `<section class="block">
+      <h2>${esc(strings.rwChildrenTitle)}</h2>
+      <p class="hint">${esc(strings.rwChildrenHint)}</p>
+      <div class="scroll"><table>
+        <thead><tr><th>${esc(strings.child)}</th><th>${esc(strings.rwUser)}</th><th>${esc(strings.rwApprover)}</th><th></th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table></div>
+      <p class="hint small">${esc(strings.rwApproverHint)}</p>
+    </section>`;
+}
+function missing(page, strings) {
+  if (!page.items.some((item) => item.choreopsReward)) return "";
+  const names2 = page.children.filter((child) => !child.user).map((child) => child.name);
+  return names2.length ? `<p class="error small">${esc(fill(strings.rwMissingChild, { name: names2.join(", ") }))}</p>` : "";
+}
+function renderRewardPage(view) {
+  var _a;
+  const { strings, resolution } = view;
+  const state = (_a = view.rewards) != null ? _a : emptyRewards();
+  const page = resolution.rewardPage;
+  const table = page.items.length ? `<div class="scroll"><table>
+        <thead><tr><th>${esc(strings.rwName)}</th><th>${esc(strings.tasks)}</th><th>${esc(strings.rwApproval)}</th>
+          <th>${esc(strings.rwChoreops)}</th><th></th></tr></thead>
+        <tbody>${page.items.map((item) => itemRow(item, view, state)).join("")}</tbody>
+      </table></div>` : `<p class="muted">${esc(strings.rwNone)}</p>`;
+  const create = state.form ? "" : `<div class="exchange-row"><button data-action="r-new">${esc(strings.rwNew)}</button></div>`;
+  return `${how(strings, page)}
+    <section class="block task-sets">
+      <h2>${esc(strings.rwListTitle)}</h2>
+      ${status(state)}${missing(page, strings)}${table}${create}${editor(view, state)}
+    </section>
+    ${childrenBlock(view, state)}
+    <details class="block"><summary>${esc(strings.rwDetails)}</summary>
+      <p class="hint small">${esc(strings.rwDetailsHint)}</p>
+      ${renderRules(resolution.rules, view)}${renderRewards(resolution.rewards, view)}
+      ${renderLinks(resolution.choreopsLinks, view)}${renderChoreOpsRewards(resolution.choreopsRewards, view)}
+    </details>`;
 }
 
 // src/panel-style.ts
@@ -2274,6 +2748,9 @@ var PANEL_STYLE = `
   td.actions { white-space: nowrap; }
   tr.inactive td { color: var(--secondary-text-color); }
   .chip.off { opacity: 0.55; text-decoration: line-through; }
+  .task-pick { max-height: 260px; overflow-y: auto; padding: 8px; border: 1px solid var(--divider-color); border-radius: 6px; }
+  details.block summary { cursor: pointer; font-weight: 600; }
+  ol.list li { margin-bottom: 4px; }
   label.check { display: inline-flex; flex-direction: row; align-items: center; gap: 4px; }
 `;
 
@@ -2289,9 +2766,9 @@ function target(entryId) {
 function exportMessage(entryId, format, setId) {
   return __spreadValues(__spreadValues({ type: CMD_EXPORT_TASKS, format }, setId ? { set_id: setId } : {}), target(entryId));
 }
-function importMessage(entryId, text2, dryRun, setId) {
+function importMessage(entryId, text3, dryRun, setId) {
   const set = setId ? { set_id: setId } : {};
-  return __spreadValues(__spreadValues({ type: CMD_IMPORT_TASKS, document: text2, dry_run: dryRun }, set), target(entryId));
+  return __spreadValues(__spreadValues({ type: CMD_IMPORT_TASKS, document: text3, dry_run: dryRun }, set), target(entryId));
 }
 function exportFile(answer, format) {
   var _a;
@@ -2359,8 +2836,8 @@ var TaskExchange = class {
     this.state = emptyExchange();
   }
   /** The parent typed or picked a document; nothing renders while typing. */
-  setText(text2, rerender = false) {
-    this.state = __spreadProps(__spreadValues({}, this.state), { text: text2 });
+  setText(text3, rerender = false) {
+    this.state = __spreadProps(__spreadValues({}, this.state), { text: text3 });
     if (rerender) this.render();
   }
   async exportTasks(hass, entryId, format, strings, setId) {
@@ -2445,18 +2922,18 @@ function generateMessage(entryId, form) {
 function noteSummary(note) {
   var _a, _b, _c, _d, _e, _f, _g, _h, _i;
   if (note.type === "cloze") {
-    const text2 = (_a = note.text) != null ? _a : "";
+    const text3 = (_a = note.text) != null ? _a : "";
     const gaps = [];
     const pattern = /\{\{c\d+::([^:}]+)/g;
-    for (let match = pattern.exec(text2); match; match = pattern.exec(text2)) gaps.push(match[1]);
+    for (let match = pattern.exec(text3); match; match = pattern.exec(text3)) gaps.push(match[1]);
     const solution = gaps.join(", ");
-    return { question: text2.replace(/\{\{c\d+::([^:}]+)(?:::[^}]*)?\}\}/g, "[\u2026]"), solution };
+    return { question: text3.replace(/\{\{c\d+::([^:}]+)(?:::[^}]*)?\}\}/g, "[\u2026]"), solution };
   }
   if (note.type === "choice") {
-    const options = (_b = note.options) != null ? _b : [];
+    const options2 = (_b = note.options) != null ? _b : [];
     return {
-      question: `${(_c = note.question) != null ? _c : ""} (${options.join(" / ")})`,
-      solution: (_e = options[(_d = note.correct) != null ? _d : -1]) != null ? _e : ""
+      question: `${(_c = note.question) != null ? _c : ""} (${options2.join(" / ")})`,
+      solution: (_e = options2[(_d = note.correct) != null ? _d : -1]) != null ? _e : ""
     };
   }
   if (note.type === "number") return { question: (_f = note.question) != null ? _f : "", solution: String((_g = note.answer) != null ? _g : "") };
@@ -2487,9 +2964,9 @@ function renderGenerate(state, strings, entities, language, labels) {
   const kinds = NOTE_KINDS.map(
     (kind) => `<label class="check"><input type="checkbox" data-gen="kind" value="${kind}"${form.kinds.includes(kind) ? " checked" : ""}> ${escapeHtml(kindOf(kind, strings))}</label>`
   ).join("");
-  const missing = entities.length ? "" : `<p class="muted" role="note">${escapeHtml(strings.generateNoEntity)}</p>`;
+  const missing2 = entities.length ? "" : `<p class="muted" role="note">${escapeHtml(strings.generateNoEntity)}</p>`;
   return `<h3>${escapeHtml(strings.generate)}</h3>
-    <p class="hint">${escapeHtml(strings.generateHint)}</p>${missing}
+    <p class="hint">${escapeHtml(strings.generateHint)}</p>${missing2}
     <div class="toolbar">
       <label>${escapeHtml(strings.generateEntity)}<select data-gen="entity">${entityOptions}</select></label>
       <label>${escapeHtml(strings.subject)}<select data-gen="subject">${subjects}</select></label>
@@ -2688,8 +3165,8 @@ function matches(task, query, words, offered) {
   if (query.topic && !task.tags.includes(query.topic)) return false;
   if (query.lang === NONE ? task.lang !== "" : query.lang && task.lang !== query.lang) return false;
   if (words.length) {
-    const text2 = haystack(task);
-    if (!words.every((word) => text2.includes(word))) return false;
+    const text3 = haystack(task);
+    if (!words.every((word) => text3.includes(word))) return false;
   }
   return true;
 }
@@ -2829,14 +3306,14 @@ var TaskManager = class {
     } else if (field === "set-enabled") {
       void this._save(ctx, { set_id: target2.dataset.set, enabled: checked }, false);
     } else if (this.state.editor) {
-      const editor2 = __spreadValues({}, this.state.editor);
-      if (field === "editor-name") editor2.name = value;
-      else if (field === "editor-enabled") editor2.enabled = checked;
+      const editor3 = __spreadValues({}, this.state.editor);
+      if (field === "editor-name") editor3.name = value;
+      else if (field === "editor-enabled") editor3.enabled = checked;
       else if (field === "editor-child") {
         const id = (_c = target2.dataset.child) != null ? _c : "";
-        editor2.childIds = checked ? [...editor2.childIds.filter((one) => one !== id), id] : editor2.childIds.filter((one) => one !== id);
+        editor3.childIds = checked ? [...editor3.childIds.filter((one) => one !== id), id] : editor3.childIds.filter((one) => one !== id);
       }
-      this.state = __spreadProps(__spreadValues({}, this.state), { editor: editor2 });
+      this.state = __spreadProps(__spreadValues({}, this.state), { editor: editor3 });
     }
   }
   /** A button of the management was pressed (its action starts with ``m-``). */
@@ -2865,10 +3342,10 @@ var TaskManager = class {
       this.state = __spreadProps(__spreadValues({}, this.state), { editor: void 0, confirmSet: void 0 });
       return this.render("sets");
     } else if (action === "m-set-save" && this.state.editor) {
-      const editor2 = this.state.editor;
+      const editor3 = this.state.editor;
       return void this._save(
         ctx,
-        { set_id: editor2.setId, name: editor2.name, enabled: editor2.enabled, child_ids: editor2.childIds },
+        { set_id: editor3.setId, name: editor3.name, enabled: editor3.enabled, child_ids: editor3.childIds },
         true
       );
     } else if (action === "m-set-delete" && set) {
@@ -2921,8 +3398,8 @@ var TaskManager = class {
     const field = add ? "add_task_ids" : "remove_task_ids";
     const answer = await this._call(ctx, { type: CMD_SAVE_TASK_SET, set_id: set.id, [field]: ids2 }, "results");
     if (!answer) return;
-    const text2 = add ? ctx.strings.addedToSet : ctx.strings.removedFromSet;
-    this.state = __spreadProps(__spreadValues({}, this.state), { message: fill(text2, { count: ids2.length, name: set.name }) });
+    const text3 = add ? ctx.strings.addedToSet : ctx.strings.removedFromSet;
+    this.state = __spreadProps(__spreadValues({}, this.state), { message: fill(text3, { count: ids2.length, name: set.name }) });
     this.changed();
   }
   async _save(ctx, fields, closes) {
@@ -2955,7 +3432,7 @@ function button(action, label, extra = "", disabled = false) {
   const cls = extra.includes('class="danger"') ? "" : ' class="plain small"';
   return `<button${cls} data-action="${action}"${extra}${disabled ? " disabled" : ""}>${escapeHtml(label)}</button>`;
 }
-function status(state, where) {
+function status2(state, where) {
   if (state.where !== where) return "";
   const message = state.message ? `<p class="ok" role="status">${escapeHtml(state.message)}</p>` : "";
   const error = state.error ? `<pre class="error" role="alert">${escapeHtml(state.error)}</pre>` : "";
@@ -2963,10 +3440,10 @@ function status(state, where) {
 }
 function childNames(set, view) {
   if (!set.childIds.length) return view.strings.setAllChildren;
-  const names = new Map(view.resolution.children.map((child) => [child.id, child.name]));
+  const names2 = new Map(view.resolution.children.map((child) => [child.id, child.name]));
   return set.childIds.map((id) => {
     var _a;
-    return (_a = names.get(id)) != null ? _a : id;
+    return (_a = names2.get(id)) != null ? _a : id;
   }).join(", ");
 }
 function setRow(set, view, state) {
@@ -2988,7 +3465,7 @@ function setRow(set, view, state) {
   )}</td>
     </tr>${confirm}`;
 }
-function editor(view, state) {
+function editor2(view, state) {
   const form = state.editor;
   if (!form) return "";
   const { strings } = view;
@@ -3029,10 +3506,10 @@ function whoGets(view) {
     <ul class="list">${items}</ul>`;
 }
 function setOptions(sets, selected, first) {
-  const options = sets.map(
+  const options2 = sets.map(
     (set) => `<option value="${escapeHtml(set.id)}"${set.id === selected ? " selected" : ""}>${escapeHtml(set.name)}</option>`
   );
-  return `<option value="">${escapeHtml(first)}</option>${options.join("")}`;
+  return `<option value="">${escapeHtml(first)}</option>${options2.join("")}`;
 }
 function renderSetsBlock(view) {
   var _a;
@@ -3051,8 +3528,8 @@ function renderSetsBlock(view) {
   )}</select></label></div>` : "";
   return `<h2>${escapeHtml(strings.taskSets)}</h2>
     <p class="hint">${escapeHtml(strings.taskSetsHint)}</p>
-    ${status(state, "sets")}${table}
-    ${state.editor ? editor(view, state) : `<div class="exchange-row"><button data-action="m-set-new">${escapeHtml(strings.setNew)}</button></div>`}
+    ${status2(state, "sets")}${table}
+    ${state.editor ? editor2(view, state) : `<div class="exchange-row"><button data-action="m-set-new">${escapeHtml(strings.setNew)}</button></div>`}
     ${target2}
     ${whoGets(view)}`;
 }
@@ -3072,7 +3549,7 @@ function renderSelectionBar(view, page) {
       ${button("m-select-none", strings.selectNone)}` : "";
   return `<div class="bulk exchange-row"><span class="muted">${escapeHtml(
     fill(strings.selected, { count })
-  )}</span>${matches2}${tools}</div>${renderDeleteConfirm(view, state)}${status(state, "results")}`;
+  )}</span>${matches2}${tools}</div>${renderDeleteConfirm(view, state)}${status2(state, "results")}`;
 }
 function renderDeleteConfirm(view, state) {
   const ids2 = state.confirmDelete;
@@ -3107,9 +3584,9 @@ function renderRowCheckbox(view, task) {
   )}"${selected ? " checked" : ""}>`;
 }
 function renderSetChips(view, task) {
-  const names = new Map(view.resolution.taskSets.map((set) => [set.id, set]));
+  const names2 = new Map(view.resolution.taskSets.map((set) => [set.id, set]));
   return task.sets.map((id) => {
-    const set = names.get(id);
+    const set = names2.get(id);
     const label = set ? set.name : id;
     return `<span class="chip${set && !set.enabled ? " off" : ""}">${escapeHtml(label)}</span>`;
   }).join("");
@@ -3120,17 +3597,17 @@ function option2(value, label, selected) {
   const mark = value === selected ? " selected" : "";
   return `<option value="${escapeHtml(value)}"${mark}>${escapeHtml(label)}</option>`;
 }
-function select(name, label, options) {
-  return `<label>${escapeHtml(label)}<select data-filter="${name}">${options}</select></label>`;
+function select(name, label, options2) {
+  return `<label>${escapeHtml(label)}<select data-filter="${name}">${options2}</select></label>`;
 }
-function renderTaskToolbar(view, options) {
+function renderTaskToolbar(view, options2) {
   const { strings } = view;
   const query = view.taskQuery;
-  const subjects = option2(ALL, strings.allSubjects, query.subject) + options.subjects.map((key) => option2(key, subjectLabel(key, view.language, view.labels), query.subject)).join("") + (options.withoutSubject ? option2(NONE, strings.noSubject, query.subject) : "");
-  const grades = option2(ALL, strings.allGrades, query.grade) + options.grades.map((grade) => option2(String(grade), fill(strings.gradeN, { grade }), query.grade)).join("") + (options.withoutGrade ? option2(NONE, strings.noGrade, query.grade) : "");
-  const kinds = option2(ALL, strings.allKinds, query.kind) + options.kinds.map((kind) => option2(kind, kindLabel(kind, strings), query.kind)).join("");
-  const topics = option2(ALL, strings.allTopics, query.topic) + options.topics.map((tag) => option2(tag, topicLabel(tag, view.labels), query.topic)).join("");
-  const langs = option2(ALL, strings.allLanguages, query.lang) + options.langs.map((code) => option2(code, languageLabel(code, view.language), query.lang)).join("");
+  const subjects = option2(ALL, strings.allSubjects, query.subject) + options2.subjects.map((key) => option2(key, subjectLabel(key, view.language, view.labels), query.subject)).join("") + (options2.withoutSubject ? option2(NONE, strings.noSubject, query.subject) : "");
+  const grades = option2(ALL, strings.allGrades, query.grade) + options2.grades.map((grade) => option2(String(grade), fill(strings.gradeN, { grade }), query.grade)).join("") + (options2.withoutGrade ? option2(NONE, strings.noGrade, query.grade) : "");
+  const kinds = option2(ALL, strings.allKinds, query.kind) + options2.kinds.map((kind) => option2(kind, kindLabel(kind, strings), query.kind)).join("");
+  const topics = option2(ALL, strings.allTopics, query.topic) + options2.topics.map((tag) => option2(tag, topicLabel(tag, view.labels), query.topic)).join("");
+  const langs = option2(ALL, strings.allLanguages, query.lang) + options2.langs.map((code) => option2(code, languageLabel(code, view.language), query.lang)).join("");
   const sets = option2(ALL, strings.allSets, query.set) + view.resolution.taskSets.map((set) => option2(set.id, set.name, query.set)).join("") + option2(NONE, strings.noSet, query.set);
   const children = option2(ALL, strings.allChildren, query.child) + view.resolution.children.map((child) => option2(child.id, child.name, query.child)).join("");
   const groupings = [
@@ -3149,8 +3626,8 @@ function renderTaskToolbar(view, options) {
       ${select("subject", strings.subject, subjects)}
       ${select("grade", strings.grade, grades)}
       ${select("kind", strings.kind, kinds)}
-      ${options.topics.length ? select("topic", strings.topics, topics) : ""}
-      ${options.langs.length ? select("lang", strings.language, langs) : ""}
+      ${options2.topics.length ? select("topic", strings.topics, topics) : ""}
+      ${options2.langs.length ? select("lang", strings.language, langs) : ""}
       ${view.resolution.taskSets.length ? select("set", strings.setColumn, sets) : ""}
       ${view.resolution.children.length ? select("child", strings.childFilter, children) : ""}
       ${select("group", strings.groupBy, group)}
@@ -3254,15 +3731,7 @@ function renderTaskPage(view) {
 }
 
 // src/panel-view.ts
-var PANEL_TABS = [
-  "overview",
-  "children",
-  "tasks",
-  "rules",
-  "rewards",
-  "choreops",
-  "parents"
-];
+var PANEL_TABS = ["overview", "children", "tasks", "rewards", "parents"];
 function isPanelTab(value) {
   return typeof value === "string" && PANEL_TABS.includes(value);
 }
@@ -3276,7 +3745,8 @@ function panelRenderKey(view) {
     tab: view.tab,
     taskQuery: view.taskQuery,
     imageError: view.imageError,
-    manage: view.manage
+    manage: view.manage,
+    rewards: view.rewards
   });
 }
 function renderPanel(view) {
@@ -3302,15 +3772,13 @@ function counts(resolution) {
     overview: 0,
     children: resolution.children.length,
     tasks: resolution.tasks.length,
-    rules: resolution.rules.length,
-    rewards: resolution.rewards.length,
-    choreops: resolution.choreopsLinks.length + resolution.choreopsRewards.length,
+    rewards: resolution.rules.length,
     parents: resolution.parents.length + resolution.approvers.length
   };
 }
 function tabLabel(tab, strings) {
   if (tab === "overview") return strings.tabOverview;
-  if (tab === "choreops") return strings.tabChoreops;
+  if (tab === "rewards") return strings.tabRewards;
   return strings[tab];
 }
 function renderBody2(resolution, view) {
@@ -3338,12 +3806,8 @@ function renderPage(tab, resolution, view, numbers) {
       return renderChildren(resolution.children, view);
     case "tasks":
       return renderTaskPage(view);
-    case "rules":
-      return renderRules(resolution.rules, view);
     case "rewards":
-      return renderRewards(resolution.rewards, view);
-    case "choreops":
-      return renderLinks(resolution.choreopsLinks, view) + renderChoreOpsRewards(resolution.choreopsRewards, view);
+      return renderRewardPage(view);
     case "parents":
       return renderParents(resolution.parents, view) + renderApprovers(resolution.approvers, view);
     default:
@@ -3364,7 +3828,7 @@ function renderOverview(resolution, view, numbers) {
 }
 
 // src/panel-strings.ts
-var DE2 = __spreadProps(__spreadValues(__spreadValues({}, TASK_TOOLS_DE), TASK_SETS_DE), {
+var DE2 = __spreadProps(__spreadValues(__spreadValues(__spreadValues({}, TASK_TOOLS_DE), TASK_SETS_DE), REWARDS_DE), {
   heading: "LernTausch",
   reload: "Neu laden",
   hint: "Diese Seite zeigt, was dieser Eintrag eingerichtet hat.",
@@ -3466,7 +3930,7 @@ var DE2 = __spreadProps(__spreadValues(__spreadValues({}, TASK_TOOLS_DE), TASK_S
   exchangeChecked: "Pr\xFCfung bestanden: %tasks% Aufgaben, davon %created% neu und %updated% zum Aktualisieren. Noch nichts gespeichert.",
   exchangeImported: "Importiert: %tasks% Aufgaben, davon %created% neu und %updated% aktualisiert."
 });
-var EN2 = __spreadProps(__spreadValues(__spreadValues({}, TASK_TOOLS_EN), TASK_SETS_EN), {
+var EN2 = __spreadProps(__spreadValues(__spreadValues(__spreadValues({}, TASK_TOOLS_EN), TASK_SETS_EN), REWARDS_EN), {
   heading: "LernTausch",
   reload: "Reload",
   hint: "This page shows what this entry has set up.",
@@ -3591,6 +4055,7 @@ function isUnauthorized(error) {
 }
 function readTab() {
   const hash = typeof location === "undefined" ? "" : location.hash.replace(/^#/, "");
+  if (hash === "rules" || hash === "choreops") return "rewards";
   return isPanelTab(hash) ? hash : "overview";
 }
 function writeTab(tab) {
@@ -3661,6 +4126,8 @@ var LernTauschPanel = class extends HTMLElement {
         if (this._hass) void this._exchange.exportTasks(this._hass, this._entryId(), "json", this._view().strings, setId);
       }
     );
+    /** The rewards page: a reward is made there; a write reads again. */
+    this._rewards = new RewardEditor(() => this._rerender(), () => void this._load(true));
     const root = this.attachShadow({ mode: "open" });
     root.addEventListener("click", (event) => this._onClick(event));
     root.addEventListener("input", (event) => this._onInput(event));
@@ -3813,12 +4280,22 @@ var LernTauschPanel = class extends HTMLElement {
       generate: this._generator.state,
       aiEntities: aiTaskEntities(this._hass),
       imageError: this._imageError,
-      manage: this._manager.state
+      manage: this._manager.state,
+      rewards: this._rewards.state
     };
   }
   /** What the task management needs for an action: the call and the shown tasks. */
   _manageContext() {
     return manageContext(this._view(), this._hass, this._entryId());
+  }
+  /** What the rewards page needs for an action. */
+  _rewardContext() {
+    return { hass: this._hass, entryId: this._entryId(), strings: this._view().strings, resolution: this._resolution };
+  }
+  /** Render the whole panel again, whatever the key says. */
+  _rerender() {
+    this._renderKey = "";
+    this._render();
   }
   /** Render the panel. */
   _render() {
@@ -3898,6 +4375,7 @@ var LernTauschPanel = class extends HTMLElement {
       void this._generator.accept(this._hass, this._entryId(), this._view().strings, target3);
     } else if (action === "gen-discard") this._generator.discard();
     else if ((action == null ? void 0 : action.startsWith("m-")) && element) this._manager.action(action, element, this._manageContext());
+    else if ((action == null ? void 0 : action.startsWith("r-")) && element) this._rewards.action(action, element, this._rewardContext());
     else if (action === "filter-child") {
       this._taskQuery = __spreadProps(__spreadValues({}, this._taskQuery), { child: (_a = element == null ? void 0 : element.dataset.child) != null ? _a : "", page: 1 });
       this._renderKey = "";
@@ -3924,7 +4402,7 @@ var LernTauschPanel = class extends HTMLElement {
   }
   /** A filter of the task page changed. */
   _onInput(event) {
-    var _a, _b, _c, _d, _e, _f, _g;
+    var _a, _b, _c, _d, _e, _f, _g, _h;
     const target2 = event.target;
     const exchange = (_a = target2 == null ? void 0 : target2.dataset) == null ? void 0 : _a.exchange;
     if (target2 && exchange) {
@@ -3941,15 +4419,21 @@ var LernTauschPanel = class extends HTMLElement {
       this._manager.input(manage, target2, this._manageContext(), event.type);
       return;
     }
-    const image = (_d = target2 == null ? void 0 : target2.dataset) == null ? void 0 : _d.image;
+    const reward = (_d = target2 == null ? void 0 : target2.dataset) == null ? void 0 : _d.reward;
+    if (target2 && reward) {
+      const typing = target2.tagName === "INPUT" && target2.type === "text";
+      if (event.type === (typing ? "input" : "change")) this._rewards.input(reward, target2, this._rewardContext());
+      return;
+    }
+    const image = (_e = target2 == null ? void 0 : target2.dataset) == null ? void 0 : _e.image;
     if (target2 && image) {
-      const file = (_e = target2.files) == null ? void 0 : _e[0];
+      const file = (_f = target2.files) == null ? void 0 : _f[0];
       if (event.type === "change" && file) void this._setImage(image, file);
       return;
     }
-    const filter = (_f = target2 == null ? void 0 : target2.dataset) == null ? void 0 : _f.filter;
+    const filter = (_g = target2 == null ? void 0 : target2.dataset) == null ? void 0 : _g.filter;
     if (!target2 || !filter) return;
-    const value = String((_g = target2.value) != null ? _g : "");
+    const value = String((_h = target2.value) != null ? _h : "");
     const query = __spreadProps(__spreadValues({}, this._taskQuery), { page: 1 });
     if (filter === "search") {
       if (event.type !== "input" || value === query.search) return;
@@ -3972,7 +4456,7 @@ var LernTauschPanel = class extends HTMLElement {
       this._exchange.setText(String((_a = target2.value) != null ? _a : ""));
     } else if (field === "file" && type === "change") {
       const file = (_b = target2.files) == null ? void 0 : _b[0];
-      if (file) void file.text().then((text2) => this._exchange.setText(text2, true));
+      if (file) void file.text().then((text3) => this._exchange.setText(text3, true));
     }
   }
 };

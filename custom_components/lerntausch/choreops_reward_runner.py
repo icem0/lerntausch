@@ -10,8 +10,8 @@ books the points and the reward is granted.
 Three rules shape the calls, and they are the ones of the bridge
 (:mod:`custom_components.lerntausch.choreops_report`):
 
-* **the public surface only** -- ``choreops.redeem_reward`` and
-  ``choreops.approve_reward``; no import of ChoreOps, no reading of its storage;
+* **the public surface only** -- ``choreops.approve_reward``; no import of
+  ChoreOps, no reading of its storage;
 * **the names, never ids** -- the reward name comes from the subentry, the user
   name from the child's ``choreops_link`` mapping, and the approver from that
   mapping as well (the deciding parent's own approver first, the mapping's
@@ -33,7 +33,7 @@ from .choreops_report import (
     SERVICE_APPROVE_REWARD,
     call_choreops,
 )
-from .logic import approver_for_decision, granted_pairs
+from .logic import approver_for_decision, solved_pairs
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -49,7 +49,8 @@ __all__ = [
     "run_choreops_reward_actions",
 ]
 
-#: The ChoreOps service that marks a reward as redeemed ("requested").
+#: The ChoreOps service that marks a reward as redeemed ("requested"). Not
+#: called any more (see the module text); kept for the callers that name it.
 SERVICE_REDEEM_REWARD = "redeem_reward"
 
 #: The note of a granted privilege whose child has no ChoreOps mapping.
@@ -71,10 +72,10 @@ async def run_choreops_reward_actions(
     skip: Sequence[tuple[str, str]] = (),
 ) -> tuple[str, ...]:
     """
-    Redeem and approve the ChoreOps rewards the transition from ``before`` earned.
+    Approve the ChoreOps rewards the transition from ``before`` earned.
 
-    Only a **granted** privilege runs a reward: a refusal or an expiry has
-    nothing to redeem. A child without a mapping cannot be named to ChoreOps, so
+    Every **solved** task runs the reward of its privilege: a refusal or an
+    expiry has nothing to grant. A child without a mapping cannot be named to ChoreOps, so
     the pair is reported and skipped; the same holds for a reward of another
     ChoreOps instance than the mapping of the child points into.
 
@@ -86,7 +87,7 @@ async def run_choreops_reward_actions(
     by_child = {link.child_id: link for link in links}
     skipped = set(skip)
     notes: list[str] = []
-    for child_id, privilege in granted_pairs(before, after):
+    for child_id, privilege in solved_pairs(before, after):
         if (child_id, privilege) in skipped:
             continue
         reward = by_privilege.get(privilege)
@@ -113,7 +114,7 @@ async def _run_reward(
     *,
     user_id: str | None,
 ) -> tuple[str, ...]:
-    """Redeem and approve one ChoreOps reward for the child of ``link``."""
+    """Approve one ChoreOps reward for the child of ``link`` (a direct grant)."""
     approver = approver_for_decision(link, user_id)
     if not approver:
         return (
@@ -126,15 +127,6 @@ async def _run_reward(
         "reward_name": reward.reward_name,
         "config_entry_id": reward.choreops_entry_id,
     }
-    redeem = await call_choreops(
-        hass,
-        SERVICE_REDEEM_REWARD,
-        data,
-        user_id=user_id,
-        subject=link.child_id,
-    )
-    if redeem:
-        return redeem
     if reward.cost_override is not None:
         data["cost_override"] = reward.cost_override
     return await call_choreops(

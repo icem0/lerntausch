@@ -1032,6 +1032,14 @@ this order:
 | Service | Fields |
 |---------|--------|
 | `choreops.redeem_reward` | `approver_name` (required), `user_name` (required), `reward_name` (required), `config_entry_id` (optional) |
+
+**Since v0.15.0 LernTausch calls `approve_reward` alone** (one per solved task):
+`redeem_reward` checks the reward's full cost against the child's points even
+with `cost_override = 0`, while `approve_reward` without a pending claim is
+ChoreOps' own grant path (`reward_manager.approve`, "Set to 0 for free grants",
+checked against 1.6.0). Both check the HA user of the call context: an admin, or
+an approver of that assignee in ChoreOps; a call without a user is not checked.
+
 | `choreops.approve_reward` | `approver_name` (required), `user_name` (required), `reward_name` (required), `cost_override` (optional number), `config_entry_id` (optional) |
 
 The **names** come from the mapping of §8 (`user_name`, the approver) and from

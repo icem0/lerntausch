@@ -207,6 +207,8 @@ EXPECTED_API: frozenset[str] = frozenset(
         "generate_math_task",
         "grade_matches",
         "granted_pairs",
+        "solved_pairs",
+        "solved_privileges",
         "history_days_from_options",
         "is_approved",
         "is_expiry_miss",

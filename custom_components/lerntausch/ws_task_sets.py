@@ -33,6 +33,7 @@ __all__ = [
     "CMD_DELETE_TASK_SET",
     "CMD_SAVE_TASK_SET",
     "handle_delete_task_set",
+    "parent_entry",
     "handle_delete_tasks",
     "handle_save_task_set",
 ]
@@ -46,7 +47,7 @@ _SET_FIELDS = (
 )
 
 
-def _parent_entry(
+def parent_entry(
     hass: HomeAssistant, connection: Any, command: str, msg: dict[str, Any]
 ) -> tuple[ConfigEntry, LernTauschCoordinator]:
     """Refuse everybody who is not a parent; return the entry and its coordinator."""
@@ -74,7 +75,7 @@ async def handle_delete_tasks(
     msg: dict[str, Any],
 ) -> dict[str, object]:
     """Delete the named tasks and every reference to them."""
-    entry, coordinator = _parent_entry(hass, connection, CMD_DELETE_TASKS, msg)
+    entry, coordinator = parent_entry(hass, connection, CMD_DELETE_TASKS, msg)
     return await delete_tasks(hass, entry, coordinator, msg["task_ids"])
 
 
@@ -99,7 +100,7 @@ async def handle_save_task_set(
     msg: dict[str, Any],
 ) -> dict[str, object]:
     """Create a task set or change one."""
-    entry, coordinator = _parent_entry(hass, connection, CMD_SAVE_TASK_SET, msg)
+    entry, coordinator = parent_entry(hass, connection, CMD_SAVE_TASK_SET, msg)
     fields = {key: msg[key] for key in _SET_FIELDS if key in msg}
     return await save_task_set(hass, entry, coordinator, fields)
 
@@ -119,5 +120,5 @@ async def handle_delete_task_set(
     msg: dict[str, Any],
 ) -> dict[str, object]:
     """Delete a task set; its tasks stay."""
-    entry, coordinator = _parent_entry(hass, connection, CMD_DELETE_TASK_SET, msg)
+    entry, coordinator = parent_entry(hass, connection, CMD_DELETE_TASK_SET, msg)
     return await delete_task_set(hass, entry, coordinator, msg["set_id"])

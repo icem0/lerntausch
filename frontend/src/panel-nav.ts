@@ -24,6 +24,8 @@ export function isUnauthorized(error: unknown): boolean {
 /** The page named in the URL's hash, the overview when it names none. */
 export function readTab(): PanelTab {
   const hash = typeof location === "undefined" ? "" : location.hash.replace(/^#/, "");
+  // The pages of the rules and of ChoreOps became the rewards page (Dec 2026).
+  if (hash === "rules" || hash === "choreops") return "rewards";
   return isPanelTab(hash) ? hash : "overview";
 }
 

@@ -31,7 +31,7 @@ from .logic import (
     expired_privileges,
     reward_payload,
     reward_service,
-    unlocked_privileges,
+    solved_privileges,
 )
 
 if TYPE_CHECKING:
@@ -53,7 +53,8 @@ async def run_reward_actions(
 
     Three things can happen, and each of them has its own action:
 
-    * a **granted** privilege runs the reward's ``action`` -- the reward itself;
+    * a **solved** task of the privilege runs the reward's ``action`` -- the
+      reward itself, every time a task is solved (not only the first time);
     * a **denied** answer and an **expired** challenge run the reward's
       ``revert_action``, if it has one -- the counter-action of a reward that
       did not happen.
@@ -64,7 +65,7 @@ async def run_reward_actions(
     """
     notes: list[str] = []
     by_privilege = {reward.privilege: reward for reward in rewards}
-    for privilege in unlocked_privileges(before, after):
+    for privilege in solved_privileges(before, after):
         reward = by_privilege.get(privilege)
         if reward is None:
             continue

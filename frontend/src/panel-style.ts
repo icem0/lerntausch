@@ -58,5 +58,8 @@ export const PANEL_STYLE = `
   td.actions { white-space: nowrap; }
   tr.inactive td { color: var(--secondary-text-color); }
   .chip.off { opacity: 0.55; text-decoration: line-through; }
+  .task-pick { max-height: 260px; overflow-y: auto; padding: 8px; border: 1px solid var(--divider-color); border-radius: 6px; }
+  details.block summary { cursor: pointer; font-weight: 600; }
+  ol.list li { margin-bottom: 4px; }
   label.check { display: inline-flex; flex-direction: row; align-items: center; gap: 4px; }
 `;

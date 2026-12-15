@@ -330,6 +330,23 @@ goes to every child whose class fits; a task in sets only to a child that one of
 its **enabled** sets is assigned to. `get_config` carries `task_sets`, the
 `sets` of each task and, per child, the `task_ids` the rotation may offer it.
 
+## `save_reward` / `delete_reward` / `save_choreops_child` (v0.15.0)
+
+The rewards page of the panel; all three are **parent-only**.
+
+| Command | Fields | Answer |
+| --- | --- | --- |
+| `lerntausch/save_reward` | `privilege` (the name), `task_ids`, `require_approval` (new: `true`), `choreops_reward` (empty: none), `choreops_entry_id` (only with several instances), `cost_override` (`null` = ChoreOps price, `0` = free), `config_entry_id` | `privilege`, `rule_id`, `choreops_reward` |
+| `lerntausch/delete_reward` | `privilege`, `config_entry_id` | `privilege` |
+| `lerntausch/save_choreops_child` | `child_id`, `user_name` (empty: disconnect), `approver_name`, `choreops_entry_id`, `config_entry_id` | `child_id`, `connected` |
+
+`save_reward` writes the `rule` and the `choreops_reward` subentry of the
+privilege together (an existing rule keeps its budgets); `delete_reward` removes
+the rule, the entity reward and the ChoreOps reward. Every ChoreOps name is
+checked against the names ChoreOps exposes; `get_config` carries them as
+`choreops: {installed, entries: [{entry_id, title, users, rewards, approvers}]}`.
+A reward fires for every solved task of its rule.
+
 ## Why child payloads cannot leak answers
 
 `ws_payload_filter.py` serialises a child view **only** by reading a fixed
