@@ -64,6 +64,9 @@ function inputFilter(panel: unknown, filter: string, value: string): void {
 
 afterEach(() => {
   vi.useRealTimers();
+  // The page of the panel is remembered in the URL's hash -- and the hash is
+  // shared by every test of the file (the tests run in one window).
+  if (typeof location !== "undefined") location.hash = "";
 });
 
 describe("the config panel element (AP21, AP80)", () => {

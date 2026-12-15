@@ -38,14 +38,12 @@ from .json_helpers import (
     _as_list,
     _as_mapping,
     _as_optional_bool,
-    _as_optional_int,
-    _as_optional_str,
-    _as_optional_str_tuple,
     _as_payload,
     _as_str,
     _as_str_tuple,
     _expect_keys,
 )
+from .models_child import Child, child_from_json
 from .models_validation import (
     validate_challenge,
     validate_child,
@@ -55,11 +53,7 @@ from .models_validation import (
     validate_task_result,
 )
 from .task_kinds import TaskKind, task_kind_of
-from .validation import (
-    MIN_STATE_VERSION,
-    validate_lockout_count,
-    validate_streak,
-)
+from .validation import MIN_STATE_VERSION
 
 if TYPE_CHECKING:
     from typing import Any
@@ -67,33 +61,6 @@ if TYPE_CHECKING:
     from .exercise_runs import ExerciseRun
     from .exercises import Exercise
     from .task_sets import TaskSet
-
-
-@dataclass(frozen=True)
-class Child:
-    """A child enrolled in the LernTausch rotation."""
-
-    child_id: str
-    name: str
-    grade: int
-    privileges: tuple[str, ...] = ()
-    ha_user_id: str | None = None
-    locked_until: str | None = None
-    # The person: the class follows the birth year (``logic/school.py``).
-    birth_year: int | None = None
-    school_type: str | None = None
-    # Strikes (the lockout grows with each) and the streak (two equal answers
-    # in a row move the class one step).
-    lockout_count: int = 0
-    streak: int = 0
-    # The per-child task filters (AP58); since v0.16.0 the blacklist of task ids
-    # is the list of **exceptions**. Optional, so an older document still loads.
-    allowed_task_ids: tuple[str, ...] = ()
-    allowed_topics: tuple[str, ...] = ()
-    blocked_task_ids: tuple[str, ...] = ()
-    blocked_topics: tuple[str, ...] = ()
-    #: Math questions of the class when none of the child's sets fits (config, never stored).
-    generate_math: bool = True
 
 
 @dataclass(frozen=True)
@@ -221,60 +188,6 @@ def state_from_json_text(text: str) -> State:
         msg = f"state: invalid JSON text: {exc}"
         raise ValueError(msg) from exc
     return state_from_json(parsed)
-
-
-def _as_count(mapping: Mapping[str, object], key: str) -> int:
-    """
-    Read a counter field, defaulting to 0 for a document written without it.
-
-    The counters of AP38 (``lockout_count``, ``streak``) are optional: a state
-    document written before AP38 does not carry them, and it still has to load.
-    """
-    value = mapping.get(key, 0)
-    if isinstance(value, bool) or not isinstance(value, int):
-        msg = f"{key}: expected an integer, got {type(value).__name__}"
-        raise ValueError(msg)
-    return value
-
-
-def child_from_json(data: object) -> Child:
-    """Build a validated ``Child`` from a plain dict or raise ``ValueError``."""
-    mapping = _as_mapping(data, "child")
-    _expect_keys(
-        mapping,
-        Child,
-        "child",
-        optional=(
-            "ha_user_id",
-            "birth_year",
-            "school_type",
-            "lockout_count",
-            "streak",
-            "allowed_task_ids",
-            "allowed_topics",
-            "blocked_task_ids",
-            "blocked_topics",
-            "generate_math",
-        ),
-    )
-    child = Child(
-        child_id=_as_str(mapping, "child_id"),
-        name=_as_str(mapping, "name"),
-        grade=_as_int(mapping, "grade"),
-        privileges=_as_str_tuple(mapping, "privileges"),
-        ha_user_id=_as_optional_str(mapping, "ha_user_id"),
-        locked_until=_as_optional_str(mapping, "locked_until"),
-        birth_year=_as_optional_int(mapping, "birth_year"),
-        school_type=_as_optional_str(mapping, "school_type"),
-        lockout_count=validate_lockout_count(_as_count(mapping, "lockout_count")),
-        streak=validate_streak(_as_count(mapping, "streak")),
-        allowed_task_ids=_as_optional_str_tuple(mapping, "allowed_task_ids"),
-        allowed_topics=_as_optional_str_tuple(mapping, "allowed_topics"),
-        blocked_task_ids=_as_optional_str_tuple(mapping, "blocked_task_ids"),
-        blocked_topics=_as_optional_str_tuple(mapping, "blocked_topics"),
-    )
-    validate_child(child)
-    return child
 
 
 def task_from_json(data: object) -> Task:

@@ -2,17 +2,23 @@
  * LernTausch frontend module -- the entry `tsup` builds (AP18).
  *
  * One module carries everything the frontend needs from this repository: the
- * custom cards (`window.customCards`), the card features
- * (`window.customCardFeatures`, AP21) and the web component of the config
- * panel (AP21). It is built into the integration folder and the integration
- * loads it itself -- served under `/lerntausch/frontend/` by
- * `hass.http.async_register_static_paths` and added as an extra module URL by
- * `frontend.add_extra_js_url` (see `custom_components/lerntausch/frontend_resources.py`).
- * That is why the Marketplace needs no second, dashboard-plugin repository
- * (`docs/marketplace.md`, `docs/dashboard_integration.md` §9 item 1).
+ * **two cards** of the dashboard (``lerntausch-child-card`` and
+ * ``lerntausch-parent-card``, AP90/AP91), the **old card** as an alias
+ * (``lerntausch-cards``, AP92), the card feature (``custom:lerntausch-progress``,
+ * AP21) and the web component of the config panel (AP21). It is built into the
+ * integration folder and the integration loads it itself -- served under
+ * ``/lerntausch/frontend/`` by ``hass.http.async_register_static_paths`` and
+ * added as an extra module URL by ``frontend.add_extra_js_url`` (see
+ * ``custom_components/lerntausch/frontend_resources.py``). That is why the
+ * Marketplace needs no second, dashboard-plugin repository
+ * (``docs/marketplace.md``, ``docs/dashboard_integration.md`` §9 item 1).
+ *
+ * The cards are **Lit** elements (AP89): the render is reactive, the input of
+ * a child keeps its focus while the state changes, and the animations are
+ * real CSS.
  */
 
-import { CARD_TYPE, LernTauschCardsCard, MODULE_VERSION } from "./lerntausch-cards";
+import { CARD_TYPE, MODULE_VERSION } from "./card-model";
 import {
   FEATURE_TYPE,
   type FeatureContext,
@@ -20,10 +26,17 @@ import {
   isProgressSupported,
 } from "./card-feature";
 import { type Hass } from "./card-model";
-import { pickerDescription } from "./card-model";
+import { pickerDescription } from "./dashboard/dashboard-config";
+import { CHILD_CARD_TYPE, LernTauschChildCard } from "./child-card/child-card";
+import { LernTauschLegacyCard } from "./legacy-card";
+import { PARENT_CARD_TYPE, LernTauschParentCard } from "./parent-card/parent-card";
 import { LernTauschPanel, PANEL_TYPE } from "./panel";
 
-customElements.define(CARD_TYPE, LernTauschCardsCard);
+customElements.define(CHILD_CARD_TYPE, LernTauschChildCard);
+customElements.define(PARENT_CARD_TYPE, LernTauschParentCard);
+// The old card stays registered: a dashboard that was written by hand keeps
+// working (AP92). It is not in the picker any more.
+customElements.define(CARD_TYPE, LernTauschLegacyCard);
 // The card feature of AP21: the progress of the child in the tile card of
 // Home Assistant (and in a Mushroom card, whose ``features:`` take it too).
 customElements.define(FEATURE_TYPE, LernTauschProgressFeature);
@@ -56,18 +69,33 @@ const browserWindow = window as unknown as {
 const customCards: PickerEntry[] = browserWindow.customCards || [];
 
 browserWindow.customCards = customCards;
+const language = navigator.language;
 customCards.push({
-  type: CARD_TYPE,
-  name: "LernTausch",
+  type: CHILD_CARD_TYPE,
+  name: "LernTausch – Kind",
   // The description follows the language of the browser (AP50): it used to be
   // a hard-wired English sentence, so a German dashboard offered an English
   // card.
-  description: pickerDescription(navigator.language),
+  description: pickerDescription(language),
   preview: false,
   // The version is in the URL, so a card that is loaded out of a stale module
   // still points a user at the docs of the build they actually got.
   documentationURL: `https://github.com/icem0/lerntausch/tree/v${MODULE_VERSION}`,
 });
+customCards.push({
+  type: PARENT_CARD_TYPE,
+  name: "LernTausch – Eltern",
+  description: parentDescription(language),
+  preview: false,
+  documentationURL: `https://github.com/icem0/lerntausch/tree/v${MODULE_VERSION}`,
+});
+
+/** The description of the parent card in the picker. */
+function parentDescription(language: string): string {
+  return (language || "en").toLowerCase().startsWith("de")
+    ? "Offene Freigaben und der Stand aller Kinder"
+    : "Open approvals and the progress of every child";
+}
 
 // The feature picker of the card editor reads this list. The feature is only
 // offered for a card that is about a LernTausch status sensor -- the

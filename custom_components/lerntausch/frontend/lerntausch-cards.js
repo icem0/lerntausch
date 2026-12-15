@@ -1,6 +1,6 @@
 /*! LernTausch dashboard module -- built from frontend/src by tsup.
- * Version 0.17.1: the integration registers it as
- * /lerntausch/frontend/lerntausch-cards.js?v=0.17.1, and that query is the
+ * Version 0.18.0: the integration registers it as
+ * /lerntausch/frontend/lerntausch-cards.js?v=0.18.0, and that query is the
  * cache handle, since the file is served with long-lived cache headers. */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -9,131 +9,23 @@ var __getOwnPropSymbols = Object.getOwnPropertySymbols;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
 var __propIsEnum = Object.prototype.propertyIsEnumerable;
 var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
-var __spreadValues = (a, b) => {
-  for (var prop in b || (b = {}))
-    if (__hasOwnProp.call(b, prop))
-      __defNormalProp(a, prop, b[prop]);
+var __spreadValues = (a3, b3) => {
+  for (var prop in b3 || (b3 = {}))
+    if (__hasOwnProp.call(b3, prop))
+      __defNormalProp(a3, prop, b3[prop]);
   if (__getOwnPropSymbols)
-    for (var prop of __getOwnPropSymbols(b)) {
-      if (__propIsEnum.call(b, prop))
-        __defNormalProp(a, prop, b[prop]);
+    for (var prop of __getOwnPropSymbols(b3)) {
+      if (__propIsEnum.call(b3, prop))
+        __defNormalProp(a3, prop, b3[prop]);
     }
-  return a;
+  return a3;
 };
-var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
+var __spreadProps = (a3, b3) => __defProps(a3, __getOwnPropDescs(b3));
 
 // src/card-model.ts
 var CARD_TYPE = "lerntausch-cards";
 var DOMAIN = "lerntausch";
-var DE = {
-  noChild: "Kein LernTausch-Kind gefunden. Bitte die Integration einrichten.",
-  noChallenge: "Keine offene Aufgabe.",
-  offer: "Aufgabe stellen",
-  submit: "Antwort senden",
-  answer: "Antwort",
-  correct: "Richtig!",
-  wrong: "Leider falsch. Neuer Versuch?",
-  locked: "Gesperrt bis",
-  attempts: "Versuch",
-  due: "F\xE4llig",
-  grade: "Klasse",
-  schoolType: "Schulart",
-  pin: "PIN (nur Anzeigeschutz)",
-  unlock: "Entsperren",
-  wrongPin: "Falsche PIN.",
-  error: "Fehler",
-  loading: "Lade \u2026",
-  approvals: "Offene Freigaben",
-  approve: "Freigeben",
-  deny: "Ablehnen",
-  noApprovals: "Keine offenen Freigaben.",
-  approved: "Antwort freigegeben.",
-  denied: "Antwort abgelehnt.",
-  statistics: "Statistik",
-  statChild: "Kind",
-  statToday: "Heute",
-  statWeek: "7 Tage",
-  statTotal: "Gesamt",
-  statRate: "Richtig",
-  statAttempts: "\xD8 Versuche",
-  statOpen: "Offen",
-  noStatistics: "Noch keine Ergebnisse.",
-  statNote: "Richtig/gel\xF6st; Gesamt im Verlaufsfenster der Integration.",
-  phases: {
-    idle: "Bereit",
-    offered: "Aufgabe offen",
-    answered: "Antwort abgegeben",
-    unlocked: "Freigeschaltet",
-    graded: "Bewertet",
-    locked_out: "Gesperrt",
-    expired: "Aufgabe abgelaufen"
-  }
-};
-var EN = {
-  noChild: "No LernTausch child found. Set up the integration first.",
-  noChallenge: "No open challenge.",
-  offer: "Offer a challenge",
-  submit: "Send answer",
-  answer: "Answer",
-  correct: "Correct!",
-  wrong: "Not quite. Try again?",
-  locked: "Locked until",
-  attempts: "Attempt",
-  due: "Due",
-  grade: "Class",
-  schoolType: "School type",
-  pin: "PIN (display guard only)",
-  unlock: "Unlock",
-  wrongPin: "Wrong PIN.",
-  error: "Error",
-  loading: "Loading \u2026",
-  approvals: "Open approvals",
-  approve: "Approve",
-  deny: "Deny",
-  noApprovals: "No open approvals.",
-  approved: "Answer approved.",
-  denied: "Answer denied.",
-  statistics: "Statistics",
-  statChild: "Child",
-  statToday: "Today",
-  statWeek: "7 days",
-  statTotal: "Total",
-  statRate: "Correct",
-  statAttempts: "Avg. attempts",
-  statOpen: "Open",
-  noStatistics: "No results yet.",
-  statNote: "Correct/solved; total within the history window of the integration.",
-  phases: {
-    idle: "Ready",
-    offered: "Challenge open",
-    answered: "Answer sent",
-    unlocked: "Unlocked",
-    graded: "Graded",
-    locked_out: "Locked",
-    expired: "Challenge expired"
-  }
-};
-var PICKER_DESCRIPTION = {
-  de: "Status, Klasse, Schulart und die offene Aufgabe eines LernTausch-Kindes",
-  en: "Status, class, school type and the open challenge of one LernTausch child"
-};
-function pickerDescription(language) {
-  return (language || "en").toLowerCase().startsWith("de") ? PICKER_DESCRIPTION.de : PICKER_DESCRIPTION.en;
-}
-function stringsFor(language, overrides) {
-  const base = (language || "en").toLowerCase().startsWith("de") ? DE : EN;
-  if (!overrides) return base;
-  const strings = __spreadProps(__spreadValues({}, base), { phases: __spreadValues({}, base.phases) });
-  const plain = overrides.strings;
-  for (const field of Object.keys(plain)) {
-    const value = plain[field];
-    if (typeof value === "string" && value) strings[field] = value;
-  }
-  for (const [phase, value] of Object.entries(overrides.phases)) {
-    if (value) strings.phases[phase] = value;
-  }
-  return strings;
-}
+var MODULE_VERSION = "0.18.0";
 function escapeHtml(value) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
@@ -141,465 +33,203 @@ function errorMessage(error) {
   if (error instanceof Error) return error.message;
   return String(error);
 }
-function formatTime(value, language) {
+function formatTime(value, language2) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
   try {
-    return date.toLocaleString(language, {
+    return date.toLocaleString(language2, {
       year: "numeric",
       month: "2-digit",
       day: "2-digit",
       hour: "2-digit",
       minute: "2-digit"
     });
-  } catch (e) {
+  } catch (e4) {
     return date.toLocaleString();
   }
 }
 
-// src/card-approvals.ts
-function resolveApprovals(state) {
-  const records = state == null ? void 0 : state.pending_approvals;
-  if (!Array.isArray(records)) return { present: false, groups: [] };
-  const groups = [];
-  const byChild = /* @__PURE__ */ new Map();
-  for (const record of records) {
-    const entry = approvalEntry(record);
-    if (!entry) continue;
-    let group = byChild.get(entry.childId);
-    if (!group) {
-      group = { childId: entry.childId, childName: entry.childName, entries: [] };
-      byChild.set(entry.childId, group);
-      groups.push(group);
-    }
-    group.entries.push(entry);
-  }
-  return { present: true, groups };
-}
-function approvalEntry(record) {
-  var _a, _b, _c;
-  const challengeId = trimmed(record == null ? void 0 : record.challenge_id);
-  if (!challengeId) return void 0;
-  return {
-    challengeId,
-    childId: (_a = trimmed(record == null ? void 0 : record.child_id)) != null ? _a : "",
-    childName: (_b = trimmed(record == null ? void 0 : record.child_name)) != null ? _b : "",
-    question: (_c = trimmed(record == null ? void 0 : record.question)) != null ? _c : "",
-    answer: answerText(record == null ? void 0 : record.given_answer, record == null ? void 0 : record.options),
-    attempts: typeof (record == null ? void 0 : record.attempts) === "number" ? record.attempts : void 0,
-    resolvedAt: trimmed(record == null ? void 0 : record.resolved_at)
-  };
-}
-function answerText(given, options2) {
-  if (options2 && options2.length > 0) {
-    const values = Array.isArray(given) ? given : [given];
-    return values.map((value) => optionText(value, options2)).join(", ");
-  }
-  return rawText(given);
-}
-function optionText(value, options2) {
-  if (typeof value === "number" && Number.isInteger(value) && value >= 0 && value < options2.length) {
-    return options2[value];
-  }
-  return rawText(value);
-}
-function rawText(value) {
-  var _a;
-  if (value === null || value === void 0) return "";
-  if (typeof value === "string") return value;
-  if (typeof value === "number" || typeof value === "boolean") return String(value);
-  return (_a = JSON.stringify(value)) != null ? _a : "";
-}
-function trimmed(value) {
-  return typeof value === "string" && value.trim() ? value.trim() : void 0;
-}
-
-// src/card-entity.ts
-function statusFromEntity(hass, entityId) {
-  if (!hass || !entityId) return void 0;
-  const entity = hass.states[entityId];
-  if (!entity) return void 0;
-  const attributes = entity.attributes;
-  return {
-    phase: entity.state,
-    locked: attributes.locked === true,
-    attempts: typeof attributes.attempts_used === "number" ? attributes.attempts_used : null,
-    maxAttempts: typeof attributes.max_attempts === "number" ? attributes.max_attempts : null,
-    dueAt: typeof attributes.challenge_due_at === "string" ? attributes.challenge_due_at : null
-  };
-}
-function withEntityStatus(status4, entity) {
-  return __spreadProps(__spreadValues({}, status4 != null ? status4 : { phase: "", locked: false }), {
-    phase: entity.phase,
-    locked: entity.locked,
-    attempts: entity.attempts,
-    maxAttempts: entity.maxAttempts,
-    dueAt: entity.dueAt
-  });
-}
-function withPersonStatus(status4, person) {
-  var _a;
-  return __spreadProps(__spreadValues({}, status4 != null ? status4 : { phase: "", locked: false }), {
-    name: person == null ? void 0 : person.name,
-    grade: person == null ? void 0 : person.grade,
-    schoolType: person == null ? void 0 : person.schoolType,
-    lockedUntil: (_a = person == null ? void 0 : person.lockedUntil) != null ? _a : null
-  });
-}
-
-// src/card-child.ts
-var STATUS_KEY = "status";
-var STATUS_SUFFIX = `_${STATUS_KEY}`;
-function looksLikeEntityId(value) {
-  return /^[a-z][a-z0-9_]*\.[a-z0-9_]+$/.test(value);
-}
-function statusEntities(hass) {
-  if (!hass) return [];
-  return Object.values(hass.entities || {}).filter(
-    (entity) => entity.platform === DOMAIN && entity.translation_key === STATUS_KEY
-  ).map((entity) => entity.entity_id).filter((entityId) => typeof entityId === "string");
-}
-function childIdOfEntity(hass, entityId) {
-  if (!hass) return void 0;
-  const entity = (hass.entities || {})[entityId];
-  const deviceId = entity == null ? void 0 : entity.device_id;
-  if (!deviceId) return void 0;
-  const device = (hass.devices || {})[deviceId];
-  for (const [domain, identifier] of (device == null ? void 0 : device.identifiers) || []) {
-    if (domain === DOMAIN && identifier) return identifier;
-  }
-  return void 0;
-}
-function statusEntityOfChild(hass, childId) {
-  if (!hass) return void 0;
-  for (const entity of Object.values(hass.entities || {})) {
-    if (entity.platform !== DOMAIN || entity.translation_key !== STATUS_KEY) continue;
-    const deviceId = entity.device_id;
-    if (!deviceId) continue;
-    const device = (hass.devices || {})[deviceId];
-    const owns = ((device == null ? void 0 : device.identifiers) || []).some(
-      ([domain, identifier]) => domain === DOMAIN && identifier === childId
-    );
-    if (owns) return entity.entity_id;
-  }
-  return void 0;
-}
-function childIdFromView(state, entityId) {
-  const children = (state == null ? void 0 : state.children) || [];
-  for (const child of children) {
-    const named = child.entity_id || child.status_entity;
-    if (named && named === entityId) {
-      return { childId: child.child_id, exact: true };
-    }
-  }
-  const slug = nameSlugOfEntity(entityId);
-  if (!slug) return { exact: false };
-  for (const child of children) {
-    const id = child.child_id;
-    if (!id) continue;
-    if (id === slug || id.replace(/-/g, "_") === slug) {
-      return { childId: id, exact: false };
-    }
-    if (child.name && slugify(child.name) === slug) {
-      return { childId: id, exact: false };
-    }
-  }
-  return { exact: false };
-}
-function resolveConfiguredChild(config, state, hass) {
-  const configuredEntity = entityOf(config == null ? void 0 : config.child_entity) || entityOf(config == null ? void 0 : config.child_id);
-  const configuredChild = childOf(config == null ? void 0 : config.child_id);
-  if (configuredEntity) {
-    const exact = childIdOfEntity(hass, configuredEntity);
-    if (exact) return { childId: exact, entityId: configuredEntity, exact: true };
-    const fromView = childIdFromView(state, configuredEntity);
-    if (fromView.childId) {
-      return {
-        childId: fromView.childId,
-        entityId: configuredEntity,
-        exact: fromView.exact
-      };
-    }
-    return { childId: configuredChild, entityId: configuredEntity, exact: false };
-  }
-  if (configuredChild) {
-    return {
-      childId: configuredChild,
-      entityId: statusEntityOfChild(hass, configuredChild),
-      exact: true
-    };
-  }
-  return { exact: false };
-}
-function entityOf(value) {
-  const trimmed3 = value == null ? void 0 : value.trim();
-  if (!trimmed3 || !looksLikeEntityId(trimmed3)) return void 0;
-  return trimmed3;
-}
-function childOf(value) {
-  const trimmed3 = value == null ? void 0 : value.trim();
-  if (!trimmed3 || looksLikeEntityId(trimmed3)) return void 0;
-  return trimmed3;
-}
-function nameSlugOfEntity(entityId) {
-  const objectId = entityId.split(".")[1];
-  if (!objectId || !objectId.endsWith(STATUS_SUFFIX)) return void 0;
-  const slug = objectId.slice(0, -STATUS_SUFFIX.length);
-  return slug || void 0;
-}
-function slugify(text4) {
-  return text4.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_+|_+$/g, "").toLowerCase();
-}
-
-// src/card-binding.ts
-var ChildBinding = class {
-  /**
-   * Find the child the card speaks for.
-   *
-   * The resolution runs from the configured sensor to the child id (AP48) and
-   * never depends on the registries being loaded already: the view names the
-   * children too, and if neither is known yet the card simply has no child
-   * for the moment (AP49).
-   *
-   * The **child view** names its own child (AP47): the configuration may not
-   * take that child away from the card -- the viewer is the authority.
-   *
-   * The resolved id is returned when it was determined rather than guessed:
-   * only an exact one may be written back into the configuration.
-   */
-  resolve(config, state, hass) {
-    if (!hass) return void 0;
-    const resolution = resolveConfiguredChild(config, state, hass);
-    const viewer = state == null ? void 0 : state.viewer;
-    const target2 = viewer || resolution.childId;
-    if (target2 && target2 !== this.childId) {
-      this.adopt(target2, viewer ? void 0 : resolution.entityId, hass);
-    } else if (!viewer && resolution.entityId) {
-      this.statusEntity = resolution.entityId;
-    }
-    return resolution.childId && resolution.exact ? resolution.childId : void 0;
-  }
-  /**
-   * Point the card at another child.
-   *
-   * The status entity and the cached status belong to the child they were
-   * read for, so both are dropped when the child changes -- otherwise the
-   * card would show the previous child's name next to the new child's task.
-   */
-  adopt(childId, entityId, hass) {
-    this.childId = childId;
-    this.statusEntity = entityId || statusEntityOfChild(hass, childId);
-    this.status = void 0;
-    this.person = void 0;
-  }
-  /**
-   * Merge the workflow facts of the entity into the status.
-   *
-   * The entity knows the rotation; the person data comes from the view and
-   * stays where it is.
-   */
-  updateFromEntities(hass) {
-    const status4 = statusFromEntity(hass, this.statusEntity);
-    if (!status4) return;
-    this.status = withEntityStatus(this.status, status4);
-  }
-  /**
-   * Merge the person data of the view into the status.
-   *
-   * The name, the class, the school type and the end of the lockout are facts
-   * about a *person*, so they travel in the rights-filtered WebSocket view
-   * (AP35) and not in the shared entity attribute. They are replaced as a
-   * whole -- a card that changes its child must not keep the old name.
-   */
-  applyPersonStatus(person) {
-    this.person = person;
-    this.status = withPersonStatus(this.status, person);
-  }
-};
-
-// src/card-statistics.ts
-var DAY_MS = 24 * 60 * 60 * 1e3;
-function resolveStatistics(state, now) {
-  var _a;
-  if (!state || !Array.isArray(state.results) || !Array.isArray(state.children)) {
-    return { present: false, children: [] };
-  }
-  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  const startOfWeek = startOfToday - 6 * DAY_MS;
-  const resolved = new Set(
-    state.results.map((result) => result == null ? void 0 : result.challenge_id).filter((id) => typeof id === "string")
-  );
-  const rows = [];
-  for (const child of state.children) {
-    const childId = typeof (child == null ? void 0 : child.child_id) === "string" ? child.child_id : "";
-    if (!childId) continue;
-    const results = state.results.filter((result) => (result == null ? void 0 : result.child_id) === childId);
-    const total = tally(results);
-    const today = tally(results.filter((result) => since(result, startOfToday)));
-    const week = tally(results.filter((result) => since(result, startOfWeek)));
-    const attempts = results.filter((result) => result.correct === true && typeof result.attempts === "number").map((result) => result.attempts);
-    const open = ((_a = state.challenges) != null ? _a : []).filter(
-      (challenge) => (challenge == null ? void 0 : challenge.child_id) === childId && typeof challenge.challenge_id === "string" && !resolved.has(challenge.challenge_id)
-    ).length;
-    rows.push({
-      childId,
-      name: typeof child.name === "string" && child.name.trim() ? child.name.trim() : childId,
-      today,
-      week,
-      total,
-      rate: total.solved > 0 ? Math.round(100 * total.correct / total.solved) : void 0,
-      attempts: attempts.length > 0 ? roundOne(average(attempts)) : void 0,
-      open
-    });
-  }
-  return { present: true, children: rows };
-}
-function tally(results) {
-  return {
-    solved: results.length,
-    correct: results.filter((result) => result.correct === true).length
-  };
-}
-function since(result, start) {
-  if (typeof result.resolved_at !== "string" || !result.resolved_at) return false;
-  const moment = new Date(result.resolved_at).getTime();
-  return !Number.isNaN(moment) && moment >= start;
-}
-function average(values) {
-  return values.reduce((sum, value) => sum + value, 0) / values.length;
-}
-function roundOne(value) {
-  return Math.round(value * 10) / 10;
-}
-
-// src/card-config.ts
-var FORM_LABELS = {
-  child_entity: { de: "Kind", en: "Child" },
-  child_id: { de: "Kind-ID", en: "Child id" },
-  pin: { de: "PIN (optional)", en: "PIN (optional)" },
-  title: { de: "Titel (optional)", en: "Title (optional)" },
-  show_approvals: { de: "Freigaben anzeigen", en: "Show approvals" },
-  show_statistics: { de: "Statistik anzeigen", en: "Show statistics" }
-};
-function configLabel(name, german) {
-  const label = FORM_LABELS[name];
-  return label ? german ? label.de : label.en : name;
-}
-function normalizeCardConfig(config) {
-  if (!config || typeof config !== "object") {
-    throw new Error(`${CARD_TYPE}: a configuration object is required`);
-  }
-  const raw = config;
-  const nested = raw.config;
-  const source2 = nested && typeof nested === "object" ? nested : raw;
-  return {
-    child_entity: optionalText(source2.child_entity, "child_entity"),
-    child_id: optionalText(source2.child_id, "child_id"),
-    pin: optionalText(source2.pin, "pin"),
-    title: optionalText(source2.title, "title"),
-    show_approvals: optionalBoolean(source2.show_approvals, "show_approvals"),
-    show_statistics: optionalBoolean(source2.show_statistics, "show_statistics")
-  };
-}
-function optionalText(value, name) {
-  if (value === void 0 || value === null) return void 0;
-  if (typeof value !== "string") {
-    throw new Error(`${CARD_TYPE}: ${name} must be a string`);
-  }
-  const trimmed3 = value.trim();
-  return trimmed3 || void 0;
-}
-function optionalBoolean(value, name) {
-  if (value === void 0 || value === null) return false;
-  if (typeof value !== "boolean") {
-    throw new Error(`${CARD_TYPE}: ${name} must be a boolean`);
-  }
-  return value;
-}
-function configForm(german) {
-  return {
-    schema: [
-      {
-        name: "child_entity",
-        required: true,
-        selector: {
-          entity: { filter: { integration: DOMAIN, domain: "sensor" } }
-        }
-      },
-      { name: "pin", selector: { text: { type: "password" } } },
-      { name: "title", selector: { text: {} } },
-      {
-        // The parent's waiting answers (AP62). The switch is off by default:
-        // the card is the child's card, and the approvals are the parent's
-        // opt-in.
-        name: "show_approvals",
-        selector: { boolean: {} }
-      },
-      // The learning statistics of every child (AP20), the parent's opt-in too.
-      { name: "show_statistics", selector: { boolean: {} } }
-    ],
-    computeLabel: (schema) => configLabel(schema.name, german)
-  };
-}
-function stubConfig(hass) {
-  const entities = statusEntities(hass);
-  return entities.length === 1 ? { child_entity: entities[0] } : {};
-}
-function pinKey(config) {
-  const scope = (config == null ? void 0 : config.child_entity) || (config == null ? void 0 : config.child_id) || "unknown";
-  return `lerntausch-pin-${scope}`;
-}
-function sameChild(before, after) {
-  if (before.child_entity && after.child_entity) {
-    return before.child_entity === after.child_entity;
-  }
-  if (before.child_id && after.child_id) {
-    return before.child_id === after.child_id;
-  }
-  return before.child_entity === after.child_entity && before.child_id === after.child_id;
-}
-
-// src/card-i18n.ts
+// src/ui/i18n.ts
 var CARD_CATEGORY = "selector";
 var CARD_DOMAIN = "lerntausch";
 var CARD_BLOCK = "card";
+var DE = {
+  level: "Level",
+  points: "Punkte",
+  streak: "Serie",
+  streakDays: "Tage in Folge",
+  class: "Klasse",
+  schoolType: "Schulart",
+  noChallenge: "Keine offene Aufgabe.",
+  offer: "Aufgabe stellen",
+  answer: "Deine Antwort",
+  submit: "Antwort senden",
+  correct: "Richtig!",
+  wrong: "Leider falsch.",
+  tryAgain: "Nochmal versuchen",
+  attempts: "Versuch",
+  due: "F\xE4llig",
+  remaining: "Noch",
+  locked: "Gesperrt bis",
+  expired: "Die Aufgabe ist abgelaufen.",
+  expiredHint: "Frag deine Eltern nach einer neuen Aufgabe.",
+  awaitingApproval: "Deine Antwort wartet auf die Freigabe.",
+  awaitingApprovalHint: "Mama oder Papa entscheidet \u2013 du bekommst gleich Bescheid.",
+  denied: "Die Antwort wurde abgelehnt.",
+  deniedHint: "Frag deine Eltern, was daran nicht passt.",
+  unlocked: "Freigeschaltet!",
+  allDone: "Alles erledigt \u2013 stark!",
+  today: "Heute",
+  goal: "Tagesziel",
+  badges: "Abzeichen",
+  noBadges: "Noch keine Abzeichen \u2013 die erste Aufgabe bringt eins.",
+  exercise: "\xDCbung",
+  exerciseProgress: "geschafft",
+  reward: "Belohnung",
+  approvals: "Offene Freigaben",
+  noApprovals: "Alles freigegeben \u2013 nichts wartet auf dich.",
+  approve: "Freigeben",
+  deny: "Ablehnen",
+  approved: "Antwort freigegeben.",
+  denied_answer: "Antwort abgelehnt.",
+  approveAll: "Alle freigeben",
+  parentOnly: "Diese Karte ist f\xFCr Elternkonten.",
+  children: "Deine Kinder",
+  week: "Diese Woche",
+  openTasks: "Offen",
+  unlockReward: "L\xF6st aus",
+  pin: "PIN (nur Anzeigeschutz)",
+  unlock: "Entsperren",
+  wrongPin: "Falsche PIN.",
+  error: "Fehler",
+  loading: "Lade \u2026"
+};
+var EN = {
+  level: "Level",
+  points: "Points",
+  streak: "Streak",
+  streakDays: "days in a row",
+  class: "Class",
+  schoolType: "School type",
+  noChallenge: "No open challenge.",
+  offer: "Offer a challenge",
+  answer: "Your answer",
+  submit: "Send answer",
+  correct: "Correct!",
+  wrong: "Not quite.",
+  tryAgain: "Try again",
+  attempts: "Attempt",
+  due: "Due",
+  remaining: "Left",
+  locked: "Locked until",
+  expired: "The challenge expired.",
+  expiredHint: "Ask your parents for a new task.",
+  awaitingApproval: "Your answer waits for the approval.",
+  awaitingApprovalHint: "Mum or dad decides \u2013 you will hear soon.",
+  denied: "The answer was denied.",
+  deniedHint: "Ask your parents what was not right.",
+  unlocked: "Unlocked!",
+  allDone: "All done \u2013 well done!",
+  today: "Today",
+  goal: "Daily goal",
+  badges: "Badges",
+  noBadges: "No badge yet \u2013 the first task brings one.",
+  exercise: "Exercise",
+  exerciseProgress: "done",
+  reward: "Reward",
+  approvals: "Open approvals",
+  noApprovals: "Everything approved \u2013 nothing waits for you.",
+  approve: "Approve",
+  deny: "Deny",
+  approved: "Answer approved.",
+  denied_answer: "Answer denied.",
+  approveAll: "Approve all",
+  parentOnly: "This card is for parent accounts.",
+  children: "Your children",
+  week: "This week",
+  openTasks: "Open",
+  unlockReward: "Unlocks",
+  pin: "PIN (display guard only)",
+  unlock: "Unlock",
+  wrongPin: "Wrong PIN.",
+  error: "Error",
+  loading: "Loading \u2026"
+};
+var DE_PHASES = {
+  idle: "Bereit",
+  offered: "Aufgabe offen",
+  answered: "Antwort abgegeben",
+  unlocked: "Freigeschaltet",
+  graded: "Bewertet",
+  locked_out: "Gesperrt",
+  expired: "Aufgabe abgelaufen",
+  awaiting_approval: "Wartet auf Freigabe",
+  denied: "Abgelehnt"
+};
+var EN_PHASES = {
+  idle: "Ready",
+  offered: "Challenge open",
+  answered: "Answer sent",
+  unlocked: "Unlocked",
+  graded: "Graded",
+  locked_out: "Locked",
+  expired: "Challenge expired",
+  awaiting_approval: "Waiting for approval",
+  denied: "Denied"
+};
 function cardKey(name) {
   return `component.${CARD_DOMAIN}.${CARD_CATEGORY}.${CARD_BLOCK}.options.${name}`;
 }
 var STRING_NAMES = {
-  noChild: "no_child",
+  level: "level",
+  points: "points",
+  streak: "streak",
+  streakDays: "streak_days",
+  class: "class",
+  schoolType: "school_type",
   noChallenge: "no_challenge",
   offer: "offer",
-  submit: "submit",
   answer: "answer",
+  submit: "submit",
   correct: "correct",
   wrong: "wrong",
-  locked: "locked",
+  tryAgain: "try_again",
   attempts: "attempts",
   due: "due",
-  grade: "grade",
-  schoolType: "school_type",
+  remaining: "remaining",
+  locked: "locked",
+  expired: "expired",
+  expiredHint: "expired_hint",
+  awaitingApproval: "awaiting_approval",
+  awaitingApprovalHint: "awaiting_approval_hint",
+  denied: "denied",
+  deniedHint: "denied_hint",
+  unlocked: "unlocked",
+  allDone: "all_done",
+  today: "today",
+  goal: "goal",
+  badges: "badges",
+  noBadges: "no_badges",
+  exercise: "exercise",
+  exerciseProgress: "exercise_progress",
+  reward: "reward",
+  approvals: "approvals",
+  noApprovals: "no_approvals",
+  approve: "approve",
+  deny: "deny",
+  approved: "approved",
+  denied_answer: "denied_answer",
+  approveAll: "approve_all",
+  parentOnly: "parent_only",
+  children: "children",
+  week: "week",
+  openTasks: "open_tasks",
+  unlockReward: "unlock_reward",
   pin: "pin",
   unlock: "unlock",
   wrongPin: "wrong_pin",
   error: "error",
-  loading: "loading",
-  approvals: "approvals",
-  approve: "approve",
-  deny: "deny",
-  noApprovals: "no_approvals",
-  approved: "approved",
-  denied: "denied",
-  statistics: "statistics",
-  statChild: "stat_child",
-  statToday: "stat_today",
-  statWeek: "stat_week",
-  statTotal: "stat_total",
-  statRate: "stat_rate",
-  statAttempts: "stat_attempts",
-  statOpen: "stat_open",
-  noStatistics: "no_statistics",
-  statNote: "stat_note"
+  loading: "loading"
 };
 var PHASE_NAMES = {
   idle: "phases_idle",
@@ -608,787 +238,77 @@ var PHASE_NAMES = {
   unlocked: "phases_unlocked",
   graded: "phases_graded",
   locked_out: "phases_locked_out",
-  expired: "phases_expired"
+  expired: "phases_expired",
+  awaiting_approval: "phases_awaiting_approval",
+  denied: "phases_denied"
 };
-async function loadCardStrings(hass) {
+function textFor(language2, overrides) {
+  var _a6, _b2;
+  const german = (language2 || "en").toLowerCase().startsWith("de");
+  const strings = __spreadValues({}, german ? DE : EN);
+  const phases = __spreadValues({}, german ? DE_PHASES : EN_PHASES);
+  for (const [field, value] of Object.entries((_a6 = overrides == null ? void 0 : overrides.strings) != null ? _a6 : {})) {
+    if (typeof value === "string" && value) {
+      strings[field] = value;
+    }
+  }
+  for (const [phase, value] of Object.entries((_b2 = overrides == null ? void 0 : overrides.phases) != null ? _b2 : {})) {
+    if (typeof value === "string" && value) {
+      phases[phase] = value;
+    }
+  }
+  return { strings, phases };
+}
+async function loadDashboardText(hass) {
   const overrides = { strings: {}, phases: {} };
   const load = hass.loadBackendTranslation;
   if (!load) return overrides;
   let localize;
   try {
     localize = await load(CARD_CATEGORY, CARD_DOMAIN);
-  } catch (e) {
+  } catch (e4) {
     return overrides;
   }
   for (const [field, name] of Object.entries(STRING_NAMES)) {
     const value = localize(cardKey(name));
-    if (value) overrides.strings[field] = value;
+    if (value && overrides.strings) {
+      overrides.strings[field] = value;
+    }
   }
   for (const [phase, name] of Object.entries(PHASE_NAMES)) {
     const value = localize(cardKey(name));
-    if (value) overrides.phases[phase] = value;
+    if (value && overrides.phases) {
+      overrides.phases[phase] = value;
+    }
   }
   return overrides;
 }
-var CardStrings = class {
-  /** The strings of Home Assistant, once they have arrived. */
-  get overrides() {
-    return this._overrides;
+var TextController = class {
+  constructor(host) {
+    this._host = host;
+    this.host = host;
+    host.addController(this);
   }
-  /**
-   * Load the strings of a language and report whether they have arrived.
-   *
-   * The card renders again when they have: the strings are part of the
-   * markup, so the card has to show them as soon as they are there.
-   */
-  async load(hass, language) {
-    if (this._language === language) return false;
-    this._language = language;
-    const overrides = await loadCardStrings(hass);
-    if (this._language !== language) return false;
+  /** The texts of the current language. */
+  get text() {
+    return textFor(this._language, this._overrides);
+  }
+  /** Load the texts of a language; the host renders again when they arrive. */
+  async load(hass, language2) {
+    if (this._language === language2) return;
+    this._language = language2;
+    const overrides = await loadDashboardText(hass);
+    if (this._language !== language2) return;
     this._overrides = overrides;
-    return true;
-  }
-};
-
-// src/card-pin.ts
-function pinUnlocked(config) {
-  if (!(config == null ? void 0 : config.pin)) return true;
-  try {
-    return window.sessionStorage.getItem(pinKey(config)) === "1";
-  } catch (e) {
-    return false;
-  }
-}
-function rememberUnlock(config) {
-  try {
-    window.sessionStorage.setItem(pinKey(config), "1");
-  } catch (e) {
-  }
-}
-
-// src/card-state.ts
-function resolveCardState(state, configuredChildId) {
-  var _a;
-  const viewer = trimmed2(state == null ? void 0 : state.viewer);
-  const configured = trimmed2(configuredChildId);
-  const childId = viewer != null ? viewer : configured;
-  const role = viewer ? "child" : Array.isArray(state == null ? void 0 : state.children) ? "parent" : "unknown";
-  const childExists = childId !== void 0 && ((_a = state == null ? void 0 : state.children) != null ? _a : []).some((child) => (child == null ? void 0 : child.child_id) === childId);
-  const canOffer = role === "parent" && childExists;
-  let challenge;
-  if (role === "child") {
-    challenge = openChallengeFromChildView(state == null ? void 0 : state.open_challenges);
-  } else if (role === "parent" && childExists && childId !== void 0 && state) {
-    challenge = openChallengeFromParentView(state, childId);
-  }
-  const status4 = childStatusFrom(state, role, childId);
-  return { childId, role, canOffer, challenge, status: status4 };
-}
-function childStatusFrom(state, role, childId) {
-  var _a;
-  if (role === "child") {
-    return statusFromChildView(state == null ? void 0 : state.status);
-  }
-  if (role !== "parent" || childId === void 0) return void 0;
-  const child = ((_a = state == null ? void 0 : state.children) != null ? _a : []).find((one) => (one == null ? void 0 : one.child_id) === childId);
-  if (!child) return void 0;
-  return {
-    name: trimmed2(child.name),
-    grade: typeof child.grade === "number" ? child.grade : void 0,
-    schoolType: trimmed2(child.school_type),
-    lockedUntil: typeof child.locked_until === "string" ? child.locked_until : null
-  };
-}
-function statusFromChildView(status4) {
-  if (!status4) return void 0;
-  return {
-    name: trimmed2(status4.child_name),
-    grade: typeof status4.grade === "number" ? status4.grade : void 0,
-    schoolType: trimmed2(status4.school_type),
-    lockedUntil: typeof status4.locked_until === "string" ? status4.locked_until : null
-  };
-}
-function openChallengeFromChildView(open) {
-  const usable = (open != null ? open : []).filter((item2) => Boolean(item2 == null ? void 0 : item2.challenge_id));
-  const newest = usable[usable.length - 1];
-  if (!newest) return void 0;
-  return {
-    id: String(newest.challenge_id),
-    kind: newest.kind,
-    question: String(newest.question || ""),
-    // The alternatives of a multiple-choice task travel with the question
-    // (AP35) -- without the key that names the right one, so the child still
-    // has to choose.
-    options: Array.isArray(newest.options) ? newest.options.filter((option3) => typeof option3 === "string") : void 0,
-    image: taskImage(newest.image)
-  };
-}
-function openChallengeFromParentView(state, childId) {
-  var _a, _b, _c, _d;
-  const resolved = new Set(
-    ((_a = state.results) != null ? _a : []).filter((result) => !result.child_id || result.child_id === childId).map((result) => result.challenge_id).filter(Boolean)
-  );
-  const usable = ((_b = state.challenges) != null ? _b : []).filter(
-    (item2) => isOpenFor(item2, childId) && !resolved.has(item2.challenge_id)
-  );
-  const newest = usable[usable.length - 1];
-  if (!newest) return void 0;
-  const payload = ((_c = newest.task) == null ? void 0 : _c.payload) || {};
-  return {
-    id: String(newest.challenge_id),
-    kind: (_d = newest.task) == null ? void 0 : _d.kind,
-    question: typeof payload.question === "string" ? payload.question : "",
-    options: Array.isArray(payload.options) ? payload.options.filter((option3) => typeof option3 === "string") : void 0,
-    image: taskImage(payload.image),
-    attempts: newest.attempts_used,
-    maxAttempts: newest.max_attempts
-  };
-}
-function isOpenFor(challenge, childId) {
-  return (challenge == null ? void 0 : challenge.child_id) === childId && typeof challenge.challenge_id === "string" && challenge.challenge_id.length > 0;
-}
-function trimmed2(value) {
-  return typeof value === "string" && value.trim() ? value.trim() : void 0;
-}
-function taskImage(value) {
-  if (typeof value !== "string") return void 0;
-  const text4 = value.trim();
-  return /^(\/(?!\/)|https:\/\/)/.test(text4) ? text4 : void 0;
-}
-
-// src/card-style.ts
-var STYLE = `
-  ha-card { overflow: hidden; }
-  .lt { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
-  .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .who { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
-  .name { font-size: 1.2rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .grade { color: var(--secondary-text-color); font-size: 0.9rem; }
-  .school { color: var(--secondary-text-color); font-size: 0.9rem; }
-  .badge { font-size: 0.8rem; padding: 2px 8px; border-radius: 12px; background: var(--secondary-background-color); color: var(--primary-text-color); white-space: nowrap; }
-  .badge.bad { background: var(--error-color); color: var(--text-primary-color); }
-  .meta { display: flex; flex-wrap: wrap; gap: 12px; color: var(--secondary-text-color); font-size: 0.9rem; }
-  .question { font-size: 1.35rem; font-weight: 500; margin: 4px 0; }
-  .options { display: flex; flex-direction: column; gap: 8px; }
-  .options button { text-align: left; }
-  form { display: flex; gap: 8px; }
-  input { flex: 1; min-width: 0; min-height: 44px; padding: 10px; border-radius: 8px; border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); font-size: 1rem; }
-  /* Touch targets: WCAG 2.5.8 asks for 44px, the buttons were 38px (AP50). */
-  button { min-height: 44px; min-width: 44px; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--primary-color); background: var(--primary-color); color: var(--text-primary-color); font-size: 1rem; cursor: pointer; }
-  button.secondary { background: transparent; color: var(--primary-color); }
-  button:disabled { opacity: 0.6; cursor: default; }
-  .verdict.ok { color: var(--success-color, #2e7d32); font-weight: 600; }
-  .verdict.no { color: var(--error-color); font-weight: 600; }
-  .decision { font-weight: 600; }
-  .approvals { display: flex; flex-direction: column; gap: 12px; border-top: 1px solid var(--divider-color); padding-top: 12px; }
-  .approvals-head { font-weight: 600; }
-  .approval-group { display: flex; flex-direction: column; gap: 8px; }
-  .approval-child { font-weight: 600; }
-  .approval { display: flex; flex-direction: column; gap: 6px; }
-  .approval-question { font-size: 1.05rem; }
-  .approval-meta { display: flex; flex-wrap: wrap; gap: 12px; color: var(--secondary-text-color); font-size: 0.9rem; }
-  .approval-actions { display: flex; gap: 8px; }
-  .locked, .error { color: var(--error-color); font-size: 0.95rem; }
-  .muted { color: var(--secondary-text-color); }
-  .stats { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--divider-color); padding-top: 12px; }
-  .stats-head { font-weight: 600; }
-  .stats table { width: 100%; border-collapse: collapse; font-size: 0.95rem; font-variant-numeric: tabular-nums; }
-  .stats th, .stats td { padding: 4px 6px; text-align: right; white-space: nowrap; }
-  .stats th:first-child, .stats td:first-child { text-align: left; white-space: normal; }
-  .stats thead th { color: var(--secondary-text-color); font-weight: 500; font-size: 0.85rem; border-bottom: 1px solid var(--divider-color); }
-  .stats-note { color: var(--secondary-text-color); font-size: 0.85rem; }
-`;
-
-// src/card-approvals-view.ts
-function renderApprovals(state) {
-  const approvals = state.approvals;
-  if (!approvals || !approvals.present) return "";
-  const groups = approvals.groups.map((group) => renderGroup(group, state)).join("");
-  const empty = groups ? "" : `<div class="muted">${escapeHtml(state.strings.noApprovals)}</div>`;
-  const outcome = state.outcome ? `<div class="decision" role="status" aria-live="polite">${escapeHtml(
-    state.outcome
-  )}</div>` : "";
-  return `<div class="approvals">
-      <div class="approvals-head">${escapeHtml(state.strings.approvals)}</div>
-      ${groups}${empty}${outcome}
-    </div>`;
-}
-function renderGroup(group, state) {
-  const name = group.childName || group.childId;
-  const entries = group.entries.map((entry) => renderEntry(entry, state)).join("");
-  return `<div class="approval-group">
-      <div class="approval-child">${escapeHtml(name)}</div>
-      ${entries}
-    </div>`;
-}
-function renderEntry(entry, state) {
-  const { strings, busy } = state;
-  const meta = [`${strings.answer}: ${entry.answer}`];
-  if (entry.attempts !== void 0) meta.push(`${strings.attempts} ${entry.attempts}`);
-  if (entry.resolvedAt) meta.push(formatTime(entry.resolvedAt, state.language));
-  const disabled = busy ? "disabled" : "";
-  const challenge = escapeHtml(entry.challengeId);
-  const approve = escapeHtml(`${strings.approve}: ${entry.question}`);
-  const deny = escapeHtml(`${strings.deny}: ${entry.question}`);
-  return `<div class="approval">
-      <div class="approval-question">${escapeHtml(entry.question)}</div>
-      <div class="approval-meta">${meta.map((item2) => `<span>${escapeHtml(item2)}</span>`).join("")}</div>
-      <div class="approval-actions">
-        <button data-action="approve" data-challenge="${challenge}" aria-label="${approve}" ${disabled}>${escapeHtml(
-    strings.approve
-  )}</button>
-        <button class="secondary" data-action="deny" data-challenge="${challenge}" aria-label="${deny}" ${disabled}>${escapeHtml(
-    strings.deny
-  )}</button>
-      </div>
-    </div>`;
-}
-
-// src/card-statistics-view.ts
-function renderStatistics(statistics, strings, language) {
-  if (!statistics || !statistics.present) return "";
-  const head = `<div class="stats-head">${escapeHtml(strings.statistics)}</div>`;
-  const withResults = statistics.children.some((row) => row.total.solved > 0 || row.open > 0);
-  if (!withResults) {
-    return `<div class="stats">${head}<div class="muted">${escapeHtml(
-      strings.noStatistics
-    )}</div></div>`;
-  }
-  const columns = [
-    strings.statChild,
-    strings.statToday,
-    strings.statWeek,
-    strings.statTotal,
-    strings.statRate,
-    strings.statAttempts,
-    strings.statOpen
-  ].map((label) => `<th scope="col">${escapeHtml(label)}</th>`).join("");
-  const rows = statistics.children.map((row) => renderRow(row, language)).join("");
-  return `<div class="stats">
-      ${head}
-      <table>
-        <thead><tr>${columns}</tr></thead>
-        <tbody>${rows}</tbody>
-      </table>
-      <div class="stats-note">${escapeHtml(strings.statNote)}</div>
-    </div>`;
-}
-function renderRow(row, language) {
-  const cells = [
-    tallyText(row.today),
-    tallyText(row.week),
-    tallyText(row.total),
-    row.rate === void 0 ? "\u2013" : `${row.rate} %`,
-    row.attempts === void 0 ? "\u2013" : formatNumber(row.attempts, language),
-    String(row.open)
-  ].map((cell) => `<td>${escapeHtml(cell)}</td>`).join("");
-  return `<tr><th scope="row">${escapeHtml(row.name)}</th>${cells}</tr>`;
-}
-function tallyText(tally2) {
-  return tally2.solved > 0 ? `${tally2.correct}/${tally2.solved}` : "\u2013";
-}
-function formatNumber(value, language) {
-  try {
-    return value.toLocaleString(language, { maximumFractionDigits: 1 });
-  } catch (e) {
-    return String(value);
-  }
-}
-
-// src/card-school.ts
-var SCHOOL_TYPE_LABELS = {
-  mittelschule: { de: "Mittelschule", en: "Secondary school" },
-  realschule: { de: "Realschule", en: "Realschule" },
-  gymnasium: { de: "Gymnasium", en: "Gymnasium" }
-};
-function schoolTypeLabel(key, language) {
-  const label = SCHOOL_TYPE_LABELS[key];
-  if (label === void 0) return key;
-  return (language || "en").toLowerCase().startsWith("de") ? label.de : label.en;
-}
-
-// src/card-view.ts
-function renderBody(view) {
-  var _a;
-  const { strings, challenge, busy } = view;
-  if (!view.unlocked) {
-    return `
-      <form data-form="pin">
-        <input data-input="pin" type="password" inputmode="numeric" autocomplete="off"
-          aria-label="${escapeHtml(strings.pin)}" placeholder="${escapeHtml(strings.pin)}" />
-        <button type="submit">${escapeHtml(strings.unlock)}</button>
-      </form>`;
-  }
-  if (!challenge) {
-    let body2 = `<div class="muted">${escapeHtml(strings.noChallenge)}</div>`;
-    if (view.canOffer) {
-      body2 += `<button data-action="offer" ${busy ? "disabled" : ""}>${escapeHtml(strings.offer)}</button>`;
-    }
-    return body2;
-  }
-  let body = challenge.image ? `<img class="task-image" src="${escapeHtml(challenge.image)}" alt=""
-        style="display:block;max-width:100%;max-height:240px;margin:0 auto 8px;border-radius:8px" />` : "";
-  body += `<div class="question">${escapeHtml(challenge.question)}</div>`;
-  if ((_a = challenge.options) == null ? void 0 : _a.length) {
-    const buttons = challenge.options.map(
-      (option3) => `<button class="secondary" data-answer="${escapeHtml(option3)}" ${busy ? "disabled" : ""}>${escapeHtml(option3)}</button>`
-    ).join("");
-    return body + `<div class="options">${buttons}</div>`;
-  }
-  body += `
-    <form data-form="answer">
-      <input data-input="answer" inputmode="numeric" autocomplete="off"
-        aria-label="${escapeHtml(strings.answer)}" placeholder="${escapeHtml(strings.answer)}"
-        value="${escapeHtml(view.draft)}" ${busy ? "disabled" : ""} />
-      <button type="submit" ${busy ? "disabled" : ""}>${escapeHtml(strings.submit)}</button>
-    </form>`;
-  return body;
-}
-function renderKey(view) {
-  return JSON.stringify({
-    status: view.status,
-    challenge: view.challenge,
-    verdict: view.verdict,
-    error: view.error,
-    unlocked: view.unlocked,
-    canOffer: view.canOffer,
-    busy: view.busy,
-    title: view.title,
-    childId: view.childId,
-    approvals: view.approvals,
-    decision: view.decision,
-    statistics: view.statistics
-  });
-}
-function renderCard(view) {
-  const { strings, status: status4 } = view;
-  const name = (status4 == null ? void 0 : status4.name) || view.title || view.childId;
-  const phase = (status4 == null ? void 0 : status4.phase) ? strings.phases[status4.phase] || status4.phase : "";
-  const meta = [];
-  if (typeof (status4 == null ? void 0 : status4.attempts) === "number" && typeof (status4 == null ? void 0 : status4.maxAttempts) === "number") {
-    meta.push(`${strings.attempts} ${status4.attempts}/${status4.maxAttempts}`);
-  }
-  if (status4 == null ? void 0 : status4.dueAt) meta.push(`${strings.due} ${formatTime(status4.dueAt, view.language)}`);
-  const verdict = view.verdict === void 0 ? "" : `<div class="verdict ${view.verdict ? "ok" : "no"}" role="status" aria-live="polite">${escapeHtml(
-    view.verdict ? strings.correct : strings.wrong
-  )}</div>`;
-  const locked = (status4 == null ? void 0 : status4.locked) && status4.lockedUntil ? `<div class="locked">${escapeHtml(strings.locked)} ${escapeHtml(
-    formatTime(status4.lockedUntil, view.language)
-  )}</div>` : "";
-  const error = view.error ? `<div class="error">${escapeHtml(strings.error)}: ${escapeHtml(view.error)}</div>` : "";
-  const grade = (status4 == null ? void 0 : status4.grade) !== void 0 ? `<span class="grade">${escapeHtml(strings.grade)} ${status4.grade}</span>` : "";
-  const school = (status4 == null ? void 0 : status4.schoolType) !== void 0 ? `<span class="school">${escapeHtml(strings.schoolType)} ${escapeHtml(
-    schoolTypeLabel(status4.schoolType, view.language)
-  )}</span>` : "";
-  const approvals = view.unlocked ? renderApprovals({
-    approvals: view.approvals,
-    strings,
-    busy: view.busy,
-    outcome: view.decision,
-    language: view.language
-  }) : "";
-  const statistics = view.unlocked ? renderStatistics(view.statistics, strings, view.language) : "";
-  return `<style>${STYLE}</style>
-    <ha-card>
-      <div class="lt">
-        <div class="head">
-          <div class="who">
-            <span class="name">${escapeHtml(name || strings.noChild)}</span>
-            ${grade}
-            ${school}
-          </div>
-          <span class="badge ${(status4 == null ? void 0 : status4.locked) ? "bad" : ""}">${escapeHtml(phase)}</span>
-        </div>
-        ${meta.length ? `<div class="meta">${meta.map(escapeHtml).join("")}</div>` : ""}
-        ${locked}
-        ${renderBody(view)}
-        ${approvals}
-        ${statistics}
-        ${verdict}
-        ${error}
-      </div>
-    </ha-card>`;
-}
-
-// src/card-render.ts
-function renderInto(root, view) {
-  var _a, _b, _c, _d;
-  const focused = root.activeElement;
-  const keepFocus = ((_a = focused == null ? void 0 : focused.dataset) == null ? void 0 : _a.input) === "answer";
-  const selection = keepFocus ? [(_b = focused == null ? void 0 : focused.selectionStart) != null ? _b : null, (_c = focused == null ? void 0 : focused.selectionEnd) != null ? _c : null] : void 0;
-  root.innerHTML = renderCard(view);
-  const input = (_d = root.querySelector) == null ? void 0 : _d.call(root, '[data-input="answer"]');
-  if (!input) return;
-  if (input.value !== view.draft) input.value = view.draft;
-  if (keepFocus) {
-    input.focus();
-    if (selection && selection[0] !== null && selection[1] !== null) {
-      input.setSelectionRange(selection[0], selection[1]);
-    }
-  }
-}
-
-// src/lerntausch-cards.ts
-var MODULE_VERSION = "0.17.1";
-var LernTauschCardsCard = class extends HTMLElement {
-  constructor() {
-    super();
-    /** The child the card speaks for, with the status it shows (AP48). */
-    this._child = new ChildBinding();
-    this._unlocked = true;
-    this._canOffer = false;
-    this._draft = "";
-    this._busy = false;
-    this._subscribing = false;
-    this._refreshing = false;
-    this._renderKey = "";
-    /**
-     * The strings of Home Assistant (AP52).
-     *
-     * They arrive asynchronously: until they are there the card shows its
-     * built-in fallback.
-     */
-    this._strings = new CardStrings();
-    const root = this.attachShadow({ mode: "open" });
-    root.addEventListener("click", (event) => this._onClick(event));
-    root.addEventListener("submit", (event) => this._onSubmit(event));
-    root.addEventListener("input", (event) => {
-      var _a;
-      const target2 = event.target;
-      if (((_a = target2 == null ? void 0 : target2.dataset) == null ? void 0 : _a.input) === "answer") this._draft = target2.value;
-    });
-  }
-  static getStubConfig(hass) {
-    return stubConfig(hass);
-  }
-  static getConfigForm() {
-    const german = (navigator.language || "en").toLowerCase().startsWith("de");
-    return configForm(german);
-  }
-  setConfig(config) {
-    const normalized = normalizeCardConfig(config);
-    const previous = this._config;
-    this._config = normalized;
-    this._unlocked = pinUnlocked(normalized);
-    this._error = void 0;
-    if (previous && !sameChild(previous, normalized)) {
-      this._challenge = void 0;
-      this._verdict = void 0;
-    }
-    this._renderKey = "";
-    if (this._hass) {
-      this._resolveChild();
-      this._render();
-      if (!this._unsub && !this._subscribing) void this._start();
-    }
-  }
-  set hass(hass) {
-    const first = !this._hass;
-    this._hass = hass;
-    if (!this._config) return;
-    this._resolveChild();
-    void this._loadStrings();
-    if (first) {
-      void this._start();
-    } else {
-      this._child.updateFromEntities(this._hass);
-      this._render();
-    }
-  }
-  connectedCallback() {
-    if (this._hass && !this._unsub && !this._subscribing) void this._start();
-  }
-  disconnectedCallback() {
-    var _a;
-    if (this._refreshTimer) {
-      window.clearTimeout(this._refreshTimer);
-      this._refreshTimer = void 0;
-    }
-    (_a = this._unsub) == null ? void 0 : _a.call(this);
-    this._unsub = void 0;
-  }
-  _language() {
-    var _a;
-    return ((_a = this._hass) == null ? void 0 : _a.language) || navigator.language;
-  }
-  /**
-   * Load the strings of the card from Home Assistant (AP52).
-   *
-   * The load is **asynchronous**: the card keeps its built-in fallback until
-   * the translations have arrived, and renders again once they are there.
-   * A load that fails leaves the fallback in place -- a card in English is
-   * better than a card in nothing.
-   */
-  async _loadStrings() {
-    const hass = this._hass;
-    if (!hass) return;
-    if (!await this._strings.load(hass, this._language() || "en")) return;
-    this._renderKey = "";
-    this._render();
-  }
-  /**
-   * Find the child the card speaks for and name it in the configuration.
-   *
-   * The resolution itself lives in `card-binding.ts`; what is left here is the
-   * writing back into the configuration, because that is a DOM event.
-   */
-  _resolveChild() {
-    const childId = this._child.resolve(this._config, this._state, this._hass);
-    if (childId) this._publishChildId(childId);
-  }
-  /**
-   * Write the resolved child id back into the configuration.
-   *
-   * The visual editor listens for `config-changed` and stores the new
-   * configuration, so the card ends up naming the child it shows -- and a
-   * dashboard that is only read keeps its configuration untouched.
-   */
-  _publishChildId(childId) {
-    if (!this._config || this._config.child_id === childId) return;
-    const config = __spreadProps(__spreadValues({}, this._config), { child_id: childId });
-    this._config = config;
-    this.dispatchEvent(
-      new CustomEvent("config-changed", {
-        detail: { config },
-        bubbles: true,
-        composed: true
-      })
-    );
-  }
-  async _start() {
-    if (!pinUnlocked(this._config)) return;
-    await this._subscribe();
-    await this._refresh();
-  }
-  async _subscribe() {
-    var _a;
-    if (this._unsub || this._subscribing || !((_a = this._hass) == null ? void 0 : _a.connection)) return;
-    this._subscribing = true;
-    try {
-      this._unsub = await this._hass.connection.subscribeMessage(
-        (message) => this._onEvent(message),
-        { type: "lerntausch/subscribe_state" }
-      );
-    } catch (error) {
-      this._fail(error);
-    } finally {
-      this._subscribing = false;
-    }
-  }
-  _onEvent(message) {
-    var _a;
-    if (!message || message.type !== "lerntausch/state") return;
-    if (this._child.childId && message.child_id && message.child_id !== this._child.childId) {
-      return;
-    }
-    if (message.event === "graded" && message.challenge_id && message.challenge_id === ((_a = this._challenge) == null ? void 0 : _a.id)) {
-      this._verdict = message.correct === true;
-    }
-    this._scheduleRefresh();
-  }
-  _scheduleRefresh() {
-    if (this._refreshTimer) return;
-    this._refreshTimer = window.setTimeout(() => {
-      this._refreshTimer = void 0;
-      void this._refresh();
-    }, 120);
-  }
-  async _refresh() {
-    if (!this._hass || this._refreshing) return;
-    this._refreshing = true;
-    try {
-      const state = await this._hass.callWS({ type: "lerntausch/get_state" });
-      this._applyState(state);
-      this._error = void 0;
-    } catch (error) {
-      this._fail(error);
-    } finally {
-      this._refreshing = false;
-    }
-    this._render();
-  }
-  _applyState(state) {
-    var _a, _b;
-    if (!state) return;
-    this._state = state;
-    this._resolveChild();
-    const resolved = resolveCardState(state, this._child.childId);
-    this._canOffer = resolved.canOffer;
-    if (resolved.childId && resolved.childId !== this._child.childId) {
-      this._child.adopt(resolved.childId, void 0, this._hass);
-    }
-    this._child.applyPersonStatus(resolved.status);
-    this._child.updateFromEntities(this._hass);
-    this._approvals = resolveApprovals(state);
-    const previous = (_a = this._challenge) == null ? void 0 : _a.id;
-    this._challenge = resolved.challenge;
-    if (previous && ((_b = this._challenge) == null ? void 0 : _b.id) !== previous) {
-      this._draft = "";
-      if (this._challenge) this._verdict = void 0;
-    }
-  }
-  _fail(error) {
-    this._error = errorMessage(error);
-    this._render();
-  }
-  /**
-   * Render the card.
-   *
-   * The render **key** does not contain the draft (AP50): a render that
-   * replaces the answer field would throw away the cursor position and the
-   * focus of the child who is typing. When a render does happen, the field is
-   * handed its value and its focus back.
-   */
-  _render() {
-    var _a, _b, _c, _d;
-    const root = this.shadowRoot;
-    if (!root) return;
-    const view = {
-      strings: stringsFor(this._language(), this._strings.overrides),
-      status: this._child.status,
-      challenge: this._challenge,
-      title: (_a = this._config) == null ? void 0 : _a.title,
-      childId: this._child.childId,
-      unlocked: !((_b = this._config) == null ? void 0 : _b.pin) || this._unlocked,
-      canOffer: this._canOffer,
-      verdict: this._verdict,
-      error: this._error,
-      busy: this._busy,
-      draft: this._draft,
-      language: this._language(),
-      // The approvals are the parent's opt-in (AP62): without the switch the
-      // card says nothing about them.
-      approvals: ((_c = this._config) == null ? void 0 : _c.show_approvals) ? this._approvals : void 0,
-      decision: this._decision,
-      // The statistics are the parent's opt-in too (AP20).
-      statistics: ((_d = this._config) == null ? void 0 : _d.show_statistics) ? resolveStatistics(this._state, /* @__PURE__ */ new Date()) : void 0
-    };
-    const key = renderKey(view);
-    if (key === this._renderKey) return;
-    this._renderKey = key;
-    renderInto(root, view);
-  }
-  _onClick(event) {
-    var _a;
-    const target2 = event.target;
-    if (!target2) return;
-    const element = target2.closest("[data-action]");
-    const action = element == null ? void 0 : element.dataset.action;
-    if (action === "offer") {
-      void this._offer();
-      return;
-    }
-    if (action === "approve" || action === "deny") {
-      const challengeId = element == null ? void 0 : element.dataset.challenge;
-      if (challengeId) void this._decide(challengeId, action === "approve");
-      return;
-    }
-    const answer = (_a = target2.closest("[data-answer]")) == null ? void 0 : _a.dataset.answer;
-    if (answer !== void 0) void this._submit(answer);
-  }
-  _onSubmit(event) {
-    event.preventDefault();
-    const form = event.target;
-    if (!form) return;
-    if (form.dataset.form === "answer") {
-      void this._submit(this._draft);
-    } else if (form.dataset.form === "pin") {
-      const input = form.querySelector('[data-input="pin"]');
-      this._unlock((input == null ? void 0 : input.value) || "");
-    }
-  }
-  _unlock(pin) {
-    var _a;
-    if (!((_a = this._config) == null ? void 0 : _a.pin) || pin !== this._config.pin) {
-      this._error = stringsFor(this._language(), this._strings.overrides).wrongPin;
-      this._render();
-      return;
-    }
-    this._unlocked = true;
-    this._error = void 0;
-    rememberUnlock(this._config);
-    void this._start();
-    this._render();
-  }
-  async _offer() {
-    if (!this._hass || !this._child.childId || this._busy) return;
-    this._busy = true;
-    this._error = void 0;
-    this._render();
-    try {
-      await this._hass.callWS({
-        type: "lerntausch/offer_challenge",
-        child_id: this._child.childId
-      });
-      this._verdict = void 0;
-      this._draft = "";
-    } catch (error) {
-      this._fail(error);
-    } finally {
-      this._busy = false;
-      this._render();
-      this._scheduleRefresh();
-    }
-  }
-  async _submit(answer) {
-    if (!this._hass || !this._challenge || this._busy) return;
-    const trimmed3 = answer.trim();
-    if (!trimmed3) return;
-    this._busy = true;
-    this._error = void 0;
-    this._render();
-    try {
-      await this._hass.callWS({
-        type: "lerntausch/submit_answer",
-        challenge_id: this._challenge.id,
-        answer: trimmed3
-      });
-      this._draft = "";
-    } catch (error) {
-      this._fail(error);
-    } finally {
-      this._busy = false;
-      this._render();
-      this._scheduleRefresh();
-    }
-  }
-  /**
-   * Decide about a waiting answer (AP62).
-   *
-   * The two commands are the ones the backend already knows -- the card adds
-   * no state transition of its own. While the decision runs the card is busy
-   * (the buttons are disabled), the outcome is announced, and the state is
-   * read again so the decided answer leaves the list.
-   */
-  async _decide(challengeId, approve) {
-    if (!this._hass || this._busy) return;
-    this._busy = true;
-    this._error = void 0;
-    this._decision = void 0;
-    this._render();
-    try {
-      await this._hass.callWS({
-        type: approve ? "lerntausch/approve_answer" : "lerntausch/deny_answer",
-        challenge_id: challengeId
-      });
-      const strings = stringsFor(this._language(), this._strings.overrides);
-      this._decision = approve ? strings.approved : strings.denied;
-    } catch (error) {
-      this._fail(error);
-    } finally {
-      this._busy = false;
-      this._render();
-      this._scheduleRefresh();
-    }
+    this._host.requestUpdate();
   }
 };
 
 // src/card-feature.ts
 var FEATURE_TYPE = "lerntausch-progress";
 function isProgressEntity(state) {
-  var _a;
-  return typeof ((_a = state == null ? void 0 : state.attributes) == null ? void 0 : _a.phase) === "string";
+  var _a6;
+  return typeof ((_a6 = state == null ? void 0 : state.attributes) == null ? void 0 : _a6.phase) === "string";
 }
 function isProgressSupported(hass, context) {
   const entityId = context == null ? void 0 : context.entity_id;
@@ -1408,19 +328,19 @@ function progressFacts(state) {
     dueAt: typeof dueAt === "string" ? dueAt : void 0
   };
 }
-function progressKey(facts, language) {
-  var _a, _b, _c;
+function progressKey(facts, language2) {
+  var _a6, _b2, _c;
   if (!facts) return "";
   return [
     facts.phase,
-    (_a = facts.attempts) != null ? _a : "",
-    (_b = facts.maxAttempts) != null ? _b : "",
+    (_a6 = facts.attempts) != null ? _a6 : "",
+    (_b2 = facts.maxAttempts) != null ? _b2 : "",
     (_c = facts.dueAt) != null ? _c : "",
-    language != null ? language : ""
+    language2 != null ? language2 : ""
   ].join("|");
 }
-function renderProgress(facts, strings, language) {
-  const phase = strings.phases[facts.phase] || facts.phase;
+function renderProgress(facts, strings, phases, language2) {
+  const phase = phases[facts.phase] || facts.phase;
   const parts = [`<span class="phase">${escapeHtml(phase)}</span>`];
   if (typeof facts.attempts === "number" && typeof facts.maxAttempts === "number") {
     parts.push(
@@ -1429,7 +349,7 @@ function renderProgress(facts, strings, language) {
   }
   if (facts.dueAt) {
     parts.push(
-      `<span>${escapeHtml(strings.due)} ${escapeHtml(formatTime(facts.dueAt, language))}</span>`
+      `<span>${escapeHtml(strings.due)} ${escapeHtml(formatTime(facts.dueAt, language2))}</span>`
     );
   }
   return [
@@ -1446,7 +366,6 @@ var LernTauschProgressFeature = class extends HTMLElement {
   constructor() {
     super();
     this._renderKey = "";
-    this._strings = new CardStrings();
     this.attachShadow({ mode: "open" });
   }
   setConfig(config) {
@@ -1466,22 +385,22 @@ var LernTauschProgressFeature = class extends HTMLElement {
     this._render();
   }
   _language() {
-    var _a;
+    var _a6;
     const browser = typeof navigator === "undefined" ? void 0 : navigator.language;
-    return ((_a = this._hass) == null ? void 0 : _a.language) || browser || "en";
+    return ((_a6 = this._hass) == null ? void 0 : _a6.language) || browser || "en";
   }
   async _loadStrings() {
     const hass = this._hass;
     if (!hass) return;
-    if (!await this._strings.load(hass, this._language())) return;
+    this._overrides = await loadDashboardText(hass);
     this._renderKey = "";
     this._render();
   }
   _render() {
-    var _a;
+    var _a6;
     const root = this.shadowRoot;
     if (!root) return;
-    const entityId = (_a = this._context) == null ? void 0 : _a.entity_id;
+    const entityId = (_a6 = this._context) == null ? void 0 : _a6.entity_id;
     const state = entityId && this._hass ? this._hass.states[entityId] : void 0;
     const facts = progressFacts(state);
     const key = progressKey(facts, this._language());
@@ -1491,10 +410,2216 @@ var LernTauschProgressFeature = class extends HTMLElement {
       root.innerHTML = "";
       return;
     }
-    const strings = stringsFor(this._language(), this._strings.overrides);
-    root.innerHTML = renderProgress(facts, strings, this._language());
+    const text5 = textFor(this._language(), this._overrides);
+    root.innerHTML = renderProgress(facts, text5.strings, text5.phases, this._language());
   }
 };
+function childIdOfEntity(hass, entityId) {
+  if (!hass) return void 0;
+  const entity = (hass.entities || {})[entityId];
+  const deviceId = entity == null ? void 0 : entity.device_id;
+  if (!deviceId) return void 0;
+  const device = (hass.devices || {})[deviceId];
+  for (const [domain, identifier] of (device == null ? void 0 : device.identifiers) || []) {
+    if (domain === DOMAIN && identifier) return identifier;
+  }
+  return void 0;
+}
+
+// src/dashboard/dashboard-config.ts
+var FORM_LABELS = {
+  child_entity: { de: "Kind", en: "Child" },
+  pin: { de: "PIN (optional)", en: "PIN (optional)" },
+  title: { de: "Titel (optional)", en: "Title (optional)" }
+};
+function configLabel(name, german) {
+  const label = FORM_LABELS[name];
+  return label ? german ? label.de : label.en : name;
+}
+function germanBrowser() {
+  return (navigator.language || "en").toLowerCase().startsWith("de");
+}
+function childCardForm() {
+  const german = germanBrowser();
+  return {
+    schema: [
+      {
+        name: "child_entity",
+        required: true,
+        selector: {
+          entity: { filter: { integration: DOMAIN, domain: "sensor" } }
+        }
+      },
+      { name: "pin", selector: { text: { type: "password" } } },
+      { name: "title", selector: { text: {} } }
+    ],
+    computeLabel: (schema) => configLabel(schema.name, german)
+  };
+}
+function parentCardForm() {
+  const german = germanBrowser();
+  return {
+    schema: [{ name: "title", selector: { text: {} } }],
+    computeLabel: (schema) => configLabel(schema.name, german)
+  };
+}
+function pickerDescription(language2) {
+  return (language2 || "en").toLowerCase().startsWith("de") ? "Level, Punkte, Serie und die offene Aufgabe eines LernTausch-Kindes" : "Level, points, streak and the open challenge of one LernTausch child";
+}
+
+// node_modules/@lit/reactive-element/css-tag.js
+var t = globalThis;
+var e = t.ShadowRoot && (void 0 === t.ShadyCSS || t.ShadyCSS.nativeShadow) && "adoptedStyleSheets" in Document.prototype && "replace" in CSSStyleSheet.prototype;
+var s = /* @__PURE__ */ Symbol();
+var o = /* @__PURE__ */ new WeakMap();
+var n = class {
+  constructor(t3, e4, o5) {
+    if (this._$cssResult$ = true, o5 !== s) throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");
+    this.cssText = t3, this.t = e4;
+  }
+  get styleSheet() {
+    let t3 = this.o;
+    const s4 = this.t;
+    if (e && void 0 === t3) {
+      const e4 = void 0 !== s4 && 1 === s4.length;
+      e4 && (t3 = o.get(s4)), void 0 === t3 && ((this.o = t3 = new CSSStyleSheet()).replaceSync(this.cssText), e4 && o.set(s4, t3));
+    }
+    return t3;
+  }
+  toString() {
+    return this.cssText;
+  }
+};
+var r = (t3) => new n("string" == typeof t3 ? t3 : t3 + "", void 0, s);
+var i = (t3, ...e4) => {
+  const o5 = 1 === t3.length ? t3[0] : e4.reduce((e5, s4, o6) => e5 + ((t4) => {
+    if (true === t4._$cssResult$) return t4.cssText;
+    if ("number" == typeof t4) return t4;
+    throw Error("Value passed to 'css' function must be a 'css' function result: " + t4 + ". Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.");
+  })(s4) + t3[o6 + 1], t3[0]);
+  return new n(o5, t3, s);
+};
+var S = (s4, o5) => {
+  if (e) s4.adoptedStyleSheets = o5.map((t3) => t3 instanceof CSSStyleSheet ? t3 : t3.styleSheet);
+  else for (const e4 of o5) {
+    const o6 = document.createElement("style"), n4 = t.litNonce;
+    void 0 !== n4 && o6.setAttribute("nonce", n4), o6.textContent = e4.cssText, s4.appendChild(o6);
+  }
+};
+var c = e ? (t3) => t3 : (t3) => t3 instanceof CSSStyleSheet ? ((t4) => {
+  let e4 = "";
+  for (const s4 of t4.cssRules) e4 += s4.cssText;
+  return r(e4);
+})(t3) : t3;
+
+// node_modules/@lit/reactive-element/reactive-element.js
+var { is: i2, defineProperty: e2, getOwnPropertyDescriptor: h, getOwnPropertyNames: r2, getOwnPropertySymbols: o2, getPrototypeOf: n2 } = Object;
+var a = globalThis;
+var c2 = a.trustedTypes;
+var l = c2 ? c2.emptyScript : "";
+var p = a.reactiveElementPolyfillSupport;
+var d = (t3, s4) => t3;
+var u = { toAttribute(t3, s4) {
+  switch (s4) {
+    case Boolean:
+      t3 = t3 ? l : null;
+      break;
+    case Object:
+    case Array:
+      t3 = null == t3 ? t3 : JSON.stringify(t3);
+  }
+  return t3;
+}, fromAttribute(t3, s4) {
+  let i5 = t3;
+  switch (s4) {
+    case Boolean:
+      i5 = null !== t3;
+      break;
+    case Number:
+      i5 = null === t3 ? null : Number(t3);
+      break;
+    case Object:
+    case Array:
+      try {
+        i5 = JSON.parse(t3);
+      } catch (t4) {
+        i5 = null;
+      }
+  }
+  return i5;
+} };
+var f = (t3, s4) => !i2(t3, s4);
+var b = { attribute: true, type: String, converter: u, reflect: false, useDefault: false, hasChanged: f };
+var _a, _b;
+(_a = Symbol.metadata) != null ? _a : Symbol.metadata = /* @__PURE__ */ Symbol("metadata"), (_b = a.litPropertyMetadata) != null ? _b : a.litPropertyMetadata = /* @__PURE__ */ new WeakMap();
+var y = class extends HTMLElement {
+  static addInitializer(t3) {
+    var _a6;
+    this._$Ei(), ((_a6 = this.l) != null ? _a6 : this.l = []).push(t3);
+  }
+  static get observedAttributes() {
+    return this.finalize(), this._$Eh && [...this._$Eh.keys()];
+  }
+  static createProperty(t3, s4 = b) {
+    if (s4.state && (s4.attribute = false), this._$Ei(), this.prototype.hasOwnProperty(t3) && ((s4 = Object.create(s4)).wrapped = true), this.elementProperties.set(t3, s4), !s4.noAccessor) {
+      const i5 = /* @__PURE__ */ Symbol(), h3 = this.getPropertyDescriptor(t3, i5, s4);
+      void 0 !== h3 && e2(this.prototype, t3, h3);
+    }
+  }
+  static getPropertyDescriptor(t3, s4, i5) {
+    var _a6;
+    const { get: e4, set: r4 } = (_a6 = h(this.prototype, t3)) != null ? _a6 : { get() {
+      return this[s4];
+    }, set(t4) {
+      this[s4] = t4;
+    } };
+    return { get: e4, set(s5) {
+      const h3 = e4 == null ? void 0 : e4.call(this);
+      r4 == null ? void 0 : r4.call(this, s5), this.requestUpdate(t3, h3, i5);
+    }, configurable: true, enumerable: true };
+  }
+  static getPropertyOptions(t3) {
+    var _a6;
+    return (_a6 = this.elementProperties.get(t3)) != null ? _a6 : b;
+  }
+  static _$Ei() {
+    if (this.hasOwnProperty(d("elementProperties"))) return;
+    const t3 = n2(this);
+    t3.finalize(), void 0 !== t3.l && (this.l = [...t3.l]), this.elementProperties = new Map(t3.elementProperties);
+  }
+  static finalize() {
+    if (this.hasOwnProperty(d("finalized"))) return;
+    if (this.finalized = true, this._$Ei(), this.hasOwnProperty(d("properties"))) {
+      const t4 = this.properties, s4 = [...r2(t4), ...o2(t4)];
+      for (const i5 of s4) this.createProperty(i5, t4[i5]);
+    }
+    const t3 = this[Symbol.metadata];
+    if (null !== t3) {
+      const s4 = litPropertyMetadata.get(t3);
+      if (void 0 !== s4) for (const [t4, i5] of s4) this.elementProperties.set(t4, i5);
+    }
+    this._$Eh = /* @__PURE__ */ new Map();
+    for (const [t4, s4] of this.elementProperties) {
+      const i5 = this._$Eu(t4, s4);
+      void 0 !== i5 && this._$Eh.set(i5, t4);
+    }
+    this.elementStyles = this.finalizeStyles(this.styles);
+  }
+  static finalizeStyles(s4) {
+    const i5 = [];
+    if (Array.isArray(s4)) {
+      const e4 = new Set(s4.flat(1 / 0).reverse());
+      for (const s5 of e4) i5.unshift(c(s5));
+    } else void 0 !== s4 && i5.push(c(s4));
+    return i5;
+  }
+  static _$Eu(t3, s4) {
+    const i5 = s4.attribute;
+    return false === i5 ? void 0 : "string" == typeof i5 ? i5 : "string" == typeof t3 ? t3.toLowerCase() : void 0;
+  }
+  constructor() {
+    super(), this._$Ep = void 0, this.isUpdatePending = false, this.hasUpdated = false, this._$Em = null, this._$Ev();
+  }
+  _$Ev() {
+    var _a6;
+    this._$ES = new Promise((t3) => this.enableUpdating = t3), this._$AL = /* @__PURE__ */ new Map(), this._$E_(), this.requestUpdate(), (_a6 = this.constructor.l) == null ? void 0 : _a6.forEach((t3) => t3(this));
+  }
+  addController(t3) {
+    var _a6, _b2;
+    ((_a6 = this._$EO) != null ? _a6 : this._$EO = /* @__PURE__ */ new Set()).add(t3), void 0 !== this.renderRoot && this.isConnected && ((_b2 = t3.hostConnected) == null ? void 0 : _b2.call(t3));
+  }
+  removeController(t3) {
+    var _a6;
+    (_a6 = this._$EO) == null ? void 0 : _a6.delete(t3);
+  }
+  _$E_() {
+    const t3 = /* @__PURE__ */ new Map(), s4 = this.constructor.elementProperties;
+    for (const i5 of s4.keys()) this.hasOwnProperty(i5) && (t3.set(i5, this[i5]), delete this[i5]);
+    t3.size > 0 && (this._$Ep = t3);
+  }
+  createRenderRoot() {
+    var _a6;
+    const t3 = (_a6 = this.shadowRoot) != null ? _a6 : this.attachShadow(this.constructor.shadowRootOptions);
+    return S(t3, this.constructor.elementStyles), t3;
+  }
+  connectedCallback() {
+    var _a6, _b2;
+    (_a6 = this.renderRoot) != null ? _a6 : this.renderRoot = this.createRenderRoot(), this.enableUpdating(true), (_b2 = this._$EO) == null ? void 0 : _b2.forEach((t3) => {
+      var _a7;
+      return (_a7 = t3.hostConnected) == null ? void 0 : _a7.call(t3);
+    });
+  }
+  enableUpdating(t3) {
+  }
+  disconnectedCallback() {
+    var _a6;
+    (_a6 = this._$EO) == null ? void 0 : _a6.forEach((t3) => {
+      var _a7;
+      return (_a7 = t3.hostDisconnected) == null ? void 0 : _a7.call(t3);
+    });
+  }
+  attributeChangedCallback(t3, s4, i5) {
+    this._$AK(t3, i5);
+  }
+  _$ET(t3, s4) {
+    var _a6;
+    const i5 = this.constructor.elementProperties.get(t3), e4 = this.constructor._$Eu(t3, i5);
+    if (void 0 !== e4 && true === i5.reflect) {
+      const h3 = (void 0 !== ((_a6 = i5.converter) == null ? void 0 : _a6.toAttribute) ? i5.converter : u).toAttribute(s4, i5.type);
+      this._$Em = t3, null == h3 ? this.removeAttribute(e4) : this.setAttribute(e4, h3), this._$Em = null;
+    }
+  }
+  _$AK(t3, s4) {
+    var _a6, _b2, _c;
+    const i5 = this.constructor, e4 = i5._$Eh.get(t3);
+    if (void 0 !== e4 && this._$Em !== e4) {
+      const t4 = i5.getPropertyOptions(e4), h3 = "function" == typeof t4.converter ? { fromAttribute: t4.converter } : void 0 !== ((_a6 = t4.converter) == null ? void 0 : _a6.fromAttribute) ? t4.converter : u;
+      this._$Em = e4;
+      const r4 = h3.fromAttribute(s4, t4.type);
+      this[e4] = (_c = r4 != null ? r4 : (_b2 = this._$Ej) == null ? void 0 : _b2.get(e4)) != null ? _c : r4, this._$Em = null;
+    }
+  }
+  requestUpdate(t3, s4, i5, e4 = false, h3) {
+    var _a6, _b2;
+    if (void 0 !== t3) {
+      const r4 = this.constructor;
+      if (false === e4 && (h3 = this[t3]), i5 != null ? i5 : i5 = r4.getPropertyOptions(t3), !(((_a6 = i5.hasChanged) != null ? _a6 : f)(h3, s4) || i5.useDefault && i5.reflect && h3 === ((_b2 = this._$Ej) == null ? void 0 : _b2.get(t3)) && !this.hasAttribute(r4._$Eu(t3, i5)))) return;
+      this.C(t3, s4, i5);
+    }
+    false === this.isUpdatePending && (this._$ES = this._$EP());
+  }
+  C(t3, s4, { useDefault: i5, reflect: e4, wrapped: h3 }, r4) {
+    var _a6, _b2, _c;
+    i5 && !((_a6 = this._$Ej) != null ? _a6 : this._$Ej = /* @__PURE__ */ new Map()).has(t3) && (this._$Ej.set(t3, (_b2 = r4 != null ? r4 : s4) != null ? _b2 : this[t3]), true !== h3 || void 0 !== r4) || (this._$AL.has(t3) || (this.hasUpdated || i5 || (s4 = void 0), this._$AL.set(t3, s4)), true === e4 && this._$Em !== t3 && ((_c = this._$Eq) != null ? _c : this._$Eq = /* @__PURE__ */ new Set()).add(t3));
+  }
+  async _$EP() {
+    this.isUpdatePending = true;
+    try {
+      await this._$ES;
+    } catch (t4) {
+      Promise.reject(t4);
+    }
+    const t3 = this.scheduleUpdate();
+    return null != t3 && await t3, !this.isUpdatePending;
+  }
+  scheduleUpdate() {
+    return this.performUpdate();
+  }
+  performUpdate() {
+    var _a6, _b2;
+    if (!this.isUpdatePending) return;
+    if (!this.hasUpdated) {
+      if ((_a6 = this.renderRoot) != null ? _a6 : this.renderRoot = this.createRenderRoot(), this._$Ep) {
+        for (const [t5, s5] of this._$Ep) this[t5] = s5;
+        this._$Ep = void 0;
+      }
+      const t4 = this.constructor.elementProperties;
+      if (t4.size > 0) for (const [s5, i5] of t4) {
+        const { wrapped: t5 } = i5, e4 = this[s5];
+        true !== t5 || this._$AL.has(s5) || void 0 === e4 || this.C(s5, void 0, i5, e4);
+      }
+    }
+    let t3 = false;
+    const s4 = this._$AL;
+    try {
+      t3 = this.shouldUpdate(s4), t3 ? (this.willUpdate(s4), (_b2 = this._$EO) == null ? void 0 : _b2.forEach((t4) => {
+        var _a7;
+        return (_a7 = t4.hostUpdate) == null ? void 0 : _a7.call(t4);
+      }), this.update(s4)) : this._$EM();
+    } catch (s5) {
+      throw t3 = false, this._$EM(), s5;
+    }
+    t3 && this._$AE(s4);
+  }
+  willUpdate(t3) {
+  }
+  _$AE(t3) {
+    var _a6;
+    (_a6 = this._$EO) == null ? void 0 : _a6.forEach((t4) => {
+      var _a7;
+      return (_a7 = t4.hostUpdated) == null ? void 0 : _a7.call(t4);
+    }), this.hasUpdated || (this.hasUpdated = true, this.firstUpdated(t3)), this.updated(t3);
+  }
+  _$EM() {
+    this._$AL = /* @__PURE__ */ new Map(), this.isUpdatePending = false;
+  }
+  get updateComplete() {
+    return this.getUpdateComplete();
+  }
+  getUpdateComplete() {
+    return this._$ES;
+  }
+  shouldUpdate(t3) {
+    return true;
+  }
+  update(t3) {
+    this._$Eq && (this._$Eq = this._$Eq.forEach((t4) => this._$ET(t4, this[t4]))), this._$EM();
+  }
+  updated(t3) {
+  }
+  firstUpdated(t3) {
+  }
+};
+var _a2;
+y.elementStyles = [], y.shadowRootOptions = { mode: "open" }, y[d("elementProperties")] = /* @__PURE__ */ new Map(), y[d("finalized")] = /* @__PURE__ */ new Map(), p == null ? void 0 : p({ ReactiveElement: y }), ((_a2 = a.reactiveElementVersions) != null ? _a2 : a.reactiveElementVersions = []).push("2.1.2");
+
+// node_modules/lit-html/lit-html.js
+var t2 = globalThis;
+var i3 = (t3) => t3;
+var s2 = t2.trustedTypes;
+var e3 = s2 ? s2.createPolicy("lit-html", { createHTML: (t3) => t3 }) : void 0;
+var h2 = "$lit$";
+var o3 = `lit$${Math.random().toFixed(9).slice(2)}$`;
+var n3 = "?" + o3;
+var r3 = `<${n3}>`;
+var l2 = document;
+var c3 = () => l2.createComment("");
+var a2 = (t3) => null === t3 || "object" != typeof t3 && "function" != typeof t3;
+var u2 = Array.isArray;
+var d2 = (t3) => u2(t3) || "function" == typeof (t3 == null ? void 0 : t3[Symbol.iterator]);
+var f2 = "[ 	\n\f\r]";
+var v = /<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g;
+var _ = /-->/g;
+var m = />/g;
+var p2 = RegExp(`>|${f2}(?:([^\\s"'>=/]+)(${f2}*=${f2}*(?:[^ 	
+\f\r"'\`<>=]|("|')|))|$)`, "g");
+var g = /'/g;
+var $ = /"/g;
+var y2 = /^(?:script|style|textarea|title)$/i;
+var x = (t3) => (i5, ...s4) => ({ _$litType$: t3, strings: i5, values: s4 });
+var b2 = x(1);
+var E = /* @__PURE__ */ Symbol.for("lit-noChange");
+var A = /* @__PURE__ */ Symbol.for("lit-nothing");
+var C = /* @__PURE__ */ new WeakMap();
+var P = l2.createTreeWalker(l2, 129);
+function V(t3, i5) {
+  if (!u2(t3) || !t3.hasOwnProperty("raw")) throw Error("invalid template strings array");
+  return void 0 !== e3 ? e3.createHTML(i5) : i5;
+}
+var N = (t3, i5) => {
+  const s4 = t3.length - 1, e4 = [];
+  let n4, l3 = 2 === i5 ? "<svg>" : 3 === i5 ? "<math>" : "", c4 = v;
+  for (let i6 = 0; i6 < s4; i6++) {
+    const s5 = t3[i6];
+    let a3, u3, d3 = -1, f3 = 0;
+    for (; f3 < s5.length && (c4.lastIndex = f3, u3 = c4.exec(s5), null !== u3); ) f3 = c4.lastIndex, c4 === v ? "!--" === u3[1] ? c4 = _ : void 0 !== u3[1] ? c4 = m : void 0 !== u3[2] ? (y2.test(u3[2]) && (n4 = RegExp("</" + u3[2], "g")), c4 = p2) : void 0 !== u3[3] && (c4 = p2) : c4 === p2 ? ">" === u3[0] ? (c4 = n4 != null ? n4 : v, d3 = -1) : void 0 === u3[1] ? d3 = -2 : (d3 = c4.lastIndex - u3[2].length, a3 = u3[1], c4 = void 0 === u3[3] ? p2 : '"' === u3[3] ? $ : g) : c4 === $ || c4 === g ? c4 = p2 : c4 === _ || c4 === m ? c4 = v : (c4 = p2, n4 = void 0);
+    const x2 = c4 === p2 && t3[i6 + 1].startsWith("/>") ? " " : "";
+    l3 += c4 === v ? s5 + r3 : d3 >= 0 ? (e4.push(a3), s5.slice(0, d3) + h2 + s5.slice(d3) + o3 + x2) : s5 + o3 + (-2 === d3 ? i6 : x2);
+  }
+  return [V(t3, l3 + (t3[s4] || "<?>") + (2 === i5 ? "</svg>" : 3 === i5 ? "</math>" : "")), e4];
+};
+var S2 = class _S {
+  constructor({ strings: t3, _$litType$: i5 }, e4) {
+    let r4;
+    this.parts = [];
+    let l3 = 0, a3 = 0;
+    const u3 = t3.length - 1, d3 = this.parts, [f3, v2] = N(t3, i5);
+    if (this.el = _S.createElement(f3, e4), P.currentNode = this.el.content, 2 === i5 || 3 === i5) {
+      const t4 = this.el.content.firstChild;
+      t4.replaceWith(...t4.childNodes);
+    }
+    for (; null !== (r4 = P.nextNode()) && d3.length < u3; ) {
+      if (1 === r4.nodeType) {
+        if (r4.hasAttributes()) for (const t4 of r4.getAttributeNames()) if (t4.endsWith(h2)) {
+          const i6 = v2[a3++], s4 = r4.getAttribute(t4).split(o3), e5 = /([.?@])?(.*)/.exec(i6);
+          d3.push({ type: 1, index: l3, name: e5[2], strings: s4, ctor: "." === e5[1] ? I : "?" === e5[1] ? L : "@" === e5[1] ? z : H }), r4.removeAttribute(t4);
+        } else t4.startsWith(o3) && (d3.push({ type: 6, index: l3 }), r4.removeAttribute(t4));
+        if (y2.test(r4.tagName)) {
+          const t4 = r4.textContent.split(o3), i6 = t4.length - 1;
+          if (i6 > 0) {
+            r4.textContent = s2 ? s2.emptyScript : "";
+            for (let s4 = 0; s4 < i6; s4++) r4.append(t4[s4], c3()), P.nextNode(), d3.push({ type: 2, index: ++l3 });
+            r4.append(t4[i6], c3());
+          }
+        }
+      } else if (8 === r4.nodeType) if (r4.data === n3) d3.push({ type: 2, index: l3 });
+      else {
+        let t4 = -1;
+        for (; -1 !== (t4 = r4.data.indexOf(o3, t4 + 1)); ) d3.push({ type: 7, index: l3 }), t4 += o3.length - 1;
+      }
+      l3++;
+    }
+  }
+  static createElement(t3, i5) {
+    const s4 = l2.createElement("template");
+    return s4.innerHTML = t3, s4;
+  }
+};
+function M(t3, i5, s4 = t3, e4) {
+  var _a6, _b2, _c;
+  if (i5 === E) return i5;
+  let h3 = void 0 !== e4 ? (_a6 = s4._$Co) == null ? void 0 : _a6[e4] : s4._$Cl;
+  const o5 = a2(i5) ? void 0 : i5._$litDirective$;
+  return (h3 == null ? void 0 : h3.constructor) !== o5 && ((_b2 = h3 == null ? void 0 : h3._$AO) == null ? void 0 : _b2.call(h3, false), void 0 === o5 ? h3 = void 0 : (h3 = new o5(t3), h3._$AT(t3, s4, e4)), void 0 !== e4 ? ((_c = s4._$Co) != null ? _c : s4._$Co = [])[e4] = h3 : s4._$Cl = h3), void 0 !== h3 && (i5 = M(t3, h3._$AS(t3, i5.values), h3, e4)), i5;
+}
+var R = class {
+  constructor(t3, i5) {
+    this._$AV = [], this._$AN = void 0, this._$AD = t3, this._$AM = i5;
+  }
+  get parentNode() {
+    return this._$AM.parentNode;
+  }
+  get _$AU() {
+    return this._$AM._$AU;
+  }
+  u(t3) {
+    var _a6;
+    const { el: { content: i5 }, parts: s4 } = this._$AD, e4 = ((_a6 = t3 == null ? void 0 : t3.creationScope) != null ? _a6 : l2).importNode(i5, true);
+    P.currentNode = e4;
+    let h3 = P.nextNode(), o5 = 0, n4 = 0, r4 = s4[0];
+    for (; void 0 !== r4; ) {
+      if (o5 === r4.index) {
+        let i6;
+        2 === r4.type ? i6 = new k(h3, h3.nextSibling, this, t3) : 1 === r4.type ? i6 = new r4.ctor(h3, r4.name, r4.strings, this, t3) : 6 === r4.type && (i6 = new Z(h3, this, t3)), this._$AV.push(i6), r4 = s4[++n4];
+      }
+      o5 !== (r4 == null ? void 0 : r4.index) && (h3 = P.nextNode(), o5++);
+    }
+    return P.currentNode = l2, e4;
+  }
+  p(t3) {
+    let i5 = 0;
+    for (const s4 of this._$AV) void 0 !== s4 && (void 0 !== s4.strings ? (s4._$AI(t3, s4, i5), i5 += s4.strings.length - 2) : s4._$AI(t3[i5])), i5++;
+  }
+};
+var k = class _k {
+  get _$AU() {
+    var _a6, _b2;
+    return (_b2 = (_a6 = this._$AM) == null ? void 0 : _a6._$AU) != null ? _b2 : this._$Cv;
+  }
+  constructor(t3, i5, s4, e4) {
+    var _a6;
+    this.type = 2, this._$AH = A, this._$AN = void 0, this._$AA = t3, this._$AB = i5, this._$AM = s4, this.options = e4, this._$Cv = (_a6 = e4 == null ? void 0 : e4.isConnected) != null ? _a6 : true;
+  }
+  get parentNode() {
+    let t3 = this._$AA.parentNode;
+    const i5 = this._$AM;
+    return void 0 !== i5 && 11 === (t3 == null ? void 0 : t3.nodeType) && (t3 = i5.parentNode), t3;
+  }
+  get startNode() {
+    return this._$AA;
+  }
+  get endNode() {
+    return this._$AB;
+  }
+  _$AI(t3, i5 = this) {
+    t3 = M(this, t3, i5), a2(t3) ? t3 === A || null == t3 || "" === t3 ? (this._$AH !== A && this._$AR(), this._$AH = A) : t3 !== this._$AH && t3 !== E && this._(t3) : void 0 !== t3._$litType$ ? this.$(t3) : void 0 !== t3.nodeType ? this.T(t3) : d2(t3) ? this.k(t3) : this._(t3);
+  }
+  O(t3) {
+    return this._$AA.parentNode.insertBefore(t3, this._$AB);
+  }
+  T(t3) {
+    this._$AH !== t3 && (this._$AR(), this._$AH = this.O(t3));
+  }
+  _(t3) {
+    this._$AH !== A && a2(this._$AH) ? this._$AA.nextSibling.data = t3 : this.T(l2.createTextNode(t3)), this._$AH = t3;
+  }
+  $(t3) {
+    var _a6;
+    const { values: i5, _$litType$: s4 } = t3, e4 = "number" == typeof s4 ? this._$AC(t3) : (void 0 === s4.el && (s4.el = S2.createElement(V(s4.h, s4.h[0]), this.options)), s4);
+    if (((_a6 = this._$AH) == null ? void 0 : _a6._$AD) === e4) this._$AH.p(i5);
+    else {
+      const t4 = new R(e4, this), s5 = t4.u(this.options);
+      t4.p(i5), this.T(s5), this._$AH = t4;
+    }
+  }
+  _$AC(t3) {
+    let i5 = C.get(t3.strings);
+    return void 0 === i5 && C.set(t3.strings, i5 = new S2(t3)), i5;
+  }
+  k(t3) {
+    u2(this._$AH) || (this._$AH = [], this._$AR());
+    const i5 = this._$AH;
+    let s4, e4 = 0;
+    for (const h3 of t3) e4 === i5.length ? i5.push(s4 = new _k(this.O(c3()), this.O(c3()), this, this.options)) : s4 = i5[e4], s4._$AI(h3), e4++;
+    e4 < i5.length && (this._$AR(s4 && s4._$AB.nextSibling, e4), i5.length = e4);
+  }
+  _$AR(t3 = this._$AA.nextSibling, s4) {
+    var _a6;
+    for ((_a6 = this._$AP) == null ? void 0 : _a6.call(this, false, true, s4); t3 !== this._$AB; ) {
+      const s5 = i3(t3).nextSibling;
+      i3(t3).remove(), t3 = s5;
+    }
+  }
+  setConnected(t3) {
+    var _a6;
+    void 0 === this._$AM && (this._$Cv = t3, (_a6 = this._$AP) == null ? void 0 : _a6.call(this, t3));
+  }
+};
+var H = class {
+  get tagName() {
+    return this.element.tagName;
+  }
+  get _$AU() {
+    return this._$AM._$AU;
+  }
+  constructor(t3, i5, s4, e4, h3) {
+    this.type = 1, this._$AH = A, this._$AN = void 0, this.element = t3, this.name = i5, this._$AM = e4, this.options = h3, s4.length > 2 || "" !== s4[0] || "" !== s4[1] ? (this._$AH = Array(s4.length - 1).fill(new String()), this.strings = s4) : this._$AH = A;
+  }
+  _$AI(t3, i5 = this, s4, e4) {
+    const h3 = this.strings;
+    let o5 = false;
+    if (void 0 === h3) t3 = M(this, t3, i5, 0), o5 = !a2(t3) || t3 !== this._$AH && t3 !== E, o5 && (this._$AH = t3);
+    else {
+      const e5 = t3;
+      let n4, r4;
+      for (t3 = h3[0], n4 = 0; n4 < h3.length - 1; n4++) r4 = M(this, e5[s4 + n4], i5, n4), r4 === E && (r4 = this._$AH[n4]), o5 || (o5 = !a2(r4) || r4 !== this._$AH[n4]), r4 === A ? t3 = A : t3 !== A && (t3 += (r4 != null ? r4 : "") + h3[n4 + 1]), this._$AH[n4] = r4;
+    }
+    o5 && !e4 && this.j(t3);
+  }
+  j(t3) {
+    t3 === A ? this.element.removeAttribute(this.name) : this.element.setAttribute(this.name, t3 != null ? t3 : "");
+  }
+};
+var I = class extends H {
+  constructor() {
+    super(...arguments), this.type = 3;
+  }
+  j(t3) {
+    this.element[this.name] = t3 === A ? void 0 : t3;
+  }
+};
+var L = class extends H {
+  constructor() {
+    super(...arguments), this.type = 4;
+  }
+  j(t3) {
+    this.element.toggleAttribute(this.name, !!t3 && t3 !== A);
+  }
+};
+var z = class extends H {
+  constructor(t3, i5, s4, e4, h3) {
+    super(t3, i5, s4, e4, h3), this.type = 5;
+  }
+  _$AI(t3, i5 = this) {
+    var _a6;
+    if ((t3 = (_a6 = M(this, t3, i5, 0)) != null ? _a6 : A) === E) return;
+    const s4 = this._$AH, e4 = t3 === A && s4 !== A || t3.capture !== s4.capture || t3.once !== s4.once || t3.passive !== s4.passive, h3 = t3 !== A && (s4 === A || e4);
+    e4 && this.element.removeEventListener(this.name, this, s4), h3 && this.element.addEventListener(this.name, this, t3), this._$AH = t3;
+  }
+  handleEvent(t3) {
+    var _a6, _b2;
+    "function" == typeof this._$AH ? this._$AH.call((_b2 = (_a6 = this.options) == null ? void 0 : _a6.host) != null ? _b2 : this.element, t3) : this._$AH.handleEvent(t3);
+  }
+};
+var Z = class {
+  constructor(t3, i5, s4) {
+    this.element = t3, this.type = 6, this._$AN = void 0, this._$AM = i5, this.options = s4;
+  }
+  get _$AU() {
+    return this._$AM._$AU;
+  }
+  _$AI(t3) {
+    M(this, t3);
+  }
+};
+var B = t2.litHtmlPolyfillSupport;
+var _a3;
+B == null ? void 0 : B(S2, k), ((_a3 = t2.litHtmlVersions) != null ? _a3 : t2.litHtmlVersions = []).push("3.3.3");
+var D = (t3, i5, s4) => {
+  var _a6, _b2;
+  const e4 = (_a6 = s4 == null ? void 0 : s4.renderBefore) != null ? _a6 : i5;
+  let h3 = e4._$litPart$;
+  if (void 0 === h3) {
+    const t4 = (_b2 = s4 == null ? void 0 : s4.renderBefore) != null ? _b2 : null;
+    e4._$litPart$ = h3 = new k(i5.insertBefore(c3(), t4), t4, void 0, s4 != null ? s4 : {});
+  }
+  return h3._$AI(t3), h3;
+};
+
+// node_modules/lit-element/lit-element.js
+var s3 = globalThis;
+var i4 = class extends y {
+  constructor() {
+    super(...arguments), this.renderOptions = { host: this }, this._$Do = void 0;
+  }
+  createRenderRoot() {
+    var _a6, _b2;
+    const t3 = super.createRenderRoot();
+    return (_b2 = (_a6 = this.renderOptions).renderBefore) != null ? _b2 : _a6.renderBefore = t3.firstChild, t3;
+  }
+  update(t3) {
+    const r4 = this.render();
+    this.hasUpdated || (this.renderOptions.isConnected = this.isConnected), super.update(t3), this._$Do = D(r4, this.renderRoot, this.renderOptions);
+  }
+  connectedCallback() {
+    var _a6;
+    super.connectedCallback(), (_a6 = this._$Do) == null ? void 0 : _a6.setConnected(true);
+  }
+  disconnectedCallback() {
+    var _a6;
+    super.disconnectedCallback(), (_a6 = this._$Do) == null ? void 0 : _a6.setConnected(false);
+  }
+  render() {
+    return E;
+  }
+};
+var _a4;
+i4._$litElement$ = true, i4["finalized"] = true, (_a4 = s3.litElementHydrateSupport) == null ? void 0 : _a4.call(s3, { LitElement: i4 });
+var o4 = s3.litElementPolyfillSupport;
+o4 == null ? void 0 : o4({ LitElement: i4 });
+var _a5;
+((_a5 = s3.litElementVersions) != null ? _a5 : s3.litElementVersions = []).push("4.2.2");
+
+// src/card-pin.ts
+function pinKey(config) {
+  const scope = (config == null ? void 0 : config.child_entity) || (config == null ? void 0 : config.child_id) || "unknown";
+  return `lerntausch-pin-${scope}`;
+}
+function pinUnlocked(config) {
+  if (!(config == null ? void 0 : config.pin)) return true;
+  try {
+    return window.sessionStorage.getItem(pinKey(config)) === "1";
+  } catch (e4) {
+    return false;
+  }
+}
+function rememberUnlock(config) {
+  try {
+    window.sessionStorage.setItem(pinKey(config), "1");
+  } catch (e4) {
+  }
+}
+
+// src/ui/base-element.ts
+var LernTauschElement = class extends i4 {
+  constructor() {
+    super(...arguments);
+    /** Whether an action is running (the buttons are disabled meanwhile). */
+    this._busy = false;
+    /** The texts of the card. */
+    this._text = new TextController(this);
+    /** Whether the subscription is being opened (it is async). */
+    this._subscribing = false;
+    /** Whether a read is running (two reads at once are one). */
+    this._refreshing = false;
+  }
+  /** The texts of the card. */
+  get text() {
+    return this._text.text;
+  }
+  /** Set by Home Assistant when the card is created or edited. */
+  setConfig(config) {
+    this._onConfig(config);
+  }
+  /** The entry the card works on (the card may override it). */
+  configEntryId() {
+    return this._entryId;
+  }
+  /** The message the card sends to the backend. */
+  message(message) {
+    const entry = this.configEntryId();
+    return entry ? __spreadProps(__spreadValues({}, message), { config_entry_id: entry }) : message;
+  }
+  /** Called when Home Assistant hands a new ``hass`` object to the card. */
+  hassChanged() {
+  }
+  connectedCallback() {
+    super.connectedCallback();
+    void this._start();
+  }
+  disconnectedCallback() {
+    var _a6;
+    if (this._refreshTimer) {
+      window.clearTimeout(this._refreshTimer);
+      this._refreshTimer = void 0;
+    }
+    (_a6 = this._unsub) == null ? void 0 : _a6.call(this);
+    this._unsub = void 0;
+    super.disconnectedCallback();
+  }
+  /** A new ``hass`` object arrived: read the document again. */
+  updated(changed) {
+    super.updated(changed);
+    if (changed.has("hass")) void this._start();
+  }
+  /** Open the subscription and read the document the first time. */
+  async _start() {
+    if (!this.hass) return;
+    const language2 = this.hass.language || "en";
+    if (language2 !== this._language) {
+      this._language = language2;
+      void this._text.load(this.hass, language2);
+    }
+    this.hassChanged();
+    await this._subscribe();
+    await this.refresh();
+  }
+  /** Open the one subscription to the lifecycle events. */
+  async _subscribe() {
+    const hass = this.hass;
+    if (!(hass == null ? void 0 : hass.connection) || this._unsub || this._subscribing) return;
+    this._subscribing = true;
+    try {
+      this._unsub = await hass.connection.subscribeMessage((message) => {
+        this._onEvent(message);
+      }, { type: "lerntausch/subscribe_state" });
+    } catch (e4) {
+    } finally {
+      this._subscribing = false;
+    }
+  }
+  /** A lifecycle event arrived: read the document again (bundled). */
+  _onEvent(_message) {
+    this._scheduleRefresh();
+  }
+  /** Bundle the refreshes: several events in a row cause one read. */
+  _scheduleRefresh() {
+    if (this._refreshTimer) return;
+    this._refreshTimer = window.setTimeout(() => {
+      this._refreshTimer = void 0;
+      void this.refresh();
+    }, 120);
+  }
+  /** Read the dashboard document. */
+  async refresh() {
+    const hass = this.hass;
+    if (!hass || this._refreshing) return;
+    this._refreshing = true;
+    try {
+      this._document = await hass.callWS(
+        this.message({ type: "lerntausch/get_dashboard" })
+      );
+      this._error = void 0;
+    } catch (error) {
+      this._error = error instanceof Error ? error.message : String(error);
+    } finally {
+      this._refreshing = false;
+    }
+  }
+  /** Run an action of the card and report a failure in a sentence. */
+  async run(action) {
+    if (this._busy) return;
+    this._busy = true;
+    this._error = void 0;
+    try {
+      await action();
+    } catch (error) {
+      this._error = error instanceof Error ? error.message : String(error);
+    } finally {
+      this._busy = false;
+      this._scheduleRefresh();
+    }
+  }
+  /** Call the backend and read the document again. */
+  async call(message) {
+    const hass = this.hass;
+    if (!hass) return;
+    await hass.callWS(this.message(message));
+    await this.refresh();
+  }
+};
+/** The reactive properties of every card (no decorators in this repository). */
+LernTauschElement.properties = {
+  hass: { attribute: false },
+  _document: { state: true },
+  _error: { state: true },
+  _busy: { state: true },
+  _note: { state: true }
+};
+
+// src/ui/theme.ts
+var tokens = i`
+  :host {
+    /* The colours of the Home Assistant theme. */
+    --lt-primary: var(--primary-color, #03a9f4);
+    --lt-on-primary: var(--text-primary-color, #ffffff);
+    --lt-text: var(--primary-text-color, #212121);
+    --lt-text-muted: var(--secondary-text-color, #727272);
+    --lt-surface: var(--card-background-color, #ffffff);
+    --lt-surface-alt: var(--secondary-background-color, #f1f1f1);
+    --lt-border: var(--divider-color, #e0e0e0);
+    --lt-error: var(--error-color, #db4437);
+    --lt-success: var(--success-color, #43a047);
+    --lt-warning: var(--warning-color, #ffa726);
+    --lt-accent: var(--accent-color, var(--lt-primary));
+
+    /* The shape of the cards. */
+    --lt-radius: 18px;
+    --lt-radius-small: 12px;
+    --lt-gap: 12px;
+    --lt-gap-small: 8px;
+    --lt-touch: 48px;
+    --lt-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 4px 16px rgba(0, 0, 0, 0.06);
+  }
+`;
+var base = i`
+  * {
+    box-sizing: border-box;
+  }
+
+  ha-card {
+    overflow: hidden;
+    border-radius: var(--lt-radius);
+    box-shadow: var(--lt-shadow);
+  }
+
+  .lt {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lt-gap);
+    padding: 16px;
+  }
+
+  /* The buttons: a touch target of 48px (WCAG 2.5.8 asks for 44px). */
+  button {
+    min-height: var(--lt-touch);
+    min-width: var(--lt-touch);
+    padding: 12px 18px;
+    border: 1px solid var(--lt-primary);
+    border-radius: var(--lt-radius-small);
+    background: var(--lt-primary);
+    color: var(--lt-on-primary);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+      transform 120ms ease,
+      box-shadow 120ms ease,
+      opacity 120ms ease;
+  }
+
+  button:hover:not(:disabled) {
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  }
+
+  button:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  button:focus-visible {
+    outline: 2px solid var(--lt-accent);
+    outline-offset: 2px;
+  }
+
+  button:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+
+  button.secondary {
+    background: transparent;
+    color: var(--lt-primary);
+  }
+
+  button.danger {
+    border-color: var(--lt-error);
+    background: transparent;
+    color: var(--lt-error);
+  }
+
+  button.ghost {
+    border-color: transparent;
+    background: transparent;
+    color: var(--lt-text-muted);
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    min-height: var(--lt-touch);
+    padding: 12px 14px;
+    border: 1px solid var(--lt-border);
+    border-radius: var(--lt-radius-small);
+    background: var(--lt-surface);
+    color: var(--lt-text);
+    font: inherit;
+    font-size: 1.1rem;
+  }
+
+  input:focus-visible {
+    outline: 2px solid var(--lt-accent);
+    outline-offset: 1px;
+  }
+
+  .muted {
+    color: var(--lt-text-muted);
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    gap: var(--lt-gap-small);
+  }
+
+  .wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lt-gap-small);
+  }
+
+  .grow {
+    flex: 1;
+  }
+
+  .error {
+    color: var(--lt-error);
+    font-weight: 600;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      animation-duration: 0.001ms !important;
+      transition-duration: 0.001ms !important;
+    }
+  }
+`;
+
+// src/child-card/child-view.ts
+function buildChildView(document2, phases, now = /* @__PURE__ */ new Date()) {
+  var _a6, _b2, _c, _d, _e, _f, _g, _h, _i, _j, _k;
+  const phase = phaseOf(document2);
+  const exercise = document2 == null ? void 0 : document2.exercise;
+  return {
+    name: (document2 == null ? void 0 : document2.name) || "",
+    grade: document2 == null ? void 0 : document2.grade,
+    schoolType: document2 == null ? void 0 : document2.school_type,
+    phase,
+    phaseLabel: phases[phase] || phase,
+    level: (_a6 = document2 == null ? void 0 : document2.level) != null ? _a6 : 1,
+    points: (_b2 = document2 == null ? void 0 : document2.points) != null ? _b2 : 0,
+    levelInto: (_c = document2 == null ? void 0 : document2.level_into) != null ? _c : 0,
+    levelNeeded: (_d = document2 == null ? void 0 : document2.level_needed) != null ? _d : 0,
+    levelProgress: clamp01((_e = document2 == null ? void 0 : document2.level_progress) != null ? _e : 0),
+    streak: (_f = document2 == null ? void 0 : document2.day_streak) != null ? _f : 0,
+    badges: (document2 == null ? void 0 : document2.badges) || [],
+    today: (_g = document2 == null ? void 0 : document2.today) != null ? _g : 0,
+    goal: (_h = document2 == null ? void 0 : document2.goal) != null ? _h : 0,
+    exercise,
+    reward: (exercise == null ? void 0 : exercise.reward) || "",
+    awaitingApproval: phase === "awaiting_approval",
+    denied: phase === "denied",
+    locked: phase === "locked_out" || Boolean(document2 == null ? void 0 : document2.locked),
+    lockedUntil: document2 == null ? void 0 : document2.locked_until,
+    challenge: document2 == null ? void 0 : document2.challenge,
+    attemptsUsed: (_i = document2 == null ? void 0 : document2.attempts_used) != null ? _i : void 0,
+    maxAttempts: (_j = document2 == null ? void 0 : document2.max_attempts) != null ? _j : void 0,
+    dueAt: (_k = document2 == null ? void 0 : document2.due_at) != null ? _k : void 0,
+    remainingMinutes: minutesLeft(document2 == null ? void 0 : document2.due_at, now),
+    expired: Boolean(document2 == null ? void 0 : document2.expired) || phase === "expired",
+    idle: phase === "idle"
+  };
+}
+function phaseOf(document2) {
+  const phase = document2 == null ? void 0 : document2.phase;
+  if (phase === "idle" || phase === "offered" || phase === "answered") return phase;
+  if (phase === "unlocked" || phase === "graded") return phase;
+  if (phase === "locked_out" || phase === "expired") return phase;
+  if (phase === "awaiting_approval" || phase === "denied") return phase;
+  return "idle";
+}
+function minutesLeft(dueAt, now) {
+  if (!dueAt) return void 0;
+  const due = new Date(dueAt).getTime();
+  if (Number.isNaN(due)) return void 0;
+  const minutes = Math.ceil((due - now.getTime()) / 6e4);
+  return minutes > 0 ? minutes : 0;
+}
+function answerText(given, options2) {
+  if (typeof given === "number") {
+    const option3 = options2 == null ? void 0 : options2[given];
+    return option3 != null ? option3 : String(given);
+  }
+  if (Array.isArray(given)) {
+    return given.map((one) => {
+      var _a6;
+      return typeof one === "number" ? (_a6 = options2 == null ? void 0 : options2[one]) != null ? _a6 : String(one) : String(one);
+    }).join(", ");
+  }
+  if (given === null || given === void 0) return "";
+  return String(given);
+}
+function clamp01(value) {
+  if (!Number.isFinite(value)) return 0;
+  return Math.max(0, Math.min(1, value));
+}
+
+// src/child-card/child-card.ts
+var CHILD_CARD_TYPE = "lerntausch-child-card";
+var cardStyles = i`
+    :host {
+      display: block;
+    }
+
+    .note {
+      padding: 10px 14px;
+      border-radius: var(--lt-radius-small);
+      background: color-mix(in srgb, var(--lt-warning) 16%, var(--lt-surface));
+      color: var(--lt-text);
+      font-size: 0.9rem;
+    }
+
+    .head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .avatar {
+      display: grid;
+      place-items: center;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--lt-primary), var(--lt-accent));
+      color: var(--lt-on-primary);
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: 0.02em;
+    }
+
+    .who {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .name {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--lt-text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .sub {
+      color: var(--lt-text-muted);
+      font-size: 0.9rem;
+    }
+
+    .score {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 2px;
+    }
+
+    .level {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--lt-primary);
+      color: var(--lt-on-primary);
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .points {
+      color: var(--lt-text-muted);
+      font-size: 0.85rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .streak {
+      align-self: flex-start;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--lt-surface-alt);
+      color: var(--lt-text);
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .progress {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .bar {
+      height: 10px;
+      border-radius: 999px;
+      background: var(--lt-surface-alt);
+      overflow: hidden;
+    }
+
+    .bar.small {
+      height: 6px;
+    }
+
+    .fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--lt-primary), var(--lt-accent));
+      transition: width 400ms ease;
+    }
+
+    .progress-note {
+      display: flex;
+      color: var(--lt-text-muted);
+      font-size: 0.85rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .spacer {
+      flex: 1;
+    }
+
+    .task {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 16px;
+      border-radius: var(--lt-radius-small);
+      background: var(--lt-surface-alt);
+    }
+
+    .task-image {
+      width: 100%;
+      max-height: 240px;
+      object-fit: contain;
+      border-radius: var(--lt-radius-small);
+    }
+
+    .question {
+      font-size: 1.45rem;
+      font-weight: 600;
+      line-height: 1.35;
+      color: var(--lt-text);
+    }
+
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .option {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      text-align: left;
+      background: var(--lt-surface);
+      color: var(--lt-text);
+      border: 1px solid var(--lt-border);
+    }
+
+    .option .key {
+      display: grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      flex: none;
+      border-radius: 50%;
+      background: var(--lt-primary);
+      color: var(--lt-on-primary);
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .answer {
+      display: flex;
+      gap: 10px;
+    }
+
+    .task-meta {
+      display: flex;
+      gap: 16px;
+      color: var(--lt-text-muted);
+      font-size: 0.85rem;
+    }
+
+    .state {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: var(--lt-radius-small);
+      background: var(--lt-surface-alt);
+    }
+
+    .state .icon {
+      font-size: 1.6rem;
+      line-height: 1;
+    }
+
+    .state-title {
+      font-weight: 600;
+      color: var(--lt-text);
+    }
+
+    .state-hint {
+      color: var(--lt-text-muted);
+      font-size: 0.9rem;
+    }
+
+    .state.waiting {
+      background: color-mix(in srgb, var(--lt-warning) 16%, var(--lt-surface));
+    }
+
+    .state.refused {
+      background: color-mix(in srgb, var(--lt-error) 14%, var(--lt-surface));
+    }
+
+    .state.locked {
+      background: color-mix(in srgb, var(--lt-text-muted) 16%, var(--lt-surface));
+    }
+
+    .exercise {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 14px 16px;
+      border-radius: var(--lt-radius-small);
+      background: var(--lt-surface-alt);
+    }
+
+    .tag {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--lt-surface);
+      color: var(--lt-text-muted);
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .exercise-name {
+      font-weight: 600;
+      color: var(--lt-text);
+    }
+
+    .exercise-count {
+      color: var(--lt-text-muted);
+      font-size: 0.9rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .reward {
+      color: var(--lt-text-muted);
+      font-size: 0.9rem;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .badge {
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--lt-surface-alt);
+      color: var(--lt-warning);
+    }
+
+    .badges-empty {
+      font-size: 0.9rem;
+    }
+
+    .verdict {
+      padding: 12px 16px;
+      border-radius: var(--lt-radius-small);
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .verdict.correct {
+      background: color-mix(in srgb, var(--lt-success) 18%, var(--lt-surface));
+      color: var(--lt-success);
+    }
+
+    .verdict.wrong {
+      background: color-mix(in srgb, var(--lt-error) 16%, var(--lt-surface));
+      color: var(--lt-error);
+    }
+
+    .celebrate {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(
+        circle at 50% 40%,
+        color-mix(in srgb, var(--lt-success) 35%, transparent),
+        transparent 60%
+      );
+      animation: lt-fade 1.4s ease forwards;
+    }
+
+    @keyframes lt-fade {
+      from {
+        opacity: 1;
+      }
+      to {
+        opacity: 0;
+      }
+    }
+`;
+var LernTauschChildCard = class extends LernTauschElement {
+  constructor() {
+    super(...arguments);
+    /** The configuration of the card. */
+    this._config = {};
+    /** What the child has typed so far. */
+    this._draft = "";
+    /** Whether the PIN gate is open. */
+    this._unlocked = true;
+    /** Whether the success animation runs. */
+    this._celebrate = false;
+  }
+  /** The configuration of the card, normalised. */
+  get config() {
+    return this._config;
+  }
+  /** The card is asked for its configuration by the editor. */
+  static getConfigForm() {
+    return childCardForm();
+  }
+  _onConfig(config) {
+    const raw = config || {};
+    this._config = {
+      child_entity: text(raw.child_entity),
+      child_id: text(raw.child_id),
+      pin: text(raw.pin),
+      title: text(raw.title)
+    };
+    this._unlocked = pinUnlocked(this._config);
+  }
+  hassChanged() {
+    var _a6, _b2, _c;
+    const entity = this._config.child_entity;
+    const entry = entity ? (_c = (_b2 = (_a6 = this.hass) == null ? void 0 : _a6.entities) == null ? void 0 : _b2[entity]) == null ? void 0 : _c.config_entry_id : void 0;
+    if (typeof entry === "string") this._entryId = entry;
+  }
+  /** The child the card shows: the one the document names, or the configured one. */
+  _child() {
+    const document2 = this._document;
+    if (!document2) return void 0;
+    if (document2.role === "child") return document2;
+    const wanted = this._wantedChildId();
+    return (document2.children || []).find((one) => one.child_id === wanted);
+  }
+  /** The id of the child the configuration names. */
+  _wantedChildId() {
+    if (this._config.child_id) return this._config.child_id;
+    const entity = this._config.child_entity;
+    if (!entity) return void 0;
+    return childIdOfEntity(this.hass, entity);
+  }
+  /** The view the card renders. */
+  _view() {
+    const { phases } = this.text;
+    return buildChildView(this._child(), phases);
+  }
+  render() {
+    if (!this._unlocked) return this._renderPin();
+    const view = this._view();
+    return b2`
+      <ha-card>
+        <div class="lt">
+          ${this._note ? b2`<div class="note">${this._note}</div>` : A}
+          ${this._renderHead(view)}
+          ${this._renderProgress(view)}
+          ${this._renderTask(view)}
+          ${this._renderState(view)}
+          ${this._renderExercise(view)}
+          ${this._renderBadges(view)}
+          ${this._renderFeedback()}
+        </div>
+      </ha-card>
+      ${this._celebrate ? b2`<div class="celebrate" aria-hidden="true"></div>` : A}
+    `;
+  }
+  /** The head: the child, its level, its points and its streak. */
+  _renderHead(view) {
+    const { strings } = this.text;
+    const name = view.name || this._config.title || "";
+    return b2`
+      <div class="head">
+        <div class="avatar" aria-hidden="true">${initials(name)}</div>
+        <div class="who">
+          <div class="name">${name}</div>
+          <div class="sub">
+            ${view.grade !== void 0 ? `${strings.class} ${view.grade}` : ""}
+            ${view.schoolType ? ` \xB7 ${view.schoolType}` : ""}
+          </div>
+        </div>
+        <div class="score">
+          <span class="level">${strings.level} ${view.level}</span>
+          <span class="points">${view.points} ${strings.points}</span>
+        </div>
+      </div>
+      ${view.streak > 0 ? b2`<div class="streak">🔥 ${view.streak} ${strings.streakDays}</div>` : A}
+    `;
+  }
+  /** The bar towards the next level. */
+  _renderProgress(view) {
+    const { strings } = this.text;
+    const percent2 = Math.round(view.levelProgress * 100);
+    return b2`
+      <div class="progress">
+        <div
+          class="bar"
+          role="progressbar"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow=${percent2}
+          aria-label=${strings.level}
+        >
+          <div class="fill" style="width: ${percent2}%"></div>
+        </div>
+        <div class="progress-note">
+          ${view.levelNeeded > 0 ? b2`${view.levelInto} / ${view.levelNeeded} ${strings.points}` : b2`${strings.level} ${view.level}`}
+          <span class="spacer"></span>
+          ${view.goal > 0 ? b2`${strings.today}: ${view.today} / ${view.goal}` : b2`${strings.today}: ${view.today}`}
+        </div>
+      </div>
+    `;
+  }
+  /** The task: the picture, the question and the answer. */
+  _renderTask(view) {
+    var _a6;
+    const { strings } = this.text;
+    const challenge = view.challenge;
+    if (!challenge) {
+      return b2`<div class="muted">${strings.noChallenge}</div>`;
+    }
+    const options2 = ((_a6 = challenge.options) == null ? void 0 : _a6.length) ? b2`
+          <div class="options">
+            ${challenge.options.map(
+      (option3, index) => b2`
+                <button
+                  class="option"
+                  data-answer=${option3}
+                  ?disabled=${this._busy}
+                  @click=${() => this._submit(option3)}
+                >
+                  <span class="key">${String.fromCharCode(65 + index)}</span>
+                  <span>${option3}</span>
+                </button>
+              `
+    )}
+          </div>
+        ` : b2`
+          <form class="answer" @submit=${(event) => this._onSubmit(event)}>
+            <input
+              data-input="answer"
+              inputmode="numeric"
+              autocomplete="off"
+              aria-label=${strings.answer}
+              placeholder=${strings.answer}
+              .value=${this._draft}
+              ?disabled=${this._busy}
+              @input=${(event) => this._draft = event.target.value}
+            />
+            <button type="submit" ?disabled=${this._busy}>${strings.submit}</button>
+          </form>
+        `;
+    return b2`
+      <div class="task">
+        ${challenge.image ? b2`<img class="task-image" src=${challenge.image} alt="" />` : A}
+        <div class="question">${challenge.question}</div>
+        ${options2}
+        <div class="task-meta">
+          ${view.attemptsUsed !== void 0 && view.attemptsUsed !== null && view.maxAttempts !== void 0 && view.maxAttempts !== null ? b2`<span
+                >${strings.attempts} ${view.attemptsUsed + 1}/${view.maxAttempts}</span
+              >` : A}
+          ${view.remainingMinutes !== void 0 ? b2`<span>${strings.remaining} ${view.remainingMinutes} min</span>` : A}
+        </div>
+      </div>
+    `;
+  }
+  /** The state of the rotation: what the child waits for. */
+  _renderState(view) {
+    const { strings } = this.text;
+    if (view.awaitingApproval) {
+      return b2`
+        <div class="state waiting" role="status">
+          <span class="icon">⏳</span>
+          <div>
+            <div class="state-title">${strings.awaitingApproval}</div>
+            <div class="state-hint">${strings.awaitingApprovalHint}</div>
+          </div>
+        </div>
+      `;
+    }
+    if (view.denied) {
+      return b2`
+        <div class="state refused" role="status">
+          <span class="icon">✋</span>
+          <div>
+            <div class="state-title">${strings.denied}</div>
+            <div class="state-hint">${strings.deniedHint}</div>
+          </div>
+        </div>
+      `;
+    }
+    if (view.locked) {
+      return b2`
+        <div class="state locked" role="status">
+          <span class="icon">⏳</span>
+          <div>
+            <div class="state-title">${strings.locked}</div>
+            ${view.lockedUntil ? b2`<div class="state-hint">${formatTime2(view.lockedUntil)}</div>` : A}
+          </div>
+        </div>
+      `;
+    }
+    if (view.expired) {
+      return b2`
+        <div class="state expired" role="status">
+          <span class="icon">⌛</span>
+          <div>
+            <div class="state-title">${strings.expired}</div>
+            <div class="state-hint">${strings.expiredHint}</div>
+          </div>
+        </div>
+      `;
+    }
+    if (view.idle) {
+      return b2`
+        <div class="state done" role="status">
+          <span class="icon">🎉</span>
+          <div>
+            <div class="state-title">${strings.allDone}</div>
+          </div>
+        </div>
+      `;
+    }
+    return b2``;
+  }
+  /** The exercise the child is working on and what it brings. */
+  _renderExercise(view) {
+    const { strings } = this.text;
+    const exercise = view.exercise;
+    if (!exercise) return b2``;
+    const percent2 = exercise.count ? Math.round(100 * exercise.right / exercise.count) : 0;
+    return b2`
+      <div class="exercise">
+        <div class="row">
+          <span class="tag">${strings.exercise}</span>
+          <span class="exercise-name">${exercise.name}</span>
+          <span class="spacer"></span>
+          <span class="exercise-count"
+            >${exercise.right}/${exercise.required} ${strings.exerciseProgress}</span
+          >
+        </div>
+        <div class="bar small">
+          <div class="fill" style="width: ${percent2}%"></div>
+        </div>
+        ${view.reward ? b2`<div class="reward">${strings.reward}: ${view.reward}</div>` : A}
+      </div>
+    `;
+  }
+  /** The badges the child has earned. */
+  _renderBadges(view) {
+    const { strings } = this.text;
+    if (!view.badges.length) {
+      return b2`<div class="muted badges-empty">${strings.noBadges}</div>`;
+    }
+    return b2`
+      <div class="badges">
+        ${view.badges.map(
+      (badge) => b2`
+            <span class="badge" title=${badge.id}>
+              <ha-icon icon=${badge.icon}></ha-icon>
+            </span>
+          `
+    )}
+      </div>
+    `;
+  }
+  /** The verdict of the last answer and the errors. */
+  _renderFeedback() {
+    const { strings } = this.text;
+    return b2`
+      ${this._verdict ? b2`<div
+            class="verdict ${this._verdict}"
+            role="status"
+            aria-live="polite"
+          >
+            ${this._verdict === "correct" ? strings.correct : strings.wrong}
+          </div>` : A}
+      ${this._error ? b2`<div class="error" role="alert">${strings.error}: ${this._error}</div>` : A}
+    `;
+  }
+  /** The PIN gate: the card shows nothing before it is opened. */
+  _renderPin() {
+    const { strings } = this.text;
+    return b2`
+      <ha-card>
+        <div class="lt">
+          <form class="answer" @submit=${(event) => this._onPin(event)}>
+            <input
+              data-input="pin"
+              type="password"
+              inputmode="numeric"
+              autocomplete="off"
+              aria-label=${strings.pin}
+              placeholder=${strings.pin}
+            />
+            <button type="submit">${strings.unlock}</button>
+          </form>
+          ${this._error ? b2`<div class="error" role="alert">${this._error}</div>` : A}
+        </div>
+      </ha-card>
+    `;
+  }
+  /** The form of the answer was submitted. */
+  _onSubmit(event) {
+    event.preventDefault();
+    void this._submit(this._draft);
+  }
+  /** The PIN was typed. */
+  _onPin(event) {
+    event.preventDefault();
+    const form = event.target;
+    const input = form == null ? void 0 : form.querySelector('[data-input="pin"]');
+    if (!input) return;
+    if (!this._config.pin || input.value !== this._config.pin) {
+      this._error = this.text.strings.wrongPin;
+      return;
+    }
+    this._unlocked = true;
+    this._error = void 0;
+    rememberUnlock(this._config);
+    void this._start();
+  }
+  /** Send the answer of the child. */
+  async _submit(answer) {
+    var _a6;
+    const challenge = (_a6 = this._child()) == null ? void 0 : _a6.challenge;
+    const trimmed = answer.trim();
+    if (!challenge || !trimmed) return;
+    await this.run(async () => {
+      await this.call({
+        type: "lerntausch/submit_answer",
+        challenge_id: challenge.id,
+        answer: trimmed
+      });
+      this._draft = "";
+      this._verdict = "correct";
+      this._celebrateNow();
+    });
+  }
+  /** Show the success animation for a moment. */
+  _celebrateNow() {
+    this._celebrate = true;
+    if (this._celebrateTimer) window.clearTimeout(this._celebrateTimer);
+    this._celebrateTimer = window.setTimeout(() => {
+      this._celebrate = false;
+      this._celebrateTimer = void 0;
+    }, 1400);
+  }
+  disconnectedCallback() {
+    if (this._celebrateTimer) {
+      window.clearTimeout(this._celebrateTimer);
+      this._celebrateTimer = void 0;
+    }
+    super.disconnectedCallback();
+  }
+};
+/** The reactive properties of the card. */
+LernTauschChildCard.properties = __spreadProps(__spreadValues({}, LernTauschElement.properties), {
+  _config: { state: true },
+  _verdict: { state: true },
+  _draft: { state: true },
+  _unlocked: { state: true },
+  _celebrate: { state: true }
+});
+LernTauschChildCard.styles = [tokens, base, cardStyles];
+function initials(name) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return "?";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+function formatTime2(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  try {
+    return date.toLocaleString(void 0, {
+      hour: "2-digit",
+      minute: "2-digit",
+      day: "2-digit",
+      month: "2-digit"
+    });
+  } catch (e4) {
+    return date.toLocaleString();
+  }
+}
+function text(value) {
+  if (typeof value !== "string") return void 0;
+  const trimmed = value.trim();
+  return trimmed || void 0;
+}
+
+// src/legacy-card.ts
+var LernTauschLegacyCard = class extends LernTauschChildCard {
+  _onConfig(config) {
+    super._onConfig(config);
+    const raw = config || {};
+    const legacy = raw.show_approvals === true || raw.show_statistics === true;
+    this._note = legacy ? "Diese Karte ist jetzt die Kinderkarte. F\xFCr die Freigaben bitte die Elternkarte (LernTausch \u2013 Eltern) benutzen." : void 0;
+  }
+};
+
+// src/parent-card/parent-view.ts
+function buildParentView(document2, phases) {
+  const isParent = (document2 == null ? void 0 : document2.role) === "parent";
+  const groups = isParent ? groupApprovals((document2 == null ? void 0 : document2.pending_approvals) || []) : [];
+  const week = (document2 == null ? void 0 : document2.week) || {};
+  return {
+    groups,
+    pending: groups.reduce((sum, group) => sum + group.entries.length, 0),
+    children: ((document2 == null ? void 0 : document2.children) || []).map((child) => childRow(child, phases, week)),
+    isParent
+  };
+}
+function groupApprovals(approvals) {
+  const groups = [];
+  for (const approval of approvals) {
+    const childId = approval.child_id || "";
+    let group = groups.find((one) => one.childId === childId);
+    if (!group) {
+      group = { childId, childName: approval.child_name || childId, entries: [] };
+      groups.push(group);
+    }
+    group.entries.push({
+      challengeId: approval.challenge_id,
+      question: approval.question,
+      answer: answerText(approval.given_answer, approval.options),
+      attempts: approval.attempts,
+      resolvedAt: approval.resolved_at,
+      reward: approval.reward || ""
+    });
+  }
+  return groups;
+}
+function childRow(child, phases, week) {
+  var _a6, _b2, _c, _d, _e;
+  const phase = child.phase || "idle";
+  return {
+    childId: child.child_id || "",
+    name: child.name || "",
+    grade: child.grade,
+    phase,
+    phaseLabel: phases[phase] || phase,
+    level: (_a6 = child.level) != null ? _a6 : 1,
+    points: (_b2 = child.points) != null ? _b2 : 0,
+    streak: (_c = child.day_streak) != null ? _c : 0,
+    badges: child.badges || [],
+    today: (_d = child.today) != null ? _d : 0,
+    goal: (_e = child.goal) != null ? _e : 0,
+    locked: Boolean(child.locked),
+    lockedUntil: child.locked_until,
+    exercise: child.exercise,
+    week: week[child.child_id || ""] || []
+  };
+}
+
+// src/parent-card/parent-card.ts
+var PARENT_CARD_TYPE = "lerntausch-parent-card";
+var cardStyles2 = i`
+  :host {
+    display: block;
+  }
+
+  .head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .name {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--lt-text);
+  }
+
+  .counter {
+    display: grid;
+    place-items: center;
+    min-width: 28px;
+    height: 28px;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: var(--lt-primary);
+    color: var(--lt-on-primary);
+    font-size: 0.9rem;
+    font-weight: 700;
+  }
+
+  .approvals {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--lt-border);
+  }
+
+  .approvals-head {
+    font-weight: 700;
+    color: var(--lt-text);
+  }
+
+  .group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .group-name {
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--lt-text-muted);
+  }
+
+  .approval {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px 16px;
+    border-radius: var(--lt-radius-small);
+    background: var(--lt-surface-alt);
+  }
+
+  .question {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--lt-text);
+  }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    color: var(--lt-text-muted);
+    font-size: 0.85rem;
+  }
+
+  .reward {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--lt-success);
+  }
+
+  .actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .children {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--lt-border);
+  }
+
+  .child {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px 16px;
+    border-radius: var(--lt-radius-small);
+    background: var(--lt-surface-alt);
+  }
+
+  .child-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .child-name {
+    font-weight: 700;
+    color: var(--lt-text);
+  }
+
+  .level {
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--lt-primary);
+    color: var(--lt-on-primary);
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+
+  .points,
+  .streak {
+    color: var(--lt-text-muted);
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .child-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    color: var(--lt-text-muted);
+    font-size: 0.85rem;
+  }
+
+  .phase {
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--lt-surface);
+    font-weight: 600;
+  }
+
+  .phase.locked {
+    background: color-mix(in srgb, var(--lt-error) 18%, var(--lt-surface));
+    color: var(--lt-error);
+  }
+
+  .week {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    height: 36px;
+  }
+
+  .day {
+    flex: 1;
+    height: max(8%, var(--lt-day));
+    min-height: 4px;
+    border-radius: 4px;
+    background: linear-gradient(180deg, var(--lt-primary), var(--lt-accent));
+  }
+
+  .decision {
+    padding: 12px 16px;
+    border-radius: var(--lt-radius-small);
+    background: color-mix(in srgb, var(--lt-success) 16%, var(--lt-surface));
+    color: var(--lt-success);
+    font-weight: 700;
+    text-align: center;
+  }
+`;
+var LernTauschParentCard = class extends LernTauschElement {
+  constructor() {
+    super(...arguments);
+    /** The configuration of the card. */
+    this._config = {};
+  }
+  /** The card is asked for its configuration by the editor. */
+  static getConfigForm() {
+    return parentCardForm();
+  }
+  _onConfig(config) {
+    const raw = config || {};
+    const title = raw.title;
+    this._config = { title: typeof title === "string" ? title : void 0 };
+  }
+  /** The view the card renders. */
+  _view() {
+    const { phases } = this.text;
+    return buildParentView(this._document, phases);
+  }
+  render() {
+    const view = this._view();
+    if (!view.isParent) {
+      return b2`
+        <ha-card>
+          <div class="lt">
+            <div class="muted">${this.text.strings.parentOnly}</div>
+          </div>
+        </ha-card>
+      `;
+    }
+    return b2`
+      <ha-card>
+        <div class="lt">
+          ${this._renderHead(view)}
+          ${this._renderApprovals(view)}
+          ${this._renderChildren(view)}
+          ${this._renderDecision()}
+          ${this._error ? b2`<div class="error" role="alert"
+                >${this.text.strings.error}: ${this._error}</div
+              >` : A}
+        </div>
+      </ha-card>
+    `;
+  }
+  /** The head: the title and how many answers wait. */
+  _renderHead(view) {
+    const { strings } = this.text;
+    return b2`
+      <div class="head">
+        <div class="name">${this._config.title || strings.children}</div>
+        <span class="counter">${view.pending}</span>
+        <span class="grow"></span>
+        ${view.pending > 0 ? b2`<button
+              class="secondary"
+              ?disabled=${this._busy}
+              @click=${() => this._approveAll(view)}
+            >
+              ${strings.approveAll}
+            </button>` : A}
+      </div>
+    `;
+  }
+  /** The waiting answers, grouped by child. */
+  _renderApprovals(view) {
+    const { strings } = this.text;
+    if (!view.groups.length) {
+      return b2`<div class="muted">${strings.noApprovals}</div>`;
+    }
+    return b2`
+      <div class="approvals">
+        <div class="approvals-head">${strings.approvals}</div>
+        ${view.groups.map(
+      (group) => b2`
+            <div class="group">
+              <div class="group-name">${group.childName}</div>
+              ${group.entries.map((entry) => this._renderApproval(entry))}
+            </div>
+          `
+    )}
+      </div>
+    `;
+  }
+  /** One waiting answer with its two decisions. */
+  _renderApproval(entry) {
+    const { strings } = this.text;
+    return b2`
+      <div class="approval">
+        <div class="question">${entry.question}</div>
+        <div class="meta">
+          <span>${strings.answer}: ${entry.answer}</span>
+          ${entry.attempts !== void 0 ? b2`<span>${strings.attempts} ${entry.attempts}</span>` : A}
+          ${entry.resolvedAt ? b2`<span>${formatTime3(entry.resolvedAt)}</span>` : A}
+        </div>
+        ${entry.reward ? b2`<div class="reward">🔓 ${strings.unlockReward}: ${entry.reward}</div>` : A}
+        <div class="actions">
+          <button
+            ?disabled=${this._busy}
+            @click=${() => this._decide(entry.challengeId, true)}
+          >
+            ${strings.approve}
+          </button>
+          <button
+            class="danger"
+            ?disabled=${this._busy}
+            @click=${() => this._decide(entry.challengeId, false)}
+          >
+            ${strings.deny}
+          </button>
+        </div>
+      </div>
+    `;
+  }
+  /** The children with their score and the week behind them. */
+  _renderChildren(view) {
+    if (!view.children.length) return b2``;
+    return b2`
+      <div class="children">
+        ${view.children.map((child) => this._renderChild(child))}
+      </div>
+    `;
+  }
+  /** One child in the overview. */
+  _renderChild(child) {
+    const { strings } = this.text;
+    const max = Math.max(1, ...child.week);
+    return b2`
+      <div class="child">
+        <div class="child-head">
+          <span class="child-name">${child.name}</span>
+          <span class="level">${strings.level} ${child.level}</span>
+          <span class="points">${child.points} ${strings.points}</span>
+          ${child.streak > 0 ? b2`<span class="streak">🔥 ${child.streak}</span>` : A}
+        </div>
+        <div class="child-meta">
+          <span class="phase ${child.locked ? "locked" : ""}">${child.phaseLabel}</span>
+          ${child.goal > 0 ? b2`<span>${strings.today}: ${child.today}/${child.goal}</span>` : A}
+          ${child.exercise ? b2`<span
+                >${child.exercise.name}: ${child.exercise.right}/${child.exercise.required}
+                ${strings.exerciseProgress}</span
+              >` : A}
+        </div>
+        ${child.week.length ? b2`
+              <div class="week" aria-label=${strings.week}>
+                ${child.week.map(
+      (count2) => b2`
+                    <span
+                      class="day"
+                      style="--lt-day: ${Math.round(100 * count2 / max)}%"
+                      title=${String(count2)}
+                    ></span>
+                  `
+    )}
+              </div>
+            ` : A}
+        <div class="actions">
+          <button
+            class="secondary"
+            ?disabled=${this._busy}
+            @click=${() => this._offer(child.childId)}
+          >
+            ${strings.offer}
+          </button>
+        </div>
+      </div>
+    `;
+  }
+  /** The announced outcome of the last decision. */
+  _renderDecision() {
+    if (!this._decision) return b2``;
+    return b2`<div class="decision" role="status" aria-live="polite">${this._decision}</div>`;
+  }
+  /** Decide about one waiting answer. */
+  async _decide(challengeId, approve) {
+    const { strings } = this.text;
+    await this.run(async () => {
+      await this.call({
+        type: approve ? "lerntausch/approve_answer" : "lerntausch/deny_answer",
+        challenge_id: challengeId
+      });
+      this._decision = approve ? strings.approved : strings.denied_answer;
+    });
+  }
+  /** Decide about every waiting answer. */
+  async _approveAll(view) {
+    const entries = [];
+    for (const group of view.groups) entries.push(...group.entries);
+    if (!entries.length) return;
+    await this.run(async () => {
+      for (const entry of entries) {
+        await this.call({
+          type: "lerntausch/approve_answer",
+          challenge_id: entry.challengeId
+        });
+      }
+      this._decision = this.text.strings.approved;
+    });
+  }
+  /** Offer a child a fresh task. */
+  async _offer(childId) {
+    if (!childId) return;
+    await this.run(async () => {
+      await this.call({ type: "lerntausch/offer_challenge", child_id: childId });
+    });
+  }
+};
+/** The reactive properties of the card. */
+LernTauschParentCard.properties = __spreadProps(__spreadValues({}, LernTauschElement.properties), {
+  _config: { state: true },
+  _decision: { state: true }
+});
+LernTauschParentCard.styles = [tokens, base, cardStyles2];
+function formatTime3(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  try {
+    return date.toLocaleString(void 0, {
+      hour: "2-digit",
+      minute: "2-digit",
+      day: "2-digit",
+      month: "2-digit"
+    });
+  } catch (e4) {
+    return date.toLocaleString();
+  }
+}
 
 // src/panel-sets-model.ts
 function ids(value) {
@@ -1558,8 +2683,8 @@ var SUBJECTS = {
     chemistry: "Chemistry"
   }
 };
-function lang(language) {
-  return (language || "en").toLowerCase().startsWith("de") ? "de" : "en";
+function lang(language2) {
+  return (language2 || "en").toLowerCase().startsWith("de") ? "de" : "en";
 }
 function fill(template, values) {
   return template.replace(
@@ -1567,15 +2692,15 @@ function fill(template, values) {
     (match, name) => name in values ? String(values[name]) : match
   );
 }
-function subjectLabel(key, language, labels) {
-  return (labels == null ? void 0 : labels("catalog_subject", key)) || (labels == null ? void 0 : labels("task_subject", key)) || SUBJECTS[lang(language)][key] || key;
+function subjectLabel(key, language2, labels) {
+  return (labels == null ? void 0 : labels("catalog_subject", key)) || (labels == null ? void 0 : labels("task_subject", key)) || SUBJECTS[lang(language2)][key] || key;
 }
-function languageLabel(code, language) {
+function languageLabel(code, language2) {
   try {
     const DisplayNames = Intl.DisplayNames;
-    const name = DisplayNames ? new DisplayNames([language || "en"], { type: "language" }).of(code) : void 0;
+    const name = DisplayNames ? new DisplayNames([language2 || "en"], { type: "language" }).of(code) : void 0;
     return name ? name.charAt(0).toUpperCase() + name.slice(1) : code;
-  } catch (e) {
+  } catch (e4) {
     return code;
   }
 }
@@ -1593,29 +2718,29 @@ function kindLabel(kind, strings) {
 var CMD_SAVE_REWARD = "lerntausch/save_reward";
 var CMD_DELETE_REWARD = "lerntausch/delete_reward";
 var CMD_SAVE_CHOREOPS_CHILD = "lerntausch/save_choreops_child";
-function text(value) {
+function text2(value) {
   return typeof value === "string" ? value.trim() : "";
 }
 function names(value) {
-  return Array.isArray(value) ? value.map(text).filter((one) => one !== "") : [];
+  return Array.isArray(value) ? value.map(text2).filter((one) => one !== "") : [];
 }
 function resolveRewardPage(document2) {
-  var _a, _b, _c, _d, _e, _f, _g;
-  const choreops = (_a = document2 == null ? void 0 : document2.choreops) != null ? _a : {};
+  var _a6, _b2, _c, _d, _e, _f, _g;
+  const choreops = (_a6 = document2 == null ? void 0 : document2.choreops) != null ? _a6 : {};
   const instances = (Array.isArray(choreops.entries) ? choreops.entries : []).map((one) => ({
-    id: text(one.entry_id),
-    title: text(one.title) || text(one.entry_id),
+    id: text2(one.entry_id),
+    title: text2(one.title) || text2(one.entry_id),
     users: names(one.users),
     rewards: names(one.rewards),
     approvers: names(one.approvers)
   }));
   const choreopsRewards = new Map(
-    ((_b = document2 == null ? void 0 : document2.choreops_rewards) != null ? _b : []).map((one) => [text(one.privilege), one])
+    ((_b2 = document2 == null ? void 0 : document2.choreops_rewards) != null ? _b2 : []).map((one) => [text2(one.privilege), one])
   );
-  const devices = new Map(((_c = document2 == null ? void 0 : document2.rewards) != null ? _c : []).map((one) => [text(one.privilege), one]));
+  const devices = new Map(((_c = document2 == null ? void 0 : document2.rewards) != null ? _c : []).map((one) => [text2(one.privilege), one]));
   const privileges = [
     ...names(document2 == null ? void 0 : document2.reward_defs),
-    ...((_d = document2 == null ? void 0 : document2.rules) != null ? _d : []).map((rule) => text(rule.privilege))
+    ...((_d = document2 == null ? void 0 : document2.rules) != null ? _d : []).map((rule) => text2(rule.privilege))
   ].filter((one, index, all) => one !== "" && all.indexOf(one) === index);
   const exercises = (_e = document2 == null ? void 0 : document2.exercises) != null ? _e : [];
   const items = privileges.map((privilege) => {
@@ -1624,23 +2749,23 @@ function resolveRewardPage(document2) {
     const cost = booked == null ? void 0 : booked.cost_override;
     return {
       privilege,
-      exercises: exercises.filter((one) => text(one.reward) === privilege).map((one) => text(one.name)),
-      choreopsReward: text(booked == null ? void 0 : booked.reward_name),
-      choreopsEntry: text(booked == null ? void 0 : booked.choreops_entry_id),
+      exercises: exercises.filter((one) => text2(one.reward) === privilege).map((one) => text2(one.name)),
+      choreopsReward: text2(booked == null ? void 0 : booked.reward_name),
+      choreopsEntry: text2(booked == null ? void 0 : booked.choreops_entry_id),
       cost: typeof cost === "number" ? String(cost) : "",
-      device: device ? `${text(device.entity_id)} (${text(device.action)})` : ""
+      device: device ? `${text2(device.entity_id)} (${text2(device.action)})` : ""
     };
   });
-  const links = new Map(((_f = document2 == null ? void 0 : document2.choreops_links) != null ? _f : []).map((one) => [text(one.child_id), one]));
+  const links = new Map(((_f = document2 == null ? void 0 : document2.choreops_links) != null ? _f : []).map((one) => [text2(one.child_id), one]));
   const children = ((_g = document2 == null ? void 0 : document2.children) != null ? _g : []).map((child) => {
-    const id = text(child.child_id);
+    const id = text2(child.child_id);
     const link = links.get(id);
     return {
       childId: id,
-      name: text(child.name) || id,
-      entry: text(link == null ? void 0 : link.choreops_entry_id),
-      user: text(link == null ? void 0 : link.user_name),
-      approver: text(link == null ? void 0 : link.approver_name)
+      name: text2(child.name) || id,
+      entry: text2(link == null ? void 0 : link.choreops_entry_id),
+      user: text2(link == null ? void 0 : link.user_name),
+      approver: text2(link == null ? void 0 : link.approver_name)
     };
   });
   return { installed: choreops.installed === true, instances, items, children };
@@ -1649,10 +2774,10 @@ function emptyRewards() {
   return { childForms: {}, busy: false };
 }
 function childForm(state, page, child) {
-  var _a;
+  var _a6;
   const open = state.childForms[child.childId];
   if (open) return open;
-  const entry = child.entry || ((_a = page.instances[0]) == null ? void 0 : _a.id) || "";
+  const entry = child.entry || ((_a6 = page.instances[0]) == null ? void 0 : _a6.id) || "";
   const instance = page.instances.find((one) => one.id === entry);
   const user = child.user || (instance == null ? void 0 : instance.users.find((one) => one.toLowerCase() === child.name.toLowerCase())) || "";
   const approver = child.approver || ((instance == null ? void 0 : instance.approvers.length) === 1 ? instance.approvers[0] : "");
@@ -1670,9 +2795,9 @@ var RewardEditor = class {
   }
   /** A button of the page. */
   action(action, element, ctx) {
-    var _a, _b;
+    var _a6, _b2;
     const page = ctx.resolution.rewardPage;
-    const privilege = (_a = element.dataset.privilege) != null ? _a : "";
+    const privilege = (_a6 = element.dataset.privilege) != null ? _a6 : "";
     if (action === "r-new") {
       const entry = page.instances.length === 1 ? page.instances[0].id : "";
       this.set({
@@ -1690,12 +2815,12 @@ var RewardEditor = class {
     else if (action === "r-save") void this.save(ctx);
     else if (action === "r-delete") this.set({ confirmDelete: privilege });
     else if (action === "r-delete-yes") void this.remove(ctx, privilege);
-    else if (action === "r-connect") void this.connect(ctx, (_b = element.dataset.child) != null ? _b : "");
+    else if (action === "r-connect") void this.connect(ctx, (_b2 = element.dataset.child) != null ? _b2 : "");
   }
   /** A field of the page changed. */
   input(field, target2, ctx) {
-    var _a;
-    const value = String((_a = target2.value) != null ? _a : "");
+    var _a6;
+    const value = String((_a6 = target2.value) != null ? _a6 : "");
     const form = this.state.form;
     if (["privilege", "choreopsReward", "choreopsEntry", "cost"].includes(field)) {
       if (form) this.state = __spreadProps(__spreadValues({}, this.state), { form: __spreadProps(__spreadValues({}, form), { [field]: value }) });
@@ -1750,11 +2875,11 @@ var RewardEditor = class {
     }
   }
   async connect(ctx, childId) {
-    var _a;
+    var _a6;
     const page = ctx.resolution.rewardPage;
     const child = page.children.find((one) => one.childId === childId);
     if (!child) return;
-    const form = (_a = this.state.childForms[childId]) != null ? _a : childForm(this.state, page, child);
+    const form = (_a6 = this.state.childForms[childId]) != null ? _a6 : childForm(this.state, page, child);
     const message = {
       type: CMD_SAVE_CHOREOPS_CHILD,
       child_id: childId,
@@ -1776,66 +2901,66 @@ var REPEAT_MODES = ["once", "again", "daily", "weekly", "monthly"];
 function isRepeatMode(value) {
   return typeof value === "string" && REPEAT_MODES.includes(value);
 }
-function text2(value) {
+function text3(value) {
   return typeof value === "string" ? value.trim() : "";
 }
 function count(value, fallback = 0) {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
 }
 function texts(value) {
-  return Array.isArray(value) ? value.map(text2).filter((one) => one !== "") : [];
+  return Array.isArray(value) ? value.map(text3).filter((one) => one !== "") : [];
 }
 function item(exercise) {
-  var _a;
+  var _a6;
   const available = {};
-  for (const [child, number] of Object.entries((_a = exercise.available) != null ? _a : {})) available[child] = count(number);
+  for (const [child, number] of Object.entries((_a6 = exercise.available) != null ? _a6 : {})) available[child] = count(number);
   const grade = exercise.filter_grade;
   return {
-    id: text2(exercise.exercise_id),
-    name: text2(exercise.name) || text2(exercise.exercise_id),
+    id: text3(exercise.exercise_id),
+    name: text3(exercise.name) || text3(exercise.exercise_id),
     enabled: exercise.enabled !== false,
     source: exercise.source === "tasks" ? "tasks" : "filter",
     taskIds: texts(exercise.task_ids),
-    filterSubject: text2(exercise.filter_subject),
+    filterSubject: text3(exercise.filter_subject),
     filterGrade: typeof grade === "number" ? String(grade) : "",
     filterTags: texts(exercise.filter_tags),
     filterSetIds: texts(exercise.filter_set_ids),
-    filterLang: text2(exercise.filter_lang),
+    filterLang: text3(exercise.filter_lang),
     count: count(exercise.count, 10),
     required: count(exercise.required, 7),
     allChildren: exercise.all_children !== false,
     childIds: texts(exercise.child_ids),
-    reward: text2(exercise.reward),
+    reward: text3(exercise.reward),
     repeat: isRepeatMode(exercise.repeat) ? exercise.repeat : "once",
     retryMinutes: count(exercise.retry_minutes),
     requireApproval: exercise.require_approval === true,
     periodWeekday: count(exercise.period_weekday),
     periodDay: count(exercise.period_day, 1),
-    periodTime: text2(exercise.period_time) || "00:00",
-    startDate: text2(exercise.start_date),
-    endDate: text2(exercise.end_date),
+    periodTime: text3(exercise.period_time) || "00:00",
+    startDate: text3(exercise.start_date),
+    endDate: text3(exercise.end_date),
     available
   };
 }
 function run(one) {
   return {
-    exerciseId: text2(one.exercise_id),
-    name: text2(one.name) || text2(one.exercise_id),
-    status: text2(one.status) || "open",
+    exerciseId: text3(one.exercise_id),
+    name: text3(one.name) || text3(one.exercise_id),
+    status: text3(one.status) || "open",
     current: one.current === true,
     count: count(one.count),
     required: count(one.required),
     right: count(one.right),
     wrong: count(one.wrong),
-    startedAt: text2(one.started_at),
-    finishedAt: text2(one.finished_at)
+    startedAt: text3(one.started_at),
+    finishedAt: text3(one.finished_at)
   };
 }
 function resolveExercisePage(document2) {
   const items = (Array.isArray(document2 == null ? void 0 : document2.exercises) ? document2.exercises : []).map(item);
   const children = (Array.isArray(document2 == null ? void 0 : document2.children) ? document2.children : []).map((child) => ({
-    id: text2(child.child_id),
-    name: text2(child.name) || text2(child.child_id),
+    id: text3(child.child_id),
+    name: text3(child.name) || text3(child.child_id),
     runs: (Array.isArray(child.runs) ? child.runs : []).map(run)
   }));
   return { items, children, rewards: texts(document2 == null ? void 0 : document2.reward_defs) };
@@ -1861,7 +2986,7 @@ function percent(required, total) {
 
 // src/panel-model.ts
 var PANEL_TYPE = "lerntausch-panel";
-function text3(value) {
+function text4(value) {
   if (typeof value !== "string") return "";
   return value.trim();
 }
@@ -1872,46 +2997,49 @@ function optionalNumber(value) {
 function list(value) {
   return Array.isArray(value) ? value : [];
 }
-function childRow(child) {
-  var _a;
-  const id = text3(child.child_id);
+function childRow2(child) {
+  var _a6;
+  const id = text4(child.child_id);
   return {
     id,
-    name: text3(child.name) || id,
-    account: text3(child.ha_user_id),
+    name: text4(child.name) || id,
+    account: text4(child.ha_user_id),
     grade: optionalNumber(child.grade),
     birthYear: optionalNumber(child.birth_year),
-    schoolType: text3(child.school_type) || void 0,
+    schoolType: text4(child.school_type) || void 0,
     taskIds: ids(child.task_ids),
-    setTaskIds: ids((_a = child.set_task_ids) != null ? _a : child.task_ids),
+    setTaskIds: ids((_a6 = child.set_task_ids) != null ? _a6 : child.task_ids),
     exceptions: ids(child.exceptions),
-    generateMath: child.generate_math !== false
+    generateMath: child.generate_math !== false,
+    points: optionalNumber(child.points),
+    level: optionalNumber(child.level),
+    dayStreak: optionalNumber(child.day_streak)
   };
 }
 function taskRow(task, privileges) {
-  var _a;
-  const id = text3(task.task_id);
+  var _a6;
+  const id = text4(task.task_id);
   return {
     id,
-    question: text3(task.question),
-    kind: text3(task.kind),
+    question: text4(task.question),
+    kind: text4(task.kind),
     grade: optionalNumber(task.grade),
-    subject: text3(task.subject),
-    tags: list(task.tags).map((tag) => text3(tag)).filter((tag) => tag !== ""),
-    lang: text3(task.lang),
-    image: text3(task.image),
-    privileges: (_a = privileges.get(id)) != null ? _a : [],
+    subject: text4(task.subject),
+    tags: list(task.tags).map((tag) => text4(tag)).filter((tag) => tag !== ""),
+    lang: text4(task.lang),
+    image: text4(task.image),
+    privileges: (_a6 = privileges.get(id)) != null ? _a6 : [],
     sets: ids(task.sets)
   };
 }
 function ruleRow(rule, questions) {
   const ids2 = Array.isArray(rule.task_ids) ? rule.task_ids : [];
   return {
-    id: text3(rule.rule_id),
-    privilege: text3(rule.privilege),
+    id: text4(rule.rule_id),
+    privilege: text4(rule.privilege),
     tasks: ids2.map((id) => {
-      var _a;
-      return (_a = questions.get(text3(id))) != null ? _a : text3(id);
+      var _a6;
+      return (_a6 = questions.get(text4(id))) != null ? _a6 : text4(id);
     }),
     maxAttempts: optionalNumber(rule.max_attempts),
     expiryMinutes: optionalNumber(rule.expiry_minutes),
@@ -1921,57 +3049,57 @@ function ruleRow(rule, questions) {
 }
 function rewardRow(reward) {
   return {
-    privilege: text3(reward.privilege),
-    entity: text3(reward.entity_id),
-    action: text3(reward.action),
-    value: text3(reward.value),
-    revert: text3(reward.revert_action)
+    privilege: text4(reward.privilege),
+    entity: text4(reward.entity_id),
+    action: text4(reward.action),
+    value: text4(reward.value),
+    revert: text4(reward.revert_action)
   };
 }
 function linkRow(link) {
   const cost = optionalNumber(link.cost_override);
   return {
-    child: text3(link.child_id),
-    privilege: text3(link.privilege),
-    user: text3(link.user_name),
-    reward: text3(link.reward_name),
-    approver: text3(link.approver_name),
+    child: text4(link.child_id),
+    privilege: text4(link.privilege),
+    user: text4(link.user_name),
+    reward: text4(link.reward_name),
+    approver: text4(link.approver_name),
     cost: cost === void 0 ? "" : String(cost),
-    bonus: text3(link.bonus_name)
+    bonus: text4(link.bonus_name)
   };
 }
 function choreopsRewardRow(reward) {
   const cost = optionalNumber(reward.cost_override);
   return {
-    privilege: text3(reward.privilege),
-    reward: text3(reward.reward_name),
+    privilege: text4(reward.privilege),
+    reward: text4(reward.reward_name),
     cost: cost === void 0 ? "" : String(cost)
   };
 }
 function parentRow(parent) {
   return {
-    account: text3(parent.ha_user_id),
-    notify: text3(parent.notify_service),
+    account: text4(parent.ha_user_id),
+    notify: text4(parent.notify_service),
     notifyEnabled: parent.notify_enabled === true,
     ownView: parent.own_view === true
   };
 }
 function resolvePanel(document2) {
-  var _a;
+  var _a6;
   const children = list(document2 == null ? void 0 : document2.children);
   const tasks = list(document2 == null ? void 0 : document2.tasks);
   const rules = list(document2 == null ? void 0 : document2.rules);
   const questions = /* @__PURE__ */ new Map();
   for (const task of tasks) {
-    const id = text3(task.task_id);
-    if (id) questions.set(id, text3(task.question));
+    const id = text4(task.task_id);
+    if (id) questions.set(id, text4(task.question));
   }
   const privileges = /* @__PURE__ */ new Map();
   for (const rule of rules) {
-    const privilege = text3(rule.privilege);
+    const privilege = text4(rule.privilege);
     for (const id of list(rule.task_ids)) {
-      const key = text3(id);
-      const known = (_a = privileges.get(key)) != null ? _a : [];
+      const key = text4(id);
+      const known = (_a6 = privileges.get(key)) != null ? _a6 : [];
       if (privilege && !known.includes(privilege)) known.push(privilege);
       privileges.set(key, known);
     }
@@ -1981,7 +3109,7 @@ function resolvePanel(document2) {
     // The command is parent-only, so a document that carries no key at all is
     // not a parent's document: the panel says so instead of showing nothing.
     isParent: document2 !== void 0 && document2 !== null,
-    children: children.map(childRow),
+    children: children.map(childRow2),
     tasks: tasks.map((task) => taskRow(task, privileges)),
     taskSets: list(document2 == null ? void 0 : document2.task_sets).map(taskSetRow),
     rules: rules.map((rule) => ruleRow(rule, questions)),
@@ -1991,8 +3119,8 @@ function resolvePanel(document2) {
       choreopsRewardRow
     ),
     parents: list(document2 == null ? void 0 : document2.parents).map(parentRow),
-    approvers: list(document2 == null ? void 0 : document2.approvers).map((id) => text3(id)).filter((id) => id !== ""),
-    repairIssues: issues.map((issue) => text3(issue)).filter((issue) => issue !== ""),
+    approvers: list(document2 == null ? void 0 : document2.approvers).map((id) => text4(id)).filter((id) => id !== ""),
+    repairIssues: issues.map((issue) => text4(issue)).filter((issue) => issue !== ""),
     rewardPage: resolveRewardPage(document2),
     exercisePage: resolveExercisePage(document2)
   };
@@ -2592,7 +3720,7 @@ async function loadPanelTranslations(hass) {
   let localize;
   try {
     localize = await load(PANEL_CATEGORY, PANEL_DOMAIN);
-  } catch (e) {
+  } catch (e4) {
     return { overrides };
   }
   for (const [field, name] of Object.entries(PANEL_STRING_NAMES)) {
@@ -2602,7 +3730,7 @@ async function loadPanelTranslations(hass) {
   const labels = (block, key) => {
     try {
       return localize(`component.${PANEL_DOMAIN}.${PANEL_CATEGORY}.${block}.options.${key}`) || "";
-    } catch (e) {
+    } catch (e4) {
       return "";
     }
   };
@@ -2623,16 +3751,28 @@ var PanelStringsLoader = class {
    * The panel renders again when they have: the strings are part of the
    * markup, so the panel has to show them as soon as they are there.
    */
-  async load(hass, language) {
-    if (this._language === language) return false;
-    this._language = language;
+  async load(hass, language2) {
+    if (this._language === language2) return false;
+    this._language = language2;
     const { overrides, labels } = await loadPanelTranslations(hass);
-    if (this._language !== language) return false;
+    if (this._language !== language2) return false;
     this._overrides = overrides;
     this._labels = labels;
     return true;
   }
 };
+
+// src/card-school.ts
+var SCHOOL_TYPE_LABELS = {
+  mittelschule: { de: "Mittelschule", en: "Secondary school" },
+  realschule: { de: "Realschule", en: "Realschule" },
+  gymnasium: { de: "Gymnasium", en: "Gymnasium" }
+};
+function schoolTypeLabel(key, language2) {
+  const label = SCHOOL_TYPE_LABELS[key];
+  if (label === void 0) return key;
+  return (language2 || "en").toLowerCase().startsWith("de") ? label.de : label.en;
+}
 
 // src/panel-pages.ts
 var RULE_TASKS_SHOWN = 3;
@@ -2640,7 +3780,7 @@ function renderChildren(children, view) {
   const { strings } = view;
   const rows = children.map(
     (child) => `<tr>
-        <td>${escapeHtml(child.name)}</td>
+        <td>${escapeHtml(child.name)}${scoreOf(child)}</td>
         <td>${child.account ? escapeHtml(child.account) : escapeHtml(strings.noAccount)}</td>
         <td>${child.grade === void 0 ? "" : escapeHtml(String(child.grade))}</td>
         <td>${child.birthYear === void 0 ? "" : escapeHtml(String(child.birthYear))}</td>
@@ -2660,6 +3800,14 @@ function renderChildren(children, view) {
         <tbody>${rows || emptyRow(5, strings.noChildren)}</tbody>
       </table></div>
     </section>`;
+}
+function scoreOf(child) {
+  if (child.points === void 0 && child.level === void 0) return "";
+  const level = child.level === void 0 ? "" : `L${child.level}`;
+  const points = child.points === void 0 ? "" : `${child.points}`;
+  const streak = child.dayStreak ? ` \u{1F525} ${child.dayStreak}` : "";
+  return `<span class="score"><span class="level">${escapeHtml(level)}</span
+    ><span class="points">${escapeHtml(points)}${streak}</span></span>`;
 }
 function renderRules(rules, view) {
   const { strings } = view;
@@ -2810,8 +3958,8 @@ function renderIssues(issues, view) {
       <ul class="notes">${items}</ul>
     </section>`;
 }
-function emptyRow(columns, text4) {
-  return `<tr><td colspan="${columns}" class="muted">${escapeHtml(text4)}</td></tr>`;
+function emptyRow(columns, text5) {
+  return `<tr><td colspan="${columns}" class="muted">${escapeHtml(text5)}</td></tr>`;
 }
 
 // src/panel-exercises.ts
@@ -2823,10 +3971,10 @@ function emptyExercises() {
   return { busy: false };
 }
 function exerciseForm(item2) {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w;
+  var _a6, _b2, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w;
   return {
-    id: (_a = item2 == null ? void 0 : item2.id) != null ? _a : "",
-    name: (_b = item2 == null ? void 0 : item2.name) != null ? _b : "",
+    id: (_a6 = item2 == null ? void 0 : item2.id) != null ? _a6 : "",
+    name: (_b2 = item2 == null ? void 0 : item2.name) != null ? _b2 : "",
     enabled: (_c = item2 == null ? void 0 : item2.enabled) != null ? _c : true,
     source: (_d = item2 == null ? void 0 : item2.source) != null ? _d : "filter",
     taskIds: (_e = item2 == null ? void 0 : item2.taskIds) != null ? _e : [],
@@ -2902,8 +4050,8 @@ var ExerciseEditor = class {
   }
   /** A button of the page. */
   action(action, element, ctx) {
-    var _a, _b;
-    const id = (_a = element.dataset.exerciseId) != null ? _a : "";
+    var _a6, _b2;
+    const id = (_a6 = element.dataset.exerciseId) != null ? _a6 : "";
     const fresh = { message: void 0, error: void 0, preview: void 0 };
     if (action === "x-new") this.set(__spreadValues({ form: exerciseForm() }, fresh));
     else if (action === "x-edit") {
@@ -2916,12 +4064,12 @@ var ExerciseEditor = class {
     else if (action === "x-preview") void this.preview(ctx);
     else if (action === "x-delete") this.set({ confirmDelete: id });
     else if (action === "x-delete-yes") void this.remove(ctx, id);
-    else if (action === "x-reset") void this.reset(ctx, id, (_b = element.dataset.child) != null ? _b : "");
+    else if (action === "x-reset") void this.reset(ctx, id, (_b2 = element.dataset.child) != null ? _b2 : "");
   }
   /** A field of the page changed; ``typing`` is an input event of a text field. */
   input(field, target2, typing) {
-    var _a;
-    const value = String((_a = target2.value) != null ? _a : "");
+    var _a6;
+    const value = String((_a6 = target2.value) != null ? _a6 : "");
     const checked = target2.checked === true;
     const form = this.state.form;
     if (!form) return;
@@ -2949,12 +4097,12 @@ var ExerciseEditor = class {
     this.patchForm({ taskIds: [.../* @__PURE__ */ new Set([...form.taskIds, ...set.taskIds])] });
   }
   async call(ctx, message) {
-    var _a;
+    var _a6;
     if (!ctx.hass) return void 0;
     if (ctx.entryId) message.config_entry_id = ctx.entryId;
     this.set({ busy: true, message: void 0, error: void 0 });
     try {
-      return (_a = await ctx.hass.callWS(message)) != null ? _a : {};
+      return (_a6 = await ctx.hass.callWS(message)) != null ? _a6 : {};
     } catch (error) {
       this.set({ error: errorMessage(error) });
       return void 0;
@@ -2982,7 +4130,7 @@ var ExerciseEditor = class {
     }
   }
   async preview(ctx) {
-    var _a;
+    var _a6;
     const form = this.state.form;
     if (!form) return;
     const fields = exerciseFields(form);
@@ -2990,7 +4138,7 @@ var ExerciseEditor = class {
     const answer = await this.call(ctx, __spreadValues({
       type: CMD_PREVIEW_EXERCISE
     }, fields));
-    if (answer) this.set({ preview: (_a = answer.children) != null ? _a : {} });
+    if (answer) this.set({ preview: (_a6 = answer.children) != null ? _a6 : {} });
   }
   async remove(ctx, id) {
     if (await this.call(ctx, { type: CMD_DELETE_EXERCISE, exercise_id: id })) {
@@ -2999,10 +4147,10 @@ var ExerciseEditor = class {
     }
   }
   async reset(ctx, id, childId) {
-    var _a;
+    var _a6;
     const child = ctx.resolution.exercisePage.children.find((one) => one.id === childId);
     if (await this.call(ctx, { type: CMD_RESET_EXERCISE_RUN, exercise_id: id, child_id: childId })) {
-      this.set({ message: fill(ctx.strings.exResetDone, { name: (_a = child == null ? void 0 : child.name) != null ? _a : childId }) });
+      this.set({ message: fill(ctx.strings.exResetDone, { name: (_a6 = child == null ? void 0 : child.name) != null ? _a6 : childId }) });
       this.changed();
     }
   }
@@ -3042,7 +4190,7 @@ function source(item2, view) {
   return parts.length ? parts.join(" \xB7 ") : strings.exFilterAll;
 }
 function standing(item2, child, strings, busy) {
-  var _a, _b, _c;
+  var _a6, _b2, _c;
   const run2 = latestRun(child, item2.id);
   const values = run2 && {
     name: child.name,
@@ -3054,26 +4202,26 @@ function standing(item2, child, strings, busy) {
   let line = fill(strings.exNotStarted, { name: child.name });
   if (run2 && values) {
     const templates = { passed: strings.exPassed, failed: strings.exFailed, expired: strings.exExpired };
-    const template = (_a = templates[run2.status]) != null ? _a : strings.exProgress;
+    const template = (_a6 = templates[run2.status]) != null ? _a6 : strings.exProgress;
     line = fill(template, values);
   }
   const reset = run2 && run2.status !== "passed" ? ` <button class="plain small" data-action="x-reset" data-exercise-id="${esc(item2.id)}" data-child="${esc(child.id)}"${busy ? " disabled" : ""}>${esc(strings.exReset)}</button>` : "";
-  const short = item2.enabled && ((_b = item2.available[child.id]) != null ? _b : item2.count) < item2.count ? `<div class="error small">${esc(
+  const short = item2.enabled && ((_b2 = item2.available[child.id]) != null ? _b2 : item2.count) < item2.count ? `<div class="error small">${esc(
     fill(strings.exShort, { name: child.name, available: (_c = item2.available[child.id]) != null ? _c : 0, count: item2.count })
   )}</div>` : "";
   return `<div>${esc(line)}${reset}${short}</div>`;
 }
-function when(value, language, time = true) {
+function when(value, language2, time = true) {
   const moment = new Date(time ? value : `${value}T12:00:00`);
   if (!value || Number.isNaN(moment.getTime())) return value;
   const options2 = { day: "2-digit", month: "2-digit", year: "numeric" };
   if (time) Object.assign(options2, { hour: "2-digit", minute: "2-digit" });
-  return moment.toLocaleString(language || "de", options2);
+  return moment.toLocaleString(language2 || "de", options2);
 }
 function schedule(item2, view) {
-  var _a;
+  var _a6;
   const { strings } = view;
-  const day = (_a = strings.exWeekdays.split(",")[item2.periodWeekday]) != null ? _a : "";
+  const day = (_a6 = strings.exWeekdays.split(",")[item2.periodWeekday]) != null ? _a6 : "";
   const modes = {
     once: strings.exRepeatOnce,
     again: strings.exRepeatAgain,
@@ -3096,15 +4244,15 @@ function historyBlock(item2, children, view) {
   };
   const rows = [];
   for (const child of children) for (const run2 of history2(child, item2.id)) rows.push({ child, run: run2 });
-  rows.sort((a, b) => (b.run.finishedAt || b.run.startedAt).localeCompare(a.run.finishedAt || a.run.startedAt));
+  rows.sort((a3, b3) => (b3.run.finishedAt || b3.run.startedAt).localeCompare(a3.run.finishedAt || a3.run.startedAt));
   const lines = rows.map(
     ({ child, run: run2 }) => {
-      var _a;
+      var _a6;
       return `<li>${esc(
         fill(strings.exHistoryLine, {
           date: when(run2.finishedAt || run2.startedAt, view.language),
           name: child.name,
-          status: (_a = statuses[run2.status]) != null ? _a : run2.status,
+          status: (_a6 = statuses[run2.status]) != null ? _a6 : run2.status,
           right: run2.right,
           count: run2.count
         })
@@ -3174,7 +4322,7 @@ function filterFields(form, view) {
 function taskFields(form, view) {
   const { strings, resolution } = view;
   const chosen = new Set(form.taskIds);
-  const tasks = [...resolution.tasks].sort((a, b) => Number(chosen.has(b.id)) - Number(chosen.has(a.id)));
+  const tasks = [...resolution.tasks].sort((a3, b3) => Number(chosen.has(b3.id)) - Number(chosen.has(a3.id)));
   const boxes = tasks.map(
     (task) => `<label class="check"><input type="checkbox" data-exercise="task" data-task="${esc(task.id)}"${chosen.has(task.id) ? " checked" : ""}> ${esc(task.question || task.id)}</label>`
   ).join("<br>");
@@ -3196,11 +4344,11 @@ function childFields(form, page, strings) {
 function previewLine(state, page, strings) {
   if (!state.preview) return "";
   const lines = page.children.filter((child) => {
-    var _a;
-    return child.id in ((_a = state.preview) != null ? _a : {});
+    var _a6;
+    return child.id in ((_a6 = state.preview) != null ? _a6 : {});
   }).map((child) => {
-    var _a, _b;
-    return fill(strings.exPreviewResult, { name: child.name, count: (_b = (_a = state.preview) == null ? void 0 : _a[child.id]) != null ? _b : 0 });
+    var _a6, _b2;
+    return fill(strings.exPreviewResult, { name: child.name, count: (_b2 = (_a6 = state.preview) == null ? void 0 : _a6[child.id]) != null ? _b2 : 0 });
   });
   return lines.length ? `<p class="hint small" role="status">${esc(lines.join(" \xB7 "))}</p>` : "";
 }
@@ -3270,9 +4418,9 @@ function editor(view, state) {
     </div>`;
 }
 function renderExercisePage(view) {
-  var _a;
+  var _a6;
   const { strings } = view;
-  const state = (_a = view.exercises) != null ? _a : emptyExercises();
+  const state = (_a6 = view.exercises) != null ? _a6 : emptyExercises();
   const page = view.resolution.exercisePage;
   const table = page.items.length ? `<div class="scroll"><table>
         <thead><tr><th>${esc(strings.exName)}</th><th>${esc(strings.exSource)}</th><th>${esc(strings.exGoal)}</th>
@@ -3297,8 +4445,8 @@ function options(values, selected, first) {
   return head + all.map((value) => `<option value="${esc2(value)}"${value === selected ? " selected" : ""}>${esc2(value)}</option>`).join("");
 }
 function instanceOf(page, id) {
-  var _a;
-  return (_a = page.instances.find((one) => one.id === id)) != null ? _a : page.instances.length === 1 ? page.instances[0] : void 0;
+  var _a6;
+  return (_a6 = page.instances.find((one) => one.id === id)) != null ? _a6 : page.instances.length === 1 ? page.instances[0] : void 0;
 }
 function status2(state) {
   const message = state.message ? `<p class="ok" role="status">${esc2(state.message)}</p>` : "";
@@ -3332,7 +4480,7 @@ function itemRow2(item2, view, state) {
     </tr>${confirm}`;
 }
 function choreopsChoice(form, page, strings) {
-  var _a;
+  var _a6;
   if (!page.installed) return "";
   if (!page.instances.length) return `<p class="hint small">${esc2(strings.rwChoreopsEmpty)}</p>`;
   const instance = instanceOf(page, form.choreopsEntry);
@@ -3340,7 +4488,7 @@ function choreopsChoice(form, page, strings) {
   const empty = instance && !instance.rewards.length ? `<p class="hint small">${esc2(strings.rwChoreopsEmpty)}</p>` : "";
   return `<div class="toolbar">${pickInstance}
       <label>${esc2(strings.rwChoreops)}<select data-reward="choreopsReward">${options(
-    (_a = instance == null ? void 0 : instance.rewards) != null ? _a : [],
+    (_a6 = instance == null ? void 0 : instance.rewards) != null ? _a6 : [],
     form.choreopsReward,
     strings.rwChoreopsNone
   )}</select></label>
@@ -3372,7 +4520,7 @@ function childrenBlock(view, state) {
     return `<section class="block"><h2>${esc2(strings.rwChildrenTitle)}</h2><p class="hint">${esc2(strings.rwChoreopsEmpty)}</p></section>`;
   }
   const rows = page.children.map((child) => {
-    var _a, _b;
+    var _a6, _b2;
     const form = childForm(state, page, child);
     const instance = instanceOf(page, form.entry);
     const id = ` data-child="${esc2(child.childId)}"`;
@@ -3380,12 +4528,12 @@ function childrenBlock(view, state) {
     return `<tr>
         <td><strong>${esc2(child.name)}</strong>${child.user ? "" : ` <span class="chip">${esc2(strings.rwNotConnected)}</span>`}</td>
         <td>${pickInstance}<select data-reward="child-user"${id} aria-label="${esc2(strings.rwUser)}">${options(
-      (_a = instance == null ? void 0 : instance.users) != null ? _a : [],
+      (_a6 = instance == null ? void 0 : instance.users) != null ? _a6 : [],
       form.user,
       strings.rwNotConnected
     )}</select></td>
         <td><select data-reward="child-approver"${id} aria-label="${esc2(strings.rwApprover)}">${options(
-      (_b = instance == null ? void 0 : instance.approvers) != null ? _b : [],
+      (_b2 = instance == null ? void 0 : instance.approvers) != null ? _b2 : [],
       form.approver,
       strings.rwApproverNone
     )}</select></td>
@@ -3410,9 +4558,9 @@ function missing(page, strings) {
   return names2.length ? `<p class="error small">${esc2(fill(strings.rwMissingChild, { name: names2.join(", ") }))}</p>` : "";
 }
 function renderRewardPage(view) {
-  var _a;
+  var _a6;
   const { strings, resolution } = view;
-  const state = (_a = view.rewards) != null ? _a : emptyRewards();
+  const state = (_a6 = view.rewards) != null ? _a6 : emptyRewards();
   const page = resolution.rewardPage;
   const table = page.items.length ? `<div class="scroll"><table>
         <thead><tr><th>${esc2(strings.rwName)}</th><th>${esc2(strings.tabExercises)}</th>
@@ -3442,7 +4590,7 @@ var PANEL_STYLE = `
   h2 { font-size: 1.1rem; font-weight: 600; margin: 0 0 8px; }
   h3 { font-size: 1rem; font-weight: 600; margin: 0; }
   .hint { color: var(--secondary-text-color); margin: 0; }
-  .block { background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 12px; padding: 16px; }
+  .block { background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 18px; padding: 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
   .scroll { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
   th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--divider-color); vertical-align: top; }
@@ -3456,15 +4604,18 @@ var PANEL_STYLE = `
   .notes { margin: 8px 0 0; padding-left: 20px; color: var(--secondary-text-color); font-size: 0.9rem; }
   .list { margin: 0; padding-left: 20px; color: var(--secondary-text-color); font-size: 0.95rem; }
   .chip { display: inline-block; padding: 1px 8px; margin: 1px 4px 1px 0; border-radius: 10px; background: var(--secondary-background-color); font-size: 0.8rem; }
-  button { min-height: 40px; min-width: 40px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--primary-color); background: var(--primary-color); color: var(--text-primary-color); font-size: 0.95rem; cursor: pointer; }
+  button { min-height: 44px; min-width: 44px; padding: 10px 16px; border-radius: 12px; border: 1px solid var(--primary-color); background: var(--primary-color); color: var(--text-primary-color); font-size: 0.95rem; font-weight: 600; cursor: pointer; transition: transform 120ms ease, box-shadow 120ms ease; }
+  button:hover:not(:disabled) { box-shadow: 0 4px 14px rgba(0,0,0,0.16); }
+  button:active:not(:disabled) { transform: scale(0.97); }
+  button:focus-visible { outline: 2px solid var(--accent-color, var(--primary-color)); outline-offset: 2px; }
   button.plain { background: transparent; color: var(--primary-color); }
   button:disabled { opacity: 0.5; cursor: default; }
   a.settings { color: var(--primary-color); }
   .tabs { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--divider-color); }
-  .tabs button { background: transparent; color: var(--primary-text-color); border: none; border-bottom: 3px solid transparent; border-radius: 0; }
+  .tabs button { background: transparent; color: var(--primary-text-color); border: none; border-bottom: 3px solid transparent; border-radius: 0; font-weight: 500; }
   .tabs button[aria-selected="true"] { color: var(--primary-color); border-bottom-color: var(--primary-color); font-weight: 600; }
   .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
-  .tiles button { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 16px; background: var(--card-background-color); color: var(--primary-text-color); border: 1px solid var(--divider-color); border-radius: 12px; text-align: left; }
+  .tiles button { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 18px; background: var(--card-background-color); color: var(--primary-text-color); border: 1px solid var(--divider-color); border-radius: 18px; text-align: left; box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
   .tiles button .number { font-size: 1.8rem; font-weight: 600; color: var(--primary-color); }
   .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
   .toolbar label { display: flex; flex-direction: column; gap: 2px; font-size: 0.8rem; color: var(--secondary-text-color); }
@@ -3494,6 +4645,10 @@ var PANEL_STYLE = `
   ol.list li { margin-bottom: 4px; }
   label.check { display: inline-flex; flex-direction: row; align-items: center; gap: 4px; }
   td.center, th.center { text-align: center; }
+  /* The score of a child (AP87): the level and the points next to its name. */
+  .score { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; }
+  .score .level { padding: 1px 8px; border-radius: 999px; background: var(--primary-color); color: var(--text-primary-color); font-size: 0.75rem; font-weight: 700; }
+  .score .points { color: var(--secondary-text-color); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
 `;
 
 // src/panel-exchange.ts
@@ -3508,14 +4663,14 @@ function target(entryId) {
 function exportMessage(entryId, format, setId) {
   return __spreadValues(__spreadValues({ type: CMD_EXPORT_TASKS, format }, setId ? { set_id: setId } : {}), target(entryId));
 }
-function importMessage(entryId, text4, dryRun, setId) {
+function importMessage(entryId, text5, dryRun, setId) {
   const set = setId ? { set_id: setId } : {};
-  return __spreadValues(__spreadValues({ type: CMD_IMPORT_TASKS, document: text4, dry_run: dryRun }, set), target(entryId));
+  return __spreadValues(__spreadValues({ type: CMD_IMPORT_TASKS, document: text5, dry_run: dryRun }, set), target(entryId));
 }
 function exportFile(answer, format) {
-  var _a;
+  var _a6;
   if (format === "csv") {
-    return { name: "lerntausch-aufgaben.csv", content: (_a = answer.csv) != null ? _a : "", mime: "text/csv" };
+    return { name: "lerntausch-aufgaben.csv", content: (_a6 = answer.csv) != null ? _a6 : "", mime: "text/csv" };
   }
   return {
     name: "lerntausch-aufgaben.json",
@@ -3578,18 +4733,18 @@ var TaskExchange = class {
     this.state = emptyExchange();
   }
   /** The parent typed or picked a document; nothing renders while typing. */
-  setText(text4, rerender = false) {
-    this.state = __spreadProps(__spreadValues({}, this.state), { text: text4 });
+  setText(text5, rerender = false) {
+    this.state = __spreadProps(__spreadValues({}, this.state), { text: text5 });
     if (rerender) this.render();
   }
   async exportTasks(hass, entryId, format, strings, setId) {
-    var _a;
+    var _a6;
     this._start();
     try {
       const answer = await hass.callWS(exportMessage(entryId, format, setId));
       const file = exportFile(answer, format);
       this.save(file.name, file.content, file.mime);
-      const skipped = ((_a = answer.skipped) != null ? _a : []).map((item2) => `${item2.task_id}: ${item2.reason}`);
+      const skipped = ((_a6 = answer.skipped) != null ? _a6 : []).map((item2) => `${item2.task_id}: ${item2.reason}`);
       this.state = __spreadProps(__spreadValues({}, this.state), { busy: false, skipped, message: fill(strings.exportDone, { name: file.name }) });
     } catch (error) {
       this.state = __spreadProps(__spreadValues({}, this.state), { busy: false, error: errorText(error) });
@@ -3636,8 +4791,8 @@ var GENERATOR_SUBJECTS = [
 ];
 var GENERATOR_LANGUAGES = ["de", "en", "fr", "es", "it", "nl", "pl", "tr", "uk", "ar"];
 var NOTE_KINDS = ["number", "choice", "text", "cloze"];
-function emptyGenerate(language = "de") {
-  const lang2 = GENERATOR_LANGUAGES.includes(language) ? language : "en";
+function emptyGenerate(language2 = "de") {
+  const lang2 = GENERATOR_LANGUAGES.includes(language2) ? language2 : "en";
   return {
     form: { entity: "", subject: "math", grade: 3, count: 5, language: lang2, prompt: "", kinds: [...NOTE_KINDS] },
     busy: false,
@@ -3646,8 +4801,8 @@ function emptyGenerate(language = "de") {
   };
 }
 function aiTaskEntities(hass) {
-  var _a;
-  const states = (_a = hass == null ? void 0 : hass.states) != null ? _a : {};
+  var _a6;
+  const states = (_a6 = hass == null ? void 0 : hass.states) != null ? _a6 : {};
   return Object.keys(states).filter((id) => id.startsWith("ai_task.")).sort();
 }
 function generateMessage(entryId, form) {
@@ -3662,17 +4817,17 @@ function generateMessage(entryId, form) {
   }, form.entity ? { entity_id: form.entity } : {}), entryId ? { config_entry_id: entryId } : {});
 }
 function noteSummary(note) {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i;
+  var _a6, _b2, _c, _d, _e, _f, _g, _h, _i;
   if (note.type === "cloze") {
-    const text4 = (_a = note.text) != null ? _a : "";
+    const text5 = (_a6 = note.text) != null ? _a6 : "";
     const gaps = [];
     const pattern = /\{\{c\d+::([^:}]+)/g;
-    for (let match = pattern.exec(text4); match; match = pattern.exec(text4)) gaps.push(match[1]);
+    for (let match = pattern.exec(text5); match; match = pattern.exec(text5)) gaps.push(match[1]);
     const solution = gaps.join(", ");
-    return { question: text4.replace(/\{\{c\d+::([^:}]+)(?:::[^}]*)?\}\}/g, "[\u2026]"), solution };
+    return { question: text5.replace(/\{\{c\d+::([^:}]+)(?:::[^}]*)?\}\}/g, "[\u2026]"), solution };
   }
   if (note.type === "choice") {
-    const options2 = (_b = note.options) != null ? _b : [];
+    const options2 = (_b2 = note.options) != null ? _b2 : [];
     return {
       question: `${(_c = note.question) != null ? _c : ""} (${options2.join(" / ")})`,
       solution: (_e = options2[(_d = note.correct) != null ? _d : -1]) != null ? _e : ""
@@ -3682,26 +4837,26 @@ function noteSummary(note) {
   return { question: (_h = note.question) != null ? _h : "", solution: ((_i = note.answers) != null ? _i : []).join(" | ") };
 }
 function kindOf(type, strings) {
-  var _a;
+  var _a6;
   if (type === "cloze") return strings.kindCloze;
-  return kindLabel((_a = { number: "math", choice: "mc", text: "vocab" }[type]) != null ? _a : type, strings);
+  return kindLabel((_a6 = { number: "math", choice: "mc", text: "vocab" }[type]) != null ? _a6 : type, strings);
 }
 function option(value, label, selected) {
   return `<option value="${escapeHtml(value)}"${value === selected ? " selected" : ""}>${escapeHtml(label)}</option>`;
 }
-function renderGenerate(state, strings, entities, language, labels) {
+function renderGenerate(state, strings, entities, language2, labels) {
   const { form } = state;
   const disabled = state.busy ? " disabled" : "";
   const entityOptions = option("", strings.generateDefault, form.entity) + entities.map((id) => option(id, id, form.entity)).join("");
   const subjects = GENERATOR_SUBJECTS.map(
-    (key) => option(key, subjectLabel(key, language, labels), form.subject)
+    (key) => option(key, subjectLabel(key, language2, labels), form.subject)
   ).join("");
   const grades = Array.from(
     { length: 12 },
-    (_, i) => option(String(i + 1), fill(strings.gradeN, { grade: i + 1 }), String(form.grade))
+    (_2, i5) => option(String(i5 + 1), fill(strings.gradeN, { grade: i5 + 1 }), String(form.grade))
   ).join("");
   const languages = GENERATOR_LANGUAGES.map(
-    (code) => option(code, languageLabel(code, language), form.language)
+    (code) => option(code, languageLabel(code, language2), form.language)
   ).join("");
   const kinds = NOTE_KINDS.map(
     (kind) => `<label class="check"><input type="checkbox" data-gen="kind" value="${kind}"${form.kinds.includes(kind) ? " checked" : ""}> ${escapeHtml(kindOf(kind, strings))}</label>`
@@ -3729,8 +4884,8 @@ function renderGenerate(state, strings, entities, language, labels) {
     ${renderPreview(state, strings)}`;
 }
 function renderPreview(state, strings) {
-  var _a;
-  const notes = (_a = state.document) == null ? void 0 : _a.notes;
+  var _a6;
+  const notes = (_a6 = state.document) == null ? void 0 : _a6.notes;
   if (!notes) return "";
   const problems = state.problems.length ? `<p class="muted">${escapeHtml(fill(strings.generateProblems, { count: state.problems.length }))}</p>
        <ul class="list">${state.problems.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>` : "";
@@ -3758,15 +4913,15 @@ function renderPreview(state, strings) {
     ${problems}`;
 }
 var TaskGenerator = class {
-  constructor(render, imported, language) {
+  constructor(render, imported, language2) {
     this.render = render;
     this.imported = imported;
-    this.state = emptyGenerate((language || "de").slice(0, 2));
+    this.state = emptyGenerate((language2 || "de").slice(0, 2));
   }
   /** A field of the form changed; only a checkbox re-renders (the counter of the button). */
   set(field, target2) {
-    var _a;
-    const value = String((_a = target2.value) != null ? _a : "");
+    var _a6;
+    const value = String((_a6 = target2.value) != null ? _a6 : "");
     const form = __spreadValues({}, this.state.form);
     if (field === "kind") {
       const checked = target2.checked;
@@ -3787,13 +4942,13 @@ var TaskGenerator = class {
     if (field === "kind") this.render();
   }
   async generate(hass, entryId) {
-    var _a;
+    var _a6;
     if (!this.state.form.kinds.length) return;
     this.state = __spreadProps(__spreadValues({}, this.state), { busy: true, message: void 0, error: void 0 });
     this.render();
     try {
       const answer = await hass.callWS(generateMessage(entryId, this.state.form));
-      this.state = __spreadProps(__spreadValues({}, this.state), { busy: false, document: answer.document, problems: (_a = answer.problems) != null ? _a : [], dropped: [] });
+      this.state = __spreadProps(__spreadValues({}, this.state), { busy: false, document: answer.document, problems: (_a6 = answer.problems) != null ? _a6 : [], dropped: [] });
     } catch (error) {
       this.state = __spreadProps(__spreadValues({}, this.state), { busy: false, error: errorText(error) });
     }
@@ -3847,12 +5002,12 @@ function readDataUrl(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
-      var _a;
-      return resolve(String((_a = reader.result) != null ? _a : ""));
+      var _a6;
+      return resolve(String((_a6 = reader.result) != null ? _a6 : ""));
     };
     reader.onerror = () => {
-      var _a;
-      return reject((_a = reader.error) != null ? _a : new Error("read failed"));
+      var _a6;
+      return reject((_a6 = reader.error) != null ? _a6 : new Error("read failed"));
     };
     reader.readAsDataURL(file);
   });
@@ -3907,8 +5062,8 @@ function matches(task, query, words, offered) {
   if (query.topic && !task.tags.includes(query.topic)) return false;
   if (query.lang === NONE ? task.lang !== "" : query.lang && task.lang !== query.lang) return false;
   if (words.length) {
-    const text4 = haystack(task);
-    if (!words.every((word) => text4.includes(word))) return false;
+    const text5 = haystack(task);
+    if (!words.every((word) => text5.includes(word))) return false;
   }
   return true;
 }
@@ -3918,19 +5073,19 @@ function groupKey(task, group) {
   if (group === "kind") return task.kind || NONE;
   return "";
 }
-function compareKeys(a, b, group) {
-  if (a === b) return 0;
-  if (a === NONE) return 1;
-  if (b === NONE) return -1;
-  if (group === "grade") return Number(a) - Number(b);
-  return a.localeCompare(b);
+function compareKeys(a3, b3, group) {
+  if (a3 === b3) return 0;
+  if (a3 === NONE) return 1;
+  if (b3 === NONE) return -1;
+  if (group === "grade") return Number(a3) - Number(b3);
+  return a3.localeCompare(b3);
 }
-function compareTasks(a, b) {
-  var _a, _b;
-  const ga = (_a = a.grade) != null ? _a : Number.MAX_SAFE_INTEGER;
-  const gb = (_b = b.grade) != null ? _b : Number.MAX_SAFE_INTEGER;
+function compareTasks(a3, b3) {
+  var _a6, _b2;
+  const ga = (_a6 = a3.grade) != null ? _a6 : Number.MAX_SAFE_INTEGER;
+  const gb = (_b2 = b3.grade) != null ? _b2 : Number.MAX_SAFE_INTEGER;
   if (ga !== gb) return ga - gb;
-  return (a.question || a.id).localeCompare(b.question || b.id, void 0, { numeric: true });
+  return (a3.question || a3.id).localeCompare(b3.question || b3.id, void 0, { numeric: true });
 }
 function taskOptions(tasks) {
   const subjects = /* @__PURE__ */ new Set();
@@ -3951,7 +5106,7 @@ function taskOptions(tasks) {
   }
   return {
     subjects: [...subjects].sort(),
-    grades: [...grades].sort((a, b) => a - b),
+    grades: [...grades].sort((a3, b3) => a3 - b3),
     kinds: [...kinds].sort(),
     topics: [...topics].sort(),
     langs: [...langs].sort(),
@@ -3960,12 +5115,12 @@ function taskOptions(tasks) {
   };
 }
 function queryTasks(tasks, query, offered) {
-  var _a, _b;
+  var _a6, _b2;
   const words = query.search.toLowerCase().split(/\s+/).filter((word) => word !== "");
   const kept = tasks.filter((task) => matches(task, query, words, offered));
-  const sorted = kept.map((task) => ({ task, key: groupKey(task, query.group) })).sort((a, b) => compareKeys(a.key, b.key, query.group) || compareTasks(a.task, b.task));
+  const sorted = kept.map((task) => ({ task, key: groupKey(task, query.group) })).sort((a3, b3) => compareKeys(a3.key, b3.key, query.group) || compareTasks(a3.task, b3.task));
   const totals = /* @__PURE__ */ new Map();
-  for (const { key } of sorted) totals.set(key, ((_a = totals.get(key)) != null ? _a : 0) + 1);
+  for (const { key } of sorted) totals.set(key, ((_a6 = totals.get(key)) != null ? _a6 : 0) + 1);
   const pageSize = Math.max(1, Math.floor(query.pageSize) || PAGE_SIZES[0]);
   const pages = Math.max(1, Math.ceil(sorted.length / pageSize));
   const page = Math.min(Math.max(1, Math.floor(query.page) || 1), pages);
@@ -3975,7 +5130,7 @@ function queryTasks(tasks, query, offered) {
   for (const { task, key } of slice) {
     const last = groups[groups.length - 1];
     if (last && last.key === key) last.rows.push(task);
-    else groups.push({ key, total: (_b = totals.get(key)) != null ? _b : 0, rows: [task] });
+    else groups.push({ key, total: (_b2 = totals.get(key)) != null ? _b2 : 0, rows: [task] });
   }
   return {
     total: tasks.length,
@@ -3998,18 +5153,18 @@ var CMD_DELETE_TASK_SET = "lerntausch/delete_task_set";
 var CMD_SAVE_CHILD_PLAN = "lerntausch/save_child_plan";
 var TARGET_KEY = "lerntausch-target-set";
 function storedTarget() {
-  var _a, _b;
+  var _a6, _b2;
   try {
-    return (_b = (_a = globalThis.localStorage) == null ? void 0 : _a.getItem(TARGET_KEY)) != null ? _b : "";
-  } catch (e) {
+    return (_b2 = (_a6 = globalThis.localStorage) == null ? void 0 : _a6.getItem(TARGET_KEY)) != null ? _b2 : "";
+  } catch (e4) {
     return "";
   }
 }
 function storeTarget(value) {
-  var _a;
+  var _a6;
   try {
-    (_a = globalThis.localStorage) == null ? void 0 : _a.setItem(TARGET_KEY, value);
-  } catch (e) {
+    (_a6 = globalThis.localStorage) == null ? void 0 : _a6.setItem(TARGET_KEY, value);
+  } catch (e4) {
   }
 }
 function emptyManage() {
@@ -4047,12 +5202,12 @@ var TaskManager = class {
   }
   /** A checkbox, a select or a field of the management changed. */
   input(field, target2, ctx, type = "change") {
-    var _a, _b, _c, _d;
+    var _a6, _b2, _c, _d;
     if (field === "editor-name" !== (type === "input")) return;
-    const value = String((_a = target2.value) != null ? _a : "");
+    const value = String((_a6 = target2.value) != null ? _a6 : "");
     const checked = target2.checked === true;
     if (field === "select") {
-      const id = (_b = target2.dataset.task) != null ? _b : "";
+      const id = (_b2 = target2.dataset.task) != null ? _b2 : "";
       this._select([id], checked);
       this.render("results");
     } else if (field === "select-page") {
@@ -4089,8 +5244,8 @@ var TaskManager = class {
   }
   /** A button of the management was pressed (its action starts with ``m-``). */
   action(action, element, ctx) {
-    var _a, _b, _c;
-    const setId = (_a = element.dataset.set) != null ? _a : "";
+    var _a6, _b2, _c;
+    const setId = (_a6 = element.dataset.set) != null ? _a6 : "";
     const set = ctx.resolution.taskSets.find((one) => one.id === setId);
     if (action === "m-select-matches") this._select(ctx.matchedIds, true);
     else if (action === "m-select-none") this.state = __spreadProps(__spreadValues({}, this.state), { selected: [] });
@@ -4105,7 +5260,7 @@ var TaskManager = class {
       if (!this.state.bulkChild || !ids2.length) return;
       return void this._plan(ctx, { child_id: this.state.bulkChild, hide_task_ids: ids2 }, "results");
     } else if (action === "m-show-again") {
-      const fields = { child_id: (_b = element.dataset.child) != null ? _b : "", show_task_ids: [(_c = element.dataset.task) != null ? _c : ""] };
+      const fields = { child_id: (_b2 = element.dataset.child) != null ? _b2 : "", show_task_ids: [(_c = element.dataset.task) != null ? _c : ""] };
       return void this._plan(ctx, fields, "sets");
     } else if (action === "m-set-new") {
       this.state = __spreadProps(__spreadValues({}, this.state), { editor: { name: "", enabled: true, matchGrade: true }, message: void 0 });
@@ -4154,8 +5309,8 @@ var TaskManager = class {
     }
   }
   async _delete(ctx) {
-    var _a;
-    const ids2 = (_a = this.state.confirmDelete) != null ? _a : [];
+    var _a6;
+    const ids2 = (_a6 = this.state.confirmDelete) != null ? _a6 : [];
     if (!ids2.length) return;
     const answer = await this._call(ctx, { type: CMD_DELETE_TASKS, task_ids: ids2 }, "results");
     if (!answer) return;
@@ -4176,28 +5331,28 @@ var TaskManager = class {
     const field = add ? "add_task_ids" : "remove_task_ids";
     const answer = await this._call(ctx, { type: CMD_SAVE_TASK_SET, set_id: set.id, [field]: ids2 }, "results");
     if (!answer) return;
-    const text4 = add ? ctx.strings.addedToSet : ctx.strings.removedFromSet;
-    this.state = __spreadProps(__spreadValues({}, this.state), { message: fill(text4, { count: ids2.length, name: set.name }) });
+    const text5 = add ? ctx.strings.addedToSet : ctx.strings.removedFromSet;
+    this.state = __spreadProps(__spreadValues({}, this.state), { message: fill(text5, { count: ids2.length, name: set.name }) });
     this.changed();
   }
   async _save(ctx, fields, closes) {
-    var _a, _b;
+    var _a6, _b2;
     const message = { type: CMD_SAVE_TASK_SET };
     for (const [key, value] of Object.entries(fields)) if (value !== void 0) message[key] = value;
     const answer = await this._call(ctx, message, "sets");
     if (!answer) return;
     this.state = __spreadProps(__spreadValues({}, this.state), {
       editor: closes ? void 0 : this.state.editor,
-      message: fill(ctx.strings.setSaved, { name: String((_b = (_a = answer.name) != null ? _a : fields.name) != null ? _b : "") })
+      message: fill(ctx.strings.setSaved, { name: String((_b2 = (_a6 = answer.name) != null ? _a6 : fields.name) != null ? _b2 : "") })
     });
     this.changed();
   }
   async _plan(ctx, fields, part) {
-    var _a, _b;
+    var _a6, _b2;
     const answer = await this._call(ctx, __spreadValues({ type: CMD_SAVE_CHILD_PLAN }, fields), part);
     if (!answer) return;
     const child = ctx.resolution.children.find((one) => one.id === fields.child_id);
-    const name = (_b = child == null ? void 0 : child.name) != null ? _b : String((_a = fields.child_id) != null ? _a : "");
+    const name = (_b2 = child == null ? void 0 : child.name) != null ? _b2 : String((_a6 = fields.child_id) != null ? _a6 : "");
     const hidden = Array.isArray(fields.hide_task_ids) ? fields.hide_task_ids.length : 0;
     const message = hidden ? fill(ctx.strings.hiddenFor, { count: hidden, name }) : fill(ctx.strings.shownFor, { name });
     this.state = __spreadProps(__spreadValues({}, this.state), { selected: hidden ? [] : this.state.selected, message });
@@ -4335,9 +5490,9 @@ function setOptions(sets, selected, first) {
   return `<option value="">${escapeHtml(first)}</option>${options2.join("")}`;
 }
 function renderSetsBlock(view) {
-  var _a;
+  var _a6;
   const { strings, resolution } = view;
-  const state = (_a = view.manage) != null ? _a : emptyManage();
+  const state = (_a6 = view.manage) != null ? _a6 : emptyManage();
   const sets = resolution.taskSets;
   const heads = resolution.children.map(
     (child) => `<th class="center">${escapeHtml(child.name)}<br><span class="muted small">${child.setTaskIds.length}/${child.taskIds.length}</span></th>`
@@ -4369,9 +5524,9 @@ function renderSetsBlock(view) {
     ${whoGets(view, state)}`;
 }
 function renderSelectionBar(view, page) {
-  var _a;
+  var _a6;
   const { strings, resolution } = view;
-  const state = (_a = view.manage) != null ? _a : emptyManage();
+  const state = (_a6 = view.manage) != null ? _a6 : emptyManage();
   const count2 = state.selected.length;
   const matches2 = page.matched > count2 || !page.matchedIds.every((id) => state.selected.includes(id)) ? button("m-select-matches", fill(strings.selectMatches, { count: page.matched })) : "";
   const tools = count2 ? `<select data-manage="bulk-set" aria-label="${escapeHtml(strings.chooseSet)}">${setOptions(
@@ -4413,15 +5568,15 @@ function renderDeleteConfirm(view, state) {
   )}</span></div>`;
 }
 function renderPageCheckbox(view, page) {
-  var _a;
-  const state = (_a = view.manage) != null ? _a : emptyManage();
+  var _a6;
+  const state = (_a6 = view.manage) != null ? _a6 : emptyManage();
   const ids2 = page.groups.reduce((all2, group) => all2.concat(group.rows.map((row) => row.id)), []);
   const all = ids2.length > 0 && ids2.every((id) => state.selected.includes(id));
   return `<input type="checkbox" data-manage="select-page" aria-label="${escapeHtml(view.strings.selectPage)}"${all ? " checked" : ""}>`;
 }
 function renderRowCheckbox(view, task) {
-  var _a;
-  const selected = ((_a = view.manage) != null ? _a : emptyManage()).selected.includes(task.id);
+  var _a6;
+  const selected = ((_a6 = view.manage) != null ? _a6 : emptyManage()).selected.includes(task.id);
   return `<input type="checkbox" data-manage="select" data-task="${escapeHtml(task.id)}" aria-label="${escapeHtml(
     task.question || task.id
   )}"${selected ? " checked" : ""}>`;
@@ -4554,7 +5709,7 @@ function imageCell(taskId, image, strings) {
     <button class="plain small" data-action="image-remove" data-task="${id}">${escapeHtml(strings.imageRemove)}</button>`;
 }
 function renderTaskPage(view) {
-  var _a, _b, _c;
+  var _a6, _b2, _c;
   const { strings } = view;
   const toolbar = view.resolution.tasks.length ? renderTaskToolbar(view, taskOptions(view.resolution.tasks)) : "";
   return `<section class="block task-sets">${renderSetsBlock(view)}</section>
@@ -4564,9 +5719,9 @@ function renderTaskPage(view) {
       <div class="task-results">${renderTaskResults(view)}</div>
     </section>
     <section class="block task-generate">${renderGenerate(
-    (_a = view.generate) != null ? _a : emptyGenerate(),
+    (_a6 = view.generate) != null ? _a6 : emptyGenerate(),
     strings,
-    (_b = view.aiEntities) != null ? _b : [],
+    (_b2 = view.aiEntities) != null ? _b2 : [],
     view.language,
     view.labels
   )}</section>
@@ -4599,7 +5754,7 @@ function renderPanel(view) {
     view.error === "timeout" ? strings.timeout : view.error
   )}</div>` : "";
   const loading = view.loading ? `<div class="muted" role="status">${escapeHtml(strings.loading)}</div>` : "";
-  const body = view.loading ? "" : view.noRights ? `<div class="muted">${escapeHtml(strings.noRights)}</div>` : view.error ? "" : renderBody2(resolution, view);
+  const body = view.loading ? "" : view.noRights ? `<div class="muted">${escapeHtml(strings.noRights)}</div>` : view.error ? "" : renderBody(resolution, view);
   return `<style>${PANEL_STYLE}</style>
     <div class="panel">
       <div class="head">
@@ -4627,8 +5782,8 @@ function tabLabel(tab, strings) {
   if (tab === "exercises") return strings.tabExercises;
   return strings[tab];
 }
-function renderBody2(resolution, view) {
-  var _a;
+function renderBody(resolution, view) {
+  var _a6;
   const { strings } = view;
   if (!resolution.isParent) {
     return `<div class="muted">${escapeHtml(strings.noRights)}</div>`;
@@ -4638,7 +5793,7 @@ function renderBody2(resolution, view) {
   if (empty) {
     return `<div class="block"><div class="muted">${escapeHtml(strings.empty)}</div></div>`;
   }
-  const active = (_a = view.tab) != null ? _a : "overview";
+  const active = (_a6 = view.tab) != null ? _a6 : "overview";
   const tabs = PANEL_TABS.map((tab) => {
     const count2 = tab === "overview" ? "" : `<span class="count">${numbers[tab]}</span>`;
     return `<button role="tab" data-action="tab" data-tab="${tab}" aria-selected="${tab === active ? "true" : "false"}">${escapeHtml(tabLabel(tab, strings))}${count2}</button>`;
@@ -4880,10 +6035,10 @@ var EN2 = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadVal
   exchangeChecked: "Check passed: %tasks% tasks, %created% new and %updated% to update. Nothing saved yet.",
   exchangeImported: "Imported: %tasks% tasks, %created% new and %updated% updated."
 });
-function panelStringsFor(language, overrides) {
-  const base = (language || "en").toLowerCase().startsWith("de") ? DE2 : EN2;
-  if (!overrides) return base;
-  const strings = __spreadValues({}, base);
+function panelStringsFor(language2, overrides) {
+  const base2 = (language2 || "en").toLowerCase().startsWith("de") ? DE2 : EN2;
+  if (!overrides) return base2;
+  const strings = __spreadValues({}, base2);
   for (const [field, value] of Object.entries(overrides)) {
     if (typeof value === "string" && value) {
       strings[field] = value;
@@ -4960,9 +6115,9 @@ var LernTauschPanel = class extends HTMLElement {
     /** The task generator: accepted tasks are imported, then the page reads again. */
     this._generator = new TaskGenerator(
       () => this._renderBlock(".task-generate", () => {
-        var _a;
+        var _a6;
         const view = this._view();
-        return renderGenerate(this._generator.state, view.strings, (_a = view.aiEntities) != null ? _a : [], view.language, view.labels);
+        return renderGenerate(this._generator.state, view.strings, (_a6 = view.aiEntities) != null ? _a6 : [], view.language, view.labels);
       }),
       () => void this._load(true)
     );
@@ -4994,8 +6149,8 @@ var LernTauschPanel = class extends HTMLElement {
   }
   /** Home Assistant hands the panel a fresh ``hass`` on every change. */
   set hass(hass) {
-    var _a;
-    const wasConnected = ((_a = this._hass) == null ? void 0 : _a.connected) !== false;
+    var _a6;
+    const wasConnected = ((_a6 = this._hass) == null ? void 0 : _a6.connected) !== false;
     this._hass = hass;
     void this._loadStrings();
     if (wasConnected !== (hass.connected !== false)) {
@@ -5015,13 +6170,13 @@ var LernTauschPanel = class extends HTMLElement {
   }
   /** The id of the entry the panel belongs to, if the backend named one. */
   _entryId() {
-    var _a, _b;
-    const entryId = (_b = (_a = this._panel) == null ? void 0 : _a.config) == null ? void 0 : _b.config_entry_id;
+    var _a6, _b2;
+    const entryId = (_b2 = (_a6 = this._panel) == null ? void 0 : _a6.config) == null ? void 0 : _b2.config_entry_id;
     return typeof entryId === "string" && entryId.trim() !== "" ? entryId.trim() : void 0;
   }
   _language() {
-    var _a;
-    return ((_a = this._hass) == null ? void 0 : _a.language) || "en";
+    var _a6;
+    return ((_a6 = this._hass) == null ? void 0 : _a6.language) || "en";
   }
   /**
    * Load the strings of the panel from Home Assistant.
@@ -5164,8 +6319,8 @@ var LernTauschPanel = class extends HTMLElement {
    * while the parent types. Without the container the whole panel renders.
    */
   _renderResults() {
-    var _a;
-    const container = (_a = this.shadowRoot) == null ? void 0 : _a.querySelector(".task-results");
+    var _a6;
+    const container = (_a6 = this.shadowRoot) == null ? void 0 : _a6.querySelector(".task-results");
     if (!container) {
       this._render();
       return;
@@ -5180,8 +6335,8 @@ var LernTauschPanel = class extends HTMLElement {
   }
   /** Render one block of the task page only; the whole panel when it is not there. */
   _renderBlock(selector, markup) {
-    var _a;
-    const container = (_a = this.shadowRoot) == null ? void 0 : _a.querySelector(selector);
+    var _a6;
+    const container = (_a6 = this.shadowRoot) == null ? void 0 : _a6.querySelector(selector);
     if (container) {
       container.innerHTML = markup();
       return;
@@ -5211,7 +6366,7 @@ var LernTauschPanel = class extends HTMLElement {
     }
   }
   _onClick(event) {
-    var _a, _b;
+    var _a6, _b2;
     const target2 = event.target;
     if (!target2) return;
     const element = target2.closest("[data-action]");
@@ -5228,10 +6383,10 @@ var LernTauschPanel = class extends HTMLElement {
     else if ((action == null ? void 0 : action.startsWith("r-")) && element) this._rewards.action(action, element, this._rewardContext());
     else if ((action == null ? void 0 : action.startsWith("x-")) && element) this._exercises.action(action, element, this._rewardContext());
     else if (action === "filter-child") {
-      this._taskQuery = __spreadProps(__spreadValues({}, this._taskQuery), { child: (_a = element == null ? void 0 : element.dataset.child) != null ? _a : "", page: 1 });
+      this._taskQuery = __spreadProps(__spreadValues({}, this._taskQuery), { child: (_a6 = element == null ? void 0 : element.dataset.child) != null ? _a6 : "", page: 1 });
       this._renderKey = "";
       this._render();
-    } else if (action === "image-remove") void this._setImage((_b = element == null ? void 0 : element.dataset.task) != null ? _b : "", null);
+    } else if (action === "image-remove") void this._setImage((_b2 = element == null ? void 0 : element.dataset.task) != null ? _b2 : "", null);
     else if (action === "tab" && isPanelTab(element == null ? void 0 : element.dataset.tab)) this._showTab(element.dataset.tab);
     else if (action === "page") {
       this._taskQuery = __spreadProps(__spreadValues({}, this._taskQuery), { page: Number(element == null ? void 0 : element.dataset.page) || 1 });
@@ -5253,14 +6408,14 @@ var LernTauschPanel = class extends HTMLElement {
   }
   /** A filter of the task page changed. */
   _onInput(event) {
-    var _a, _b, _c, _d, _e, _f, _g, _h;
+    var _a6, _b2, _c, _d, _e, _f, _g, _h;
     const target2 = event.target;
-    const exchange = (_a = target2 == null ? void 0 : target2.dataset) == null ? void 0 : _a.exchange;
+    const exchange = (_a6 = target2 == null ? void 0 : target2.dataset) == null ? void 0 : _a6.exchange;
     if (target2 && exchange) {
       this._onExchangeInput(exchange, target2, event.type);
       return;
     }
-    const gen = (_b = target2 == null ? void 0 : target2.dataset) == null ? void 0 : _b.gen;
+    const gen = (_b2 = target2 == null ? void 0 : target2.dataset) == null ? void 0 : _b2.gen;
     if (target2 && gen) {
       this._generator.set(gen, target2);
       return;
@@ -5304,35 +6459,48 @@ var LernTauschPanel = class extends HTMLElement {
   }
   /** The pasted text or a picked file of the exchange block. */
   _onExchangeInput(field, target2, type) {
-    var _a, _b;
+    var _a6, _b2;
     if (field === "text" && type === "input") {
-      this._exchange.setText(String((_a = target2.value) != null ? _a : ""));
+      this._exchange.setText(String((_a6 = target2.value) != null ? _a6 : ""));
     } else if (field === "file" && type === "change") {
-      const file = (_b = target2.files) == null ? void 0 : _b[0];
-      if (file) void file.text().then((text4) => this._exchange.setText(text4, true));
+      const file = (_b2 = target2.files) == null ? void 0 : _b2[0];
+      if (file) void file.text().then((text5) => this._exchange.setText(text5, true));
     }
   }
 };
 
 // src/index.ts
-customElements.define(CARD_TYPE, LernTauschCardsCard);
+customElements.define(CHILD_CARD_TYPE, LernTauschChildCard);
+customElements.define(PARENT_CARD_TYPE, LernTauschParentCard);
+customElements.define(CARD_TYPE, LernTauschLegacyCard);
 customElements.define(FEATURE_TYPE, LernTauschProgressFeature);
 customElements.define(PANEL_TYPE, LernTauschPanel);
 var browserWindow = window;
 var customCards = browserWindow.customCards || [];
 browserWindow.customCards = customCards;
+var language = navigator.language;
 customCards.push({
-  type: CARD_TYPE,
-  name: "LernTausch",
+  type: CHILD_CARD_TYPE,
+  name: "LernTausch \u2013 Kind",
   // The description follows the language of the browser (AP50): it used to be
   // a hard-wired English sentence, so a German dashboard offered an English
   // card.
-  description: pickerDescription(navigator.language),
+  description: pickerDescription(language),
   preview: false,
   // The version is in the URL, so a card that is loaded out of a stale module
   // still points a user at the docs of the build they actually got.
   documentationURL: `https://github.com/icem0/lerntausch/tree/v${MODULE_VERSION}`
 });
+customCards.push({
+  type: PARENT_CARD_TYPE,
+  name: "LernTausch \u2013 Eltern",
+  description: parentDescription(language),
+  preview: false,
+  documentationURL: `https://github.com/icem0/lerntausch/tree/v${MODULE_VERSION}`
+});
+function parentDescription(language2) {
+  return (language2 || "en").toLowerCase().startsWith("de") ? "Offene Freigaben und der Stand aller Kinder" : "Open approvals and the progress of every child";
+}
 var customCardFeatures = browserWindow.customCardFeatures || [];
 browserWindow.customCardFeatures = customCardFeatures;
 customCardFeatures.push({
@@ -5343,3 +6511,28 @@ customCardFeatures.push({
   // card is about.
   configurable: false
 });
+/*! Bundled license information:
+
+@lit/reactive-element/css-tag.js:
+  (**
+   * @license
+   * Copyright 2019 Google LLC
+   * SPDX-License-Identifier: BSD-3-Clause
+   *)
+
+@lit/reactive-element/reactive-element.js:
+lit-html/lit-html.js:
+lit-element/lit-element.js:
+  (**
+   * @license
+   * Copyright 2017 Google LLC
+   * SPDX-License-Identifier: BSD-3-Clause
+   *)
+
+lit-html/is-server.js:
+  (**
+   * @license
+   * Copyright 2022 Google LLC
+   * SPDX-License-Identifier: BSD-3-Clause
+   *)
+*/

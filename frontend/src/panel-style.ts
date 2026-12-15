@@ -2,6 +2,11 @@
  * The style of the config panel: the settings page look, in the panel's own
  * shadow root. Since December 2026 the panel has pages (a tab bar) and a task
  * page with a toolbar, groups and paging.
+ *
+ * Since **AP93** the panel shares the **design tokens** of the two cards of
+ * the dashboard (``src/ui/theme.ts``): the same radius, the same touch
+ * targets and the same colours -- so the page under *Settings* looks like the
+ * dashboard and not like a table of a different program.
  */
 export const PANEL_STYLE = `
   :host { display: block; }
@@ -11,7 +16,7 @@ export const PANEL_STYLE = `
   h2 { font-size: 1.1rem; font-weight: 600; margin: 0 0 8px; }
   h3 { font-size: 1rem; font-weight: 600; margin: 0; }
   .hint { color: var(--secondary-text-color); margin: 0; }
-  .block { background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 12px; padding: 16px; }
+  .block { background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 18px; padding: 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
   .scroll { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
   th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--divider-color); vertical-align: top; }
@@ -25,15 +30,18 @@ export const PANEL_STYLE = `
   .notes { margin: 8px 0 0; padding-left: 20px; color: var(--secondary-text-color); font-size: 0.9rem; }
   .list { margin: 0; padding-left: 20px; color: var(--secondary-text-color); font-size: 0.95rem; }
   .chip { display: inline-block; padding: 1px 8px; margin: 1px 4px 1px 0; border-radius: 10px; background: var(--secondary-background-color); font-size: 0.8rem; }
-  button { min-height: 40px; min-width: 40px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--primary-color); background: var(--primary-color); color: var(--text-primary-color); font-size: 0.95rem; cursor: pointer; }
+  button { min-height: 44px; min-width: 44px; padding: 10px 16px; border-radius: 12px; border: 1px solid var(--primary-color); background: var(--primary-color); color: var(--text-primary-color); font-size: 0.95rem; font-weight: 600; cursor: pointer; transition: transform 120ms ease, box-shadow 120ms ease; }
+  button:hover:not(:disabled) { box-shadow: 0 4px 14px rgba(0,0,0,0.16); }
+  button:active:not(:disabled) { transform: scale(0.97); }
+  button:focus-visible { outline: 2px solid var(--accent-color, var(--primary-color)); outline-offset: 2px; }
   button.plain { background: transparent; color: var(--primary-color); }
   button:disabled { opacity: 0.5; cursor: default; }
   a.settings { color: var(--primary-color); }
   .tabs { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--divider-color); }
-  .tabs button { background: transparent; color: var(--primary-text-color); border: none; border-bottom: 3px solid transparent; border-radius: 0; }
+  .tabs button { background: transparent; color: var(--primary-text-color); border: none; border-bottom: 3px solid transparent; border-radius: 0; font-weight: 500; }
   .tabs button[aria-selected="true"] { color: var(--primary-color); border-bottom-color: var(--primary-color); font-weight: 600; }
   .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
-  .tiles button { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 16px; background: var(--card-background-color); color: var(--primary-text-color); border: 1px solid var(--divider-color); border-radius: 12px; text-align: left; }
+  .tiles button { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 18px; background: var(--card-background-color); color: var(--primary-text-color); border: 1px solid var(--divider-color); border-radius: 18px; text-align: left; box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
   .tiles button .number { font-size: 1.8rem; font-weight: 600; color: var(--primary-color); }
   .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
   .toolbar label { display: flex; flex-direction: column; gap: 2px; font-size: 0.8rem; color: var(--secondary-text-color); }
@@ -63,4 +71,8 @@ export const PANEL_STYLE = `
   ol.list li { margin-bottom: 4px; }
   label.check { display: inline-flex; flex-direction: row; align-items: center; gap: 4px; }
   td.center, th.center { text-align: center; }
+  /* The score of a child (AP87): the level and the points next to its name. */
+  .score { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; }
+  .score .level { padding: 1px 8px; border-radius: 999px; background: var(--primary-color); color: var(--text-primary-color); font-size: 0.75rem; font-weight: 700; }
+  .score .points { color: var(--secondary-text-color); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
 `;

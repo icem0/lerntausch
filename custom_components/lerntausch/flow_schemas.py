@@ -34,71 +34,35 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 import probatio
-from homeassistant.helpers import selector
 
-from .const import (
-    DEFAULT_CHALLENGE_EXPIRY_MIN,
-    DEFAULT_LOCKOUT_MIN,
-    DEFAULT_MAX_ATTEMPTS,
-    HISTORY_MAX_DAYS,
-    NOTIFY_SERVICE_KEY,
-)
-from .flow_approvers import approvers_selector
-from .flow_selectors import (
-    MAX_EXPIRY_MINUTES,
-    MAX_HISTORY_DAYS,
-    MAX_LOCKOUT_MINUTES,
-    MAX_MAX_ATTEMPTS,
-    number_selector,
-    text_selector,
-)
+from .const import NOTIFY_SERVICE_KEY
+from .flow_selectors import text_selector
 from .flow_tasks import (
     task_data_from_form,
     task_form_values,
 )
 from .flow_values import optional_int, optional_text, text_list
 from .logic import (
-    APPROVERS_KEY,
     BIRTH_YEAR_KEY,
-    CHOREOPS_ENABLED_KEY,
     EXPIRY_MINUTES_KEY,
     FILTER_KEYS,
     HA_USER_ID_KEY,
     LOCKOUT_MINUTES_KEY,
     MAX_ATTEMPTS_KEY,
-    MIN_EXPIRY_MINUTES,
-    MIN_HISTORY_DAYS,
-    MIN_LOCKOUT_MINUTES,
-    MIN_MAX_ATTEMPTS,
-    OPTION_KEYS,
     PRIVILEGE_KEY,
     REQUIRE_APPROVAL_KEY,
     SCHOOL_TYPE_KEY,
     TASK_IDS_KEY,
-    normalise_options,
-    options_defaults,
 )
-from .logic.notifications import (
-    QUIET_CHILD_KEY,
-    QUIET_PARENT_KEY,
-    matrix_keys,
-    switch_of,
-    validate_switch,
-)
-from .logic.options import PALETTE_KEY
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Mapping
 
 __all__ = [
     "ENTRY_SCHEMA",
-    "OPTIONS_SCHEMA",
     "child_birth_year",
     "child_data_from_form",
     "child_form_values",
-    "options_data_from_form",
-    "options_form_values",
-    "options_schema",
     "rule_data_from_form",
     "rule_form_values",
     "split_notify_target",
@@ -109,97 +73,11 @@ __all__ = [
 
 TITLE_KEY = "title"
 
-
-def _default_palette() -> str:
-    """Return the default palette as the comma-separated form string."""
-    palette = options_defaults()[PALETTE_KEY]
-    if not isinstance(palette, (list, tuple)):
-        return ""
-    return ", ".join(str(colour) for colour in palette)
-
-
 ENTRY_SCHEMA = probatio.Schema(
     {
         probatio.Required(TITLE_KEY, default=""): text_selector(),
     }
 )
-
-def _switch_fields() -> dict[probatio.Marker, selector.BooleanSelector]:
-    """
-    Return the twelve switches of **Q15**'s matrix as schema entries.
-
-    The Options page is a **page of switches** -- the frontend draws one input
-    per schema key, so a nested mapping would be drawn as static text (the
-    trap of **AP24**, ``ha-form-constant.ts``). One key per switch is what
-    **Q15**'s "die Matrix ist eine Options-Seite, keine Freitext-Regel" asks
-    for, and :mod:`custom_components.lerntausch.logic.notifications` folds them
-    back into events and roles (``matrix_from_switches``). The default is **on** --
-    the behaviour the entry had before the matrix existed.
-    """
-    return {
-        probatio.Required(key, default=True): selector.BooleanSelector(
-            selector.BooleanSelectorConfig()
-        )
-        for key in matrix_keys()
-    }
-
-
-OPTIONS_SCHEMA = probatio.Schema(
-    {
-        probatio.Required(
-            "challenge_expiry_minutes",
-            default=DEFAULT_CHALLENGE_EXPIRY_MIN,
-        ): number_selector(MIN_EXPIRY_MINUTES, MAX_EXPIRY_MINUTES),
-        probatio.Required(
-            "max_attempts",
-            default=DEFAULT_MAX_ATTEMPTS,
-        ): number_selector(MIN_MAX_ATTEMPTS, MAX_MAX_ATTEMPTS),
-        probatio.Required(
-            "lockout_minutes",
-            default=DEFAULT_LOCKOUT_MIN,
-        ): number_selector(MIN_LOCKOUT_MINUTES, MAX_LOCKOUT_MINUTES),
-        probatio.Required(
-            "history_max_days",
-            default=HISTORY_MAX_DAYS,
-        ): number_selector(MIN_HISTORY_DAYS, MAX_HISTORY_DAYS),
-        # The matrix of **Q15**: which event goes to the child and to the
-        # parent. Twelve switches, no typed id and no free text --
-        # the **targets** stay the dropdowns of the subentry forms.
-        **_switch_fields(),
-        # The two Ruhefenster: the window of the child side and of the parent
-        # side, as two times ("21:00-07:00"). The empty text means no window.
-        probatio.Required(QUIET_CHILD_KEY, default=""): text_selector(),
-        probatio.Required(QUIET_PARENT_KEY, default=""): text_selector(),
-        probatio.Required(PALETTE_KEY, default=_default_palette()): text_selector(),
-        # The approver list: the accounts that hold the parent role
-        # without being an admin. The options here are empty on
-        # purpose -- the real ones are the accounts this Home Assistant knows,
-        # which only the flow can read; :func:`options_schema` fills them in.
-        probatio.Required(APPROVERS_KEY, default=list): approvers_selector(),
-    }
-)
-
-
-def options_schema(
-    accounts: Sequence[tuple[str, str]] = (),
-    current: Sequence[str] = (),
-) -> probatio.Schema:
-    """
-    Return the options form with the approver dropdown filled in.
-
-    The approver list is **dynamic**: its options are the accounts this Home
-    Assistant knows, minus the children's own accounts (a child is never a
-    parent). The static :data:`OPTIONS_SCHEMA` carries the field with an empty
-    list, so the shape of the form is known without a Home Assistant; the flow
-    replaces the field with the dropdown of the real accounts.
-    """
-    return OPTIONS_SCHEMA.extend(
-        {
-            probatio.Required(APPROVERS_KEY, default=list): approvers_selector(
-                accounts, current
-            ),
-        }
-    )
 
 
 def child_birth_year(user_input: Mapping[str, Any]) -> int:
@@ -327,71 +205,3 @@ def rule_form_values(data: Mapping[str, Any]) -> dict[str, object]:
         if value is not None:
             values[key] = int(value)
     return values
-
-
-def options_data_from_form(user_input: Mapping[str, Any]) -> dict[str, object]:
-    """Convert one submitted options form to the ``normalise_options`` shape."""
-    unknown = sorted(key for key in user_input if key not in OPTION_KEYS)
-    if unknown:
-        msg = f"options: unknown keys {unknown}"
-        raise ValueError(msg)
-    data: dict[str, object] = {}
-    for key in OPTION_KEYS:
-        if key not in user_input:
-            continue
-        if key in {PALETTE_KEY, APPROVERS_KEY}:
-            # Both are **lists**: the palette arrives as a comma-separated
-            # string, the approvers as the list of the selected accounts (a
-            # multiple selection travels as a list, ``helpers/selector.py``:
-            # 2020-2027). A comma-separated string is accepted as well, because
-            # that is what an import hands in.
-            data[key] = text_list(user_input[key])
-        elif switch_of(key) is not None or key == CHOREOPS_ENABLED_KEY:
-            # A switch of **Q15**'s matrix: a ``BooleanSelector`` gives a real
-            # ``bool``, so anything else is refused here -- a switch that is
-            # neither on nor off must not decide who is told.
-            data[key] = validate_switch(user_input[key], key)
-        elif key in (QUIET_CHILD_KEY, QUIET_PARENT_KEY):
-            # A Ruhefenster is a **text** of two times; the empty text means
-            # "no window" and ``validate_quiet_hours`` of
-            # :mod:`custom_components.lerntausch.logic.options` canonicalises
-            # what the user wrote.
-            data[key] = optional_text(user_input[key])
-        else:
-            value = optional_int(user_input[key], key)
-            if value is None:
-                msg = f"{key}: a value is required"
-                raise ValueError(msg)
-            data[key] = value
-    return data
-
-
-def options_form_values(options: object) -> dict[str, object]:
-    """Return the form values that suggest an entry's current options."""
-    try:
-        values = normalise_options(options)
-    except ValueError:
-        values = options_defaults()
-    suggested: dict[str, object] = {}
-    for key in OPTION_KEYS:
-        value = values[key]
-        if key == PALETTE_KEY:
-            suggested[key] = _palette_text(value)
-        elif key == APPROVERS_KEY:
-            # A multiple selection is suggested as a **list** -- core refuses a
-            # string for it ("Value should be a list").
-            suggested[key] = list(value) if isinstance(value, (list, tuple)) else []
-        elif switch_of(key) is not None or key == CHOREOPS_ENABLED_KEY:
-            # A switch is suggested as a real ``bool``, so the browser shows the
-            # switch the entry has today.
-            suggested[key] = bool(value)
-        else:
-            suggested[key] = value
-    return suggested
-
-
-def _palette_text(palette: object) -> str:
-    """Return the colour palette as the comma-separated string the form shows."""
-    if not isinstance(palette, (list, tuple)):
-        return ""
-    return ", ".join(str(colour) for colour in palette)

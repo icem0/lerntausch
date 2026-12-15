@@ -145,6 +145,7 @@ CHILD_COMMANDS: frozenset[str] = frozenset(
     {
         "lerntausch/subscribe_state",
         "lerntausch/get_state",
+        "lerntausch/get_dashboard",
         "lerntausch/submit_answer",
     }
 )

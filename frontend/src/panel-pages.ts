@@ -27,7 +27,7 @@ export function renderChildren(children: PanelChildRow[], view: PanelViewState):
   const rows = children
     .map(
       (child) => `<tr>
-        <td>${escapeHtml(child.name)}</td>
+        <td>${escapeHtml(child.name)}${scoreOf(child)}</td>
         <td>${
           child.account ? escapeHtml(child.account) : escapeHtml(strings.noAccount)
         }</td>
@@ -52,6 +52,21 @@ export function renderChildren(children: PanelChildRow[], view: PanelViewState):
         <tbody>${rows || emptyRow(5, strings.noChildren)}</tbody>
       </table></div>
     </section>`;
+}
+
+/**
+ * The score of a child (AP87): the level and the points next to its name.
+ *
+ * The panel is a page of parents -- the level of a child belongs next to its
+ * name. The streak (the days in a row) is a number of its own.
+ */
+function scoreOf(child: PanelChildRow): string {
+  if (child.points === undefined && child.level === undefined) return "";
+  const level = child.level === undefined ? "" : `L${child.level}`;
+  const points = child.points === undefined ? "" : `${child.points}`;
+  const streak = child.dayStreak ? ` 🔥 ${child.dayStreak}` : "";
+  return `<span class="score"><span class="level">${escapeHtml(level)}</span
+    ><span class="points">${escapeHtml(points)}${streak}</span></span>`;
 }
 
 /** The rules of the entry: the privilege, its tasks, its budgets and the approval. */

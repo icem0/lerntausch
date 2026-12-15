@@ -599,3 +599,77 @@ genau eine maschinell prüfbare Lösung -- auch eine, die eine KI geschrieben ha
   Austausch zwischen Familien wäre `data:` praktischer).
 * Bilder für die KI (Anhänge an `ai_task.generate_data`, z. B. ein Foto einer
   Buchseite) -- die Aktion kann das, der Generator noch nicht.
+
+## 16. Arbeitsplan AP85-AP96 -- das Dashboard wird neu gebaut (2026-12-15)
+
+### 16.1 Ausloeser
+
+Der Nutzer hat das Dashboard als "gewachsenes System" benannt, das "nicht gerade dem
+aktuellen Plan der Umsetzung" folgt. Der Befund bestaetigt das -- die Karte ist ueber
+zehn Arbeitspakete (AP19, AP41, AP47-AP53, AP62, AP82) organisch gewachsen:
+
+| # | Befund | Fundstelle |
+|---|--------|------------|
+| B1 | **Ein Element, drei Rollen.** Kind, Eltern-Freigaben und Eltern-Statistik haengen an *einer* Karte ueber zwei Schalter (`show_approvals`, `show_statistics`). Die Elternansicht verlangt trotzdem eine Kind-Auswahl, obwohl sie alle Kinder zeigt. | `frontend/src/lerntausch-cards.ts`, `card-config.ts` |
+| B2 | **Die Elternkarte laedt den kompletten State** inkl. Task-Payloads (mit `correct`/`target`) und der gesamten Historie -- ueber `lerntausch/get_state`. Davon braucht sie einen Bruchteil. | `ws_payload_filter.filter_payload` |
+| B3 | **Zustaende fehlen in der Karte:** `awaiting_approval` und `denied` existieren im Backend, fehlen aber in `Strings.phases` **und** in den Backend-Uebersetzungen -- das Kind sieht den rohen Schluessel `awaiting_approval`. | `frontend/src/card-model.ts`, `logic/workflow_phases.py` |
+| B4 | **"Gesamt" in der Statistik** ist nur das Verlaufsfenster (Standard 30 Tage) -- die Beschriftung verspricht mehr. | `frontend/src/card-statistics.ts` |
+| B5 | **Keine Gamification.** `Child.streak` (punitiver Klassen-Streak) und `lockout_count` sind die einzigen Fortschrittsdaten -- und sie stehen nicht auf der Karte. Punkte, Level, Serie, Abzeichen: nicht vorhanden. | `logic/models.py` |
+| B6 | **Uebungs-/Belohnungsfortschritt** ("Anna: 6 von 10 geschafft") existiert nur im Panel, nie beim Kind. | `frontend/src/panel-exercises-view.ts` |
+| B7 | **`card-model.ts` hat 505 Zeilen** -- ueber dem 500er-Budget des Repos. | `tests/test_line_budget.py` |
+| B8 | **Die Karten senden kein `config_entry_id`** -- bei mehreren Eintraegen waere die WS-API kaputt. | `docs/ws_api.md` |
+| B9 | **Frontend-Tests laufen gegen eine handgebaute DOM-Attrappe**, kein echtes DOM -- Animationen, Layout und echte Interaktion sind ungetestet. | `frontend/src/card-test-dom.ts` |
+| B10 | **Sprachreste:** `de.json` enthaelt englische Saetze, `en.json` deutsche. | `translations/*.json` |
+
+### 16.2 Entscheidungen
+
+| Q | Frage | Entscheidung | Folge |
+|---|-------|-------------|--------|
+| **Q21** | Wie ist das Dashboard geschnitten? | **Zwei getrennte Karten**: `custom:lerntausch-child-card` und `custom:lerntausch-parent-card`. `custom:lerntausch-cards` bleibt als **Alias** der Kindkarte, damit bestehende Dashboards nicht brechen. | Die Elternkarte braucht **keine** Kind-Auswahl mehr; die Schalter `show_approvals`/`show_statistics` entfallen (der Alias ignoriert sie mit einem Hinweis). Das entspricht dem urspruenglichen Plan (AP20: "eine Elternkarte"). |
+| **Q22** | Welche Technik baut das Frontend? | **Lit** (`lit` aus npm, wie Mushroom). | Echte Animationen, `ha-card` als Lit-Element, kein `innerHTML`-Ersetzen des ganzen Shadow-Roots. Bundle +~15 KB. |
+| **Q23** | Welche Gamification gibt es? | **Punkte + Level**, **Tages-Serie** und **Abzeichen**. | Braucht ein neues Datenmodell am Kind (`logic/points.py`, `logic/badges.py`). |
+| **Q24** | Wann bekommt das Kind Punkte? | **Erst nach der Freigabe.** `auto` (ohne Bestaetigung) sofort, `pending` erst bei `granted`; `denied` nie. | Konsistent mit der Leitplanke "ohne Freigabe keine Belohnung" (§13.4). |
+| **Q25** | Wo stehen die Punkte? | **Nur im WebSocket-View**, nie im Entity-Attribut. | Konsequent mit AP35 (Geschwister-Leak). Preis: Mushroom-Nutzer sehen keine Punkte -- bewusst so. |
+| **Q26** | Rechnet LernTausch die Punkte der Vergangenheit nach? | **Nein.** | Ein Bestandskind startet bei 0 Punkten; die Eltern sehen das als "Startwert". Ein Rueckrechnen waere eine stille Falschangabe. |
+| **Q27** | Ist die Gamification auch strafend? | **Nein.** Die Serie ist rein positiv; `Child.streak` (Klassen-Serie) und `lockout_count` (Striche) bleiben unberuehrt und ungetrennt. | Kein "Serie verloren"-Rot. |
+| **Q28** | Wird das Panel mitgezogen? | **Ja**, aber als **eigener AP**. Das Panel wird auf die Lit-Basis gezogen und an die neue Datenbasis angeglichen. | Der Kern (Karten + Gamification) ist v0.18.0; ist der Panel-Umbau zu schwer, wird er als v0.19.0 nachgezogen. |
+
+### 16.3 Die Arbeitspakete
+
+| AP | Inhalt | Dateien | Groesse |
+|----|---------|---------|---------|
+| **AP85** | Dieser Planabschnitt; die Entscheidungen Q21-Q28 festgehalten. | `docs/WORKINGPLAN.md`, `docs/STATUS.md` | S |
+| **AP86** | **Das Bewertungsmodell in `logic/`.** `logic/points.py` (Level-Schwellen, Punkte, Tagesserie), `logic/badges.py` (abgeleitete Abzeichen), die neuen Felder am Kind (`points`, `total_solved`, `total_correct`, `day_streak`, `last_active_day` -- alle optional, damit alte Dokumente laden). | `logic/points.py`, `logic/badges.py`, `logic/models.py`, `logic/models_validation.py`, `logic/json_helpers.py`, `logic/__init__.py`, Tests | M |
+| **AP87** | **Die Punkte werden vergeben.** `logic/scoring.py`: Punkte bei richtiger Antwort (`auto` sofort, `pending` erst bei der Freigabe), die Tagesserie ueber die HA-Zeitzone, die Zaehler `total_solved`/`total_correct`. Events `lerntausch_points_earned` und `lerntausch_level_up`. | `logic/scoring.py`, `logic/workflow.py`, `services_answers.py`, `websocket_answers.py`, `reward_events.py`, Tests | M |
+| **AP88** | **Die Dashboard-Ansichten.** `ws_dashboard_view.py`: `child_dashboard_view()` und `parent_dashboard_view()` als Whitelists; der Befehl `lerntausch/get_dashboard` liefert je nach Rolle das passende Dokument; die Karten senden `config_entry_id` mit. | `ws_dashboard_view.py`, `ws_dashboard.py`, `websocket_api.py`, `docs/ws_api.md`, Tests | M |
+| **AP89** | **Das Frontend-Fundament.** `lit` als Abhaengigkeit, `ui/theme.ts` (Design-Tokens auf den HA-Theme-Variablen), `ui/base-element.ts` (Lit-Basisklasse: `hass`, `setConfig`, Fehlergrenze), `ui/i18n.ts` (ReactiveController fuer die Backend-Uebersetzungen); vitest auf `happy-dom` umgestellt, die DOM-Attrappe `card-test-dom.ts` entfaellt. | `frontend/package.json`, `frontend/src/ui/*`, `frontend/vitest.config.ts`, Tests | M |
+| **AP90** | **Die Kindkarte neu.** Kopf mit Level und Serie, Fortschrittsbalken, Aufgabenblock (Multiple-Choice als Kacheln, Zahlenfeld mit Tastatur), **alle** Zustaende inkl. `awaiting_approval`/`denied`/`expired`, Belohnungszeile mit dem Uebungsstand, Abzeichenleiste, Erfolgs- und Level-up-Animation, Countdown bei Sperre und Ablauf. | `frontend/src/child-card/*`, `frontend/src/index.ts`, Tests | L |
+| **AP91** | **Die Elternkarte neu.** Freigabe-Stack mit dem Kontext "was loest das aus?", Primaer- und Sekundaer-Buttons, Bulk-Freigabe, Kinder-Uebersicht mit Schnellaktionen, Wochenstatistik als Balken, ein Satz statt einer leeren Seite fuer Nicht-Elternkonten. | `frontend/src/parent-card/*`, `frontend/src/index.ts`, Tests | L |
+| **AP92** | **Die alte Karte wird abgeloest.** `custom:lerntausch-cards` wird zum Alias der Kindkarte, die Schalter `show_approvals`/`show_statistics` entfallen mit einem Hinweis; zwei Picker-Eintraege ("LernTausch -- Kind", "LernTausch -- Eltern"); die Beispiel-Dashboards werden neu, `tests/test_examples.py` angepasst. | `frontend/src/legacy-card.ts`, `frontend/src/index.ts`, `docs/beispiele/*`, `tests/test_examples.py` | M |
+| **AP93** | **Das Panel auf Lit.** Das Panel-Element wird auf die Lit-Basis gezogen, das Styling kommt aus den Tokens, die Kinder-Tabelle bekommt Level/Punkte/Serie, die Uebersicht Schnellaktionen; die `panel-*.ts` werden aufgeteilt (Zeilenbudget). | `frontend/src/panel/*`, Tests | L |
+| **AP94** | **Die Einstellungen.** Der Options-Dialog bekommt die Punkte-Regeln (Punkte je richtiger Antwort, Bonus im ersten Versuch, Serienbonus, Tagesziel) und den Abzeichen-Schalter; die vorhandene `color_palette` wird die Akzentfarbe der Karten. | `logic/options.py`, `flow_options.py`, `flow_schemas.py`, `translations/*`, Tests | M |
+| **AP95** | **Absicherung.** vitest fuer die neuen Karten (Logik und Markup mit echtem DOM), pytest fuer Punkte, Abzeichen und die WS-Rechte, ein **Leak-Test** (keine Antwortfelder in den Dashboard-Ansichten), String-Vollstaendigkeit DE/EN, Zeilenbudget. | Tests | M |
+| **AP96** | **Doku und Release v0.18.0.** README mit den neuen Karten, Elternanleitung (Freigabe, Punkte, Serie, Abzeichen), `docs/RELEASE-v0.18.0.md`, `CHANGELOG.md`, `docs/STATUS.md`, die Beispiel-Dashboards und der Migrationshinweis. | `README.md`, `docs/*`, `CHANGELOG.md` | M |
+
+### 16.4 Reihenfolge
+
+```
+AP85 (Plan)  ->  AP86 (Punkte, Level, Abzeichen)  ->  AP87 (Punkte vergeben)
+        ->  AP88 (Dashboard-Ansichten)  ->  AP89 (Lit-Fundament)
+        ->  AP90 (Kindkarte)  ->  AP91 (Elternkarte)  ->  AP92 (Alias, Migration)
+        ->  AP93 (Panel)  ->  AP94 (Einstellungen)  ->  AP95 (Tests)  ->  AP96 (Release)
+```
+
+### 16.5 Leitplanken
+
+* **Keine Antwort in einer Karten-Ansicht.** Die Dashboard-Ansichten benutzen dieselbe
+  Whitelist-Disziplin wie `ws_payload_filter`: `correct`, `target`, `expected`,
+  `answers` und `word` kommen nie mit.
+* **Keine Punkte im Entity-Attribut.** Entity-Attribute sind fuer jeden Benutzer
+  sichtbar (Geschwister eingeschlossen) -- die Punkte bleiben im WebSocket-View.
+* **Kein Rueckrechnen, kein Bestrafen.** Punkte zaehlen ab der Einfuehrung, die
+  Serie ist positiv, und die Klasse senkt sich weiterhin nach zwei Fehlern.
+* **Ein Render, eine Anmeldung.** Die Karten lesen `hass.states` oder genau eine
+  WebSocket-Anmeldung; kein `callWS` je Render (WORKINGPLAN §5 Regel 6).
+* **Die Rechte bleiben beim Backend.** Die Karten zeigen nur, was das Dokument
+  traegt; ein Kind sieht nie ein Geschwister.

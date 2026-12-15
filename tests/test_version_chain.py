@@ -3,8 +3,8 @@ The version markers of the repository must agree (AP42).
 
 The repository names its version in nine places (the integration's manifest,
 the frontend cache handle, the Python package, the frontend package, the version
-the frontend module exports, the two versions of the build banner and the two
-documents). Seven of them were once forgotten -- a release shipped a frontend
+the frontend module exports -- ``frontend/src/card-model.ts`` since **AP89**,
+the two versions of the build banner and the two documents). Seven of them were once forgotten -- a release shipped a frontend
 module with a stale ``?v=`` handle, so the browser kept serving the old card
 from its cache.
 
@@ -47,7 +47,7 @@ def test_the_marker_list_covers_the_repository() -> None:
         "custom_components/lerntausch/const.py",
         "pyproject.toml",
         "frontend/package.json",
-        "frontend/src/lerntausch-cards.ts",
+        "frontend/src/card-model.ts",
         "custom_components/lerntausch/frontend/lerntausch-cards.js",
         "README.md",
         "docs/STATUS.md",

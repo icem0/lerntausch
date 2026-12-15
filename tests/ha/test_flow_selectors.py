@@ -41,12 +41,14 @@ from custom_components.lerntausch.flow_notify import (
     UNUSABLE_NOTIFY_SERVICES,
     notify_service_options,
 )
+from custom_components.lerntausch.flow_options_schema import (
+    OPTIONS_SCHEMA,
+)
 from custom_components.lerntausch.flow_rule_schema import (
     rule_schema,
 )
 from custom_components.lerntausch.flow_schemas import (
     ENTRY_SCHEMA,
-    OPTIONS_SCHEMA,
     rule_data_from_form,
     rule_form_values,
 )

@@ -52,6 +52,10 @@ export interface PanelChild {
   generate_math?: boolean;
   /** The child's exercise runs (v0.17.0), newest first. */
   runs?: PanelRun[];
+  /** The score of the child (AP87): the points, the level and the day streak. */
+  points?: number;
+  level?: number;
+  day_streak?: number;
 }
 
 /** One exercise run of a child (v0.17.0). */
@@ -240,6 +244,10 @@ export interface PanelChildRow {
   exceptions: string[];
   /** Generated arithmetic when no task of its sets fits. */
   generateMath: boolean;
+  /** The score of the child (AP87): the points, the level and the day streak. */
+  points?: number;
+  level?: number;
+  dayStreak?: number;
 }
 
 /** One task, ready to be shown. */
@@ -368,6 +376,9 @@ function childRow(child: PanelChild): PanelChildRow {
     setTaskIds: ids(child.set_task_ids ?? child.task_ids),
     exceptions: ids(child.exceptions),
     generateMath: child.generate_math !== false,
+    points: optionalNumber(child.points),
+    level: optionalNumber(child.level),
+    dayStreak: optionalNumber(child.day_streak),
   };
 }
 

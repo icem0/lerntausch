@@ -21,19 +21,15 @@
  * 2. **The entity registry** (``hass.entities`` -> ``hass.devices``): the
  *    child device carries the identifier ``(lerntausch, child_id)``
  *    (``devices.py``), so the child id is exact -- no guessing.
- * 3. **The rights-filtered WebSocket view** (``lerntausch/get_state``): the
- *    parent view names every child. If the backend ever delivers the entity
- *    of a child there, it is used; otherwise the name of the child is matched
- *    against the object id of the entity (``sensor.<name>_status``).
- * 4. **Nothing.** Then the card has no child -- and that is a valid state,
+ * 3. **Nothing.** Then the card has no child -- and that is a valid state,
  *    not an error: the card shows what it has and waits for the first
- *    WebSocket document (AP49).
+ *    dashboard document (AP49).
  *
  * The functions are pure and take the ``hass`` object as an argument, so they
  * are testable without a browser (see ``card-child.test.ts``).
  */
 
-import { DOMAIN, type CardConfig, type HassRegistries, type WireState } from "./card-model";
+import { DOMAIN, type HassRegistries } from "./card-model";
 
 /** The translation key of the status sensor (AP17). */
 const STATUS_KEY = "status";
@@ -129,85 +125,6 @@ export function statusEntityOfChild(
     if (owns) return entity.entity_id;
   }
   return undefined;
-}
-
-/**
- * Return the child id the view names for an entity.
- *
- * The parent view names every child (``child_id`` and ``name``). If the
- * backend delivers the entity of a child there, it is the authority; otherwise
- * the name of the child is matched against the object id of the entity, which
- * core builds from the device name (``sensor.anna_mustermann_status``).
- *
- * The name match is a **guess** -- a child whose id was set by hand does not
- * match its name -- so it is reported as not exact.
- */
-export function childIdFromView(
-  state: WireState | undefined,
-  entityId: string,
-): { childId?: string; exact: boolean } {
-  const children = state?.children || [];
-  for (const child of children) {
-    const named = child.entity_id || child.status_entity;
-    if (named && named === entityId) {
-      return { childId: child.child_id, exact: true };
-    }
-  }
-  const slug = nameSlugOfEntity(entityId);
-  if (!slug) return { exact: false };
-  for (const child of children) {
-    const id = child.child_id;
-    if (!id) continue;
-    // The default child id is the slug of the name -- with dashes, while the
-    // entity id uses underscores.
-    if (id === slug || id.replace(/-/g, "_") === slug) {
-      return { childId: id, exact: false };
-    }
-    if (child.name && slugify(child.name) === slug) {
-      return { childId: id, exact: false };
-    }
-  }
-  return { exact: false };
-}
-
-/**
- * Resolve the child the **configuration** names.
- *
- * The configuration holds the status sensor the user picked (AP48) and, for
- * the cards that were written by hand, the child id. The child id is derived
- * from the sensor -- through the entity registry first (exact), through the
- * rights-filtered view second.
- */
-export function resolveConfiguredChild(
-  config: CardConfig | undefined,
-  state: WireState | undefined,
-  hass: HassRegistries | undefined,
-): ChildResolution {
-  const configuredEntity = entityOf(config?.child_entity) || entityOf(config?.child_id);
-  const configuredChild = childOf(config?.child_id);
-  if (configuredEntity) {
-    const exact = childIdOfEntity(hass, configuredEntity);
-    if (exact) return { childId: exact, entityId: configuredEntity, exact: true };
-    const fromView = childIdFromView(state, configuredEntity);
-    if (fromView.childId) {
-      return {
-        childId: fromView.childId,
-        entityId: configuredEntity,
-        exact: fromView.exact,
-      };
-    }
-    // Nothing is known about the sensor yet -- the registries may still be
-    // loading. The child id of the configuration stays the fallback.
-    return { childId: configuredChild, entityId: configuredEntity, exact: false };
-  }
-  if (configuredChild) {
-    return {
-      childId: configuredChild,
-      entityId: statusEntityOfChild(hass, configuredChild),
-      exact: true,
-    };
-  }
-  return { exact: false };
 }
 
 /** Return the configured value when it names an entity, else nothing. */

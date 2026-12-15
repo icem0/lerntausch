@@ -13,7 +13,8 @@ views:
     icon: mdi:pencil
     type: panel
     cards:
-      - type: custom:lerntausch-cards
+      # Die Kinderkarte: Level, Punkte, Serie, Abzeichen und die offene Aufgabe.
+      - type: custom:lerntausch-child-card
         child_entity: sensor.anna_status
         title: Deine Aufgabe
         # pin: "1234"
