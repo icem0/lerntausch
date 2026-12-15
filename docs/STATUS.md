@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `0.13.1`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `0.14.0`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,6 +22,9 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
+- v0.14.0 adds **task sets** (`task_set` subentries, `logic/task_sets.py`): who gets
+  which task (a task in sets only reaches the children of one of its enabled sets),
+  deleting tasks and keeping the sets from the panel (`task_admin.py`, `ws_task_sets.py`).
 - Work packages AP01-AP84 are done; AP20 is complete since v0.13.0 (the
   parent card shows the learning statistics per child, `show_statistics`).
 - The newest packages, AP82-AP84 of

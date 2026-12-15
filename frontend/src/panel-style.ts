@@ -47,4 +47,16 @@ export const PANEL_STYLE = `
   .exchange-text textarea { font-family: var(--code-font-family, monospace); font-size: 0.85rem; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); }
   pre.error { white-space: pre-wrap; margin: 0; }
   .ok { color: var(--success-color, var(--primary-color)); margin: 0; }
+  .task-sets { display: flex; flex-direction: column; gap: 8px; }
+  .set-editor { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px dashed var(--divider-color); border-radius: 8px; }
+  .bulk { margin-bottom: 8px; }
+  .bulk select { min-height: 32px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); }
+  .confirm { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 12px; margin: 8px 0; border-radius: 8px; border: 1px solid var(--error-color); }
+  .confirm .buttons { display: flex; gap: 8px; }
+  button.danger { background: var(--error-color); border-color: var(--error-color); color: var(--text-primary-color); }
+  button.small { min-height: 32px; padding: 4px 10px; font-size: 0.85rem; }
+  td.actions { white-space: nowrap; }
+  tr.inactive td { color: var(--secondary-text-color); }
+  .chip.off { opacity: 0.55; text-decoration: line-through; }
+  label.check { display: inline-flex; flex-direction: row; align-items: center; gap: 4px; }
 `;

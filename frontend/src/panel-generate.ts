@@ -262,7 +262,12 @@ export class TaskGenerator {
     this.render();
   }
 
-  async accept(hass: PanelHass, entryId: string | undefined, strings: PanelStrings): Promise<void> {
+  async accept(
+    hass: PanelHass,
+    entryId: string | undefined,
+    strings: PanelStrings,
+    setId?: string,
+  ): Promise<void> {
     const document = this.state.document;
     if (!document) return;
     const notes = document.notes.filter((note) => !this.state.dropped.includes(note.id));
@@ -273,6 +278,7 @@ export class TaskGenerator {
       await hass.callWS({
         type: CMD_IMPORT_TASKS,
         document: JSON.stringify({ ...document, notes }),
+        ...(setId ? { set_id: setId } : {}),
         ...(entryId ? { config_entry_id: entryId } : {}),
       });
       this.state = {

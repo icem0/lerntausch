@@ -63,6 +63,7 @@ from .logic import (
 )
 from .notify_targets import without_notify_service
 from .subentry_ids import subentry_key
+from .task_sets_config import derive_task_sets
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -395,4 +396,5 @@ def derive_subentries(
     """Return ``state`` re-derived from every config subentry type, plus all notes."""
     derived, notes = derive_children(state, entry)
     derived, task_notes = derive_tasks_and_rules(derived, entry, options)
-    return derived, notes + task_notes
+    derived, set_notes = derive_task_sets(derived, entry)
+    return derived, notes + task_notes + set_notes

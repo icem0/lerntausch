@@ -394,6 +394,40 @@ Aufgabe; das Kind sieht es in seiner Karte über der Frage. „Bild entfernen“
 nimmt es wieder weg. Die Bilder liegen unter `/config/www/lerntausch/` und sind
 wie alles unter `www` ohne Anmeldung abrufbar: nimm keine privaten Fotos.
 
+### Aufgabensätze: wer bekommt welche Aufgaben
+
+*Konfigurationsseite → Aufgaben → „Aufgabensätze“*
+
+Ein **Aufgabensatz** bündelt Aufgaben (z. B. „Englisch Klasse 5“) und legt fest,
+**welche Kinder** sie bekommen. Die Regel ist einfach:
+
+* Eine Aufgabe **ohne Satz** bekommt jedes Kind, dessen Klasse passt (wie bisher).
+* Eine Aufgabe **in Sätzen** bekommt nur ein Kind, dem einer dieser Sätze
+  zugewiesen ist, und nur solange der Satz **aktiv** ist. Ist im Satz kein Kind
+  angehakt, gilt er für alle Kinder.
+* Klasse und die Filter des Kindes gelten zusätzlich.
+
+So gehst du vor:
+
+1. „Neuer Aufgabensatz“: Name, „Aktiv“ und die Kinder wählen, „Speichern“.
+2. In der Aufgabentabelle mit Suche und Filtern (Fach, Klasse, Sprache, Satz)
+   die passenden Aufgaben finden, ankreuzen (oder „Alle … Treffer auswählen“),
+   oben den Satz wählen und „Zum Satz hinzufügen“.
+3. Unter „Wer bekommt was“ siehst du je Kind, wie viele Aufgaben es bekommen
+   kann; „Zeigen“ filtert die Tabelle auf genau diese Aufgaben.
+
+Ein Satz lässt sich mit dem Haken „Aktiv“ pausieren (z. B. in den Ferien),
+einzeln exportieren und löschen; seine Aufgaben bleiben dabei erhalten. Beim
+Import landet eine Datei mit Deck-Namen automatisch im gleichnamigen Satz; unter
+„Neue Aufgaben … kommen in“ wählst du für Import und KI-Generator einen Satz.
+
+### Aufgaben löschen
+
+Aufgaben ankreuzen und „Löschen“ drücken, oder „Löschen“ in der Zeile einer
+Aufgabe. Es kommt immer erst eine Rückfrage mit den Regeln, die die Aufgaben
+nutzen. Gelöschte Aufgaben verschwinden auch aus Regeln, Sätzen und den Filtern
+der Kinder; eine Regel ohne verbleibende Aufgabe wird mit gelöscht.
+
 ### Aufgaben mit KI generieren
 
 *Konfigurationsseite → Aufgaben → „Aufgaben mit KI generieren“*

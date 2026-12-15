@@ -299,7 +299,7 @@ def build_pool(
         fitting = [
             task
             for task in templates
-            if grade_ok(grades[child.child_id], task) and task_allowed(child, task)
+            if grade_ok(grades[child.child_id], task) and task_allowed(child, task, state.task_sets)
         ]
         if fitting:
             for task in fitting[:per_child]:

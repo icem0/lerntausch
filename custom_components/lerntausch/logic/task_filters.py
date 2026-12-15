@@ -25,10 +25,14 @@ from typing import TYPE_CHECKING
 
 from .catalog import catalog_topics_of
 from .json_helpers import _require_unique
+from .task_sets import set_allows
 from .validation import validate_text
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from .models import Child, Task
+    from .task_sets import TaskSet
 
 __all__ = ["filter_lists", "filters_configured", "parse_filter_list", "task_allowed"]
 
@@ -74,9 +78,12 @@ def filters_configured(child: Child) -> bool:
     return any(filter_lists(child))
 
 
-def task_allowed(child: Child, task: Task) -> bool:
+def task_allowed(child: Child, task: Task, sets: Sequence[TaskSet] = ()) -> bool:
     """
-    Return whether the **filters** of the child leave this task a candidate.
+    Return whether the **task sets** and the **filters** of the child leave this task.
+
+    The task sets come first (:func:`.task_sets.set_allows`): a task that belongs
+    to sets reaches only the children one of its enabled sets is assigned to.
 
     The order is **Q17** of ``docs/WORKINGPLAN.md`` §13 and reads off the two
     dropdowns: a **non-empty whitelist** restricts first -- the task must be named
@@ -92,6 +99,8 @@ def task_allowed(child: Child, task: Task) -> bool:
     filterable by **task id**, which is why a whitelist of topics does not bring
     generated tasks back. That limit is documented here and in the working plan.
     """
+    if not set_allows(sets, child.child_id, task.task_id):
+        return False
     topics = catalog_topics_of(task.task_id)
     allowed_ids, allowed_topics, blocked_ids, blocked_topics = filter_lists(child)
     if allowed_ids or allowed_topics:

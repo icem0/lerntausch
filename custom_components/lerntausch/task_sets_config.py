@@ -1,0 +1,48 @@
+"""
+The task sets of an entry, read from its ``task_set`` subentries.
+
+A task set is config like a task or a rule (:mod:`.logic.task_sets`): the
+subentries are the source of truth, and the derive copies them into
+``State.task_sets`` -- left out of the store, because they are rebuilt from the
+subentries on every derive. Task and child ids the entry no longer configures
+are left out of the runtime copy, so a set never names a task that is gone.
+"""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from typing import TYPE_CHECKING
+
+from .logic import (
+    TASK_SET_SUBENTRY_TYPE,
+    State,
+    TaskSet,
+    reconcile_task_sets,
+    task_sets_from_subentries,
+)
+
+if TYPE_CHECKING:
+    from homeassistant.config_entries import ConfigEntry
+
+__all__ = ["configured_task_sets", "derive_task_sets"]
+
+
+def configured_task_sets(entry: ConfigEntry) -> tuple[TaskSet, ...]:
+    """Return the task sets an entry's ``task_set`` subentries configure."""
+    subentries = entry.get_subentries_of_type(TASK_SET_SUBENTRY_TYPE)
+    pairs = tuple((subentry.unique_id, subentry.data) for subentry in subentries)
+    return task_sets_from_subentries(pairs)
+
+
+def derive_task_sets(state: State, entry: ConfigEntry) -> tuple[State, tuple[str, ...]]:
+    """Return ``state`` with the entry's task sets, plus a note for an unreadable one."""
+    try:
+        sets = configured_task_sets(entry)
+    except ValueError as err:
+        return replace(state, task_sets=()), (f"unreadable_task_sets: {err}",)
+    reconciled = reconcile_task_sets(
+        sets,
+        (task.task_id for task in state.tasks),
+        (child.child_id for child in state.children),
+    )
+    return replace(state, task_sets=reconciled), ()

@@ -92,12 +92,14 @@ from .rules import (
     RULE_ID_KEY,
     TASK_IDS_KEY,
 )
+from .task_sets import task_set_to_subentry
 from .tasks import KIND_KEY, PAYLOAD_KEY, TASK_ID_KEY
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
 
     from .models import Child, Rule, Task
+    from .task_sets import TaskSet
 
 #: The name the document carries: a reader knows what it is before it reads it.
 CONFIG_DOCUMENT_FORMAT = "lerntausch.config"
@@ -113,6 +115,8 @@ VERSION_KEY = "version"
 CHILDREN_KEY = "children"
 TASKS_KEY = "tasks"
 RULES_KEY = "rules"
+#: The task sets: written only when the entry has some, so older readers stay happy.
+TASK_SETS_KEY = "task_sets"
 
 #: The keys a document object may carry. Anything else is a typo, not a value.
 DOCUMENT_KEYS: tuple[str, ...] = (
@@ -121,6 +125,7 @@ DOCUMENT_KEYS: tuple[str, ...] = (
     CHILDREN_KEY,
     TASKS_KEY,
     RULES_KEY,
+    TASK_SETS_KEY,
 )
 #: The keys one child of the document may carry.
 CHILD_ENTRY_KEYS: tuple[str, ...] = (
@@ -231,9 +236,12 @@ def document_from_config(
     children: Iterable[Child],
     tasks: Iterable[Task],
     rules: Iterable[Rule],
+    task_sets: Iterable[TaskSet] = (),
 ) -> dict[str, object]:
     """
     Return the configuration document of the given children, tasks and rules.
+
+    The task sets join as ``task_sets`` when there are any (JSON form only).
 
     The three collections are the **configuration** -- the children, the tasks
     and the rules an entry configures. Everything the models carry besides that
@@ -244,13 +252,17 @@ def document_from_config(
     task_list = tuple(tasks)
     known = {task.task_id for task in task_list}
     entries = [_rule_entry(rule, known) for rule in rules]
-    return {
+    document: dict[str, object] = {
         FORMAT_KEY: CONFIG_DOCUMENT_FORMAT,
         VERSION_KEY: CONFIG_DOCUMENT_VERSION,
         CHILDREN_KEY: [_child_entry(child) for child in children],
         TASKS_KEY: [_task_entry(task) for task in task_list],
         RULES_KEY: [entry for entry in entries if entry is not None],
     }
+    sets = [{"set_id": one.set_id, **task_set_to_subentry(one)} for one in task_sets]
+    if sets:
+        document[TASK_SETS_KEY] = sets
+    return document
 
 
 def document_to_json(document: Mapping[str, object]) -> str:
