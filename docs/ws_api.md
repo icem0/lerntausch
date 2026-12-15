@@ -293,8 +293,8 @@ The task exchange of the config panel's task page. Both commands are
 
 | Command | Fields | Answer |
 | --- | --- | --- |
-| `lerntausch/export_tasks` | `format` (`json`/`csv`, optional), `deck` (optional), `config_entry_id` | `document`, `skipped`, `csv` for the table form |
-| `lerntausch/import_tasks` | `document` (text, JSON or CSV), `format` (optional, guessed), `dry_run` (optional), `config_entry_id` | `tasks`, `created`, `updated`, `dry_run` |
+| `lerntausch/export_tasks` | `format` (`json`/`csv`, optional), `deck` (optional), `set_id` (optional: only that task set, its name as deck), `config_entry_id` | `document`, `skipped`, `csv` for the table form |
+| `lerntausch/import_tasks` | `document` (text, JSON or CSV), `format` (optional, guessed), `dry_run` (optional), `set_id` / `set_name` (optional: the task set the tasks join; without them a document's `deck` names the set), `config_entry_id` | `tasks`, `created`, `updated`, `dry_run`, `set_id` when a set was filled |
 
 A document that breaks a rule is refused as a whole; the error message lists
 every problem.
@@ -309,6 +309,22 @@ Both are **parent-only**.
 | `lerntausch/generate_tasks` | `subject`, `grade`, `count` (1-20, default 5), `language` (default `de`), `prompt` (≤ 500 chars), `kinds` (`number`/`choice`/`text`/`cloze`), `entity_id` (an `ai_task.*` entity, optional), `config_entry_id` | `document` (a `lerntausch.tasks` preview, nothing saved), `problems`, `rounds` |
 
 A child view carries the `image` of an open challenge next to its question.
+
+## `delete_tasks` / `save_task_set` / `delete_task_set` (v0.14.0)
+
+The task management of the panel; all three are **parent-only**.
+
+| Command | Fields | Answer |
+| --- | --- | --- |
+| `lerntausch/delete_tasks` | `task_ids` (one or more), `config_entry_id` | `deleted`, `rules_updated`, `rules_removed` (privileges of rules left without a task) |
+| `lerntausch/save_task_set` | `set_id` (absent: a new set), `name`, `enabled`, `child_ids` (empty: every child), `task_ids` (replace), `add_task_ids`, `remove_task_ids`, `config_entry_id` | `set_id`, `name`, `enabled`, `child_ids`, `task_ids` |
+| `lerntausch/delete_task_set` | `set_id`, `config_entry_id` | `set_id` |
+
+Deleting a task also drops it from every rule, task set and child filter. A
+task set is a `task_set` config subentry. **Who gets a task:** a task in no set
+goes to every child whose class fits; a task in sets only to a child that one of
+its **enabled** sets is assigned to. `get_config` carries `task_sets`, the
+`sets` of each task and, per child, the `task_ids` the rotation may offer it.
 
 ## Why child payloads cannot leak answers
 

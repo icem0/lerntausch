@@ -69,6 +69,7 @@ def _require_parent(
         probatio.Required("type"): CMD_EXPORT_TASKS,
         probatio.Optional("format"): str,
         probatio.Optional("deck"): str,
+        probatio.Optional("set_id"): str,
         probatio.Optional("config_entry_id"): str,
     }
 )
@@ -80,7 +81,8 @@ async def handle_export_tasks(
     msg: dict[str, Any],
 ) -> dict[str, object]:
     """Answer with the entry's tasks as a ``lerntausch.tasks`` document."""
-    data = message_data(msg, **{key: msg[key] for key in ("format", "deck") if key in msg})
+    fields = {key: msg[key] for key in ("format", "deck", "set_id") if key in msg}
+    data = message_data(msg, **fields)
     _require_parent(hass, connection, CMD_EXPORT_TASKS, data)
     return await svc_export_tasks(hass, schema_export_tasks(data))
 
@@ -91,6 +93,8 @@ async def handle_export_tasks(
         probatio.Required("document"): str,
         probatio.Optional("format"): str,
         probatio.Optional("dry_run"): bool,
+        probatio.Optional("set_id"): str,
+        probatio.Optional("set_name"): str,
         probatio.Optional("config_entry_id"): str,
     }
 )
@@ -102,7 +106,8 @@ async def handle_import_tasks(
     msg: dict[str, Any],
 ) -> dict[str, object]:
     """Check (``dry_run``) or write the tasks of a document into the entry."""
-    fields = {key: msg[key] for key in ("document", "format", "dry_run") if key in msg}
+    keys = ("document", "format", "dry_run", "set_id", "set_name")
+    fields = {key: msg[key] for key in keys if key in msg}
     data = message_data(msg, **fields)
     _require_parent(hass, connection, CMD_IMPORT_TASKS, data)
     return await svc_import_tasks(hass, schema_import_tasks(data))

@@ -24,6 +24,7 @@
 import { type PanelLabels } from "./panel-labels";
 import { type PanelHass } from "./panel-model";
 import { type PanelStrings } from "./panel-strings";
+import { TASK_SET_STRING_NAMES } from "./panel-strings-sets";
 import { TASK_TOOL_STRING_NAMES } from "./panel-strings-tasks";
 
 /** The category of the integration the panel strings live in. */
@@ -54,6 +55,7 @@ export function panelKey(name: string): string {
  */
 export const PANEL_STRING_NAMES: Record<keyof PanelStrings, string> = {
   ...TASK_TOOL_STRING_NAMES,
+  ...TASK_SET_STRING_NAMES,
   heading: "heading",
   reload: "reload",
   hint: "hint",

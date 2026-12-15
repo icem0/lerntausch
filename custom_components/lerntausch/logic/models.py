@@ -73,6 +73,8 @@ from .validation import (
 if TYPE_CHECKING:
     from typing import Any
 
+    from .task_sets import TaskSet
+
 
 @dataclass(frozen=True)
 class Child:
@@ -182,6 +184,8 @@ class State:
     rules: tuple[Rule, ...] = ()
     challenges: tuple[Challenge, ...] = ()
     results: tuple[TaskResult, ...] = ()
+    #: The configured task sets: copied from the subentries, never stored.
+    task_sets: tuple[TaskSet, ...] = ()
 
 
 def _encode(value: Any) -> Any:
@@ -210,8 +214,10 @@ def to_json(model: object) -> dict[str, Any]:
 
 
 def state_to_json(state: State) -> dict[str, Any]:
-    """Encode the whole state document with deterministic key order."""
-    return to_json(state)
+    """Encode the stored document; the task sets are config and stay out of it."""
+    encoded = to_json(state)
+    encoded.pop("task_sets", None)
+    return encoded
 
 
 def state_to_json_text(state: State) -> str:
@@ -350,7 +356,7 @@ def rule_from_json(data: object) -> Rule:
 def state_from_json(data: object) -> State:
     """Build a validated ``State`` from a plain dict or raise ``ValueError``."""
     mapping = _as_mapping(data, "state")
-    _expect_keys(mapping, State, "state")
+    _expect_keys(mapping, State, "state", optional=("task_sets",))
     state = State(
         version=_as_int(mapping, "version"),
         children=tuple(child_from_json(item) for item in _as_list(mapping, "children")),

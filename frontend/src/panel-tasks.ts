@@ -39,6 +39,10 @@ export interface TaskQuery {
   topic: string;
   /** A language code, {@link ALL} or {@link NONE}. */
   lang: string;
+  /** A task set id, {@link ALL} or {@link NONE} (the tasks in no set). */
+  set: string;
+  /** A child id ({@link ALL}): the tasks the rotation may offer that child. */
+  child: string;
   group: TaskGrouping;
   /** The page, counted from 1. */
   page: number;
@@ -54,6 +58,8 @@ export function defaultTaskQuery(): TaskQuery {
     kind: ALL,
     topic: ALL,
     lang: ALL,
+    set: ALL,
+    child: ALL,
     group: "subject",
     page: 1,
     pageSize: PAGE_SIZES[0],
@@ -97,6 +103,8 @@ export interface TaskPage {
   options: TaskOptions;
   /** Whether any filter is set (the page offers to reset them). */
   filtered: boolean;
+  /** The ids of every task the filters keep, in the order shown. */
+  matchedIds: string[];
 }
 
 /** The text a search is matched against, lower case. */
@@ -105,7 +113,16 @@ function haystack(task: PanelTaskRow): string {
 }
 
 /** Whether one task passes the filters of the query. */
-function matches(task: PanelTaskRow, query: TaskQuery, words: string[]): boolean {
+function matches(
+  task: PanelTaskRow,
+  query: TaskQuery,
+  words: string[],
+  offered?: ReadonlySet<string>,
+): boolean {
+  if (query.set === NONE ? task.sets.length > 0 : query.set && !task.sets.includes(query.set)) {
+    return false;
+  }
+  if (query.child && offered && !offered.has(task.id)) return false;
   if (query.subject === NONE ? task.subject !== "" : query.subject && task.subject !== query.subject) {
     return false;
   }
@@ -185,9 +202,13 @@ export function taskOptions(tasks: PanelTaskRow[]): TaskOptions {
  * different order; a group that starts on one page and continues on the next
  * is named again on the next page, with its total.
  */
-export function queryTasks(tasks: PanelTaskRow[], query: TaskQuery): TaskPage {
+export function queryTasks(
+  tasks: PanelTaskRow[],
+  query: TaskQuery,
+  offered?: ReadonlySet<string>,
+): TaskPage {
   const words = query.search.toLowerCase().split(/\s+/).filter((word) => word !== "");
-  const kept = tasks.filter((task) => matches(task, query, words));
+  const kept = tasks.filter((task) => matches(task, query, words, offered));
   const sorted = kept
     .map((task) => ({ task, key: groupKey(task, query.group) }))
     .sort((a, b) => compareKeys(a.key, b.key, query.group) || compareTasks(a.task, b.task));
@@ -221,6 +242,9 @@ export function queryTasks(tasks: PanelTaskRow[], query: TaskQuery): TaskPage {
       query.grade !== ALL ||
       query.kind !== ALL ||
       query.topic !== ALL ||
-      query.lang !== ALL,
+      query.lang !== ALL ||
+      query.set !== ALL ||
+      query.child !== ALL,
+    matchedIds: sorted.map(({ task }) => task.id),
   };
 }

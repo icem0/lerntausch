@@ -174,7 +174,7 @@ def request_task(state: State, child_id: str, rule: Rule) -> Task | None:
         task = known.get(task_id)
         if task is None or task.task_id in solved:
             continue
-        if not task_allowed(child, task):
+        if not task_allowed(child, task, state.task_sets):
             continue
         if not grade_matches(child, task):
             continue

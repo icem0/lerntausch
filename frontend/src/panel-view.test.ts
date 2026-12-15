@@ -218,9 +218,13 @@ describe("the markup of the panel (AP21, AP80)", () => {
     expect(html).not.toContain("Anna");
   });
 
-  it("writes only through the task tools of the task page (AP81, AP82, AP83)", () => {
+  it("writes only through the task tools of the task page (AP81, AP82, AP83, task sets)", () => {
     const reading = ['data-action="reload"', 'data-action="tab"', 'data-action="settings"', 'data-action="page"'];
     const exchange = [
+      'data-action="filter-child"',
+      ...["m-set-new", "m-set-edit", "m-set-export", "m-set-delete", "m-delete", "m-select-matches"].map(
+        (action) => `data-action="${action}"`,
+      ),
       'data-action="export-tasks"',
       'data-action="import-tasks"',
       'data-action="gen-run"',

@@ -78,7 +78,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from .generators import seeded_random
-from .selector_pool import build_pool, grade_ok, task_grade
+from .selector_pool import build_pool, grade_ok, is_generated, task_grade
 from .task_filters import filters_configured, task_allowed
 from .timestamps import parse_timestamp
 from .validation import MAX_GRADE, MIN_GRADE, clamp_streak, validate_grade, validate_streak
@@ -99,6 +99,7 @@ __all__ = [
     "generate_allocation",
     "grade_matches",
     "next_grade",
+    "offered_task_ids",
     "results_for_child",
     "task_grade",
 ]
@@ -194,7 +195,7 @@ def _eligible_lists(
         matching = [
             task
             for task in pool
-            if grade_ok(grade, task) and task_allowed(child, task)
+            if grade_ok(grade, task) and task_allowed(child, task, state.task_sets)
         ]
         source.shuffle(matching)
         eligible[child.child_id] = matching
@@ -351,3 +352,21 @@ def generate_allocation(
         for task in pool.questions.get(child.child_id, ()):
             ordered.append(Assignment(child_id=child.child_id, task=task))
     return ordered
+
+
+def offered_task_ids(state: State, child: Child) -> tuple[str, ...]:
+    """
+    Return the configured tasks the rotation may offer this child, in order.
+
+    The same rule the allocation follows -- the class (with the streak), the
+    task sets and the child's filters -- so the panel can show who gets what.
+    A solved task is not left out: the question here is the assignment.
+    """
+    grade = _effective_grade(child)
+    return tuple(
+        task.task_id
+        for task in state.tasks
+        if not is_generated(task)
+        and grade_ok(grade, task)
+        and task_allowed(child, task, state.task_sets)
+    )

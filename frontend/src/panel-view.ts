@@ -36,6 +36,7 @@ import { PANEL_STYLE } from "./panel-style";
 import { type TaskQuery } from "./panel-tasks";
 import type { ExchangeState } from "./panel-exchange";
 import type { GenerateState } from "./panel-generate";
+import type { ManageState } from "./panel-manage";
 import { renderTaskPage } from "./panel-tasks-view";
 
 /** The pages of the panel, in the order of the tab bar. */
@@ -89,6 +90,8 @@ export interface PanelViewState {
   aiEntities?: string[];
   /** The refusal of the last picture upload, in words. */
   imageError?: string;
+  /** The task management: selection, deleting, task sets. */
+  manage?: ManageState;
 }
 
 /** The key that decides whether the panel has to be rendered again. */
@@ -101,6 +104,7 @@ export function panelRenderKey(view: PanelViewState): string {
     tab: view.tab,
     taskQuery: view.taskQuery,
     imageError: view.imageError,
+    manage: view.manage,
   });
 }
 

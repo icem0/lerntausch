@@ -98,6 +98,14 @@ from .ws_registry import (
     set_approvers,
 )
 from .ws_subscriptions import register_subscription
+from .ws_task_sets import (
+    CMD_DELETE_TASK_SET,
+    CMD_DELETE_TASKS,
+    CMD_SAVE_TASK_SET,
+    handle_delete_task_set,
+    handle_delete_tasks,
+    handle_save_task_set,
+)
 from .ws_tasks import (
     CMD_EXPORT_TASKS,
     CMD_GENERATE_TASKS,
@@ -116,6 +124,8 @@ if TYPE_CHECKING:
 
 __all__ = [
     "CMD_APPROVE_ANSWER",
+    "CMD_DELETE_TASKS",
+    "CMD_DELETE_TASK_SET",
     "CMD_DENY_ANSWER",
     "CMD_EXPORT_TASKS",
     "CMD_GET_CONFIG",
@@ -124,6 +134,7 @@ __all__ = [
     "CMD_IMPORT_TASKS",
     "CMD_OFFER_CHALLENGE",
     "CMD_RESET_LOCKOUT",
+    "CMD_SAVE_TASK_SET",
     "CMD_SET_CHILD_GRADE",
     "CMD_SET_TASK_IMAGE",
     "CMD_SUBSCRIBE_STATE",
@@ -161,6 +172,9 @@ COMMANDS: tuple[str, ...] = (
     # The pictures and the generator of the task page.
     CMD_SET_TASK_IMAGE,
     CMD_GENERATE_TASKS,
+    CMD_DELETE_TASKS,
+    CMD_SAVE_TASK_SET,
+    CMD_DELETE_TASK_SET,
 )
 
 
@@ -354,5 +368,8 @@ def register_commands(hass: HomeAssistant) -> None:
         handle_import_tasks,
         handle_set_task_image,
         handle_generate_tasks,
+        handle_delete_tasks,
+        handle_save_task_set,
+        handle_delete_task_set,
     ):
         websocket_api.async_register_command(hass, command)

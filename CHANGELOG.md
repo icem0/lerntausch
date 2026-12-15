@@ -6,6 +6,20 @@ Alle nennenswerten Änderungen an LernTausch. Format nach
 Version stehen in `docs/RELEASE-v<version>.md` und auf der
 [Release-Seite](https://github.com/icem0/lerntausch/releases).
 
+## [0.14.0] - 2026-12-15
+
+### Neu
+
+- **Aufgaben löschen** im Panel, einzeln oder mehrfach, immer mit Rückfrage; Verweise in
+  Regeln, Aufgabensätzen und Kinderfiltern werden mit entfernt (nur Eltern).
+- **Aufgabensätze**: anlegen, benennen, aktivieren/pausieren, Kindern zuweisen, Aufgaben
+  zuordnen, einzeln exportieren und löschen. Eine Aufgabe in Sätzen bekommt nur ein Kind,
+  dem einer ihrer aktiven Sätze zugewiesen ist; Aufgaben ohne Satz bekommen alle wie bisher.
+- Panel zeigt „Wer bekommt was“ je Kind, filtert nach Kind und Satz; Import (Deck-Name)
+  und KI-Generator füllen einen Satz; das JSON-Backup enthält die Sätze.
+
+Details: [`docs/RELEASE-v0.14.0.md`](docs/RELEASE-v0.14.0.md).
+
 ## [0.13.1] - 2026-12-15
 
 ### Neu

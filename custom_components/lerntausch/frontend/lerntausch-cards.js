@@ -1,6 +1,6 @@
 /*! LernTausch dashboard module -- built from frontend/src by tsup.
- * Version 0.13.1: the integration registers it as
- * /lerntausch/frontend/lerntausch-cards.js?v=0.13.1, and that query is the
+ * Version 0.14.0: the integration registers it as
+ * /lerntausch/frontend/lerntausch-cards.js?v=0.14.0, and that query is the
  * cache handle, since the file is served with long-lived cache headers. */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -228,8 +228,8 @@ function statusFromEntity(hass, entityId) {
     dueAt: typeof attributes.challenge_due_at === "string" ? attributes.challenge_due_at : null
   };
 }
-function withEntityStatus(status, entity) {
-  return __spreadProps(__spreadValues({}, status != null ? status : { phase: "", locked: false }), {
+function withEntityStatus(status2, entity) {
+  return __spreadProps(__spreadValues({}, status2 != null ? status2 : { phase: "", locked: false }), {
     phase: entity.phase,
     locked: entity.locked,
     attempts: entity.attempts,
@@ -237,9 +237,9 @@ function withEntityStatus(status, entity) {
     dueAt: entity.dueAt
   });
 }
-function withPersonStatus(status, person) {
+function withPersonStatus(status2, person) {
   var _a;
-  return __spreadProps(__spreadValues({}, status != null ? status : { phase: "", locked: false }), {
+  return __spreadProps(__spreadValues({}, status2 != null ? status2 : { phase: "", locked: false }), {
     name: person == null ? void 0 : person.name,
     grade: person == null ? void 0 : person.grade,
     schoolType: person == null ? void 0 : person.schoolType,
@@ -399,9 +399,9 @@ var ChildBinding = class {
    * stays where it is.
    */
   updateFromEntities(hass) {
-    const status = statusFromEntity(hass, this.statusEntity);
-    if (!status) return;
-    this.status = withEntityStatus(this.status, status);
+    const status2 = statusFromEntity(hass, this.statusEntity);
+    if (!status2) return;
+    this.status = withEntityStatus(this.status, status2);
   }
   /**
    * Merge the person data of the view into the status.
@@ -682,8 +682,8 @@ function resolveCardState(state, configuredChildId) {
   } else if (role === "parent" && childExists && childId !== void 0 && state) {
     challenge = openChallengeFromParentView(state, childId);
   }
-  const status = childStatusFrom(state, role, childId);
-  return { childId, role, canOffer, challenge, status };
+  const status2 = childStatusFrom(state, role, childId);
+  return { childId, role, canOffer, challenge, status: status2 };
 }
 function childStatusFrom(state, role, childId) {
   var _a;
@@ -700,13 +700,13 @@ function childStatusFrom(state, role, childId) {
     lockedUntil: typeof child.locked_until === "string" ? child.locked_until : null
   };
 }
-function statusFromChildView(status) {
-  if (!status) return void 0;
+function statusFromChildView(status2) {
+  if (!status2) return void 0;
   return {
-    name: trimmed2(status.child_name),
-    grade: typeof status.grade === "number" ? status.grade : void 0,
-    schoolType: trimmed2(status.school_type),
-    lockedUntil: typeof status.locked_until === "string" ? status.locked_until : null
+    name: trimmed2(status2.child_name),
+    grade: typeof status2.grade === "number" ? status2.grade : void 0,
+    schoolType: trimmed2(status2.school_type),
+    lockedUntil: typeof status2.locked_until === "string" ? status2.locked_until : null
   };
 }
 function openChallengeFromChildView(open) {
@@ -962,24 +962,24 @@ function renderKey(view) {
   });
 }
 function renderCard(view) {
-  const { strings, status } = view;
-  const name = (status == null ? void 0 : status.name) || view.title || view.childId;
-  const phase = (status == null ? void 0 : status.phase) ? strings.phases[status.phase] || status.phase : "";
+  const { strings, status: status2 } = view;
+  const name = (status2 == null ? void 0 : status2.name) || view.title || view.childId;
+  const phase = (status2 == null ? void 0 : status2.phase) ? strings.phases[status2.phase] || status2.phase : "";
   const meta = [];
-  if (typeof (status == null ? void 0 : status.attempts) === "number" && typeof (status == null ? void 0 : status.maxAttempts) === "number") {
-    meta.push(`${strings.attempts} ${status.attempts}/${status.maxAttempts}`);
+  if (typeof (status2 == null ? void 0 : status2.attempts) === "number" && typeof (status2 == null ? void 0 : status2.maxAttempts) === "number") {
+    meta.push(`${strings.attempts} ${status2.attempts}/${status2.maxAttempts}`);
   }
-  if (status == null ? void 0 : status.dueAt) meta.push(`${strings.due} ${formatTime(status.dueAt, view.language)}`);
+  if (status2 == null ? void 0 : status2.dueAt) meta.push(`${strings.due} ${formatTime(status2.dueAt, view.language)}`);
   const verdict = view.verdict === void 0 ? "" : `<div class="verdict ${view.verdict ? "ok" : "no"}" role="status" aria-live="polite">${escapeHtml(
     view.verdict ? strings.correct : strings.wrong
   )}</div>`;
-  const locked = (status == null ? void 0 : status.locked) && status.lockedUntil ? `<div class="locked">${escapeHtml(strings.locked)} ${escapeHtml(
-    formatTime(status.lockedUntil, view.language)
+  const locked = (status2 == null ? void 0 : status2.locked) && status2.lockedUntil ? `<div class="locked">${escapeHtml(strings.locked)} ${escapeHtml(
+    formatTime(status2.lockedUntil, view.language)
   )}</div>` : "";
   const error = view.error ? `<div class="error">${escapeHtml(strings.error)}: ${escapeHtml(view.error)}</div>` : "";
-  const grade = (status == null ? void 0 : status.grade) !== void 0 ? `<span class="grade">${escapeHtml(strings.grade)} ${status.grade}</span>` : "";
-  const school = (status == null ? void 0 : status.schoolType) !== void 0 ? `<span class="school">${escapeHtml(strings.schoolType)} ${escapeHtml(
-    schoolTypeLabel(status.schoolType, view.language)
+  const grade = (status2 == null ? void 0 : status2.grade) !== void 0 ? `<span class="grade">${escapeHtml(strings.grade)} ${status2.grade}</span>` : "";
+  const school = (status2 == null ? void 0 : status2.schoolType) !== void 0 ? `<span class="school">${escapeHtml(strings.schoolType)} ${escapeHtml(
+    schoolTypeLabel(status2.schoolType, view.language)
   )}</span>` : "";
   const approvals = view.unlocked ? renderApprovals({
     approvals: view.approvals,
@@ -998,7 +998,7 @@ function renderCard(view) {
             ${grade}
             ${school}
           </div>
-          <span class="badge ${(status == null ? void 0 : status.locked) ? "bad" : ""}">${escapeHtml(phase)}</span>
+          <span class="badge ${(status2 == null ? void 0 : status2.locked) ? "bad" : ""}">${escapeHtml(phase)}</span>
         </div>
         ${meta.length ? `<div class="meta">${meta.map(escapeHtml).join("")}</div>` : ""}
         ${locked}
@@ -1030,7 +1030,7 @@ function renderInto(root, view) {
 }
 
 // src/lerntausch-cards.ts
-var MODULE_VERSION = "0.13.1";
+var MODULE_VERSION = "0.14.0";
 var LernTauschCardsCard = class extends HTMLElement {
   constructor() {
     super();
@@ -1496,6 +1496,23 @@ var LernTauschProgressFeature = class extends HTMLElement {
   }
 };
 
+// src/panel-sets-model.ts
+function ids(value) {
+  if (!Array.isArray(value)) return [];
+  return value.map((item) => typeof item === "string" ? item.trim() : "").filter((item) => item !== "");
+}
+function taskSetRow(set) {
+  const id = typeof set.set_id === "string" ? set.set_id.trim() : "";
+  const name = typeof set.name === "string" ? set.name.trim() : "";
+  return {
+    id,
+    name: name || id,
+    enabled: set.enabled !== false,
+    childIds: ids(set.child_ids),
+    taskIds: ids(set.task_ids)
+  };
+}
+
 // src/panel-model.ts
 var PANEL_TYPE = "lerntausch-panel";
 function text(value) {
@@ -1517,7 +1534,8 @@ function childRow(child) {
     account: text(child.ha_user_id),
     grade: optionalNumber(child.grade),
     birthYear: optionalNumber(child.birth_year),
-    schoolType: text(child.school_type) || void 0
+    schoolType: text(child.school_type) || void 0,
+    taskIds: ids(child.task_ids)
   };
 }
 function taskRow(task, privileges) {
@@ -1532,15 +1550,16 @@ function taskRow(task, privileges) {
     tags: list(task.tags).map((tag) => text(tag)).filter((tag) => tag !== ""),
     lang: text(task.lang),
     image: text(task.image),
-    privileges: (_a = privileges.get(id)) != null ? _a : []
+    privileges: (_a = privileges.get(id)) != null ? _a : [],
+    sets: ids(task.sets)
   };
 }
 function ruleRow(rule, questions) {
-  const ids = Array.isArray(rule.task_ids) ? rule.task_ids : [];
+  const ids2 = Array.isArray(rule.task_ids) ? rule.task_ids : [];
   return {
     id: text(rule.rule_id),
     privilege: text(rule.privilege),
-    tasks: ids.map((id) => {
+    tasks: ids2.map((id) => {
       var _a;
       return (_a = questions.get(text(id))) != null ? _a : text(id);
     }),
@@ -1614,6 +1633,7 @@ function resolvePanel(document2) {
     isParent: document2 !== void 0 && document2 !== null,
     children: children.map(childRow),
     tasks: tasks.map((task) => taskRow(task, privileges)),
+    taskSets: list(document2 == null ? void 0 : document2.task_sets).map(taskSetRow),
     rules: rules.map((rule) => ruleRow(rule, questions)),
     rewards: list(document2 == null ? void 0 : document2.rewards).map(rewardRow),
     choreopsLinks: list(document2 == null ? void 0 : document2.choreops_links).map(linkRow),
@@ -1625,6 +1645,107 @@ function resolvePanel(document2) {
     repairIssues: issues.map((issue) => text(issue)).filter((issue) => issue !== "")
   };
 }
+
+// src/panel-strings-sets.ts
+var TASK_SETS_DE = {
+  taskSets: "Aufgabens\xE4tze",
+  taskSetsHint: "Ein Aufgabensatz b\xFCndelt Aufgaben und legt fest, welche Kinder sie bekommen. Aufgaben ohne Satz bekommen alle Kinder, deren Klasse passt. Geh\xF6rt eine Aufgabe zu S\xE4tzen, bekommt sie nur ein Kind, dem einer dieser S\xE4tze zugewiesen ist, und nur solange der Satz aktiv ist.",
+  noTaskSets: "Noch keine Aufgabens\xE4tze. Lege einen an und ordne ihm unten Aufgaben zu, oder importiere eine Datei mit Deck-Namen.",
+  setName: "Name",
+  setChildren: "Kinder",
+  setAllChildren: "alle Kinder",
+  setChildrenHint: "Kein Kind angehakt hei\xDFt: f\xFCr alle Kinder.",
+  setActive: "Aktiv",
+  setInactive: "inaktiv",
+  setNew: "Neuer Aufgabensatz",
+  setEdit: "Bearbeiten",
+  setSave: "Speichern",
+  setCancel: "Abbrechen",
+  setExport: "Exportieren",
+  setDeleteConfirm: "Aufgabensatz \u201E%name%\u201C l\xF6schen? Die Aufgaben bleiben erhalten; ohne anderen Satz gehen sie wieder an alle Kinder.",
+  setSaved: "Aufgabensatz \u201E%name%\u201C gespeichert.",
+  setDeleted: "Aufgabensatz gel\xF6scht.",
+  setColumn: "S\xE4tze",
+  allSets: "Alle S\xE4tze",
+  noSet: "Ohne Satz",
+  childFilter: "F\xFCr Kind",
+  allChildren: "Alle Kinder",
+  whoGets: "Wer bekommt was",
+  whoGetsHint: "So viele eingerichtete Aufgaben kann die Rotation jedem Kind gerade anbieten: passend zur Klasse, zu den Aufgabens\xE4tzen und zu den Filtern des Kindes.",
+  childOffered: "%count% Aufgaben",
+  childNone: "keine eigenen Aufgaben, bekommt Rechenaufgaben seiner Klasse",
+  showTasks: "Zeigen",
+  importTarget: "Neue Aufgaben aus Import und KI-Generator kommen in",
+  importTargetNone: "keinen Satz (Import: Deck-Name der Datei)",
+  selected: "%count% ausgew\xE4hlt",
+  selectPage: "Alle auf dieser Seite ausw\xE4hlen",
+  selectMatches: "Alle %count% Treffer ausw\xE4hlen",
+  selectNone: "Auswahl aufheben",
+  chooseSet: "Satz w\xE4hlen \u2026",
+  addToSet: "Zum Satz hinzuf\xFCgen",
+  removeFromSet: "Aus Satz entfernen",
+  delete: "L\xF6schen",
+  deleteConfirm: "%count% Aufgaben endg\xFCltig l\xF6schen? Das l\xE4sst sich nicht r\xFCckg\xE4ngig machen.",
+  deleteRules: "Regeln nutzen sie: %rules%. Eine Regel ohne verbleibende Aufgabe wird mit gel\xF6scht.",
+  deleteYes: "Ja, endg\xFCltig l\xF6schen",
+  deleted: "%count% Aufgaben gel\xF6scht.",
+  deletedRules: "Mit gel\xF6schte Regeln: %rules%.",
+  addedToSet: "%count% Aufgaben zu \u201E%name%\u201C hinzugef\xFCgt.",
+  removedFromSet: "%count% Aufgaben aus \u201E%name%\u201C entfernt."
+};
+var TASK_SETS_EN = {
+  taskSets: "Task sets",
+  taskSetsHint: "A task set groups tasks and decides which children get them. Tasks in no set go to every child whose class fits. A task in sets goes only to a child one of those sets is assigned to, and only while the set is active.",
+  noTaskSets: "No task sets yet. Create one and add tasks to it below, or import a file with a deck name.",
+  setName: "Name",
+  setChildren: "Children",
+  setAllChildren: "all children",
+  setChildrenHint: "No child ticked means: for every child.",
+  setActive: "Active",
+  setInactive: "inactive",
+  setNew: "New task set",
+  setEdit: "Edit",
+  setSave: "Save",
+  setCancel: "Cancel",
+  setExport: "Export",
+  setDeleteConfirm: "Delete the task set \u201C%name%\u201D? The tasks stay; without another set they go to every child again.",
+  setSaved: "Task set \u201C%name%\u201D saved.",
+  setDeleted: "Task set deleted.",
+  setColumn: "Sets",
+  allSets: "All sets",
+  noSet: "No set",
+  childFilter: "For child",
+  allChildren: "All children",
+  whoGets: "Who gets what",
+  whoGetsHint: "How many configured tasks the rotation can offer each child right now: by class, task sets and the child's filters.",
+  childOffered: "%count% tasks",
+  childNone: "no own tasks, gets math questions of its class",
+  showTasks: "Show",
+  importTarget: "New tasks from the import and the AI generator go into",
+  importTargetNone: "no set (import: the file's deck name)",
+  selected: "%count% selected",
+  selectPage: "Select all on this page",
+  selectMatches: "Select all %count% matches",
+  selectNone: "Clear selection",
+  chooseSet: "Choose a set \u2026",
+  addToSet: "Add to set",
+  removeFromSet: "Remove from set",
+  delete: "Delete",
+  deleteConfirm: "Delete %count% tasks for good? This cannot be undone.",
+  deleteRules: "Rules use them: %rules%. A rule left without a task is deleted too.",
+  deleteYes: "Yes, delete for good",
+  deleted: "%count% tasks deleted.",
+  deletedRules: "Rules deleted with them: %rules%.",
+  addedToSet: "%count% tasks added to \u201C%name%\u201D.",
+  removedFromSet: "%count% tasks removed from \u201C%name%\u201D."
+};
+function snake(field) {
+  return field.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+}
+var TASK_SET_STRING_NAMES = Object.keys(TASK_SETS_EN).reduce(
+  (names, field) => __spreadProps(__spreadValues({}, names), { [field]: snake(field) }),
+  {}
+);
 
 // src/panel-strings-tasks.ts
 var TASK_TOOLS_DE = {
@@ -1685,11 +1806,11 @@ var TASK_TOOLS_EN = {
   solution: "Solution",
   kindCloze: "Gap text"
 };
-function snake(field) {
+function snake2(field) {
   return field.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 }
 var TASK_TOOL_STRING_NAMES = Object.keys(TASK_TOOLS_EN).reduce(
-  (names, field) => __spreadProps(__spreadValues({}, names), { [field]: snake(field) }),
+  (names, field) => __spreadProps(__spreadValues({}, names), { [field]: snake2(field) }),
   {}
 );
 
@@ -1700,7 +1821,7 @@ var PANEL_BLOCK = "panel";
 function panelKey(name) {
   return `component.${PANEL_DOMAIN}.${PANEL_CATEGORY}.${PANEL_BLOCK}.options.${name}`;
 }
-var PANEL_STRING_NAMES = __spreadProps(__spreadValues({}, TASK_TOOL_STRING_NAMES), {
+var PANEL_STRING_NAMES = __spreadProps(__spreadValues(__spreadValues({}, TASK_TOOL_STRING_NAMES), TASK_SET_STRING_NAMES), {
   heading: "heading",
   reload: "reload",
   hint: "hint",
@@ -2142,6 +2263,18 @@ var PANEL_STYLE = `
   .exchange-text textarea { font-family: var(--code-font-family, monospace); font-size: 0.85rem; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); }
   pre.error { white-space: pre-wrap; margin: 0; }
   .ok { color: var(--success-color, var(--primary-color)); margin: 0; }
+  .task-sets { display: flex; flex-direction: column; gap: 8px; }
+  .set-editor { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px dashed var(--divider-color); border-radius: 8px; }
+  .bulk { margin-bottom: 8px; }
+  .bulk select { min-height: 32px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); }
+  .confirm { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 12px; margin: 8px 0; border-radius: 8px; border: 1px solid var(--error-color); }
+  .confirm .buttons { display: flex; gap: 8px; }
+  button.danger { background: var(--error-color); border-color: var(--error-color); color: var(--text-primary-color); }
+  button.small { min-height: 32px; padding: 4px 10px; font-size: 0.85rem; }
+  td.actions { white-space: nowrap; }
+  tr.inactive td { color: var(--secondary-text-color); }
+  .chip.off { opacity: 0.55; text-decoration: line-through; }
+  label.check { display: inline-flex; flex-direction: row; align-items: center; gap: 4px; }
 `;
 
 // src/panel-exchange.ts
@@ -2153,11 +2286,12 @@ function emptyExchange() {
 function target(entryId) {
   return entryId ? { config_entry_id: entryId } : {};
 }
-function exportMessage(entryId, format) {
-  return __spreadValues({ type: CMD_EXPORT_TASKS, format }, target(entryId));
+function exportMessage(entryId, format, setId) {
+  return __spreadValues(__spreadValues({ type: CMD_EXPORT_TASKS, format }, setId ? { set_id: setId } : {}), target(entryId));
 }
-function importMessage(entryId, text2, dryRun) {
-  return __spreadValues({ type: CMD_IMPORT_TASKS, document: text2, dry_run: dryRun }, target(entryId));
+function importMessage(entryId, text2, dryRun, setId) {
+  const set = setId ? { set_id: setId } : {};
+  return __spreadValues(__spreadValues({ type: CMD_IMPORT_TASKS, document: text2, dry_run: dryRun }, set), target(entryId));
 }
 function exportFile(answer, format) {
   var _a;
@@ -2229,11 +2363,11 @@ var TaskExchange = class {
     this.state = __spreadProps(__spreadValues({}, this.state), { text: text2 });
     if (rerender) this.render();
   }
-  async exportTasks(hass, entryId, format, strings) {
+  async exportTasks(hass, entryId, format, strings, setId) {
     var _a;
     this._start();
     try {
-      const answer = await hass.callWS(exportMessage(entryId, format));
+      const answer = await hass.callWS(exportMessage(entryId, format, setId));
       const file = exportFile(answer, format);
       this.save(file.name, file.content, file.mime);
       const skipped = ((_a = answer.skipped) != null ? _a : []).map((item) => `${item.task_id}: ${item.reason}`);
@@ -2243,12 +2377,12 @@ var TaskExchange = class {
     }
     this.render();
   }
-  async importTasks(hass, entryId, dryRun, strings) {
+  async importTasks(hass, entryId, dryRun, strings, setId) {
     if (!this.state.text.trim()) return;
     this._start();
     try {
       const summary = await hass.callWS(
-        importMessage(entryId, this.state.text, dryRun)
+        importMessage(entryId, this.state.text, dryRun, setId)
       );
       this.state = __spreadProps(__spreadValues({}, this.state), { busy: false, message: summaryText(summary, strings) });
       this.render();
@@ -2446,7 +2580,7 @@ var TaskGenerator = class {
     }
     this.render();
   }
-  async accept(hass, entryId, strings) {
+  async accept(hass, entryId, strings, setId) {
     const document2 = this.state.document;
     if (!document2) return;
     const notes = document2.notes.filter((note) => !this.state.dropped.includes(note.id));
@@ -2454,10 +2588,10 @@ var TaskGenerator = class {
     this.state = __spreadProps(__spreadValues({}, this.state), { busy: true, error: void 0 });
     this.render();
     try {
-      await hass.callWS(__spreadValues({
+      await hass.callWS(__spreadValues(__spreadValues({
         type: CMD_IMPORT_TASKS,
         document: JSON.stringify(__spreadProps(__spreadValues({}, document2), { notes }))
-      }, entryId ? { config_entry_id: entryId } : {}));
+      }, setId ? { set_id: setId } : {}), entryId ? { config_entry_id: entryId } : {}));
       this.state = __spreadProps(__spreadValues({}, this.state), {
         busy: false,
         document: void 0,
@@ -2527,6 +2661,8 @@ function defaultTaskQuery() {
     kind: ALL,
     topic: ALL,
     lang: ALL,
+    set: ALL,
+    child: ALL,
     group: "subject",
     page: 1,
     pageSize: PAGE_SIZES[0]
@@ -2535,7 +2671,11 @@ function defaultTaskQuery() {
 function haystack(task) {
   return [task.question, task.id, task.subject, ...task.tags].join(" ").toLowerCase();
 }
-function matches(task, query, words) {
+function matches(task, query, words, offered) {
+  if (query.set === NONE ? task.sets.length > 0 : query.set && !task.sets.includes(query.set)) {
+    return false;
+  }
+  if (query.child && offered && !offered.has(task.id)) return false;
   if (query.subject === NONE ? task.subject !== "" : query.subject && task.subject !== query.subject) {
     return false;
   }
@@ -2600,10 +2740,10 @@ function taskOptions(tasks) {
     withoutGrade
   };
 }
-function queryTasks(tasks, query) {
+function queryTasks(tasks, query, offered) {
   var _a, _b;
   const words = query.search.toLowerCase().split(/\s+/).filter((word) => word !== "");
-  const kept = tasks.filter((task) => matches(task, query, words));
+  const kept = tasks.filter((task) => matches(task, query, words, offered));
   const sorted = kept.map((task) => ({ task, key: groupKey(task, query.group) })).sort((a, b) => compareKeys(a.key, b.key, query.group) || compareTasks(a.task, b.task));
   const totals = /* @__PURE__ */ new Map();
   for (const { key } of sorted) totals.set(key, ((_a = totals.get(key)) != null ? _a : 0) + 1);
@@ -2627,8 +2767,352 @@ function queryTasks(tasks, query) {
     to: start + slice.length,
     groups,
     options: taskOptions(tasks),
-    filtered: words.length > 0 || query.subject !== ALL || query.grade !== ALL || query.kind !== ALL || query.topic !== ALL || query.lang !== ALL
+    filtered: words.length > 0 || query.subject !== ALL || query.grade !== ALL || query.kind !== ALL || query.topic !== ALL || query.lang !== ALL || query.set !== ALL || query.child !== ALL,
+    matchedIds: sorted.map(({ task }) => task.id)
   };
+}
+
+// src/panel-manage.ts
+var CMD_DELETE_TASKS = "lerntausch/delete_tasks";
+var CMD_SAVE_TASK_SET = "lerntausch/save_task_set";
+var CMD_DELETE_TASK_SET = "lerntausch/delete_task_set";
+function emptyManage() {
+  return { selected: [], bulkSet: "", target: "", busy: false };
+}
+function manageContext(view, hass, entryId) {
+  const child = view.resolution.children.find((one) => one.id === view.taskQuery.child);
+  const page = queryTasks(view.resolution.tasks, view.taskQuery, child ? new Set(child.taskIds) : void 0);
+  return {
+    hass,
+    entryId,
+    strings: view.strings,
+    resolution: view.resolution,
+    pageIds: page.groups.reduce((all, group) => all.concat(group.rows.map((row) => row.id)), []),
+    matchedIds: page.matchedIds
+  };
+}
+var TaskManager = class {
+  constructor(render, changed, exportSet) {
+    this.render = render;
+    this.changed = changed;
+    this.exportSet = exportSet;
+    this.state = emptyManage();
+  }
+  /** The set id the import and the generator should fill, if any. */
+  target(resolution) {
+    const id = this.state.target;
+    return id && resolution.taskSets.some((set) => set.id === id) ? id : void 0;
+  }
+  /** Forget ticked tasks that are gone after a read. */
+  prune(resolution) {
+    const known = new Set(resolution.tasks.map((task) => task.id));
+    const selected = this.state.selected.filter((id) => known.has(id));
+    if (selected.length !== this.state.selected.length) this.state = __spreadProps(__spreadValues({}, this.state), { selected });
+  }
+  /** A checkbox, a select or a field of the management changed. */
+  input(field, target2, ctx, type = "change") {
+    var _a, _b, _c;
+    if (field === "editor-name" !== (type === "input")) return;
+    const value = String((_a = target2.value) != null ? _a : "");
+    const checked = target2.checked === true;
+    if (field === "select") {
+      const id = (_b = target2.dataset.task) != null ? _b : "";
+      this._select([id], checked);
+      this.render("results");
+    } else if (field === "select-page") {
+      this._select(ctx.pageIds, checked);
+      this.render("results");
+    } else if (field === "bulk-set") {
+      this.state = __spreadProps(__spreadValues({}, this.state), { bulkSet: value });
+    } else if (field === "target") {
+      this.state = __spreadProps(__spreadValues({}, this.state), { target: value });
+    } else if (field === "set-enabled") {
+      void this._save(ctx, { set_id: target2.dataset.set, enabled: checked }, false);
+    } else if (this.state.editor) {
+      const editor2 = __spreadValues({}, this.state.editor);
+      if (field === "editor-name") editor2.name = value;
+      else if (field === "editor-enabled") editor2.enabled = checked;
+      else if (field === "editor-child") {
+        const id = (_c = target2.dataset.child) != null ? _c : "";
+        editor2.childIds = checked ? [...editor2.childIds.filter((one) => one !== id), id] : editor2.childIds.filter((one) => one !== id);
+      }
+      this.state = __spreadProps(__spreadValues({}, this.state), { editor: editor2 });
+    }
+  }
+  /** A button of the management was pressed (its action starts with ``m-``). */
+  action(action, element, ctx) {
+    var _a;
+    const setId = (_a = element.dataset.set) != null ? _a : "";
+    const set = ctx.resolution.taskSets.find((one) => one.id === setId);
+    if (action === "m-select-matches") this._select(ctx.matchedIds, true);
+    else if (action === "m-select-none") this.state = __spreadProps(__spreadValues({}, this.state), { selected: [] });
+    else if (action === "m-delete") {
+      const ids2 = element.dataset.task ? [element.dataset.task] : this.state.selected;
+      if (ids2.length) this.state = __spreadProps(__spreadValues({}, this.state), { confirmDelete: ids2, message: void 0, error: void 0 });
+    } else if (action === "m-delete-cancel") this.state = __spreadProps(__spreadValues({}, this.state), { confirmDelete: void 0 });
+    else if (action === "m-delete-yes") return void this._delete(ctx);
+    else if (action === "m-add" || action === "m-remove") return void this._bulk(ctx, action === "m-add");
+    else if (action === "m-set-new") {
+      this.state = __spreadProps(__spreadValues({}, this.state), { editor: { name: "", enabled: true, childIds: [] }, message: void 0 });
+      return this.render("sets");
+    } else if (action === "m-set-edit" && set) {
+      this.state = __spreadProps(__spreadValues({}, this.state), {
+        editor: { setId: set.id, name: set.name, enabled: set.enabled, childIds: [...set.childIds] },
+        message: void 0
+      });
+      return this.render("sets");
+    } else if (action === "m-set-cancel") {
+      this.state = __spreadProps(__spreadValues({}, this.state), { editor: void 0, confirmSet: void 0 });
+      return this.render("sets");
+    } else if (action === "m-set-save" && this.state.editor) {
+      const editor2 = this.state.editor;
+      return void this._save(
+        ctx,
+        { set_id: editor2.setId, name: editor2.name, enabled: editor2.enabled, child_ids: editor2.childIds },
+        true
+      );
+    } else if (action === "m-set-delete" && set) {
+      this.state = __spreadProps(__spreadValues({}, this.state), { confirmSet: set.id, editor: void 0 });
+      return this.render("sets");
+    } else if (action === "m-set-delete-yes" && set) return void this._deleteSet(ctx, set.id);
+    else if (action === "m-set-export" && set) return this.exportSet(set.id);
+    else return;
+    this.render("results");
+  }
+  _select(ids2, checked) {
+    const wanted = new Set(ids2.filter((id) => id !== ""));
+    const rest = this.state.selected.filter((id) => !wanted.has(id));
+    this.state = __spreadProps(__spreadValues({}, this.state), { selected: checked ? [...rest, ...wanted] : rest });
+  }
+  async _call(ctx, message, part) {
+    if (!ctx.hass) return void 0;
+    this.state = __spreadProps(__spreadValues({}, this.state), { busy: true, where: part, message: void 0, error: void 0 });
+    this.render(part);
+    try {
+      const answer = await ctx.hass.callWS(__spreadValues(__spreadValues({}, message), ctx.entryId ? { config_entry_id: ctx.entryId } : {}));
+      this.state = __spreadProps(__spreadValues({}, this.state), { busy: false });
+      return answer != null ? answer : {};
+    } catch (error) {
+      this.state = __spreadProps(__spreadValues({}, this.state), { busy: false, error: errorMessage(error) });
+      this.render(part);
+      return void 0;
+    }
+  }
+  async _delete(ctx) {
+    var _a;
+    const ids2 = (_a = this.state.confirmDelete) != null ? _a : [];
+    if (!ids2.length) return;
+    const answer = await this._call(ctx, { type: CMD_DELETE_TASKS, task_ids: ids2 }, "results");
+    if (!answer) return;
+    const removed = Array.isArray(answer.rules_removed) ? answer.rules_removed.map(String) : [];
+    const gone = new Set(ids2);
+    const message = fill(ctx.strings.deleted, { count: ids2.length }) + (removed.length ? ` ${fill(ctx.strings.deletedRules, { rules: removed.join(", ") })}` : "");
+    this.state = __spreadProps(__spreadValues({}, this.state), {
+      confirmDelete: void 0,
+      selected: this.state.selected.filter((id) => !gone.has(id)),
+      message
+    });
+    this.changed();
+  }
+  async _bulk(ctx, add) {
+    const set = ctx.resolution.taskSets.find((one) => one.id === this.state.bulkSet);
+    const ids2 = this.state.selected;
+    if (!set || !ids2.length) return;
+    const field = add ? "add_task_ids" : "remove_task_ids";
+    const answer = await this._call(ctx, { type: CMD_SAVE_TASK_SET, set_id: set.id, [field]: ids2 }, "results");
+    if (!answer) return;
+    const text2 = add ? ctx.strings.addedToSet : ctx.strings.removedFromSet;
+    this.state = __spreadProps(__spreadValues({}, this.state), { message: fill(text2, { count: ids2.length, name: set.name }) });
+    this.changed();
+  }
+  async _save(ctx, fields, closes) {
+    var _a, _b;
+    const message = { type: CMD_SAVE_TASK_SET };
+    for (const [key, value] of Object.entries(fields)) if (value !== void 0) message[key] = value;
+    const answer = await this._call(ctx, message, "sets");
+    if (!answer) return;
+    this.state = __spreadProps(__spreadValues({}, this.state), {
+      editor: closes ? void 0 : this.state.editor,
+      message: fill(ctx.strings.setSaved, { name: String((_b = (_a = answer.name) != null ? _a : fields.name) != null ? _b : "") })
+    });
+    this.changed();
+  }
+  async _deleteSet(ctx, setId) {
+    const answer = await this._call(ctx, { type: CMD_DELETE_TASK_SET, set_id: setId }, "sets");
+    if (!answer) return;
+    this.state = __spreadProps(__spreadValues({}, this.state), {
+      confirmSet: void 0,
+      bulkSet: this.state.bulkSet === setId ? "" : this.state.bulkSet,
+      target: this.state.target === setId ? "" : this.state.target,
+      message: ctx.strings.setDeleted
+    });
+    this.changed();
+  }
+};
+
+// src/panel-sets.ts
+function button(action, label, extra = "", disabled = false) {
+  const cls = extra.includes('class="danger"') ? "" : ' class="plain small"';
+  return `<button${cls} data-action="${action}"${extra}${disabled ? " disabled" : ""}>${escapeHtml(label)}</button>`;
+}
+function status(state, where) {
+  if (state.where !== where) return "";
+  const message = state.message ? `<p class="ok" role="status">${escapeHtml(state.message)}</p>` : "";
+  const error = state.error ? `<pre class="error" role="alert">${escapeHtml(state.error)}</pre>` : "";
+  return message + error;
+}
+function childNames(set, view) {
+  if (!set.childIds.length) return view.strings.setAllChildren;
+  const names = new Map(view.resolution.children.map((child) => [child.id, child.name]));
+  return set.childIds.map((id) => {
+    var _a;
+    return (_a = names.get(id)) != null ? _a : id;
+  }).join(", ");
+}
+function setRow(set, view, state) {
+  const { strings } = view;
+  const id = ` data-set="${escapeHtml(set.id)}"`;
+  const confirm = state.confirmSet === set.id ? `<tr><td colspan="5"><div class="confirm" role="alertdialog">${escapeHtml(
+    fill(strings.setDeleteConfirm, { name: set.name })
+  )} ${button("m-set-delete-yes", strings.delete, `${id} class="danger"`, state.busy)}
+          ${button("m-set-cancel", strings.setCancel)}</div></td></tr>` : "";
+  return `<tr${set.enabled ? "" : ' class="inactive"'}>
+      <td>${escapeHtml(set.name)}${set.enabled ? "" : ` <span class="chip">${escapeHtml(strings.setInactive)}</span>`}</td>
+      <td>${set.taskIds.length}</td>
+      <td>${escapeHtml(childNames(set, view))}</td>
+      <td><input type="checkbox" data-manage="set-enabled"${id} aria-label="${escapeHtml(strings.setActive)}"${set.enabled ? " checked" : ""}${state.busy ? " disabled" : ""}></td>
+      <td class="actions">${button("m-set-edit", strings.setEdit, id)}${button("m-set-export", strings.setExport, id)}${button(
+    "m-set-delete",
+    strings.delete,
+    id
+  )}</td>
+    </tr>${confirm}`;
+}
+function editor(view, state) {
+  const form = state.editor;
+  if (!form) return "";
+  const { strings } = view;
+  const children = view.resolution.children.map(
+    (child) => `<label class="check"><input type="checkbox" data-manage="editor-child" data-child="${escapeHtml(
+      child.id
+    )}"${form.childIds.includes(child.id) ? " checked" : ""}> ${escapeHtml(child.name)}</label>`
+  ).join("");
+  return `<div class="set-editor">
+      <h3>${escapeHtml(form.setId ? strings.setEdit : strings.setNew)}</h3>
+      <div class="toolbar">
+        <label>${escapeHtml(strings.setName)}<input type="text" maxlength="80" data-manage="editor-name"
+          value="${escapeHtml(form.name)}"></label>
+        <label class="check"><input type="checkbox" data-manage="editor-enabled"${form.enabled ? " checked" : ""}> ${escapeHtml(
+    strings.setActive
+  )}</label>
+      </div>
+      <div class="exchange-row"><span>${escapeHtml(strings.setChildren)}:</span> ${children}</div>
+      <p class="hint small">${escapeHtml(strings.setChildrenHint)}</p>
+      <div class="exchange-row">
+        <button data-action="m-set-save"${state.busy ? " disabled" : ""}>${escapeHtml(strings.setSave)}</button>
+        ${button("m-set-cancel", strings.setCancel)}
+      </div>
+    </div>`;
+}
+function whoGets(view) {
+  const { strings, resolution } = view;
+  if (!resolution.children.length) return "";
+  const items = resolution.children.map((child) => {
+    const count = child.taskIds.length;
+    const what = count ? fill(strings.childOffered, { count }) : strings.childNone;
+    const show = count ? ` ${button("filter-child", strings.showTasks, ` data-child="${escapeHtml(child.id)}"`)}` : "";
+    const grade = child.grade === void 0 ? "" : ` (${fill(strings.gradeN, { grade: child.grade })})`;
+    return `<li><strong>${escapeHtml(child.name)}</strong>${escapeHtml(grade)}: ${escapeHtml(what)}${show}</li>`;
+  }).join("");
+  return `<h3>${escapeHtml(strings.whoGets)}</h3>
+    <p class="hint small">${escapeHtml(strings.whoGetsHint)}</p>
+    <ul class="list">${items}</ul>`;
+}
+function setOptions(sets, selected, first) {
+  const options = sets.map(
+    (set) => `<option value="${escapeHtml(set.id)}"${set.id === selected ? " selected" : ""}>${escapeHtml(set.name)}</option>`
+  );
+  return `<option value="">${escapeHtml(first)}</option>${options.join("")}`;
+}
+function renderSetsBlock(view) {
+  var _a;
+  const { strings, resolution } = view;
+  const state = (_a = view.manage) != null ? _a : emptyManage();
+  const sets = resolution.taskSets;
+  const table = sets.length ? `<div class="scroll"><table>
+        <thead><tr><th>${escapeHtml(strings.setName)}</th><th>${escapeHtml(strings.tasks)}</th>
+          <th>${escapeHtml(strings.setChildren)}</th><th>${escapeHtml(strings.setActive)}</th><th></th></tr></thead>
+        <tbody>${sets.map((set) => setRow(set, view, state)).join("")}</tbody>
+      </table></div>` : `<p class="muted">${escapeHtml(strings.noTaskSets)}</p>`;
+  const target2 = sets.length ? `<div class="toolbar"><label>${escapeHtml(strings.importTarget)}<select data-manage="target">${setOptions(
+    sets,
+    state.target,
+    strings.importTargetNone
+  )}</select></label></div>` : "";
+  return `<h2>${escapeHtml(strings.taskSets)}</h2>
+    <p class="hint">${escapeHtml(strings.taskSetsHint)}</p>
+    ${status(state, "sets")}${table}
+    ${state.editor ? editor(view, state) : `<div class="exchange-row"><button data-action="m-set-new">${escapeHtml(strings.setNew)}</button></div>`}
+    ${target2}
+    ${whoGets(view)}`;
+}
+function renderSelectionBar(view, page) {
+  var _a;
+  const { strings, resolution } = view;
+  const state = (_a = view.manage) != null ? _a : emptyManage();
+  const count = state.selected.length;
+  const matches2 = page.matched > count || !page.matchedIds.every((id) => state.selected.includes(id)) ? button("m-select-matches", fill(strings.selectMatches, { count: page.matched })) : "";
+  const tools = count ? `<select data-manage="bulk-set" aria-label="${escapeHtml(strings.chooseSet)}">${setOptions(
+    resolution.taskSets,
+    state.bulkSet,
+    strings.chooseSet
+  )}</select>
+      ${resolution.taskSets.length ? button("m-add", strings.addToSet, "", state.busy) + button("m-remove", strings.removeFromSet, "", state.busy) : ""}
+      ${button("m-delete", strings.delete, ' class="danger"', state.busy)}
+      ${button("m-select-none", strings.selectNone)}` : "";
+  return `<div class="bulk exchange-row"><span class="muted">${escapeHtml(
+    fill(strings.selected, { count })
+  )}</span>${matches2}${tools}</div>${renderDeleteConfirm(view, state)}${status(state, "results")}`;
+}
+function renderDeleteConfirm(view, state) {
+  const ids2 = state.confirmDelete;
+  if (!(ids2 == null ? void 0 : ids2.length)) return "";
+  const { strings, resolution } = view;
+  const wanted = new Set(ids2);
+  const rules = /* @__PURE__ */ new Set();
+  for (const task of resolution.tasks) {
+    if (wanted.has(task.id)) for (const privilege of task.privileges) rules.add(privilege);
+  }
+  const ruleText = rules.size ? ` ${fill(strings.deleteRules, { rules: [...rules].join(", ") })}` : "";
+  return `<div class="confirm" role="alertdialog">${escapeHtml(
+    fill(strings.deleteConfirm, { count: ids2.length }) + ruleText
+  )}
+    <span class="buttons">${button("m-delete-yes", strings.deleteYes, ' class="danger"', state.busy)}${button(
+    "m-delete-cancel",
+    strings.setCancel
+  )}</span></div>`;
+}
+function renderPageCheckbox(view, page) {
+  var _a;
+  const state = (_a = view.manage) != null ? _a : emptyManage();
+  const ids2 = page.groups.reduce((all2, group) => all2.concat(group.rows.map((row) => row.id)), []);
+  const all = ids2.length > 0 && ids2.every((id) => state.selected.includes(id));
+  return `<input type="checkbox" data-manage="select-page" aria-label="${escapeHtml(view.strings.selectPage)}"${all ? " checked" : ""}>`;
+}
+function renderRowCheckbox(view, task) {
+  var _a;
+  const selected = ((_a = view.manage) != null ? _a : emptyManage()).selected.includes(task.id);
+  return `<input type="checkbox" data-manage="select" data-task="${escapeHtml(task.id)}" aria-label="${escapeHtml(
+    task.question || task.id
+  )}"${selected ? " checked" : ""}>`;
+}
+function renderSetChips(view, task) {
+  const names = new Map(view.resolution.taskSets.map((set) => [set.id, set]));
+  return task.sets.map((id) => {
+    const set = names.get(id);
+    const label = set ? set.name : id;
+    return `<span class="chip${set && !set.enabled ? " off" : ""}">${escapeHtml(label)}</span>`;
+  }).join("");
 }
 
 // src/panel-tasks-view.ts
@@ -2647,6 +3131,8 @@ function renderTaskToolbar(view, options) {
   const kinds = option2(ALL, strings.allKinds, query.kind) + options.kinds.map((kind) => option2(kind, kindLabel(kind, strings), query.kind)).join("");
   const topics = option2(ALL, strings.allTopics, query.topic) + options.topics.map((tag) => option2(tag, topicLabel(tag, view.labels), query.topic)).join("");
   const langs = option2(ALL, strings.allLanguages, query.lang) + options.langs.map((code) => option2(code, languageLabel(code, view.language), query.lang)).join("");
+  const sets = option2(ALL, strings.allSets, query.set) + view.resolution.taskSets.map((set) => option2(set.id, set.name, query.set)).join("") + option2(NONE, strings.noSet, query.set);
+  const children = option2(ALL, strings.allChildren, query.child) + view.resolution.children.map((child) => option2(child.id, child.name, query.child)).join("");
   const groupings = [
     ["subject", strings.subject],
     ["grade", strings.grade],
@@ -2665,6 +3151,8 @@ function renderTaskToolbar(view, options) {
       ${select("kind", strings.kind, kinds)}
       ${options.topics.length ? select("topic", strings.topics, topics) : ""}
       ${options.langs.length ? select("lang", strings.language, langs) : ""}
+      ${view.resolution.taskSets.length ? select("set", strings.setColumn, sets) : ""}
+      ${view.resolution.children.length ? select("child", strings.childFilter, children) : ""}
       ${select("group", strings.groupBy, group)}
       ${select("pageSize", strings.perPage, sizes)}
     </div>`;
@@ -2680,13 +3168,14 @@ function groupHeading(group, grouping, view) {
   } else {
     label = kindLabel(group.key, strings);
   }
-  return `<tr class="group"><td colspan="6">${escapeHtml(label)}<span class="count">${group.total}</span></td></tr>`;
+  return `<tr class="group"><td colspan="9">${escapeHtml(label)}<span class="count">${group.total}</span></td></tr>`;
 }
 function renderTaskResults(view) {
   const { strings } = view;
   const tasks = view.resolution.tasks;
   if (!tasks.length) return `<div class="muted">${escapeHtml(strings.noTasks)}</div>`;
-  const page = queryTasks(tasks, view.taskQuery);
+  const child = view.resolution.children.find((one) => one.id === view.taskQuery.child);
+  const page = queryTasks(tasks, view.taskQuery, child ? new Set(child.taskIds) : void 0);
   const summary = page.filtered ? fill(strings.filtered, { count: page.matched, total: page.total }) : `${page.total} ${strings.tasks}`;
   const reset = page.filtered ? `<button class="plain" data-action="reset-filters">${escapeHtml(strings.resetFilters)}</button>` : "";
   if (!page.matched) {
@@ -2695,26 +3184,34 @@ function renderTaskResults(view) {
   const rows = page.groups.map(
     (group) => groupHeading(group, view.taskQuery.group, view) + group.rows.map(
       (task) => `<tr>
+        <td>${renderRowCheckbox(view, task)}</td>
         <td>${escapeHtml(task.question || task.id)}<div class="muted small">${escapeHtml(task.id)}${task.lang ? ` \xB7 ${escapeHtml(languageLabel(task.lang, view.language))}` : ""}</div></td>
         <td>${task.grade === void 0 ? "" : escapeHtml(String(task.grade))}</td>
         <td>${escapeHtml(task.subject ? subjectLabel(task.subject, view.language, view.labels) : strings.none)}
           ${task.tags.map((tag) => `<span class="chip">${escapeHtml(topicLabel(tag, view.labels))}</span>`).join("")}</td>
         <td>${escapeHtml(kindLabel(task.kind, strings))}</td>
         <td>${task.privileges.length ? task.privileges.map((name) => `<span class="chip">${escapeHtml(name)}</span>`).join("") : `<span class="muted">${escapeHtml(strings.notUsed)}</span>`}</td>
+        <td>${renderSetChips(view, task)}</td>
         <td>${imageCell(task.id, task.image, strings)}</td>
+        <td><button class="plain small" data-action="m-delete" data-task="${escapeHtml(task.id)}"
+          aria-label="${escapeHtml(`${strings.delete}: ${task.question || task.id}`)}">${escapeHtml(strings.delete)}</button></td>
       </tr>`
     ).join("")
   ).join("");
   const imageError = view.imageError ? `<pre class="error" role="alert">${escapeHtml(view.imageError)}</pre>` : "";
   return `${imageError}<div class="pager"><span class="muted">${escapeHtml(summary)}</span>${reset}</div>
+    ${renderSelectionBar(view, page)}
     <div class="scroll"><table>
       <thead><tr>
+        <th>${renderPageCheckbox(view, page)}</th>
         <th>${escapeHtml(strings.question)}</th>
         <th>${escapeHtml(strings.grade)}</th>
         <th>${escapeHtml(strings.subject)} / ${escapeHtml(strings.topics)}</th>
         <th>${escapeHtml(strings.kind)}</th>
         <th>${escapeHtml(strings.usedBy)}</th>
+        <th>${escapeHtml(strings.setColumn)}</th>
         <th>${escapeHtml(strings.image)}</th>
+        <th></th>
       </tr></thead>
       <tbody>${rows}</tbody>
     </table></div>
@@ -2740,7 +3237,8 @@ function renderTaskPage(view) {
   var _a, _b, _c;
   const { strings } = view;
   const toolbar = view.resolution.tasks.length ? renderTaskToolbar(view, taskOptions(view.resolution.tasks)) : "";
-  return `<section class="block">
+  return `<section class="block task-sets">${renderSetsBlock(view)}</section>
+    <section class="block">
       <h2>${escapeHtml(strings.tasks)}</h2>
       ${toolbar}
       <div class="task-results">${renderTaskResults(view)}</div>
@@ -2777,7 +3275,8 @@ function panelRenderKey(view) {
     noRights: view.noRights,
     tab: view.tab,
     taskQuery: view.taskQuery,
-    imageError: view.imageError
+    imageError: view.imageError,
+    manage: view.manage
   });
 }
 function renderPanel(view) {
@@ -2865,7 +3364,7 @@ function renderOverview(resolution, view, numbers) {
 }
 
 // src/panel-strings.ts
-var DE2 = __spreadProps(__spreadValues({}, TASK_TOOLS_DE), {
+var DE2 = __spreadProps(__spreadValues(__spreadValues({}, TASK_TOOLS_DE), TASK_SETS_DE), {
   heading: "LernTausch",
   reload: "Neu laden",
   hint: "Diese Seite zeigt, was dieser Eintrag eingerichtet hat.",
@@ -2967,7 +3466,7 @@ var DE2 = __spreadProps(__spreadValues({}, TASK_TOOLS_DE), {
   exchangeChecked: "Pr\xFCfung bestanden: %tasks% Aufgaben, davon %created% neu und %updated% zum Aktualisieren. Noch nichts gespeichert.",
   exchangeImported: "Importiert: %tasks% Aufgaben, davon %created% neu und %updated% aktualisiert."
 });
-var EN2 = __spreadProps(__spreadValues({}, TASK_TOOLS_EN), {
+var EN2 = __spreadProps(__spreadValues(__spreadValues({}, TASK_TOOLS_EN), TASK_SETS_EN), {
   heading: "LernTausch",
   reload: "Reload",
   hint: "This page shows what this entry has set up.",
@@ -3081,9 +3580,7 @@ function panelStringsFor(language, overrides) {
   return strings;
 }
 
-// src/panel.ts
-var GET_CONFIG = "lerntausch/get_config";
-var READ_TIMEOUT_MS = 1e4;
+// src/panel-nav.ts
 function isUnauthorized(error) {
   if (!error || typeof error !== "object") return false;
   const record = error;
@@ -3092,6 +3589,23 @@ function isUnauthorized(error) {
   const message = typeof record.message === "string" ? record.message.toLowerCase() : "";
   return message.includes("unauthorized");
 }
+function readTab() {
+  const hash = typeof location === "undefined" ? "" : location.hash.replace(/^#/, "");
+  return isPanelTab(hash) ? hash : "overview";
+}
+function writeTab(tab) {
+  if (typeof history === "undefined" || typeof location === "undefined") return;
+  history.replaceState(history.state, "", `${location.pathname}${location.search}#${tab}`);
+}
+function navigate(path) {
+  if (typeof history === "undefined" || typeof window === "undefined") return;
+  history.pushState(null, "", path);
+  window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+}
+
+// src/panel.ts
+var GET_CONFIG = "lerntausch/get_config";
+var READ_TIMEOUT_MS = 1e4;
 var LernTauschPanel = class extends HTMLElement {
   constructor() {
     super();
@@ -3138,6 +3652,14 @@ var LernTauschPanel = class extends HTMLElement {
         return renderGenerate(this._generator.state, view.strings, (_a = view.aiEntities) != null ? _a : [], view.language, view.labels);
       }),
       () => void this._load(true)
+    );
+    /** The task management: selection, deleting, task sets; a write reads again. */
+    this._manager = new TaskManager(
+      (part) => part === "sets" ? this._renderBlock(".task-sets", () => renderSetsBlock(this._view())) : this._renderResults(),
+      () => void this._load(true),
+      (setId) => {
+        if (this._hass) void this._exchange.exportTasks(this._hass, this._entryId(), "json", this._view().strings, setId);
+      }
     );
     const root = this.attachShadow({ mode: "open" });
     root.addEventListener("click", (event) => this._onClick(event));
@@ -3234,6 +3756,7 @@ var LernTauschPanel = class extends HTMLElement {
       const document2 = await this._read(hass, message);
       if (id !== this._readId) return;
       this._resolution = resolvePanel(document2);
+      this._manager.prune(this._resolution);
       this._loadedEntryId = entryId;
       this._loaded = true;
       this._error = void 0;
@@ -3289,8 +3812,13 @@ var LernTauschPanel = class extends HTMLElement {
       exchange: this._exchange.state,
       generate: this._generator.state,
       aiEntities: aiTaskEntities(this._hass),
-      imageError: this._imageError
+      imageError: this._imageError,
+      manage: this._manager.state
     };
+  }
+  /** What the task management needs for an action: the call and the shown tasks. */
+  _manageContext() {
+    return manageContext(this._view(), this._hass, this._entryId());
   }
   /** Render the panel. */
   _render() {
@@ -3351,11 +3879,12 @@ var LernTauschPanel = class extends HTMLElement {
       const format = element.dataset.format === "csv" ? "csv" : "json";
       void this._exchange.exportTasks(hass, this._entryId(), format, strings);
     } else {
-      void this._exchange.importTasks(hass, this._entryId(), element.dataset.dryRun !== "false", strings);
+      const dryRun = element.dataset.dryRun !== "false";
+      void this._exchange.importTasks(hass, this._entryId(), dryRun, strings, this._manager.target(this._resolution));
     }
   }
   _onClick(event) {
-    var _a;
+    var _a, _b;
     const target2 = event.target;
     if (!target2) return;
     const element = target2.closest("[data-action]");
@@ -3365,9 +3894,15 @@ var LernTauschPanel = class extends HTMLElement {
       this._onExchange(action, element);
     } else if (action === "gen-run" && this._hass) void this._generator.generate(this._hass, this._entryId());
     else if (action === "gen-accept" && this._hass) {
-      void this._generator.accept(this._hass, this._entryId(), this._view().strings);
+      const target3 = this._manager.target(this._resolution);
+      void this._generator.accept(this._hass, this._entryId(), this._view().strings, target3);
     } else if (action === "gen-discard") this._generator.discard();
-    else if (action === "image-remove") void this._setImage((_a = element == null ? void 0 : element.dataset.task) != null ? _a : "", null);
+    else if ((action == null ? void 0 : action.startsWith("m-")) && element) this._manager.action(action, element, this._manageContext());
+    else if (action === "filter-child") {
+      this._taskQuery = __spreadProps(__spreadValues({}, this._taskQuery), { child: (_a = element == null ? void 0 : element.dataset.child) != null ? _a : "", page: 1 });
+      this._renderKey = "";
+      this._render();
+    } else if (action === "image-remove") void this._setImage((_b = element == null ? void 0 : element.dataset.task) != null ? _b : "", null);
     else if (action === "tab" && isPanelTab(element == null ? void 0 : element.dataset.tab)) this._showTab(element.dataset.tab);
     else if (action === "page") {
       this._taskQuery = __spreadProps(__spreadValues({}, this._taskQuery), { page: Number(element == null ? void 0 : element.dataset.page) || 1 });
@@ -3389,7 +3924,7 @@ var LernTauschPanel = class extends HTMLElement {
   }
   /** A filter of the task page changed. */
   _onInput(event) {
-    var _a, _b, _c, _d, _e, _f;
+    var _a, _b, _c, _d, _e, _f, _g;
     const target2 = event.target;
     const exchange = (_a = target2 == null ? void 0 : target2.dataset) == null ? void 0 : _a.exchange;
     if (target2 && exchange) {
@@ -3401,15 +3936,20 @@ var LernTauschPanel = class extends HTMLElement {
       this._generator.set(gen, target2);
       return;
     }
-    const image = (_c = target2 == null ? void 0 : target2.dataset) == null ? void 0 : _c.image;
+    const manage = (_c = target2 == null ? void 0 : target2.dataset) == null ? void 0 : _c.manage;
+    if (target2 && manage) {
+      this._manager.input(manage, target2, this._manageContext(), event.type);
+      return;
+    }
+    const image = (_d = target2 == null ? void 0 : target2.dataset) == null ? void 0 : _d.image;
     if (target2 && image) {
-      const file = (_d = target2.files) == null ? void 0 : _d[0];
+      const file = (_e = target2.files) == null ? void 0 : _e[0];
       if (event.type === "change" && file) void this._setImage(image, file);
       return;
     }
-    const filter = (_e = target2 == null ? void 0 : target2.dataset) == null ? void 0 : _e.filter;
+    const filter = (_f = target2 == null ? void 0 : target2.dataset) == null ? void 0 : _f.filter;
     if (!target2 || !filter) return;
-    const value = String((_f = target2.value) != null ? _f : "");
+    const value = String((_g = target2.value) != null ? _g : "");
     const query = __spreadProps(__spreadValues({}, this._taskQuery), { page: 1 });
     if (filter === "search") {
       if (event.type !== "input" || value === query.search) return;
@@ -3419,7 +3959,7 @@ var LernTauschPanel = class extends HTMLElement {
     }
     if (filter === "group") query.group = value;
     else if (filter === "pageSize") query.pageSize = Number(value) || query.pageSize;
-    else if (["subject", "grade", "kind", "topic", "lang"].includes(filter)) {
+    else if (["subject", "grade", "kind", "topic", "lang", "set", "child"].includes(filter)) {
       query[filter] = value;
     } else return;
     this._taskQuery = query;
@@ -3436,19 +3976,6 @@ var LernTauschPanel = class extends HTMLElement {
     }
   }
 };
-function readTab() {
-  const hash = typeof location === "undefined" ? "" : location.hash.replace(/^#/, "");
-  return isPanelTab(hash) ? hash : "overview";
-}
-function writeTab(tab) {
-  if (typeof history === "undefined" || typeof location === "undefined") return;
-  history.replaceState(history.state, "", `${location.pathname}${location.search}#${tab}`);
-}
-function navigate(path) {
-  if (typeof history === "undefined" || typeof window === "undefined") return;
-  history.pushState(null, "", path);
-  window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
-}
 
 // src/index.ts
 customElements.define(CARD_TYPE, LernTauschCardsCard);

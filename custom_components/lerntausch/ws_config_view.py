@@ -38,19 +38,23 @@ from typing import TYPE_CHECKING, Any
 
 from .logic.catalog import catalog_topics_of
 from .logic.catalog_query import catalog_subject_of
+from .logic.selector import offered_task_ids
+from .logic.task_sets import sets_of_task
 from .ws_payload_filter import sanitize_task_payload
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
     from .logic import Child, ChoreOpsLink, ChoreOpsReward, Parent, Reward, Rule, State, Task
+    from .logic.task_sets import TaskSet
 
 __all__ = ["config_view"]
 
 
-def _child_view(child: Child) -> dict[str, Any]:
-    """Return the record of one child: the person behind the rotation."""
+def _child_view(child: Child, state: State) -> dict[str, Any]:
+    """Return the record of one child, with the configured tasks the rotation offers it."""
     return {
+        "task_ids": list(offered_task_ids(state, child)),
         "child_id": child.child_id,
         "name": child.name,
         "ha_user_id": child.ha_user_id,
@@ -60,7 +64,7 @@ def _child_view(child: Child) -> dict[str, Any]:
     }
 
 
-def _task_view(task: Task) -> dict[str, Any]:
+def _task_view(task: Task, sets: tuple[TaskSet, ...] = ()) -> dict[str, Any]:
     """
     Return the record of one task: its id, its kind and its question.
 
@@ -83,6 +87,18 @@ def _task_view(task: Task) -> dict[str, Any]:
         "tags": list(dict.fromkeys([*own_tags, *catalog_topics_of(task.task_id)])),
         "lang": _text(task.payload.get("lang")),
         "image": _text(payload.get("image")),
+        "sets": [one.set_id for one in sets_of_task(sets, task.task_id)],
+    }
+
+
+def _task_set_view(task_set: TaskSet) -> dict[str, Any]:
+    """Return the record of one task set: its name, its switch, its children and tasks."""
+    return {
+        "set_id": task_set.set_id,
+        "name": task_set.name,
+        "enabled": task_set.enabled,
+        "child_ids": list(task_set.child_ids),
+        "task_ids": list(task_set.task_ids),
     }
 
 
@@ -175,8 +191,9 @@ def config_view(
     picture of what the entry is set up to do, not of what happened today.
     """
     return {
-        "children": [_child_view(child) for child in state.children],
-        "tasks": [_task_view(task) for task in state.tasks],
+        "children": [_child_view(child, state) for child in state.children],
+        "tasks": [_task_view(task, state.task_sets) for task in state.tasks],
+        "task_sets": [_task_set_view(task_set) for task_set in state.task_sets],
         "rules": [_rule_view(rule) for rule in state.rules],
         "rewards": [_reward_view(reward) for reward in rewards],
         "choreops_links": [_link_view(link) for link in choreops_links],

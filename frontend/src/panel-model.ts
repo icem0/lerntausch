@@ -6,8 +6,8 @@
  * subentries -- one little form per object -- make a parent open every single
  * one to see what is configured here.
  *
- * The panel is **read-only**. The subentry flows stay the way the
- * configuration is changed: a second editor here could drift away from them.
+ * The subentry flows stay the way most of the configuration is changed; the
+ * task page also deletes tasks and keeps the task sets (``panel-manage.ts``).
  *
  * The document is the one the WebSocket command ``lerntausch/get_config``
  * returns (``custom_components.lerntausch.ws_config_view``): the **config** of
@@ -20,6 +20,8 @@
  * than the document carries and the resolution can be tested without a browser
  * (``panel-model.test.ts``).
  */
+
+import { type PanelTaskSet, type PanelTaskSetRow, ids, taskSetRow } from "./panel-sets-model";
 
 /**
  * The tag name of the panel's web component.
@@ -40,6 +42,8 @@ export interface PanelChild {
   school_type?: string | null;
   /** The Home Assistant account of the child, if one is linked. */
   ha_user_id?: string | null;
+  /** The configured tasks the rotation may offer the child (class, sets, filters). */
+  task_ids?: string[];
 }
 
 /** One task of the entry, as the configuration document holds them. */
@@ -58,6 +62,8 @@ export interface PanelTask {
   lang?: string | null;
   /** The picture of the task (a path or an https URL). */
   image?: string | null;
+  /** The task sets the task belongs to. */
+  sets?: string[];
 }
 
 /** One rule of the entry, as the configuration document holds them. */
@@ -126,6 +132,7 @@ export interface PanelDocument {
   /** The accounts that hold the parent role without being an admin (AP36). */
   approvers?: string[];
   repair_issues?: string[];
+  task_sets?: PanelTaskSet[];
 }
 
 /** The part of `hass` the panel reads. */
@@ -168,6 +175,8 @@ export interface PanelChildRow {
   grade?: number;
   birthYear?: number;
   schoolType?: string;
+  /** The configured tasks the rotation may offer the child. */
+  taskIds: string[];
 }
 
 /** One task, ready to be shown. */
@@ -186,6 +195,8 @@ export interface PanelTaskRow {
   image: string;
   /** The privileges of the rules that name this task. */
   privileges: string[];
+  /** The ids of the task sets the task belongs to. */
+  sets: string[];
 }
 
 /** One rule, ready to be shown. */
@@ -249,6 +260,7 @@ export interface PanelResolution {
   isParent: boolean;
   children: PanelChildRow[];
   tasks: PanelTaskRow[];
+  taskSets: PanelTaskSetRow[];
   rules: PanelRuleRow[];
   rewards: PanelRewardRow[];
   choreopsLinks: PanelLinkRow[];
@@ -285,6 +297,7 @@ function childRow(child: PanelChild): PanelChildRow {
     grade: optionalNumber(child.grade),
     birthYear: optionalNumber(child.birth_year),
     schoolType: text(child.school_type) || undefined,
+    taskIds: ids(child.task_ids),
   };
 }
 
@@ -303,6 +316,7 @@ function taskRow(task: PanelTask, privileges: Map<string, string[]>): PanelTaskR
     lang: text(task.lang),
     image: text(task.image),
     privileges: privileges.get(id) ?? [],
+    sets: ids(task.sets),
   };
 }
 
@@ -404,6 +418,7 @@ export function resolvePanel(document?: PanelDocument): PanelResolution {
     isParent: document !== undefined && document !== null,
     children: children.map(childRow),
     tasks: tasks.map((task) => taskRow(task, privileges)),
+    taskSets: list<PanelTaskSet>(document?.task_sets).map(taskSetRow),
     rules: rules.map((rule) => ruleRow(rule, questions)),
     rewards: list<PanelReward>(document?.rewards).map(rewardRow),
     choreopsLinks: list<PanelLink>(document?.choreops_links).map(linkRow),
