@@ -69,8 +69,10 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 - v0.14.0 adds **task sets** (`task_set` subentries, `logic/task_sets.py`): who gets
   which task (a task in sets only reaches the children of one of its enabled sets),
   deleting tasks and keeping the sets from the panel (`task_admin.py`, `ws_task_sets.py`).
-- Work packages AP01-AP84 are done; AP20 is complete since v0.13.0 (the
-  parent card shows the learning statistics per child, `show_statistics`).
+- Work packages AP01-AP84 are done; AP20 is complete since v0.13.0 -- and
+  since v0.18.0 the parent card is its **own** card
+  (`custom:lerntausch-parent-card`) with the open approvals and the state of
+  every child; the switches `show_approvals`/`show_statistics` are gone.
 - The newest packages, AP82-AP84 of
   `docs/WORKINGPLAN.md` §15, give tasks a picture, generate tasks through a Home
   Assistant AI Task entity (Ollama and others) and add a language per task.
