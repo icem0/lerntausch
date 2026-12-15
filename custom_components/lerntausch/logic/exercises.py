@@ -15,9 +15,11 @@ sets up an exercise instead:
   the **first** try to pass;
 * **who** -- ``all_children`` or the ticked ``child_ids``, like a task set;
 * **what for** -- ``reward``, the name of a reward (a privilege); empty is fine;
-* **again?** -- ``repeat`` ``once`` (one passed run is enough) or ``again`` (a
-  new run starts right after each one), and ``retry_minutes``: after a failed
-  run the child may start again after that wait (0 = no new run);
+* **again?** -- ``repeat`` ``once`` (one passed run is enough), ``again`` (a
+  new run starts right after each one) or, since v0.17.1, ``daily``, ``weekly``
+  and ``monthly`` (one pass per period, :mod:`.exercise_periods`), and
+  ``retry_minutes``: after a failed run the child may start again after that
+  wait (with ``once``, 0 = no new run); ``start_date``/``end_date`` limit it;
 * the budgets of a task (``max_attempts``, ``expiry_minutes``; absent = the
   entry's) and whether a parent confirms each correct answer.
 
@@ -32,12 +34,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from .exercise_periods import parse_clock, parse_day
 from .json_helpers import _as_mapping, _require_unique
 from .task_sets import set_id_for_name
 from .validation import validate_text
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Iterable, Mapping
 
 __all__ = [
     "EXERCISE_SUBENTRY_TYPE",
@@ -56,15 +59,16 @@ EXERCISE_SUBENTRY_TYPE = "exercise"
 MAX_EXERCISE_COUNT = 50
 MAX_RETRY_MINUTES = 7 * 24 * 60
 SOURCES = ("filter", "tasks")
-REPEAT_MODES = ("once", "again")
+REPEAT_MODES = ("once", "again", "daily", "weekly", "monthly")
 
 _LISTS = ("child_ids", "task_ids", "filter_tags", "filter_set_ids")
 _TEXTS = ("reward", "filter_subject", "filter_lang")
 _SWITCHES = {"enabled": True, "all_children": False, "require_approval": False}
 _OPTIONAL_INTS = {"filter_grade": (1, 13), "max_attempts": (1, 20), "expiry_minutes": (1, 10080)}
+_PERIOD = ("period_weekday", "period_day", "period_time", "start_date", "end_date")
 _KEYS = (
     "name", "source", "count", "required", "repeat", "retry_minutes",
-    *_LISTS, *_TEXTS, *_SWITCHES, *_OPTIONAL_INTS,
+    *_LISTS, *_TEXTS, *_SWITCHES, *_OPTIONAL_INTS, *_PERIOD,
 )
 
 
@@ -92,6 +96,12 @@ class Exercise:
     require_approval: bool = False
     max_attempts: int | None = None
     expiry_minutes: int | None = None
+    #: The period of ``daily``/``weekly``/``monthly`` and the dates (v0.17.1).
+    period_weekday: int = 0
+    period_day: int = 1
+    period_time: str = "00:00"
+    start_date: str = ""
+    end_date: str = ""
 
 
 def _ids(value: object, label: str) -> list[str]:
@@ -162,7 +172,23 @@ def normalise_exercise_data(value: object) -> dict[str, object]:
     data["repeat"] = _choice(mapping.get("repeat", "once"), "repeat", REPEAT_MODES)
     retry = mapping.get("retry_minutes", 0)
     data["retry_minutes"] = _int(retry, "retry_minutes", 0, MAX_RETRY_MINUTES)
+    _period(mapping, data)
     return data
+
+
+def _period(mapping: Mapping[str, object], data: dict[str, object]) -> None:
+    """Add the validated period fields and dates (v0.17.1)."""
+    data["period_weekday"] = _int(mapping.get("period_weekday", 0), "period_weekday", 0, 6)
+    data["period_day"] = _int(mapping.get("period_day", 1), "period_day", 1, 28)
+    hour, minute = parse_clock(mapping.get("period_time") or "00:00")
+    data["period_time"] = f"{hour:02d}:{minute:02d}"
+    first = parse_day(mapping.get("start_date"), "start_date")
+    last = parse_day(mapping.get("end_date"), "end_date")
+    if first and last and last < first:
+        msg = "end_date: the end lies before the start"
+        raise ValueError(msg)
+    data["start_date"] = first.isoformat() if first else ""
+    data["end_date"] = last.isoformat() if last else ""
 
 
 def exercise_from_subentry(exercise_id: object, data: object) -> Exercise:

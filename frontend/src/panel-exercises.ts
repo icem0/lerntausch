@@ -11,7 +11,7 @@
  */
 
 import { errorMessage } from "./card-model";
-import type { ExerciseItem } from "./panel-exercises-model";
+import { type ExerciseItem, type RepeatMode, isRepeatMode } from "./panel-exercises-model";
 import { fill } from "./panel-labels";
 import type { PanelHass, PanelResolution } from "./panel-model";
 import type { PanelStrings } from "./panel-strings";
@@ -39,9 +39,14 @@ export interface ExerciseForm {
   childIds: string[];
   reward: string;
   newReward: string;
-  repeat: "once" | "again";
+  repeat: RepeatMode;
   retryMinutes: string;
   requireApproval: boolean;
+  periodWeekday: string;
+  periodDay: string;
+  periodTime: string;
+  startDate: string;
+  endDate: string;
   /** The set picked to take its tasks over. */
   set: string;
 }
@@ -83,6 +88,11 @@ export function exerciseForm(item?: ExerciseItem): ExerciseForm {
     repeat: item?.repeat ?? "once",
     retryMinutes: String(item?.retryMinutes ?? 0),
     requireApproval: item?.requireApproval ?? false,
+    periodWeekday: String(item?.periodWeekday ?? 0),
+    periodDay: String(item?.periodDay ?? 1),
+    periodTime: item?.periodTime ?? "00:00",
+    startDate: item?.startDate ?? "",
+    endDate: item?.endDate ?? "",
     set: "",
   };
 }
@@ -113,6 +123,11 @@ export function exerciseFields(form: ExerciseForm): Record<string, unknown> {
     repeat: form.repeat,
     retry_minutes: whole(form.retryMinutes),
     require_approval: form.requireApproval,
+    period_weekday: whole(form.periodWeekday),
+    period_day: whole(form.periodDay) || 1,
+    period_time: form.periodTime.trim() || "00:00",
+    start_date: form.startDate,
+    end_date: form.endDate,
   };
 }
 
@@ -125,7 +140,7 @@ export interface ExerciseContext {
 }
 
 /** The fields that change the state while typed, without a render. */
-const TYPED = ["name", "filterGrade", "filterTags", "count", "required", "newReward", "retryMinutes"];
+const TYPED = ["name", "filterGrade", "filterTags", "count", "required", "newReward", "retryMinutes", "periodDay", "periodTime"];
 
 /** The exercises page of one panel. */
 export class ExerciseEditor {
@@ -184,8 +199,8 @@ export class ExerciseEditor {
     else if (field === "enabled") this.patchForm({ enabled: checked });
     else if (field === "approval") this.patchForm({ requireApproval: value === "yes" });
     else if (field === "source") this.patchForm({ source: value === "tasks" ? "tasks" : "filter", set: "" });
-    else if (field === "repeat") this.patchForm({ repeat: value === "again" ? "again" : "once" });
-    else if (["filterSubject", "filterLang", "reward", "set"].includes(field)) {
+    else if (field === "repeat") this.patchForm({ repeat: isRepeatMode(value) ? value : "once" });
+    else if (["filterSubject", "filterLang", "reward", "set", "periodWeekday", "startDate", "endDate"].includes(field)) {
       this.patchForm({ [field]: value } as Partial<ExerciseForm>);
     }
   }

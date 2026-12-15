@@ -364,7 +364,7 @@ entry has at least one exercise, a child is only offered tasks of its open run.
 
 | Command | Fields | Answer |
 | --- | --- | --- |
-| `lerntausch/save_exercise` | `exercise_id` (none: new), `name`, `enabled`, `source` (`filter` or `tasks`), `task_ids`, `filter_subject`, `filter_grade` (`null`: any), `filter_tags`, `filter_set_ids`, `filter_lang`, `count` (1..50), `required` (1..count), `all_children`, `child_ids`, `reward` (a new name creates the reward), `repeat` (`once` or `again`), `retry_minutes` (0..10080), `require_approval`, `max_attempts`, `expiry_minutes`, `config_entry_id` | `exercise_id` and the stored fields |
+| `lerntausch/save_exercise` | `exercise_id` (none: new), `name`, `enabled`, `source` (`filter` or `tasks`), `task_ids`, `filter_subject`, `filter_grade` (`null`: any), `filter_tags`, `filter_set_ids`, `filter_lang`, `count` (1..50), `required` (1..count), `all_children`, `child_ids`, `reward` (a new name creates the reward), `repeat` (`once`, `again`, `daily`, `weekly`, `monthly`), `retry_minutes` (0..10080), `require_approval`, `max_attempts`, `expiry_minutes`, `period_weekday` (0 = Monday), `period_day` (1..28), `period_time` (`HH:MM`, local), `start_date`/`end_date` (`YYYY-MM-DD`, empty: open), `config_entry_id` | `exercise_id` and the stored fields |
 | `lerntausch/delete_exercise` | `exercise_id`, `config_entry_id` | `exercise_id` |
 | `lerntausch/preview_exercise` | the fields of `save_exercise` | `count`, `children: {child_id: matching tasks}` |
 | `lerntausch/reset_exercise_run` | `exercise_id`, `child_id`, `config_entry_id` | `exercise_id`, `child_id`, `removed` |
@@ -373,11 +373,15 @@ Candidates are the tasks assigned to the child through its task sets (minus its
 exceptions) that match the filter, or the fixed `task_ids`. Only the first try
 of a task counts; an expired task without an attempt is not counted and comes
 again. A failed run starts anew after `retry_minutes` (with `once` and `0`: never)
-and prefers tasks the last run did not use.
+and prefers tasks the last run did not use. Since v0.17.1 `daily`/`weekly`/`monthly`
+allow one pass per period (it begins at `period_time` every day, on
+`period_weekday`, or on `period_day`; Home Assistant's time zone); an open run
+whose period or dates ran out gets the status `expired` (neither passed nor
+failed). The last 30 finished runs per child and exercise are kept.
 
 `get_config` carries `exercises` (the fields above plus `available: {child_id:
 matching tasks}`) and per child `runs` (newest first: `run_id`, `exercise_id`,
-`name`, `status` `open`/`passed`/`failed`, `current`, `count`, `required`,
+`name`, `status` `open`/`passed`/`failed`/`expired`, `current`, `count`, `required`,
 `right`, `wrong`, `started_at`, `finished_at`, `reward`). The runs live in the
 store (`exercise_runs`). A one-time migration (`entry.data.reward_version = 2`)
 turns every legacy `rule` into a `reward_def` plus an exercise with exactly its

@@ -90,6 +90,11 @@ export interface PanelExercise {
   repeat?: string;
   retry_minutes?: number;
   require_approval?: boolean;
+  period_weekday?: number;
+  period_day?: number;
+  period_time?: string;
+  start_date?: string;
+  end_date?: string;
   available?: Record<string, number>;
 }
 

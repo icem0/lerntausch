@@ -10,6 +10,15 @@
 
 import type { PanelDocument, PanelExercise, PanelRun } from "./panel-model";
 
+/** How an exercise repeats (``daily``/``weekly``/``monthly`` since v0.17.1). */
+export const REPEAT_MODES = ["once", "again", "daily", "weekly", "monthly"] as const;
+export type RepeatMode = (typeof REPEAT_MODES)[number];
+
+/** Whether a value names a repeat mode. */
+export function isRepeatMode(value: unknown): value is RepeatMode {
+  return typeof value === "string" && (REPEAT_MODES as readonly string[]).includes(value);
+}
+
 /** One exercise as the page shows and edits it. */
 export interface ExerciseItem {
   id: string;
@@ -28,9 +37,16 @@ export interface ExerciseItem {
   allChildren: boolean;
   childIds: string[];
   reward: string;
-  repeat: "once" | "again";
+  repeat: RepeatMode;
   retryMinutes: number;
   requireApproval: boolean;
+  /** The period of a recurring exercise (v0.17.1): weekday 0 = Monday, day of month, HH:MM. */
+  periodWeekday: number;
+  periodDay: number;
+  periodTime: string;
+  /** The dates that limit the exercise (YYYY-MM-DD), empty when open. */
+  startDate: string;
+  endDate: string;
   /** Per child it reaches: how many tasks it could draw now. */
   available: Record<string, number>;
 }
@@ -96,9 +112,14 @@ function item(exercise: PanelExercise): ExerciseItem {
     allChildren: exercise.all_children !== false,
     childIds: texts(exercise.child_ids),
     reward: text(exercise.reward),
-    repeat: exercise.repeat === "again" ? "again" : "once",
+    repeat: isRepeatMode(exercise.repeat) ? exercise.repeat : "once",
     retryMinutes: count(exercise.retry_minutes),
     requireApproval: exercise.require_approval === true,
+    periodWeekday: count(exercise.period_weekday),
+    periodDay: count(exercise.period_day, 1),
+    periodTime: text(exercise.period_time) || "00:00",
+    startDate: text(exercise.start_date),
+    endDate: text(exercise.end_date),
     available,
   };
 }
@@ -132,6 +153,16 @@ export function resolveExercisePage(document?: PanelDocument): ExercisePage {
 /** Whether an exercise is meant for a child. */
 export function reaches(item: ExerciseItem, childId: string): boolean {
   return item.allChildren || item.childIds.includes(childId);
+}
+
+/** Whether an exercise repeats once per period. */
+export function periodic(mode: RepeatMode): boolean {
+  return mode === "daily" || mode === "weekly" || mode === "monthly";
+}
+
+/** The finished runs of a child for an exercise, newest first: its history. */
+export function history(child: ExerciseChild, exerciseId: string): RunRow[] {
+  return child.runs.filter((one) => one.exerciseId === exerciseId && one.status !== "open");
 }
 
 /** The newest run of a child for an exercise, if it has one. */

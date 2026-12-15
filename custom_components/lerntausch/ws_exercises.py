@@ -68,6 +68,11 @@ _FORM: dict[object, object] = {
     probatio.Optional("require_approval"): bool,
     probatio.Optional("max_attempts"): _INT,
     probatio.Optional("expiry_minutes"): _INT,
+    probatio.Optional("period_weekday"): int,
+    probatio.Optional("period_day"): int,
+    probatio.Optional("period_time"): str,
+    probatio.Optional("start_date"): str,
+    probatio.Optional("end_date"): str,
     probatio.Optional("config_entry_id"): str,
 }
 

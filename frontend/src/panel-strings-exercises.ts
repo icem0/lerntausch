@@ -76,6 +76,31 @@ export const EXERCISES_DE = {
   exProgressTitle: "Stand",
   exFixedTasks: "%count% feste Aufgaben",
   exFilterAll: "alle zugewiesenen Aufgaben",
+  exRepeatDaily: "Täglich: einmal pro Tag",
+  exRepeatWeekly: "Wöchentlich: einmal pro Woche",
+  exRepeatMonthly: "Monatlich: einmal pro Monat",
+  exPeriodWeekday: "Neue Woche beginnt am",
+  exPeriodDay: "Neuer Monat beginnt am Tag (1–28)",
+  exPeriodTime: "um (HH:MM)",
+  exPeriodHint:
+    "Pro Zeitraum kann die Übung einmal bestanden werden. Eine nicht fertige Runde verfällt am Ende des " +
+    "Zeitraums: sie zählt nicht als „nicht bestanden“, und es startet eine neue.",
+  exWeekdays: "Montag,Dienstag,Mittwoch,Donnerstag,Freitag,Samstag,Sonntag",
+  exStartDate: "Ab",
+  exEndDate: "Bis",
+  exDatesHint: "Leer: ohne Begrenzung. Außerhalb dieser Tage bekommt dein Kind die Übung nicht.",
+  exPeriodDaily: "täglich ab %time%",
+  exPeriodWeekly: "wöchentlich ab %day% %time%",
+  exPeriodMonthly: "monatlich ab dem %day%. um %time%",
+  exFrom: "ab %date%",
+  exUntil: "bis %date%",
+  exExpired: "%name%: letzte Runde verfallen (%right% von %count% richtig)",
+  exHistory: "Verlauf",
+  exHistoryNone: "Noch keine abgeschlossene Runde.",
+  exRunPassed: "bestanden",
+  exRunFailed: "nicht bestanden",
+  exRunExpired: "verfallen",
+  exHistoryLine: "%date% · %name%: %status% (%right% von %count% richtig)",
 };
 
 /** Every string of the exercises page. */
@@ -152,6 +177,31 @@ export const EXERCISES_EN: ExerciseStrings = {
   exProgressTitle: "Progress",
   exFixedTasks: "%count% fixed tasks",
   exFilterAll: "all assigned tasks",
+  exRepeatDaily: "Daily: once a day",
+  exRepeatWeekly: "Weekly: once a week",
+  exRepeatMonthly: "Monthly: once a month",
+  exPeriodWeekday: "A new week starts on",
+  exPeriodDay: "A new month starts on day (1–28)",
+  exPeriodTime: "at (HH:MM)",
+  exPeriodHint:
+    "The exercise can be passed once per period. An unfinished round expires at the end of the period: " +
+    "it does not count as “not passed”, and a new one starts.",
+  exWeekdays: "Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday",
+  exStartDate: "From",
+  exEndDate: "Until",
+  exDatesHint: "Empty: no limit. Outside these days your child does not get the exercise.",
+  exPeriodDaily: "daily from %time%",
+  exPeriodWeekly: "weekly from %day% %time%",
+  exPeriodMonthly: "monthly from day %day% at %time%",
+  exFrom: "from %date%",
+  exUntil: "until %date%",
+  exExpired: "%name%: last round expired (%right% of %count% right)",
+  exHistory: "History",
+  exHistoryNone: "No finished round yet.",
+  exRunPassed: "passed",
+  exRunFailed: "not passed",
+  exRunExpired: "expired",
+  exHistoryLine: "%date% · %name%: %status% (%right% of %count% right)",
 };
 
 function snake(field: string): string {

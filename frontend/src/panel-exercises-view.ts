@@ -12,8 +12,11 @@ import {
   type ExerciseChild,
   type ExerciseItem,
   type ExercisePage,
+  type RunRow,
+  history,
   latestRun,
   percent,
+  periodic,
   reaches,
   stillNeeded,
 } from "./panel-exercises-model";
@@ -65,7 +68,8 @@ function standing(item: ExerciseItem, child: ExerciseChild, strings: PanelString
   };
   let line = fill(strings.exNotStarted, { name: child.name });
   if (run && values) {
-    const template = run.status === "passed" ? strings.exPassed : run.status === "failed" ? strings.exFailed : strings.exProgress;
+    const templates: Record<string, string> = { passed: strings.exPassed, failed: strings.exFailed, expired: strings.exExpired };
+    const template = templates[run.status] ?? strings.exProgress;
     line = fill(template, values);
   }
   const reset =
@@ -80,6 +84,62 @@ function standing(item: ExerciseItem, child: ExerciseChild, strings: PanelString
       )}</div>`
     : "";
   return `<div>${esc(line)}${reset}${short}</div>`;
+}
+
+/** A day or a moment in the viewer's language; the text itself when it is not one. */
+function when(value: string, language?: string, time = true): string {
+  const moment = new Date(time ? value : `${value}T12:00:00`);
+  if (!value || Number.isNaN(moment.getTime())) return value;
+  const options: Intl.DateTimeFormatOptions = { day: "2-digit", month: "2-digit", year: "numeric" };
+  if (time) Object.assign(options, { hour: "2-digit", minute: "2-digit" });
+  return moment.toLocaleString(language || "de", options);
+}
+
+/** How an exercise repeats and when it is offered, in words. */
+function schedule(item: ExerciseItem, view: PanelViewState): string {
+  const { strings } = view;
+  const day = strings.exWeekdays.split(",")[item.periodWeekday] ?? "";
+  const modes: Record<string, string> = {
+    once: strings.exRepeatOnce,
+    again: strings.exRepeatAgain,
+    daily: fill(strings.exPeriodDaily, { time: item.periodTime }),
+    weekly: fill(strings.exPeriodWeekly, { day, time: item.periodTime }),
+    monthly: fill(strings.exPeriodMonthly, { day: item.periodDay, time: item.periodTime }),
+  };
+  const dates = [
+    item.startDate ? fill(strings.exFrom, { date: when(item.startDate, view.language, false) }) : "",
+    item.endDate ? fill(strings.exUntil, { date: when(item.endDate, view.language, false) }) : "",
+  ].filter((one) => one !== "");
+  return [modes[item.repeat], ...dates].join(", ");
+}
+
+/** The finished rounds of every child, newest first. */
+function historyBlock(item: ExerciseItem, children: ExerciseChild[], view: PanelViewState): string {
+  const { strings } = view;
+  const statuses: Record<string, string> = {
+    passed: strings.exRunPassed,
+    failed: strings.exRunFailed,
+    expired: strings.exRunExpired,
+  };
+  const rows: Array<{ child: ExerciseChild; run: RunRow }> = [];
+  for (const child of children) for (const run of history(child, item.id)) rows.push({ child, run });
+  rows.sort((a, b) => (b.run.finishedAt || b.run.startedAt).localeCompare(a.run.finishedAt || a.run.startedAt));
+  const lines = rows
+    .map(({ child, run }) =>
+      `<li>${esc(
+        fill(strings.exHistoryLine, {
+          date: when(run.finishedAt || run.startedAt, view.language),
+          name: child.name,
+          status: statuses[run.status] ?? run.status,
+          right: run.right,
+          count: run.count,
+        }),
+      )}</li>`,
+    )
+    .join("");
+  return `<details class="small"><summary>${esc(strings.exHistory)}</summary>${
+    lines ? `<ul class="list">${lines}</ul>` : `<p class="muted">${esc(strings.exHistoryNone)}</p>`
+  }</details>`;
 }
 
 function itemRow(item: ExerciseItem, page: ExercisePage, view: PanelViewState, state: ExerciseState): string {
@@ -103,8 +163,8 @@ function itemRow(item: ExerciseItem, page: ExercisePage, view: PanelViewState, s
   return `<tr>
       <td><strong>${esc(item.name)}</strong>${item.enabled ? "" : ` <span class="chip">${esc(strings.exPaused)}</span>`}${reward}</td>
       <td>${esc(source(item, view))}</td>
-      <td>${esc(quota)}<div class="muted small">${esc(item.repeat === "again" ? strings.exRepeatAgain : strings.exRepeatOnce)}</div></td>
-      <td>${children.map((child) => standing(item, child, strings, state.busy)).join("")}</td>
+      <td>${esc(quota)}<div class="muted small">${esc(schedule(item, view))}</div></td>
+      <td>${children.map((child) => standing(item, child, strings, state.busy)).join("")}${historyBlock(item, children, view)}</td>
       <td class="actions"><button class="plain small" data-action="x-edit"${id}>${esc(strings.exEdit)}</button><button class="plain small" data-action="x-delete"${id}>${esc(
         strings.exDelete,
       )}</button></td>
@@ -200,6 +260,26 @@ function previewLine(state: ExerciseState, page: ExercisePage, strings: PanelStr
   return lines.length ? `<p class="hint small" role="status">${esc(lines.join(" · "))}</p>` : "";
 }
 
+/** When a period of a recurring exercise begins (v0.17.1). */
+function periodFields(form: ExerciseForm, strings: PanelStrings): string {
+  if (!periodic(form.repeat)) return "";
+  const days = strings.exWeekdays.split(",");
+  const weekday =
+    form.repeat === "weekly"
+      ? `<label>${esc(strings.exPeriodWeekday)}<select data-exercise="periodWeekday">${days
+          .map((day, index) => `<option value="${index}"${String(index) === form.periodWeekday ? " selected" : ""}>${esc(day)}</option>`)
+          .join("")}</select></label>`
+      : "";
+  const day =
+    form.repeat === "monthly"
+      ? `<label>${esc(strings.exPeriodDay)}<input type="text" inputmode="numeric" data-exercise="periodDay" value="${esc(form.periodDay)}" style="min-width:50px"></label>`
+      : "";
+  return `<div class="toolbar">${weekday}${day}
+      <label>${esc(strings.exPeriodTime)}<input type="text" data-exercise="periodTime" value="${esc(form.periodTime)}" placeholder="00:00" style="min-width:70px"></label>
+    </div>
+    <p class="hint small">${esc(strings.exPeriodHint)}</p>`;
+}
+
 function editor(view: PanelViewState, state: ExerciseState): string {
   const form = state.form;
   if (!form) return "";
@@ -233,10 +313,18 @@ function editor(view: PanelViewState, state: ExerciseState): string {
       <div class="toolbar">
         <label>${esc(strings.exRepeat)}<select data-exercise="repeat">
           ${option("once", strings.exRepeatOnce, form.repeat === "once")}${option("again", strings.exRepeatAgain, form.repeat === "again")}
+          ${option("daily", strings.exRepeatDaily, form.repeat === "daily")}${option("weekly", strings.exRepeatWeekly, form.repeat === "weekly")}
+          ${option("monthly", strings.exRepeatMonthly, form.repeat === "monthly")}
         </select></label>
         <label>${esc(strings.exRetry)}<input type="text" inputmode="numeric" data-exercise="retryMinutes" value="${esc(form.retryMinutes)}" style="min-width:60px"></label>
       </div>
       <p class="hint small">${esc(strings.exRetryHint)} ${esc(form.repeat === "once" ? strings.exRetryNever : "")}</p>
+      ${periodFields(form, strings)}
+      <div class="toolbar">
+        <label>${esc(strings.exStartDate)}<input type="date" data-exercise="startDate" value="${esc(form.startDate)}"></label>
+        <label>${esc(strings.exEndDate)}<input type="date" data-exercise="endDate" value="${esc(form.endDate)}"></label>
+      </div>
+      <p class="hint small">${esc(strings.exDatesHint)}</p>
       <div class="toolbar"><label>${esc(strings.exApproval)}<select data-exercise="approval">
         ${option("no", strings.exApprovalNo, !form.requireApproval)}${option("yes", strings.exApprovalYes, form.requireApproval)}
       </select></label></div>
