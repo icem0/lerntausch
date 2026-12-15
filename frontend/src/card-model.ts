@@ -58,6 +58,13 @@ export interface CardConfig {
    * child.
    */
   show_approvals?: boolean;
+  /**
+   * Whether the card shows the learning statistics of every child (AP20).
+   *
+   * Off by default, like the approvals: only the parent document carries the
+   * result history the statistics are counted from.
+   */
+  show_statistics?: boolean;
 }
 
 export interface HassEntityState {
@@ -178,6 +185,9 @@ export interface WireResult {
   challenge_id?: string;
   child_id?: string;
   correct?: boolean;
+  /** The parent document only: the attempts and the moment of the result. */
+  attempts?: number;
+  resolved_at?: string;
 }
 
 /**
@@ -296,6 +306,17 @@ export interface Strings {
   noApprovals: string;
   approved: string;
   denied: string;
+  // The learning statistics of the parent card (AP20).
+  statistics: string;
+  statChild: string;
+  statToday: string;
+  statWeek: string;
+  statTotal: string;
+  statRate: string;
+  statAttempts: string;
+  statOpen: string;
+  noStatistics: string;
+  statNote: string;
   phases: Record<string, string>;
 }
 
@@ -339,6 +360,16 @@ const DE: Strings = {
   noApprovals: "Keine offenen Freigaben.",
   approved: "Antwort freigegeben.",
   denied: "Antwort abgelehnt.",
+  statistics: "Statistik",
+  statChild: "Kind",
+  statToday: "Heute",
+  statWeek: "7 Tage",
+  statTotal: "Gesamt",
+  statRate: "Richtig",
+  statAttempts: "Ø Versuche",
+  statOpen: "Offen",
+  noStatistics: "Noch keine Ergebnisse.",
+  statNote: "Richtig/gelöst; Gesamt im Verlaufsfenster der Integration.",
   phases: {
     idle: "Bereit",
     offered: "Aufgabe offen",
@@ -374,6 +405,16 @@ const EN: Strings = {
   noApprovals: "No open approvals.",
   approved: "Answer approved.",
   denied: "Answer denied.",
+  statistics: "Statistics",
+  statChild: "Child",
+  statToday: "Today",
+  statWeek: "7 days",
+  statTotal: "Total",
+  statRate: "Correct",
+  statAttempts: "Avg. attempts",
+  statOpen: "Open",
+  noStatistics: "No results yet.",
+  statNote: "Correct/solved; total within the history window of the integration.",
   phases: {
     idle: "Ready",
     offered: "Challenge open",
@@ -402,41 +443,6 @@ export function pickerDescription(language?: string): string {
     ? PICKER_DESCRIPTION.de
     : PICKER_DESCRIPTION.en;
 }
-
-export const STYLE = `
-  ha-card { overflow: hidden; }
-  .lt { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
-  .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .who { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
-  .name { font-size: 1.2rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .grade { color: var(--secondary-text-color); font-size: 0.9rem; }
-  .school { color: var(--secondary-text-color); font-size: 0.9rem; }
-  .badge { font-size: 0.8rem; padding: 2px 8px; border-radius: 12px; background: var(--secondary-background-color); color: var(--primary-text-color); white-space: nowrap; }
-  .badge.bad { background: var(--error-color); color: var(--text-primary-color); }
-  .meta { display: flex; flex-wrap: wrap; gap: 12px; color: var(--secondary-text-color); font-size: 0.9rem; }
-  .question { font-size: 1.35rem; font-weight: 500; margin: 4px 0; }
-  .options { display: flex; flex-direction: column; gap: 8px; }
-  .options button { text-align: left; }
-  form { display: flex; gap: 8px; }
-  input { flex: 1; min-width: 0; min-height: 44px; padding: 10px; border-radius: 8px; border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); font-size: 1rem; }
-  /* Touch targets: WCAG 2.5.8 asks for 44px, the buttons were 38px (AP50). */
-  button { min-height: 44px; min-width: 44px; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--primary-color); background: var(--primary-color); color: var(--text-primary-color); font-size: 1rem; cursor: pointer; }
-  button.secondary { background: transparent; color: var(--primary-color); }
-  button:disabled { opacity: 0.6; cursor: default; }
-  .verdict.ok { color: var(--success-color, #2e7d32); font-weight: 600; }
-  .verdict.no { color: var(--error-color); font-weight: 600; }
-  .decision { font-weight: 600; }
-  .approvals { display: flex; flex-direction: column; gap: 12px; border-top: 1px solid var(--divider-color); padding-top: 12px; }
-  .approvals-head { font-weight: 600; }
-  .approval-group { display: flex; flex-direction: column; gap: 8px; }
-  .approval-child { font-weight: 600; }
-  .approval { display: flex; flex-direction: column; gap: 6px; }
-  .approval-question { font-size: 1.05rem; }
-  .approval-meta { display: flex; flex-wrap: wrap; gap: 12px; color: var(--secondary-text-color); font-size: 0.9rem; }
-  .approval-actions { display: flex; gap: 8px; }
-  .locked, .error { color: var(--error-color); font-size: 0.95rem; }
-  .muted { color: var(--secondary-text-color); }
-`;
 
 /**
  * Return the strings for a Home Assistant language code.
