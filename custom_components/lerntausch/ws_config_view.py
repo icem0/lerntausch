@@ -37,7 +37,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from .logic.catalog import catalog_topics_of
-from .logic.catalog_query import catalog_subject_of
+from .logic.catalog_query import task_subject_of
 from .logic.selector import offered_task_ids
 from .logic.task_sets import sets_of_task
 from .ws_payload_filter import sanitize_task_payload
@@ -81,9 +81,9 @@ def _task_view(task: Task, sets: tuple[TaskSet, ...] = ()) -> dict[str, Any]:
         "kind": task.kind.value,
         "question": str(payload.get("question", "")),
         "grade": grade if isinstance(grade, int) and not isinstance(grade, bool) else None,
-        # The grouping keys of the task page: the Fach of a catalog task and
-        # the tags of the task (its own plus the catalog's), never the answer.
-        "subject": catalog_subject_of(task.task_id) or _text(task.payload.get("subject")),
+        # The grouping keys of the task page: the Fach (a calculation is
+        # Mathematik) and the tags (its own plus the catalog's), never the answer.
+        "subject": task_subject_of(task.task_id, task.kind.value, task.payload),
         "tags": list(dict.fromkeys([*own_tags, *catalog_topics_of(task.task_id)])),
         "lang": _text(task.payload.get("lang")),
         "image": _text(payload.get("image")),

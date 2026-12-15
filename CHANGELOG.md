@@ -6,6 +6,18 @@ Alle nennenswerten Änderungen an LernTausch. Format nach
 Version stehen in `docs/RELEASE-v<version>.md` und auf der
 [Release-Seite](https://github.com/icem0/lerntausch/releases).
 
+## [0.14.1] - 2026-12-15
+
+### Behoben
+
+- Automatisch erzeugte Rechenaufgaben (z. B. `math:g3:7-3`) standen im Panel „Aufgaben“
+  ohne Fach und ließen sich nicht löschen. Sie haben jetzt das Fach Mathematik und lassen
+  sich einzeln und per Mehrfachauswahl löschen; offene Herausforderungen und Ergebnisse
+  dazu gehen mit. Bestehende Installationen brauchen nichts weiter, das Fach wird beim
+  Anzeigen bestimmt.
+
+Details: [`docs/RELEASE-v0.14.1.md`](docs/RELEASE-v0.14.1.md).
+
 ## [0.14.0] - 2026-12-15
 
 ### Neu

@@ -25,9 +25,12 @@ from custom_components.lerntausch.logic import (
     RULE_SUBENTRY_TYPE,
     TASK_SET_SUBENTRY_TYPE,
     TASK_SUBENTRY_TYPE,
+    Challenge,
     Child,
     State,
+    TaskResult,
 )
+from custom_components.lerntausch.logic.generators import generate_math_task
 from custom_components.lerntausch.services import register_services
 from custom_components.lerntausch.storage import async_save_state
 from custom_components.lerntausch.websocket_api import (
@@ -198,3 +201,59 @@ def test_the_import_fills_a_set_and_the_export_reads_one() -> None:
     with pytest.raises(ServiceValidationError):
         _ws(hass, ADMIN, CMD_EXPORT_TASKS, set_id="nope")
     expect(len(_ids(entry, TASK_SET_SUBENTRY_TYPE)) == 1, "still one set")
+
+
+def _with_generated_task(
+    entry: ConfigEntry, coordinator: LernTauschCoordinator
+) -> str:
+    """Give the state a calculation the generator built, kept alive by a result."""
+    task = generate_math_task(3, seed=1)
+    challenge = Challenge(
+        "ch-1", "anna", task, max_attempts=3, expiry_minutes=10,
+        issued_at="2026-12-15T08:00:00+00:00",
+    )
+    result = TaskResult(
+        "ch-1", "anna", task.task_id, correct=True, attempts=1, given_answer=task.payload["target"],
+        resolved_at="2026-12-15T08:01:00+00:00",
+    )
+    state = coordinator.state
+    coordinator.state = State(
+        children=state.children,
+        tasks=(*state.tasks, task),
+        rules=state.rules,
+        challenges=(challenge,),
+        results=(result,),
+        task_sets=state.task_sets,
+    )
+    asyncio.run(coordinator.async_save(now=True))
+    asyncio.run(coordinator.async_update(entry))
+    expect(task.task_id in {t.task_id for t in coordinator.state.tasks}, "the derive keeps it")
+    return task.task_id
+
+
+def test_a_generated_task_is_mathematik_and_can_be_deleted() -> None:
+    """A runtime calculation has the Fach math and goes with its challenge and result."""
+    hass, entry, coordinator = _setup()
+    task_id = _with_generated_task(entry, coordinator)
+    config = _ws(hass, ADMIN, CMD_GET_CONFIG)
+    subjects = {task["task_id"]: task["subject"] for task in config["tasks"]}
+    expect(subjects[task_id] == "math", f"a calculation is Mathematik: {subjects}")
+    result = _ws(hass, ADMIN, CMD_DELETE_TASKS, task_ids=[task_id])
+    expect(result["deleted"] == [task_id], f"answer: {result}")
+    expect(task_id not in {t.task_id for t in coordinator.state.tasks}, "gone from the state")
+    expect(not coordinator.state.challenges and not coordinator.state.results, "runtime pruned")
+    expect(len(_ids(entry, TASK_SUBENTRY_TYPE)) == 3, "the configured tasks stay")
+    asyncio.run(coordinator.async_update(entry))
+    expect(task_id not in {t.task_id for t in coordinator.state.tasks}, "it stays gone")
+
+
+def test_generated_and_configured_tasks_go_in_one_call() -> None:
+    """The multiple choice of the panel mixes both kinds."""
+    hass, entry, coordinator = _setup()
+    task_id = _with_generated_task(entry, coordinator)
+    _ws(hass, ADMIN, CMD_DELETE_TASKS, task_ids=[task_id, "rechnen-1"])
+    expect(_ids(entry, TASK_SUBENTRY_TYPE) == {"rechnen-2", "rechnen-3"}, "one subentry gone")
+    expect(
+        {t.task_id for t in coordinator.state.tasks} == {"rechnen-2", "rechnen-3"},
+        "both are gone from the state",
+    )
