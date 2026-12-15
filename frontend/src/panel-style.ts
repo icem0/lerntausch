@@ -62,4 +62,5 @@ export const PANEL_STYLE = `
   details.block summary { cursor: pointer; font-weight: 600; }
   ol.list li { margin-bottom: 4px; }
   label.check { display: inline-flex; flex-direction: row; align-items: center; gap: 4px; }
+  td.center, th.center { text-align: center; }
 `;

@@ -12,7 +12,7 @@ configuration holds to them, so nothing points at a task that is gone:
 * a **rule** keeps the tasks it still names; a rule left without any task is
   removed as well (a rule needs at least one task) and reported;
 * a **task set** forgets the task;
-* a **child's** filters (the whitelist and blacklist of task ids) forget it.
+* a **child's** exceptions (and the old whitelist) forget it.
 
 A task the entry holds **outside any subentry** -- a calculation the generator
 built at runtime, kept in the stored state by its challenges and results --
@@ -53,7 +53,10 @@ if TYPE_CHECKING:
     from .logic import State
 
 __all__ = [
+    "DEFAULT_SET_NAME",
+    "commit_writes",
     "add_tasks_to_set",
+    "orphan_task_ids",
     "delete_task_set",
     "delete_tasks",
     "save_task_set",
@@ -79,7 +82,7 @@ def _without(values: object, gone: set[str]) -> list[str] | None:
     return kept if len(kept) != len(values) else None
 
 
-async def _commit(
+async def commit_writes(
     writer: SubentryWriter,
     entry: ConfigEntry,
     coordinator: LernTauschCoordinator,
@@ -183,8 +186,22 @@ async def delete_tasks(
             writer.remove(TASK_SUBENTRY_TYPE, task_id)
     rules = _forget_in_rules(writer, entry, gone)
     _forget_elsewhere(writer, entry, gone)
-    await _commit(writer, entry, coordinator, "deleting the tasks")
+    await commit_writes(writer, entry, coordinator, "deleting the tasks")
     return {"deleted": wanted, **rules}
+
+
+#: The set a new task lands in when nobody names one.
+DEFAULT_SET_NAME = "Allgemein"
+
+
+def orphan_task_ids(entry: ConfigEntry) -> list[str]:
+    """Return the configured tasks that are in no task set."""
+    members = {
+        str(task_id)
+        for one in entry.get_subentries_of_type(TASK_SET_SUBENTRY_TYPE)
+        for task_id in one.data.get(TASK_IDS_KEY) or []
+    }
+    return [task_id for task_id in _ids(entry, TASK_SUBENTRY_TYPE) if task_id not in members]
 
 
 def set_by_name(entry: ConfigEntry, name: str) -> str | None:
@@ -206,8 +223,9 @@ def _set_data(entry: ConfigEntry, set_id: str) -> dict[str, object] | None:
 
 def _merged(current: Mapping[str, object], fields: Mapping[str, object]) -> dict[str, object]:
     """Return the set data with the given fields applied, members added and removed."""
-    data = {key: current.get(key) for key in ("name", "enabled", "child_ids", "task_ids")}
-    for key in ("name", "enabled", "child_ids", "task_ids"):
+    keys = ("name", "enabled", "all_children", "child_ids", "match_grade", "task_ids")
+    data = {key: current.get(key) for key in keys if current.get(key) is not None}
+    for key in keys:
         if fields.get(key) is not None:
             data[key] = fields[key]
     members = [str(task_id) for task_id in (data.get("task_ids") or [])]
@@ -216,8 +234,6 @@ def _merged(current: Mapping[str, object], fields: Mapping[str, object]) -> dict
             members.append(str(task_id))
     removed = {str(task_id) for task_id in fields.get("remove_task_ids") or []}
     data["task_ids"] = [task_id for task_id in members if task_id not in removed]
-    if data.get("enabled") is None:
-        data["enabled"] = True
     return data
 
 
@@ -261,7 +277,7 @@ async def save_task_set(
     _check_refs(entry, coordinator, data)
     writer = SubentryWriter(hass, entry)
     writer.write(TASK_SET_SUBENTRY_TYPE, str(set_id), data, str(data["name"]))
-    await _commit(writer, entry, coordinator, "saving the task set")
+    await commit_writes(writer, entry, coordinator, "saving the task set")
     return {"set_id": str(set_id), **data}
 
 
@@ -272,17 +288,30 @@ def add_tasks_to_set(
     name: str | None,
     task_ids: Iterable[str],
 ) -> str:
-    """Write the tasks into a set -- the named one, created when it is missing."""
+    """
+    Write the tasks into a set -- the named one, created when it is missing.
+
+    Without a set and a name the tasks go into "Allgemein" (v0.16.0: a new task
+    always lands in a set). A set created here is ticked for every child; a new
+    "Allgemein" also takes the tasks that are in no set yet, so creating it never
+    takes a task away from a child.
+    """
+    added = list(task_ids)
     if set_id:
         current = _set_data(entry, set_id)
         if current is None:
             msg = f"task set: the entry {entry.title!r} has no set {set_id!r}"
             raise ServiceValidationError(msg)
     else:
-        found = set_by_name(entry, name or "")
+        name = name or DEFAULT_SET_NAME
+        found = set_by_name(entry, name)
         set_id = found or set_id_for_name(name, _all_ids(entry))
-        current = _set_data(entry, set_id) if found else {"name": name, "enabled": True}
-    data = normalise_task_set_data(_merged(current or {}, {"add_task_ids": list(task_ids)}))
+        current = _set_data(entry, set_id) if found else None
+        if current is None:
+            current = {"name": name, "enabled": True, "all_children": True}
+            if name == DEFAULT_SET_NAME:
+                added = [*orphan_task_ids(entry), *added]
+    data = normalise_task_set_data(_merged(current, {"add_task_ids": added}))
     writer.write(TASK_SET_SUBENTRY_TYPE, set_id, data, str(data["name"]))
     return set_id
 
@@ -293,10 +322,10 @@ async def delete_task_set(
     coordinator: LernTauschCoordinator,
     set_id: str,
 ) -> dict[str, object]:
-    """Delete one task set; its tasks stay and reach every child again."""
+    """Delete one task set; its tasks stay (in no other set they reach nobody)."""
     writer = SubentryWriter(hass, entry)
     if not writer.remove(TASK_SET_SUBENTRY_TYPE, set_id):
         msg = f"task set: the entry {entry.title!r} has no set {set_id!r}"
         raise ServiceValidationError(msg)
-    await _commit(writer, entry, coordinator, "deleting the task set")
+    await commit_writes(writer, entry, coordinator, "deleting the task set")
     return {"set_id": set_id}

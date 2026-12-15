@@ -123,6 +123,13 @@ async def import_catalog_tasks(
         added.append(subentry)
     if not added:
         return ()
+    # v0.16.0: a new task always lands in a set -- here "Allgemein".
+    from .config_import import SubentryWriter
+    from .task_admin import add_tasks_to_set
+
+    add_tasks_to_set(
+        SubentryWriter(hass, entry), entry, None, None, [str(one.unique_id) for one in added]
+    )
     try:
         await coordinator.async_update(entry)
     except Exception as err:

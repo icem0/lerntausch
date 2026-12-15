@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 import {
   CMD_DELETE_TASKS,
   CMD_DELETE_TASK_SET,
+  CMD_SAVE_CHILD_PLAN,
   CMD_SAVE_TASK_SET,
   TaskManager,
   manageContext,
@@ -25,8 +26,15 @@ const DE = panelStringsFor("de");
 function resolution() {
   return resolvePanel({
     children: [
-      { child_id: "anna", name: "Anna", grade: 3, task_ids: ["t1", "t2"] },
-      { child_id: "ben", name: "Ben", grade: 5, task_ids: [] },
+      {
+        child_id: "anna",
+        name: "Anna",
+        grade: 3,
+        task_ids: ["t1"],
+        set_task_ids: ["t1", "t3"],
+        exceptions: ["t2"],
+      },
+      { child_id: "ben", name: "Ben", grade: 5, task_ids: [], set_task_ids: [], generate_math: false },
     ],
     tasks: [
       { task_id: "t1", kind: "mc", question: "Eins?", sets: ["mathe"] },
@@ -36,7 +44,7 @@ function resolution() {
     rules: [{ rule_id: "r", privilege: "tv", task_ids: ["t1"] }],
     task_sets: [
       { set_id: "mathe", name: "Mathe 3", enabled: true, child_ids: ["anna"], task_ids: ["t1", "t3"] },
-      { set_id: "alt", name: "Alt", enabled: false, child_ids: [], task_ids: ["t3"] },
+      { set_id: "alt", name: "Alt", enabled: false, all_children: true, match_grade: false, task_ids: ["t3"] },
     ],
   });
 }
@@ -79,12 +87,14 @@ function context(hass?: PanelHass) {
 describe("the task sets of the panel", () => {
   it("resolves the sets, the membership and who gets what", () => {
     const view = resolution();
-    expect(view.taskSets.map((set) => [set.id, set.enabled, set.childIds])).toEqual([
-      ["mathe", true, ["anna"]],
-      ["alt", false, []],
+    expect(view.taskSets.map((set) => [set.id, set.enabled, set.allChildren, set.matchGrade, set.childIds])).toEqual([
+      ["mathe", true, false, true, ["anna"]],
+      ["alt", false, true, false, []],
     ]);
     expect(view.tasks.map((task) => task.sets)).toEqual([["mathe"], [], ["mathe", "alt"]]);
-    expect(view.children[0].taskIds).toEqual(["t1", "t2"]);
+    expect(view.children[0].taskIds).toEqual(["t1"]);
+    expect(view.children[0].exceptions).toEqual(["t2"]);
+    expect([view.children[0].generateMath, view.children[1].generateMath]).toEqual([true, false]);
   });
 
   it("filters by set, by no set and by the child the tasks reach", () => {
@@ -97,17 +107,67 @@ describe("the task sets of the panel", () => {
     expect(queryTasks(tasks, { ...defaultTaskQuery(), set: "alt" }).filtered).toBe(true);
   });
 
-  it("shows the sets, their children, the switch and who gets what", () => {
+  it("shows the table of sets and children, the orphans and what each child practises", () => {
     const html = renderSetsBlock({ strings: DE, resolution: resolution() });
     expect(html).toContain("Aufgabensätze");
     expect(html).toContain("Mathe 3");
-    expect(html).toContain("Anna");
-    expect(html).toContain("alle Kinder");
+    expect(html).toContain("Alle (auch neue Kinder)");
     expect(html).toContain("inaktiv");
     expect(html).toContain('data-manage="set-enabled"');
-    expect(html).toContain("2 Aufgaben");
-    expect(html).toContain("bekommt Rechenaufgaben");
+    expect(html).toContain('data-manage="set-match"');
+    expect(html.match(/data-manage="set-child"/g)).toHaveLength(4);
+    expect(html).toContain("1 Aufgaben sind in keinem Satz");
+    expect(html).toContain("übt: Mathe 3");
+    expect(html).toContain("2 Aufgaben, davon 1 passend zur Klasse");
+    expect(html).toContain("kein Satz angehakt");
+    expect(html).toContain('data-action="m-show-again"');
+    expect(html.match(/data-manage="child-math"/g)).toHaveLength(2);
     expect(html).toContain('data-manage="target"');
+  });
+
+  it("ticks a child for a set, switches the class match and all children", async () => {
+    const { instance } = manager();
+    const { hass, messages } = fakeHass();
+    instance.input("set-child", field({ set: "mathe", child: "ben" }, "", true), context(hass));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    instance.input("set-child", field({ set: "mathe", child: "anna" }, "", false), context(hass));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    instance.input("set-match", field({ set: "mathe" }, "", false), context(hass));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    instance.input("set-all", field({ set: "mathe" }, "", true), context(hass));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(messages[0]).toMatchObject({ set_id: "mathe", child_ids: ["anna", "ben"] });
+    expect(messages[1]).toMatchObject({ set_id: "mathe", child_ids: [] });
+    expect(messages[2]).toMatchObject({ set_id: "mathe", match_grade: false });
+    expect(messages[3]).toMatchObject({ set_id: "mathe", all_children: true });
+  });
+
+  it("hides ticked tasks for a child, shows one again and switches its calculations", async () => {
+    const { instance } = manager();
+    const { hass, messages } = fakeHass();
+    instance.input("select", field({ task: "t1" }, "", true), context(hass));
+    instance.input("bulk-child", field({}, "anna"), context(hass));
+    const bar = renderSelectionBar(
+      { strings: DE, resolution: resolution(), manage: instance.state },
+      queryTasks(resolution().tasks, defaultTaskQuery()),
+    );
+    expect(bar).toContain('data-action="m-hide"');
+    instance.action("m-hide", element({}), context(hass));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(messages[0]).toEqual({
+      type: CMD_SAVE_CHILD_PLAN,
+      child_id: "anna",
+      hide_task_ids: ["t1"],
+      config_entry_id: "eid",
+    });
+    expect(instance.state.message).toContain("1 Aufgaben für Anna ausgeblendet");
+    expect(instance.state.selected).toEqual([]);
+    instance.action("m-show-again", element({ child: "anna", task: "t2" }), context(hass));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(messages[1]).toMatchObject({ child_id: "anna", show_task_ids: ["t2"] });
+    instance.input("child-math", field({ child: "ben" }, "", true), context(hass));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(messages[2]).toMatchObject({ child_id: "ben", generate_math: true });
   });
 
   it("puts a checkbox, the sets and a delete button into every row", () => {
@@ -174,13 +234,13 @@ describe("the selection and the question before deleting", () => {
 });
 
 describe("keeping the task sets", () => {
-  it("creates a set with a name, a switch and children", async () => {
+  it("creates a set with a name and its switches", async () => {
     const { instance, renders } = manager();
     const { hass, messages } = fakeHass((message) => ({ set_id: "englisch", name: message.name }));
     instance.action("m-set-new", element({}), context(hass));
     expect(renders).toContain("sets");
     instance.input("editor-name", field({}, "Englisch"), context(hass), "input");
-    instance.input("editor-child", field({ child: "ben" }, "", true), context(hass));
+    instance.input("editor-match", field({}, "", false), context(hass));
     const html = renderSetsBlock({ strings: DE, resolution: resolution(), manage: instance.state });
     expect(html).toContain('value="Englisch"');
     instance.action("m-set-save", element({}), context(hass));
@@ -189,7 +249,7 @@ describe("keeping the task sets", () => {
       type: CMD_SAVE_TASK_SET,
       name: "Englisch",
       enabled: true,
-      child_ids: ["ben"],
+      match_grade: false,
       config_entry_id: "eid",
     });
     expect(instance.state.editor).toBeUndefined();

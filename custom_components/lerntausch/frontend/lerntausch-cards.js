@@ -1,6 +1,6 @@
 /*! LernTausch dashboard module -- built from frontend/src by tsup.
- * Version 0.15.0: the integration registers it as
- * /lerntausch/frontend/lerntausch-cards.js?v=0.15.0, and that query is the
+ * Version 0.16.0: the integration registers it as
+ * /lerntausch/frontend/lerntausch-cards.js?v=0.16.0, and that query is the
  * cache handle, since the file is served with long-lived cache headers. */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -1030,7 +1030,7 @@ function renderInto(root, view) {
 }
 
 // src/lerntausch-cards.ts
-var MODULE_VERSION = "0.15.0";
+var MODULE_VERSION = "0.16.0";
 var LernTauschCardsCard = class extends HTMLElement {
   constructor() {
     super();
@@ -1504,13 +1504,23 @@ function ids(value) {
 function taskSetRow(set) {
   const id = typeof set.set_id === "string" ? set.set_id.trim() : "";
   const name = typeof set.name === "string" ? set.name.trim() : "";
+  const childIds = ids(set.child_ids);
   return {
     id,
     name: name || id,
     enabled: set.enabled !== false,
-    childIds: ids(set.child_ids),
+    allChildren: typeof set.all_children === "boolean" ? set.all_children : !childIds.length,
+    matchGrade: set.match_grade !== false,
+    childIds,
     taskIds: ids(set.task_ids)
   };
+}
+function setReaches(set, childId) {
+  return set.enabled && (set.allChildren || set.childIds.includes(childId));
+}
+function orphanIds(taskIds, sets) {
+  const members = new Set(sets.reduce((all, set) => all.concat(set.taskIds), []));
+  return taskIds.filter((id) => !members.has(id));
 }
 
 // src/panel-labels.ts
@@ -1791,6 +1801,7 @@ function list(value) {
   return Array.isArray(value) ? value : [];
 }
 function childRow(child) {
+  var _a;
   const id = text2(child.child_id);
   return {
     id,
@@ -1799,7 +1810,10 @@ function childRow(child) {
     grade: optionalNumber(child.grade),
     birthYear: optionalNumber(child.birth_year),
     schoolType: text2(child.school_type) || void 0,
-    taskIds: ids(child.task_ids)
+    taskIds: ids(child.task_ids),
+    setTaskIds: ids((_a = child.set_task_ids) != null ? _a : child.task_ids),
+    exceptions: ids(child.exceptions),
+    generateMath: child.generate_math !== false
   };
 }
 function taskRow(task, privileges) {
@@ -2023,12 +2037,12 @@ var REWARD_STRING_NAMES = Object.keys(REWARDS_EN).reduce(
 // src/panel-strings-sets.ts
 var TASK_SETS_DE = {
   taskSets: "Aufgabens\xE4tze",
-  taskSetsHint: "Ein Aufgabensatz b\xFCndelt Aufgaben und legt fest, welche Kinder sie bekommen. Aufgaben ohne Satz bekommen alle Kinder, deren Klasse passt. Geh\xF6rt eine Aufgabe zu S\xE4tzen, bekommt sie nur ein Kind, dem einer dieser S\xE4tze zugewiesen ist, und nur solange der Satz aktiv ist.",
+  taskSetsHint: "Ein Kind bekommt genau die Aufgaben der aktiven S\xE4tze, die in seiner Spalte angehakt sind. \u201EAn Klasse anpassen\u201C gibt nur Aufgaben passend zur Klasse (\xB11), sonst alle des Satzes. Aufgaben ohne Satz bekommt niemand.",
   noTaskSets: "Noch keine Aufgabens\xE4tze. Lege einen an und ordne ihm unten Aufgaben zu, oder importiere eine Datei mit Deck-Namen.",
   setName: "Name",
   setChildren: "Kinder",
   setAllChildren: "alle Kinder",
-  setChildrenHint: "Kein Kind angehakt hei\xDFt: f\xFCr alle Kinder.",
+  setChildrenHint: "Die Kinder hakst du in der Tabelle an.",
   setActive: "Aktiv",
   setInactive: "inaktiv",
   setNew: "Neuer Aufgabensatz",
@@ -2036,7 +2050,7 @@ var TASK_SETS_DE = {
   setSave: "Speichern",
   setCancel: "Abbrechen",
   setExport: "Exportieren",
-  setDeleteConfirm: "Aufgabensatz \u201E%name%\u201C l\xF6schen? Die Aufgaben bleiben erhalten; ohne anderen Satz gehen sie wieder an alle Kinder.",
+  setDeleteConfirm: "Aufgabensatz \u201E%name%\u201C l\xF6schen? Die Aufgaben bleiben erhalten; ohne anderen Satz bekommt sie niemand.",
   setSaved: "Aufgabensatz \u201E%name%\u201C gespeichert.",
   setDeleted: "Aufgabensatz gel\xF6scht.",
   setColumn: "S\xE4tze",
@@ -2044,13 +2058,13 @@ var TASK_SETS_DE = {
   noSet: "Ohne Satz",
   childFilter: "F\xFCr Kind",
   allChildren: "Alle Kinder",
-  whoGets: "Wer bekommt was",
-  whoGetsHint: "So viele eingerichtete Aufgaben kann die Rotation jedem Kind gerade anbieten: passend zur Klasse, zu den Aufgabens\xE4tzen und zu den Filtern des Kindes.",
+  whoGets: "Was \xFCbt jedes Kind",
+  whoGetsHint: "Die S\xE4tze aus der Tabelle, abz\xFCglich der Aufgaben, die du f\xFCr ein Kind ausgeblendet hast (Aufgaben unten anhaken, \u201EF\xFCr Kind ausblenden\u201C).",
   childOffered: "%count% Aufgaben",
-  childNone: "keine eigenen Aufgaben, bekommt Rechenaufgaben seiner Klasse",
+  childNone: "keine passenden Aufgaben",
   showTasks: "Zeigen",
   importTarget: "Neue Aufgaben aus Import und KI-Generator kommen in",
-  importTargetNone: "keinen Satz (Import: Deck-Name der Datei)",
+  importTargetNone: "Deck-Name der Datei, sonst \u201EAllgemein\u201C",
   selected: "%count% ausgew\xE4hlt",
   selectPage: "Alle auf dieser Seite ausw\xE4hlen",
   selectMatches: "Alle %count% Treffer ausw\xE4hlen",
@@ -2065,16 +2079,31 @@ var TASK_SETS_DE = {
   deleted: "%count% Aufgaben gel\xF6scht.",
   deletedRules: "Mit gel\xF6schte Regeln: %rules%.",
   addedToSet: "%count% Aufgaben zu \u201E%name%\u201C hinzugef\xFCgt.",
-  removedFromSet: "%count% Aufgaben aus \u201E%name%\u201C entfernt."
+  removedFromSet: "%count% Aufgaben aus \u201E%name%\u201C entfernt.",
+  setAllColumn: "Alle (auch neue Kinder)",
+  setMatchGrade: "An Klasse anpassen",
+  orphanRow: "Ohne Satz",
+  orphanHint: "%count% Aufgaben sind in keinem Satz und gehen an niemanden.",
+  childCounts: "%count% Aufgaben, davon %fit% passend zur Klasse",
+  childSets: "\xFCbt: %sets%",
+  childNoSets: "kein Satz angehakt",
+  generateMath: "Wenn nichts passt: Rechenaufgaben erzeugen",
+  exceptions: "Ausgeblendet",
+  showAgain: "Wieder einblenden",
+  hideForChild: "F\xFCr Kind ausblenden",
+  chooseChild: "Kind w\xE4hlen \u2026",
+  hiddenFor: "%count% Aufgaben f\xFCr %name% ausgeblendet.",
+  shownFor: "F\xFCr %name% gespeichert.",
+  planSaved: "Gespeichert."
 };
 var TASK_SETS_EN = {
   taskSets: "Task sets",
-  taskSetsHint: "A task set groups tasks and decides which children get them. Tasks in no set go to every child whose class fits. A task in sets goes only to a child one of those sets is assigned to, and only while the set is active.",
+  taskSetsHint: "A child gets exactly the tasks of the active sets ticked in its column. \u201CMatch the class\u201D gives only tasks that fit the class (\xB11), otherwise every task of the set. Tasks in no set go to nobody.",
   noTaskSets: "No task sets yet. Create one and add tasks to it below, or import a file with a deck name.",
   setName: "Name",
   setChildren: "Children",
   setAllChildren: "all children",
-  setChildrenHint: "No child ticked means: for every child.",
+  setChildrenHint: "Tick the children in the table.",
   setActive: "Active",
   setInactive: "inactive",
   setNew: "New task set",
@@ -2082,7 +2111,7 @@ var TASK_SETS_EN = {
   setSave: "Save",
   setCancel: "Cancel",
   setExport: "Export",
-  setDeleteConfirm: "Delete the task set \u201C%name%\u201D? The tasks stay; without another set they go to every child again.",
+  setDeleteConfirm: "Delete the task set \u201C%name%\u201D? The tasks stay; without another set nobody gets them.",
   setSaved: "Task set \u201C%name%\u201D saved.",
   setDeleted: "Task set deleted.",
   setColumn: "Sets",
@@ -2090,13 +2119,13 @@ var TASK_SETS_EN = {
   noSet: "No set",
   childFilter: "For child",
   allChildren: "All children",
-  whoGets: "Who gets what",
-  whoGetsHint: "How many configured tasks the rotation can offer each child right now: by class, task sets and the child's filters.",
+  whoGets: "What each child practises",
+  whoGetsHint: "The sets of the table, minus the tasks you hid for a child (tick tasks below, \u201CHide for child\u201D).",
   childOffered: "%count% tasks",
-  childNone: "no own tasks, gets math questions of its class",
+  childNone: "no fitting tasks",
   showTasks: "Show",
   importTarget: "New tasks from the import and the AI generator go into",
-  importTargetNone: "no set (import: the file's deck name)",
+  importTargetNone: "the file's deck name, else \u201CAllgemein\u201D",
   selected: "%count% selected",
   selectPage: "Select all on this page",
   selectMatches: "Select all %count% matches",
@@ -2111,7 +2140,22 @@ var TASK_SETS_EN = {
   deleted: "%count% tasks deleted.",
   deletedRules: "Rules deleted with them: %rules%.",
   addedToSet: "%count% tasks added to \u201C%name%\u201D.",
-  removedFromSet: "%count% tasks removed from \u201C%name%\u201D."
+  removedFromSet: "%count% tasks removed from \u201C%name%\u201D.",
+  setAllColumn: "All (also new children)",
+  setMatchGrade: "Match the class",
+  orphanRow: "No set",
+  orphanHint: "%count% tasks are in no set and go to nobody.",
+  childCounts: "%count% tasks, %fit% of them fit the class",
+  childSets: "practises: %sets%",
+  childNoSets: "no set ticked",
+  generateMath: "When nothing fits: generate math questions",
+  exceptions: "Hidden",
+  showAgain: "Show again",
+  hideForChild: "Hide for child",
+  chooseChild: "Choose a child \u2026",
+  hiddenFor: "%count% tasks hidden for %name%.",
+  shownFor: "Saved for %name%.",
+  planSaved: "Saved."
 };
 function snake2(field) {
   return field.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
@@ -2752,6 +2796,7 @@ var PANEL_STYLE = `
   details.block summary { cursor: pointer; font-weight: 600; }
   ol.list li { margin-bottom: 4px; }
   label.check { display: inline-flex; flex-direction: row; align-items: center; gap: 4px; }
+  td.center, th.center { text-align: center; }
 `;
 
 // src/panel-exchange.ts
@@ -3253,8 +3298,25 @@ function queryTasks(tasks, query, offered) {
 var CMD_DELETE_TASKS = "lerntausch/delete_tasks";
 var CMD_SAVE_TASK_SET = "lerntausch/save_task_set";
 var CMD_DELETE_TASK_SET = "lerntausch/delete_task_set";
+var CMD_SAVE_CHILD_PLAN = "lerntausch/save_child_plan";
+var TARGET_KEY = "lerntausch-target-set";
+function storedTarget() {
+  var _a, _b;
+  try {
+    return (_b = (_a = globalThis.localStorage) == null ? void 0 : _a.getItem(TARGET_KEY)) != null ? _b : "";
+  } catch (e) {
+    return "";
+  }
+}
+function storeTarget(value) {
+  var _a;
+  try {
+    (_a = globalThis.localStorage) == null ? void 0 : _a.setItem(TARGET_KEY, value);
+  } catch (e) {
+  }
+}
 function emptyManage() {
-  return { selected: [], bulkSet: "", target: "", busy: false };
+  return { selected: [], bulkSet: "", bulkChild: "", target: storedTarget(), busy: false };
 }
 function manageContext(view, hass, entryId) {
   const child = view.resolution.children.find((one) => one.id === view.taskQuery.child);
@@ -3288,7 +3350,7 @@ var TaskManager = class {
   }
   /** A checkbox, a select or a field of the management changed. */
   input(field, target2, ctx, type = "change") {
-    var _a, _b, _c;
+    var _a, _b, _c, _d;
     if (field === "editor-name" !== (type === "input")) return;
     const value = String((_a = target2.value) != null ? _a : "");
     const checked = target2.checked === true;
@@ -3301,24 +3363,36 @@ var TaskManager = class {
       this.render("results");
     } else if (field === "bulk-set") {
       this.state = __spreadProps(__spreadValues({}, this.state), { bulkSet: value });
+    } else if (field === "bulk-child") {
+      this.state = __spreadProps(__spreadValues({}, this.state), { bulkChild: value });
     } else if (field === "target") {
+      storeTarget(value);
       this.state = __spreadProps(__spreadValues({}, this.state), { target: value });
     } else if (field === "set-enabled") {
       void this._save(ctx, { set_id: target2.dataset.set, enabled: checked }, false);
+    } else if (field === "set-match") {
+      void this._save(ctx, { set_id: target2.dataset.set, match_grade: checked }, false);
+    } else if (field === "set-all") {
+      void this._save(ctx, { set_id: target2.dataset.set, all_children: checked }, false);
+    } else if (field === "set-child") {
+      const set = ctx.resolution.taskSets.find((one) => one.id === target2.dataset.set);
+      const id = (_c = target2.dataset.child) != null ? _c : "";
+      if (!set || !id) return;
+      const rest = set.childIds.filter((one) => one !== id);
+      void this._save(ctx, { set_id: set.id, child_ids: checked ? [...rest, id] : rest }, false);
+    } else if (field === "child-math") {
+      void this._plan(ctx, { child_id: (_d = target2.dataset.child) != null ? _d : "", generate_math: checked }, "sets");
     } else if (this.state.editor) {
       const editor3 = __spreadValues({}, this.state.editor);
       if (field === "editor-name") editor3.name = value;
       else if (field === "editor-enabled") editor3.enabled = checked;
-      else if (field === "editor-child") {
-        const id = (_c = target2.dataset.child) != null ? _c : "";
-        editor3.childIds = checked ? [...editor3.childIds.filter((one) => one !== id), id] : editor3.childIds.filter((one) => one !== id);
-      }
+      else if (field === "editor-match") editor3.matchGrade = checked;
       this.state = __spreadProps(__spreadValues({}, this.state), { editor: editor3 });
     }
   }
   /** A button of the management was pressed (its action starts with ``m-``). */
   action(action, element, ctx) {
-    var _a;
+    var _a, _b, _c;
     const setId = (_a = element.dataset.set) != null ? _a : "";
     const set = ctx.resolution.taskSets.find((one) => one.id === setId);
     if (action === "m-select-matches") this._select(ctx.matchedIds, true);
@@ -3329,12 +3403,19 @@ var TaskManager = class {
     } else if (action === "m-delete-cancel") this.state = __spreadProps(__spreadValues({}, this.state), { confirmDelete: void 0 });
     else if (action === "m-delete-yes") return void this._delete(ctx);
     else if (action === "m-add" || action === "m-remove") return void this._bulk(ctx, action === "m-add");
-    else if (action === "m-set-new") {
-      this.state = __spreadProps(__spreadValues({}, this.state), { editor: { name: "", enabled: true, childIds: [] }, message: void 0 });
+    else if (action === "m-hide") {
+      const ids2 = this.state.selected;
+      if (!this.state.bulkChild || !ids2.length) return;
+      return void this._plan(ctx, { child_id: this.state.bulkChild, hide_task_ids: ids2 }, "results");
+    } else if (action === "m-show-again") {
+      const fields = { child_id: (_b = element.dataset.child) != null ? _b : "", show_task_ids: [(_c = element.dataset.task) != null ? _c : ""] };
+      return void this._plan(ctx, fields, "sets");
+    } else if (action === "m-set-new") {
+      this.state = __spreadProps(__spreadValues({}, this.state), { editor: { name: "", enabled: true, matchGrade: true }, message: void 0 });
       return this.render("sets");
     } else if (action === "m-set-edit" && set) {
       this.state = __spreadProps(__spreadValues({}, this.state), {
-        editor: { setId: set.id, name: set.name, enabled: set.enabled, childIds: [...set.childIds] },
+        editor: { setId: set.id, name: set.name, enabled: set.enabled, matchGrade: set.matchGrade },
         message: void 0
       });
       return this.render("sets");
@@ -3345,7 +3426,7 @@ var TaskManager = class {
       const editor3 = this.state.editor;
       return void this._save(
         ctx,
-        { set_id: editor3.setId, name: editor3.name, enabled: editor3.enabled, child_ids: editor3.childIds },
+        { set_id: editor3.setId, name: editor3.name, enabled: editor3.enabled, match_grade: editor3.matchGrade },
         true
       );
     } else if (action === "m-set-delete" && set) {
@@ -3414,13 +3495,29 @@ var TaskManager = class {
     });
     this.changed();
   }
+  async _plan(ctx, fields, part) {
+    var _a, _b;
+    const answer = await this._call(ctx, __spreadValues({ type: CMD_SAVE_CHILD_PLAN }, fields), part);
+    if (!answer) return;
+    const child = ctx.resolution.children.find((one) => one.id === fields.child_id);
+    const name = (_b = child == null ? void 0 : child.name) != null ? _b : String((_a = fields.child_id) != null ? _a : "");
+    const hidden = Array.isArray(fields.hide_task_ids) ? fields.hide_task_ids.length : 0;
+    const message = hidden ? fill(ctx.strings.hiddenFor, { count: hidden, name }) : fill(ctx.strings.shownFor, { name });
+    this.state = __spreadProps(__spreadValues({}, this.state), { selected: hidden ? [] : this.state.selected, message });
+    this.changed();
+  }
+  _forgetTarget(setId) {
+    if (this.state.target !== setId) return this.state.target;
+    storeTarget("");
+    return "";
+  }
   async _deleteSet(ctx, setId) {
     const answer = await this._call(ctx, { type: CMD_DELETE_TASK_SET, set_id: setId }, "sets");
     if (!answer) return;
     this.state = __spreadProps(__spreadValues({}, this.state), {
       confirmSet: void 0,
       bulkSet: this.state.bulkSet === setId ? "" : this.state.bulkSet,
-      target: this.state.target === setId ? "" : this.state.target,
+      target: this._forgetTarget(setId),
       message: ctx.strings.setDeleted
     });
     this.changed();
@@ -3438,26 +3535,33 @@ function status2(state, where) {
   const error = state.error ? `<pre class="error" role="alert">${escapeHtml(state.error)}</pre>` : "";
   return message + error;
 }
-function childNames(set, view) {
-  if (!set.childIds.length) return view.strings.setAllChildren;
-  const names2 = new Map(view.resolution.children.map((child) => [child.id, child.name]));
-  return set.childIds.map((id) => {
-    var _a;
-    return (_a = names2.get(id)) != null ? _a : id;
-  }).join(", ");
+function check(field, attrs, label, checked, disabled) {
+  return `<input type="checkbox" data-manage="${field}"${attrs} aria-label="${escapeHtml(label)}"${checked ? " checked" : ""}${disabled ? " disabled" : ""}>`;
 }
 function setRow(set, view, state) {
   const { strings } = view;
+  const children = view.resolution.children;
   const id = ` data-set="${escapeHtml(set.id)}"`;
-  const confirm = state.confirmSet === set.id ? `<tr><td colspan="5"><div class="confirm" role="alertdialog">${escapeHtml(
+  const confirm = state.confirmSet === set.id ? `<tr><td colspan="${children.length + 6}"><div class="confirm" role="alertdialog">${escapeHtml(
     fill(strings.setDeleteConfirm, { name: set.name })
   )} ${button("m-set-delete-yes", strings.delete, `${id} class="danger"`, state.busy)}
           ${button("m-set-cancel", strings.setCancel)}</div></td></tr>` : "";
+  const cells = children.map(
+    (child) => `<td class="center">${check(
+      "set-child",
+      `${id} data-child="${escapeHtml(child.id)}"`,
+      `${set.name}: ${child.name}`,
+      set.allChildren || set.childIds.includes(child.id),
+      state.busy || set.allChildren
+    )}</td>`
+  ).join("");
   return `<tr${set.enabled ? "" : ' class="inactive"'}>
       <td>${escapeHtml(set.name)}${set.enabled ? "" : ` <span class="chip">${escapeHtml(strings.setInactive)}</span>`}</td>
       <td>${set.taskIds.length}</td>
-      <td>${escapeHtml(childNames(set, view))}</td>
-      <td><input type="checkbox" data-manage="set-enabled"${id} aria-label="${escapeHtml(strings.setActive)}"${set.enabled ? " checked" : ""}${state.busy ? " disabled" : ""}></td>
+      <td class="center">${check("set-enabled", id, strings.setActive, set.enabled, state.busy)}</td>
+      <td class="center">${check("set-match", id, strings.setMatchGrade, set.matchGrade, state.busy)}</td>
+      <td class="center">${check("set-all", id, strings.setAllColumn, set.allChildren, state.busy)}</td>
+      ${cells}
       <td class="actions">${button("m-set-edit", strings.setEdit, id)}${button("m-set-export", strings.setExport, id)}${button(
     "m-set-delete",
     strings.delete,
@@ -3469,11 +3573,6 @@ function editor2(view, state) {
   const form = state.editor;
   if (!form) return "";
   const { strings } = view;
-  const children = view.resolution.children.map(
-    (child) => `<label class="check"><input type="checkbox" data-manage="editor-child" data-child="${escapeHtml(
-      child.id
-    )}"${form.childIds.includes(child.id) ? " checked" : ""}> ${escapeHtml(child.name)}</label>`
-  ).join("");
   return `<div class="set-editor">
       <h3>${escapeHtml(form.setId ? strings.setEdit : strings.setNew)}</h3>
       <div class="toolbar">
@@ -3482,8 +3581,10 @@ function editor2(view, state) {
         <label class="check"><input type="checkbox" data-manage="editor-enabled"${form.enabled ? " checked" : ""}> ${escapeHtml(
     strings.setActive
   )}</label>
+        <label class="check"><input type="checkbox" data-manage="editor-match"${form.matchGrade ? " checked" : ""}> ${escapeHtml(
+    strings.setMatchGrade
+  )}</label>
       </div>
-      <div class="exchange-row"><span>${escapeHtml(strings.setChildren)}:</span> ${children}</div>
       <p class="hint small">${escapeHtml(strings.setChildrenHint)}</p>
       <div class="exchange-row">
         <button data-action="m-set-save"${state.busy ? " disabled" : ""}>${escapeHtml(strings.setSave)}</button>
@@ -3491,15 +3592,40 @@ function editor2(view, state) {
       </div>
     </div>`;
 }
-function whoGets(view) {
+function exceptionList(child, view, busy) {
+  if (!child.exceptions.length) return "";
+  const questions = new Map(view.resolution.tasks.map((task) => [task.id, task.question]));
+  const items = child.exceptions.map(
+    (id) => `<li>${escapeHtml(questions.get(id) || id)} ${button(
+      "m-show-again",
+      view.strings.showAgain,
+      ` data-child="${escapeHtml(child.id)}" data-task="${escapeHtml(id)}"`,
+      busy
+    )}</li>`
+  ).join("");
+  return `<details><summary>${escapeHtml(view.strings.exceptions)} (${child.exceptions.length})</summary>
+    <ul class="list">${items}</ul></details>`;
+}
+function whoGets(view, state) {
   const { strings, resolution } = view;
   if (!resolution.children.length) return "";
   const items = resolution.children.map((child) => {
-    const count = child.taskIds.length;
-    const what = count ? fill(strings.childOffered, { count }) : strings.childNone;
-    const show = count ? ` ${button("filter-child", strings.showTasks, ` data-child="${escapeHtml(child.id)}"`)}` : "";
+    const sets = resolution.taskSets.filter((set) => setReaches(set, child.id)).map((set) => set.name);
+    const practises = sets.length ? fill(strings.childSets, { sets: sets.join(", ") }) : strings.childNoSets;
+    const count = child.setTaskIds.length;
+    const what = count ? fill(strings.childCounts, { count, fit: child.taskIds.length }) : strings.childNone;
+    const show = child.taskIds.length ? ` ${button("filter-child", strings.showTasks, ` data-child="${escapeHtml(child.id)}"`)}` : "";
     const grade = child.grade === void 0 ? "" : ` (${fill(strings.gradeN, { grade: child.grade })})`;
-    return `<li><strong>${escapeHtml(child.name)}</strong>${escapeHtml(grade)}: ${escapeHtml(what)}${show}</li>`;
+    const math = `<label class="check small">${check(
+      "child-math",
+      ` data-child="${escapeHtml(child.id)}"`,
+      strings.generateMath,
+      child.generateMath,
+      state.busy
+    )} ${escapeHtml(strings.generateMath)}</label>`;
+    return `<li><strong>${escapeHtml(child.name)}</strong>${escapeHtml(grade)} ${escapeHtml(practises)}. ${escapeHtml(
+      what
+    )}${show}<br>${math}${exceptionList(child, view, state.busy)}</li>`;
   }).join("");
   return `<h3>${escapeHtml(strings.whoGets)}</h3>
     <p class="hint small">${escapeHtml(strings.whoGetsHint)}</p>
@@ -3516,10 +3642,22 @@ function renderSetsBlock(view) {
   const { strings, resolution } = view;
   const state = (_a = view.manage) != null ? _a : emptyManage();
   const sets = resolution.taskSets;
+  const heads = resolution.children.map(
+    (child) => `<th class="center">${escapeHtml(child.name)}<br><span class="muted small">${child.setTaskIds.length}/${child.taskIds.length}</span></th>`
+  ).join("");
+  const orphans = orphanIds(
+    resolution.tasks.map((task) => task.id),
+    sets
+  );
+  const orphanRow = orphans.length ? `<tr class="inactive"><td>${escapeHtml(strings.orphanRow)}</td><td>${orphans.length}</td>
+        <td colspan="${resolution.children.length + 4}" class="muted">${escapeHtml(
+    fill(strings.orphanHint, { count: orphans.length })
+  )}</td></tr>` : "";
   const table = sets.length ? `<div class="scroll"><table>
         <thead><tr><th>${escapeHtml(strings.setName)}</th><th>${escapeHtml(strings.tasks)}</th>
-          <th>${escapeHtml(strings.setChildren)}</th><th>${escapeHtml(strings.setActive)}</th><th></th></tr></thead>
-        <tbody>${sets.map((set) => setRow(set, view, state)).join("")}</tbody>
+          <th>${escapeHtml(strings.setActive)}</th><th>${escapeHtml(strings.setMatchGrade)}</th>
+          <th>${escapeHtml(strings.setAllColumn)}</th>${heads}<th></th></tr></thead>
+        <tbody>${sets.map((set) => setRow(set, view, state)).join("")}${orphanRow}</tbody>
       </table></div>` : `<p class="muted">${escapeHtml(strings.noTaskSets)}</p>`;
   const target2 = sets.length ? `<div class="toolbar"><label>${escapeHtml(strings.importTarget)}<select data-manage="target">${setOptions(
     sets,
@@ -3531,7 +3669,7 @@ function renderSetsBlock(view) {
     ${status2(state, "sets")}${table}
     ${state.editor ? editor2(view, state) : `<div class="exchange-row"><button data-action="m-set-new">${escapeHtml(strings.setNew)}</button></div>`}
     ${target2}
-    ${whoGets(view)}`;
+    ${whoGets(view, state)}`;
 }
 function renderSelectionBar(view, page) {
   var _a;
@@ -3545,6 +3683,14 @@ function renderSelectionBar(view, page) {
     strings.chooseSet
   )}</select>
       ${resolution.taskSets.length ? button("m-add", strings.addToSet, "", state.busy) + button("m-remove", strings.removeFromSet, "", state.busy) : ""}
+      <select data-manage="bulk-child" aria-label="${escapeHtml(strings.chooseChild)}"><option value="">${escapeHtml(
+    strings.chooseChild
+  )}</option>${resolution.children.map(
+    (child) => `<option value="${escapeHtml(child.id)}"${child.id === state.bulkChild ? " selected" : ""}>${escapeHtml(
+      child.name
+    )}</option>`
+  ).join("")}</select>
+      ${resolution.children.length ? button("m-hide", strings.hideForChild, "", state.busy) : ""}
       ${button("m-delete", strings.delete, ' class="danger"', state.busy)}
       ${button("m-select-none", strings.selectNone)}` : "";
   return `<div class="bulk exchange-row"><span class="muted">${escapeHtml(

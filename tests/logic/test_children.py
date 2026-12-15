@@ -24,6 +24,7 @@ from custom_components.lerntausch.logic import (
     CHILD_ID_KEY,
     CHILD_SUBENTRY_TYPE,
     FILTER_KEYS,
+    GENERATE_MATH_KEY,
     GRADE_KEY,
     HA_USER_ID_KEY,
     MIN_GRADE,
@@ -136,8 +137,9 @@ def test_subentry_type_and_keys() -> None:
             BIRTH_YEAR_KEY,
             SCHOOL_TYPE_KEY,
             *FILTER_KEYS,
+            GENERATE_MATH_KEY,
         ),
-        "the config keys are name, account link, birth year, school type plus the filters",
+        "the config keys are name, account link, birth year, school type, filters, math switch",
     )
     expect(CHILD_ID_KEY not in CHILD_DATA_KEYS, "the child id is the subentry's unique_id")
     expect(GRADE_KEY not in CHILD_DATA_KEYS, "the class is derived, not configured")
@@ -171,7 +173,7 @@ def test_normalise_gives_complete_data() -> None:
     """
     data = normalise_child_data({"name": " Ada "})
     expect(
-        set(data) == set(CHILD_DATA_KEYS) - set(FILTER_KEYS),
+        set(data) == set(CHILD_DATA_KEYS) - set(FILTER_KEYS) - {GENERATE_MATH_KEY},
         "the person's complete config shape is stored",
     )
     expect(not data.keys() & set(FILTER_KEYS), "a filter that says nothing is not stored")

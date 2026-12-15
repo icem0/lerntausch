@@ -58,14 +58,15 @@ from .selector import (
     results_for_child,
     task_grade,
 )
+from .selector_pool import task_offered
 from .task_filters import filter_lists, filters_configured, parse_filter_list, task_allowed
 from .task_sets import (
     TASK_SET_SUBENTRY_TYPE,
     TaskSet,
     normalise_task_set_data,
     reconcile_task_sets,
-    set_allows,
     set_id_for_name,
+    set_reaches,
     sets_of_task,
     task_set_from_subentry,
     task_set_to_subentry,
@@ -116,11 +117,12 @@ __all__ = [
     "reconcile_task_sets",
     "results_for_child",
     "seeded_random",
-    "set_allows",
+    "set_reaches",
     "set_id_for_name",
     "sets_of_task",
     "task_allowed",
     "task_grade",
+    "task_offered",
     "task_from_catalog",
     "task_set_from_subentry",
     "task_set_to_subentry",

@@ -317,18 +317,25 @@ The task management of the panel; all three are **parent-only**.
 | Command | Fields | Answer |
 | --- | --- | --- |
 | `lerntausch/delete_tasks` | `task_ids` (one or more), `config_entry_id` | `deleted`, `rules_updated`, `rules_removed` (privileges of rules left without a task) |
-| `lerntausch/save_task_set` | `set_id` (absent: a new set), `name`, `enabled`, `child_ids` (empty: every child), `task_ids` (replace), `add_task_ids`, `remove_task_ids`, `config_entry_id` | `set_id`, `name`, `enabled`, `child_ids`, `task_ids` |
+| `lerntausch/save_task_set` | `set_id` (absent: a new set), `name`, `enabled`, `all_children` (v0.16.0), `child_ids`, `match_grade` (v0.16.0), `task_ids` (replace), `add_task_ids`, `remove_task_ids`, `config_entry_id` | `set_id`, `name`, `enabled`, `all_children`, `child_ids`, `match_grade`, `task_ids` |
 | `lerntausch/delete_task_set` | `set_id`, `config_entry_id` | `set_id` |
+| `lerntausch/save_child_plan` (v0.16.0) | `child_id`, `hide_task_ids`, `show_task_ids`, `generate_math`, `config_entry_id` | `child_id`, `exceptions`, `generate_math` |
 
 Deleting a task also drops it from every rule, task set and child filter. Since
 v0.14.1 `delete_tasks` also takes a task the entry holds outside any subentry
 (a calculation the generator built, `math:g…`): it leaves the stored state with
 its open challenges and results. A task of kind `math` carries the `subject`
 `math` in `get_config` even without one of its own. A
-task set is a `task_set` config subentry. **Who gets a task:** a task in no set
-goes to every child whose class fits; a task in sets only to a child that one of
-its **enabled** sets is assigned to. `get_config` carries `task_sets`, the
-`sets` of each task and, per child, the `task_ids` the rotation may offer it.
+task set is a `task_set` config subentry. **Who gets a task (v0.16.0):** a child
+gets exactly the tasks of the **enabled** sets that tick it (`all_children` or
+`child_ids`), minus its exceptions (`blocked_task_ids` of the child); with
+`match_grade` only the tasks that fit its class (+-1). A task in no set goes to
+nobody (an entry without any set keeps the old rule: every task by class).
+`get_config` carries `task_sets`, the `sets` of each task and, per child, the
+`task_ids` the rotation may offer it, the `set_task_ids` of its sets whatever
+the class, its `exceptions` and `generate_math`. A one-time migration
+(`entry.data.assignment_version = 2`) puts tasks in no set into "Allgemein"
+(all children) and turns the old child filters into exceptions.
 
 ## `save_reward` / `delete_reward` / `save_choreops_child` (v0.15.0)
 

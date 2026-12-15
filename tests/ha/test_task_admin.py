@@ -122,8 +122,9 @@ def test_deleting_tasks_removes_every_reference() -> None:
     expect(result["rules_removed"] == ["tv"] and result["rules_updated"] == ["garten"], f"{result}")
     expect(_ids(entry, TASK_SUBENTRY_TYPE) == {"rechnen-3"}, "one task is left")
     expect(_ids(entry, RULE_SUBENTRY_TYPE) == {"garten"}, "the empty rule is gone")
-    (task_set,) = coordinator.state.task_sets
-    expect(task_set.set_id == saved["set_id"] and task_set.task_ids == (), "the set forgot them")
+    sets = {one.set_id: one for one in coordinator.state.task_sets}
+    expect(sets[str(saved["set_id"])].task_ids == (), "the set forgot them")
+    expect(sets["satz-allgemein"].task_ids == ("rechnen-3",), "so did Allgemein")
     expect({t.task_id for t in coordinator.state.tasks} == {"rechnen-3"}, "the state follows")
 
 
@@ -149,27 +150,34 @@ def test_a_child_is_refused(command: str, fields: dict[str, object]) -> None:
     with pytest.raises(PermissionsRequired, match="parent"):
         _ws(hass, ANNA, command, **fields)
     expect(len(_ids(entry, TASK_SUBENTRY_TYPE)) == 3, "nothing deleted")
-    expect(not _ids(entry, TASK_SET_SUBENTRY_TYPE), "nothing created")
+    expect(_ids(entry, TASK_SET_SUBENTRY_TYPE) == {"satz-allgemein"}, "nothing created")
 
 
 def test_a_set_assigns_its_tasks_to_its_children() -> None:
-    """The set for Anna keeps its tasks away from Ben; switched off, from Anna too."""
+    """Only the ticked children get a set's tasks; a task in no set reaches nobody."""
     hass, entry, coordinator = _setup()
+    expect(_ids(entry, TASK_SET_SUBENTRY_TYPE) == {"satz-allgemein"}, "the import used Allgemein")
+    _ws(hass, ADMIN, CMD_SAVE_TASK_SET, set_id="satz-allgemein", remove_task_ids=["rechnen-3"])
     saved = _ws(hass, ADMIN, CMD_SAVE_TASK_SET, name="Anna Mathe", child_ids=["anna"])
     set_id = str(saved["set_id"])
-    _ws(hass, ADMIN, CMD_SAVE_TASK_SET, set_id=set_id, add_task_ids=["rechnen-1", "rechnen-2"])
+    _ws(hass, ADMIN, CMD_SAVE_TASK_SET, set_id=set_id, add_task_ids=["rechnen-3"])
     config = _ws(hass, ADMIN, CMD_GET_CONFIG)
     offered = {child["child_id"]: child["task_ids"] for child in config["children"]}
     expect(set(offered["anna"]) == {"rechnen-1", "rechnen-2", "rechnen-3"}, f"Anna: {offered}")
-    expect(offered["ben"] == ["rechnen-3"], f"Ben gets the free task only: {offered}")
-    expect(config["task_sets"][0]["name"] == "Anna Mathe", "the panel lists the set")
+    expect(set(offered["ben"]) == {"rechnen-1", "rechnen-2"}, f"Ben: Allgemein only: {offered}")
+    names = {one["name"] for one in config["task_sets"]}
+    expect(names == {"Allgemein", "Anna Mathe"}, f"the panel lists the sets: {names}")
     sets = {task["task_id"]: task["sets"] for task in config["tasks"]}
-    expect(sets["rechnen-1"] == [set_id] and sets["rechnen-3"] == [], f"membership: {sets}")
-    _ws(hass, ADMIN, CMD_SAVE_TASK_SET, set_id=set_id, enabled=False, remove_task_ids=["rechnen-2"])
-    (task_set,) = coordinator.state.task_sets
-    expect(not task_set.enabled and task_set.task_ids == ("rechnen-1",), f"changed: {task_set}")
+    expect(sets["rechnen-3"] == [set_id], f"membership: {sets}")
+    _ws(hass, ADMIN, CMD_SAVE_TASK_SET, set_id=set_id, remove_task_ids=["rechnen-3"])
+    config = _ws(hass, ADMIN, CMD_GET_CONFIG)
+    offered = {child["child_id"]: child["task_ids"] for child in config["children"]}
+    expect("rechnen-3" not in offered["anna"], f"in no set: nobody gets it: {offered}")
+    _ws(hass, ADMIN, CMD_SAVE_TASK_SET, set_id="satz-allgemein", enabled=False)
+    sets_now = {one.set_id: one for one in coordinator.state.task_sets}
+    expect(not sets_now["satz-allgemein"].enabled, "switched off")
     _ws(hass, ADMIN, CMD_DELETE_TASK_SET, set_id=set_id)
-    expect(not _ids(entry, TASK_SET_SUBENTRY_TYPE), "the set is gone")
+    expect(_ids(entry, TASK_SET_SUBENTRY_TYPE) == {"satz-allgemein"}, "the set is gone")
     expect(len(_ids(entry, TASK_SUBENTRY_TYPE)) == 3, "its tasks stay")
 
 
@@ -180,7 +188,7 @@ def test_a_set_may_not_name_what_the_entry_does_not_know() -> None:
                    {"set_id": "nope", "enabled": False}):
         with pytest.raises(ServiceValidationError):
             _ws(hass, ADMIN, CMD_SAVE_TASK_SET, **fields)
-    expect(not _ids(entry, TASK_SET_SUBENTRY_TYPE), "nothing written")
+    expect(_ids(entry, TASK_SET_SUBENTRY_TYPE) == {"satz-allgemein"}, "nothing written")
 
 
 def test_the_import_fills_a_set_and_the_export_reads_one() -> None:
@@ -191,8 +199,8 @@ def test_the_import_fills_a_set_and_the_export_reads_one() -> None:
     result = _ws(hass, ADMIN, CMD_IMPORT_TASKS, document=deck)
     expect(result["set_id"] == "satz-einmaleins", f"the deck became a set: {result}")
     _ws(hass, ADMIN, CMD_IMPORT_TASKS, document=DOCUMENT, set_name="einmaleins")
-    (task_set,) = coordinator.state.task_sets
-    expect(len(task_set.task_ids) == 3, "the same set, found by its name")
+    sets = {one.set_id: one for one in coordinator.state.task_sets}
+    expect(len(sets["satz-einmaleins"].task_ids) == 3, "the same set, found by its name")
     _ws(hass, ADMIN, CMD_SAVE_TASK_SET, set_id="satz-einmaleins", task_ids=["rechnen-2"])
     exported = _ws(hass, ADMIN, CMD_EXPORT_TASKS, set_id="satz-einmaleins")
     document = exported["document"]
@@ -200,7 +208,7 @@ def test_the_import_fills_a_set_and_the_export_reads_one() -> None:
     expect(document["deck"] == "Einmaleins", "the set's name is the deck")
     with pytest.raises(ServiceValidationError):
         _ws(hass, ADMIN, CMD_EXPORT_TASKS, set_id="nope")
-    expect(len(_ids(entry, TASK_SET_SUBENTRY_TYPE)) == 1, "still one set")
+    expect(len(_ids(entry, TASK_SET_SUBENTRY_TYPE)) == 2, "still Allgemein and the deck")
 
 
 def _with_generated_task(

@@ -39,7 +39,7 @@ from typing import TYPE_CHECKING, Any
 from .logic.catalog import catalog_topics_of
 from .logic.catalog_query import task_subject_of
 from .logic.selector import offered_task_ids
-from .logic.task_sets import sets_of_task
+from .logic.task_sets import set_reaches, sets_of_task
 from .ws_payload_filter import sanitize_task_payload
 
 if TYPE_CHECKING:
@@ -51,10 +51,34 @@ if TYPE_CHECKING:
 __all__ = ["config_view"]
 
 
+def _set_task_ids(child: Child, state: State) -> list[str]:
+    """Return the tasks of the child's sets, its exceptions left out, any class."""
+    reached = {
+        task_id
+        for one in state.task_sets
+        if set_reaches(one, child.child_id)
+        for task_id in one.task_ids
+    }
+    hidden = set(child.blocked_task_ids)
+    return [
+        task.task_id for task in state.tasks
+        if task.task_id in reached and task.task_id not in hidden
+    ]
+
+
 def _child_view(child: Child, state: State) -> dict[str, Any]:
-    """Return the record of one child, with the configured tasks the rotation offers it."""
+    """
+    Return the record of one child, with the configured tasks the rotation offers it.
+
+    ``set_task_ids`` are the tasks of its sets whatever their class (the
+    "34 tasks" of the panel), ``task_ids`` the ones that reach it ("28 fit
+    its class"); ``exceptions`` are the tasks hidden for it alone.
+    """
     return {
         "task_ids": list(offered_task_ids(state, child)),
+        "set_task_ids": _set_task_ids(child, state),
+        "exceptions": list(child.blocked_task_ids),
+        "generate_math": child.generate_math,
         "child_id": child.child_id,
         "name": child.name,
         "ha_user_id": child.ha_user_id,
@@ -92,11 +116,13 @@ def _task_view(task: Task, sets: tuple[TaskSet, ...] = ()) -> dict[str, Any]:
 
 
 def _task_set_view(task_set: TaskSet) -> dict[str, Any]:
-    """Return the record of one task set: its name, its switch, its children and tasks."""
+    """Return the record of one task set: its name, its switches, its children and tasks."""
     return {
         "set_id": task_set.set_id,
         "name": task_set.name,
         "enabled": task_set.enabled,
+        "all_children": task_set.all_children,
+        "match_grade": task_set.match_grade,
         "child_ids": list(task_set.child_ids),
         "task_ids": list(task_set.task_ids),
     }

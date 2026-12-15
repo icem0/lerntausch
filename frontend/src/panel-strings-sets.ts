@@ -59,21 +59,42 @@ export interface TaskSetStrings {
   /** %count% and %name% are replaced. */
   addedToSet: string;
   removedFromSet: string;
+  /** v0.16.0: the table sets x children, the child's plan, the exceptions. */
+  setAllColumn: string;
+  setMatchGrade: string;
+  orphanRow: string;
+  /** %count% is replaced. */
+  orphanHint: string;
+  /** %count% and %fit% are replaced. */
+  childCounts: string;
+  /** %sets% is replaced. */
+  childSets: string;
+  childNoSets: string;
+  generateMath: string;
+  exceptions: string;
+  showAgain: string;
+  hideForChild: string;
+  chooseChild: string;
+  /** %count% and %name% are replaced. */
+  hiddenFor: string;
+  /** %name% is replaced. */
+  shownFor: string;
+  planSaved: string;
 }
 
 export const TASK_SETS_DE: TaskSetStrings = {
   taskSets: "Aufgabensätze",
   taskSetsHint:
-    "Ein Aufgabensatz bündelt Aufgaben und legt fest, welche Kinder sie bekommen. Aufgaben ohne Satz " +
-    "bekommen alle Kinder, deren Klasse passt. Gehört eine Aufgabe zu Sätzen, bekommt sie nur ein Kind, " +
-    "dem einer dieser Sätze zugewiesen ist, und nur solange der Satz aktiv ist.",
+    "Ein Kind bekommt genau die Aufgaben der aktiven Sätze, die in seiner Spalte angehakt sind. " +
+    "„An Klasse anpassen“ gibt nur Aufgaben passend zur Klasse (±1), sonst alle des Satzes. " +
+    "Aufgaben ohne Satz bekommt niemand.",
   noTaskSets:
     "Noch keine Aufgabensätze. Lege einen an und ordne ihm unten Aufgaben zu, oder importiere eine " +
     "Datei mit Deck-Namen.",
   setName: "Name",
   setChildren: "Kinder",
   setAllChildren: "alle Kinder",
-  setChildrenHint: "Kein Kind angehakt heißt: für alle Kinder.",
+  setChildrenHint: "Die Kinder hakst du in der Tabelle an.",
   setActive: "Aktiv",
   setInactive: "inaktiv",
   setNew: "Neuer Aufgabensatz",
@@ -82,7 +103,7 @@ export const TASK_SETS_DE: TaskSetStrings = {
   setCancel: "Abbrechen",
   setExport: "Exportieren",
   setDeleteConfirm:
-    "Aufgabensatz „%name%“ löschen? Die Aufgaben bleiben erhalten; ohne anderen Satz gehen sie wieder an alle Kinder.",
+    "Aufgabensatz „%name%“ löschen? Die Aufgaben bleiben erhalten; ohne anderen Satz bekommt sie niemand.",
   setSaved: "Aufgabensatz „%name%“ gespeichert.",
   setDeleted: "Aufgabensatz gelöscht.",
   setColumn: "Sätze",
@@ -90,15 +111,15 @@ export const TASK_SETS_DE: TaskSetStrings = {
   noSet: "Ohne Satz",
   childFilter: "Für Kind",
   allChildren: "Alle Kinder",
-  whoGets: "Wer bekommt was",
+  whoGets: "Was übt jedes Kind",
   whoGetsHint:
-    "So viele eingerichtete Aufgaben kann die Rotation jedem Kind gerade anbieten: passend zur Klasse, " +
-    "zu den Aufgabensätzen und zu den Filtern des Kindes.",
+    "Die Sätze aus der Tabelle, abzüglich der Aufgaben, die du für ein Kind ausgeblendet hast " +
+    "(Aufgaben unten anhaken, „Für Kind ausblenden“).",
   childOffered: "%count% Aufgaben",
-  childNone: "keine eigenen Aufgaben, bekommt Rechenaufgaben seiner Klasse",
+  childNone: "keine passenden Aufgaben",
   showTasks: "Zeigen",
   importTarget: "Neue Aufgaben aus Import und KI-Generator kommen in",
-  importTargetNone: "keinen Satz (Import: Deck-Name der Datei)",
+  importTargetNone: "Deck-Name der Datei, sonst „Allgemein“",
   selected: "%count% ausgewählt",
   selectPage: "Alle auf dieser Seite auswählen",
   selectMatches: "Alle %count% Treffer auswählen",
@@ -114,20 +135,35 @@ export const TASK_SETS_DE: TaskSetStrings = {
   deletedRules: "Mit gelöschte Regeln: %rules%.",
   addedToSet: "%count% Aufgaben zu „%name%“ hinzugefügt.",
   removedFromSet: "%count% Aufgaben aus „%name%“ entfernt.",
+  setAllColumn: "Alle (auch neue Kinder)",
+  setMatchGrade: "An Klasse anpassen",
+  orphanRow: "Ohne Satz",
+  orphanHint: "%count% Aufgaben sind in keinem Satz und gehen an niemanden.",
+  childCounts: "%count% Aufgaben, davon %fit% passend zur Klasse",
+  childSets: "übt: %sets%",
+  childNoSets: "kein Satz angehakt",
+  generateMath: "Wenn nichts passt: Rechenaufgaben erzeugen",
+  exceptions: "Ausgeblendet",
+  showAgain: "Wieder einblenden",
+  hideForChild: "Für Kind ausblenden",
+  chooseChild: "Kind wählen …",
+  hiddenFor: "%count% Aufgaben für %name% ausgeblendet.",
+  shownFor: "Für %name% gespeichert.",
+  planSaved: "Gespeichert.",
 };
 
 export const TASK_SETS_EN: TaskSetStrings = {
   taskSets: "Task sets",
   taskSetsHint:
-    "A task set groups tasks and decides which children get them. Tasks in no set go to every child " +
-    "whose class fits. A task in sets goes only to a child one of those sets is assigned to, and only " +
-    "while the set is active.",
+    "A child gets exactly the tasks of the active sets ticked in its column. “Match the class” " +
+    "gives only tasks that fit the class (±1), otherwise every task of the set. Tasks in no set go " +
+    "to nobody.",
   noTaskSets:
     "No task sets yet. Create one and add tasks to it below, or import a file with a deck name.",
   setName: "Name",
   setChildren: "Children",
   setAllChildren: "all children",
-  setChildrenHint: "No child ticked means: for every child.",
+  setChildrenHint: "Tick the children in the table.",
   setActive: "Active",
   setInactive: "inactive",
   setNew: "New task set",
@@ -136,7 +172,7 @@ export const TASK_SETS_EN: TaskSetStrings = {
   setCancel: "Cancel",
   setExport: "Export",
   setDeleteConfirm:
-    "Delete the task set “%name%”? The tasks stay; without another set they go to every child again.",
+    "Delete the task set “%name%”? The tasks stay; without another set nobody gets them.",
   setSaved: "Task set “%name%” saved.",
   setDeleted: "Task set deleted.",
   setColumn: "Sets",
@@ -144,15 +180,15 @@ export const TASK_SETS_EN: TaskSetStrings = {
   noSet: "No set",
   childFilter: "For child",
   allChildren: "All children",
-  whoGets: "Who gets what",
+  whoGets: "What each child practises",
   whoGetsHint:
-    "How many configured tasks the rotation can offer each child right now: by class, task sets and " +
-    "the child's filters.",
+    "The sets of the table, minus the tasks you hid for a child (tick tasks below, “Hide for " +
+    "child”).",
   childOffered: "%count% tasks",
-  childNone: "no own tasks, gets math questions of its class",
+  childNone: "no fitting tasks",
   showTasks: "Show",
   importTarget: "New tasks from the import and the AI generator go into",
-  importTargetNone: "no set (import: the file's deck name)",
+  importTargetNone: "the file's deck name, else “Allgemein”",
   selected: "%count% selected",
   selectPage: "Select all on this page",
   selectMatches: "Select all %count% matches",
@@ -168,6 +204,21 @@ export const TASK_SETS_EN: TaskSetStrings = {
   deletedRules: "Rules deleted with them: %rules%.",
   addedToSet: "%count% tasks added to “%name%”.",
   removedFromSet: "%count% tasks removed from “%name%”.",
+  setAllColumn: "All (also new children)",
+  setMatchGrade: "Match the class",
+  orphanRow: "No set",
+  orphanHint: "%count% tasks are in no set and go to nobody.",
+  childCounts: "%count% tasks, %fit% of them fit the class",
+  childSets: "practises: %sets%",
+  childNoSets: "no set ticked",
+  generateMath: "When nothing fits: generate math questions",
+  exceptions: "Hidden",
+  showAgain: "Show again",
+  hideForChild: "Hide for child",
+  chooseChild: "Choose a child …",
+  hiddenFor: "%count% tasks hidden for %name%.",
+  shownFor: "Saved for %name%.",
+  planSaved: "Saved.",
 };
 
 /** The snake-case name of a field in the backend translations. */

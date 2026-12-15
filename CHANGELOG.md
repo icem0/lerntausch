@@ -6,6 +6,28 @@ Alle nennenswerten Änderungen an LernTausch. Format nach
 Version stehen in `docs/RELEASE-v<version>.md` und auf der
 [Release-Seite](https://github.com/icem0/lerntausch/releases).
 
+## [0.16.0] - 2026-12-15
+
+### Geändert
+
+- **Nur Aufgabensätze weisen Aufgaben zu**: Ein Kind bekommt genau die Aufgaben der
+  aktiven Sätze, die bei ihm angehakt sind. Aufgaben ohne Satz bekommt niemand.
+- Neue Tabelle **Sätze × Kinder** mit „Alle (auch neue Kinder)“, „Aktiv“ und dem neuen
+  Schalter **„An Klasse anpassen“** je Satz; je Kind „Aufgaben / davon passend“.
+- **Ausnahmen statt Kinderfilter**: Aufgaben ankreuzen, „Für Kind ausblenden“; beim
+  Kind „Wieder einblenden“. Die Filterfelder sind aus dem Kinder-Formular entfernt.
+- Schalter je Kind **„Wenn nichts passt: Rechenaufgaben erzeugen“**.
+- Neue Aufgaben (Import, KI, Einstellungen, Katalog) landen immer in einem Satz
+  (Deck-Name oder „Allgemein“); der gewählte Ziel-Satz bleibt gespeichert.
+
+### Migration
+
+- Einmalig beim Start: Aufgaben ohne Satz kommen in „Allgemein“ (für alle Kinder),
+  alte Sätze ohne Kinder gelten für alle, die Filter der Kinder werden zu Ausnahmen.
+  Jedes Kind bekommt danach dieselben Aufgaben wie vorher.
+
+Details: [`docs/RELEASE-v0.16.0.md`](docs/RELEASE-v0.16.0.md).
+
 ## [0.15.0] - 2026-12-15
 
 ### Neu

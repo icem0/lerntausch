@@ -78,8 +78,8 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from .generators import seeded_random
-from .selector_pool import build_pool, grade_ok, is_generated, task_grade
-from .task_filters import filters_configured, task_allowed
+from .selector_pool import build_pool, grade_ok, is_generated, task_grade, task_offered
+from .task_filters import filters_configured
 from .timestamps import parse_timestamp
 from .validation import MAX_GRADE, MIN_GRADE, clamp_streak, validate_grade, validate_streak
 
@@ -195,7 +195,7 @@ def _eligible_lists(
         matching = [
             task
             for task in pool
-            if grade_ok(grade, task) and task_allowed(child, task, state.task_sets)
+            if task_offered(child, grade, task, state.task_sets)
         ]
         source.shuffle(matching)
         eligible[child.child_id] = matching
@@ -366,7 +366,5 @@ def offered_task_ids(state: State, child: Child) -> tuple[str, ...]:
     return tuple(
         task.task_id
         for task in state.tasks
-        if not is_generated(task)
-        and grade_ok(grade, task)
-        and task_allowed(child, task, state.task_sets)
+        if not is_generated(task) and task_offered(child, grade, task, state.task_sets)
     )
