@@ -37,7 +37,11 @@ from homeassistant.helpers import selector
 from custom_components.lerntausch.config_flow import LernTauschConfigFlow
 from custom_components.lerntausch.const import NOTIFY_SERVICE_KEY
 from custom_components.lerntausch.flow_approvers import approver_options
-from custom_components.lerntausch.flow_notify import notify_service_options
+from custom_components.lerntausch.flow_notify import (
+    NO_TARGET,
+    NO_TARGET_LABEL,
+    notify_service_options,
+)
 from custom_components.lerntausch.flow_parents import (
     LernTauschParentSubentryFlow,
     parent_schema,
@@ -195,12 +199,14 @@ def test_the_notify_dropdown_lists_the_registered_services() -> None:
         == [
             {"value": name, "label": label}
             for name, label in asyncio.run(notify_service_options(hass))
-        ],
-        "the registered notify services are offered by their call name",
+        ]
+        + [{"value": NO_TARGET, "label": NO_TARGET_LABEL}],
+        "the registered notify services are offered by their call name, "
+        "and the empty choice comes last",
     )
     expect(
-        _dropdown_values(dropdown) == ["mobile_app_cem"],
-        "persistent_notification is not offered",
+        _dropdown_values(dropdown) == ["mobile_app_cem", NO_TARGET],
+        "persistent_notification is not offered, and the empty choice is",
     )
 
 

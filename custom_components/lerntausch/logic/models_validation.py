@@ -19,12 +19,14 @@ from .validation import (
     MIN_GRADE,
     validate_attempt_count,
     validate_birth_year,
+    validate_counter,
     validate_expiry_minutes,
     validate_grade,
     validate_lockout_count,
     validate_lockout_minutes,
     validate_max_attempts,
     validate_optional_text,
+    validate_points,
     validate_result_attempts,
     validate_school_type,
     validate_streak,
@@ -54,6 +56,14 @@ def validate_child(child: Child) -> Child:
         validate_school_type(child.school_type)
     validate_lockout_count(child.lockout_count, "child.lockout_count")
     validate_streak(child.streak, "child.streak")
+    # The gamification of AP86: counters that count and a day that is a date.
+    validate_points(child.points, "child.points")
+    validate_counter(child.total_solved, "child.total_solved")
+    validate_counter(child.total_correct, "child.total_correct")
+    validate_counter(child.day_streak, "child.day_streak")
+    if child.last_active_day is not None:
+        validate_text(child.last_active_day, "child.last_active_day")
+    _require_unique("child.badges", child.badges)
     _require_unique("child.privileges", child.privileges)
     # The four filter lists. An empty list means "no filter"
     # and is therefore valid; inside a list every entry has to be a real,

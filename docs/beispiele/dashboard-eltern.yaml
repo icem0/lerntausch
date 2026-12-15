@@ -14,14 +14,11 @@ views:
     path: eltern
     icon: mdi:school
     cards:
-      # Die Elternkarte: offene Freigaben und die Statistik aller Kinder.
-      # Sie spricht für ein Kind (child_entity), zeigt Freigaben und
-      # Statistik aber für alle.
-      - type: custom:lerntausch-cards
-        child_entity: sensor.anna_status
-        title: Freigaben und Statistik
-        show_approvals: true
-        show_statistics: true
+      # Die Elternkarte: die offenen Freigaben (mit Freigeben und Ablehnen)
+      # und der Stand aller Kinder -- Level, Punkte, Serie und die Woche.
+      # Sie braucht keine Auswahl: sie zeigt alle Kinder.
+      - type: custom:lerntausch-parent-card
+        title: LernTausch
 
       # Je Kind eine Kachel mit dem Fortschritt als Feature.
       - type: grid

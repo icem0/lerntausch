@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from .approval import Approval, approval_of, is_approved, is_pending
 from .approvals import approve_result, deny_result, pending_approvals
+from .badges import BADGES, Badge, BadgeFacts, badge_catalog, badge_def, new_badges
 from .history import history_days_from_options, prune_history
 from .models import (
     Challenge,
@@ -41,6 +42,14 @@ from .models import (
     validate_state,
     validate_task,
     validate_task_result,
+)
+from .points import (
+    LEVEL_THRESHOLDS,
+    Level,
+    ScoringRules,
+    day_streak_update,
+    level_of,
+    points_for,
 )
 from .progress import (
     apply_lockout,
@@ -85,6 +94,8 @@ from .workflow import (
 from .workflow_phases import advance_expiry, is_expiry_miss
 
 __all__ = [
+    "BADGES",
+    "LEVEL_THRESHOLDS",
     "MAX_GRADE",
     "MAX_LOCKOUT_MINUTES",
     "MIN_BIRTH_YEAR",
@@ -95,12 +106,16 @@ __all__ = [
     "MIN_STATE_VERSION",
     "SCHOOL_TYPES",
     "Approval",
+    "Badge",
+    "BadgeFacts",
     "Challenge",
     "ChallengeExpiredError",
     "ChallengePhase",
     "Child",
+    "Level",
     "Rule",
     "SchoolType",
+    "ScoringRules",
     "State",
     "Task",
     "TaskKind",
@@ -110,19 +125,25 @@ __all__ = [
     "apply_lockout",
     "approval_of",
     "approve_result",
+    "badge_catalog",
+    "badge_def",
     "challenge_from_json",
     "child_from_json",
     "clamp_streak",
     "class_for_birth_year",
     "counts_for_class",
+    "day_streak_update",
     "deny_result",
     "fold_answer",
     "history_days_from_options",
     "is_approved",
     "is_expiry_miss",
     "is_pending",
+    "level_of",
     "lockout_minutes_for",
+    "new_badges",
     "pending_approvals",
+    "points_for",
     "prune_history",
     "reset_lockout",
     "rule_from_json",

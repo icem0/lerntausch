@@ -33,7 +33,9 @@ What one link subentry configures:
   such a link -- and the bridge simply watches nothing for it.
 * ``approver_name`` -- optional: the ChoreOps approver the mapping uses.
   ``None`` means "the default approver of the mapping", which is what AP76
-  falls back to.
+  falls back to. A mapping without one is still a working mapping: the
+  report falls back to the name of the deciding account, because the approver
+  name is only the label ChoreOps writes into its log.
 * ``cost_override`` -- optional number: the points the reward costs, when it
   should differ from the one ChoreOps knows. ``0`` is a real value -- a gifted
   reward -- so "not set" (``None``) and "free" (``0``) are different things.

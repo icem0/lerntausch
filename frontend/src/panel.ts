@@ -26,6 +26,9 @@
  * gives every read a deadline and lets a new read supersede a pending one.
  */
 
+import { LitElement, html, type TemplateResult } from "lit";
+import { unsafeHTML } from "lit/directives/unsafe-html.js";
+
 import { errorMessage } from "./card-model";
 import {
   type PanelDocument,
@@ -41,7 +44,6 @@ import {
   type PanelViewState,
   SETTINGS_PATH,
   isPanelTab,
-  panelRenderKey,
   renderPanel,
 } from "./panel-view";
 import { panelStringsFor } from "./panel-strings";
@@ -64,8 +66,20 @@ const GET_CONFIG = "lerntausch/get_config";
 /** The deadline of one read (ms): an unanswered read is given up and offered again. */
 const READ_TIMEOUT_MS = 10000;
 
-/** The panel element: the page under **Settings > Devices & services**. */
-export class LernTauschPanel extends HTMLElement {
+/**
+ * The panel element: the page under **Settings > Devices & services**.
+ *
+ * Since **AP93b** it is a **Lit element**: the render is reactive, and the
+ * markup is the one the page renderers build (they are pure functions and
+ * they stay). The two things the port buys:
+ *
+ * - the panel needs no **render key** any more -- Lit decides when a render
+ *   is needed, and the panel only says "the state changed";
+ * - the **caret** of the search field stays: the partial renders (the
+ *   results of the task page) write into the DOM **after** the render of
+ *   Lit, so the toolbar is never rebuilt while the parent types.
+ */
+export class LernTauschPanel extends LitElement {
   private _hass?: PanelHass;
   private _panel?: PanelInfo;
   private _resolution: PanelResolution = resolvePanel(undefined);
@@ -80,7 +94,6 @@ export class LernTauschPanel extends HTMLElement {
   private _failed = false;
   private _loaded = false;
   private _loadedEntryId?: string;
-  private _renderKey = "";
   /**
    * The number of the read that is running.
    *
@@ -131,9 +144,16 @@ export class LernTauschPanel extends HTMLElement {
   private readonly _rewards = new RewardEditor(() => this._rerender(), () => void this._load(true));
   private readonly _exercises = new ExerciseEditor(() => this._rerender(), () => void this._load(true));
 
-  constructor() {
-    super();
-    const root = this.attachShadow({ mode: "open" });
+  /**
+   * The events of the panel come from the shadow root: the page renders its
+   * buttons and fields with \`data-action\`, \`data-filter\` and friends.
+   *
+   * The shadow root is created by **Lit** -- with the first update, not in the
+   * constructor -- so the listeners go there afterwards. A second
+   * \`attachShadow\` would be an error.
+   */
+  protected override firstUpdated(): void {
+    const root = this.renderRoot as ShadowRoot;
     root.addEventListener("click", (event) => this._onClick(event));
     root.addEventListener("input", (event) => this._onInput(event));
     root.addEventListener("change", (event) => this._onInput(event));
@@ -146,7 +166,8 @@ export class LernTauschPanel extends HTMLElement {
    * example adding a child under "Configure". Coming back reads the document
    * again, so the new child is there without pressing "Reload".
    */
-  connectedCallback(): void {
+  override connectedCallback(): void {
+    super.connectedCallback();
     if (this._loaded) void this._load(true);
   }
 
@@ -198,7 +219,6 @@ export class LernTauschPanel extends HTMLElement {
     const hass = this._hass;
     if (!hass) return;
     if (!(await this._strings.load(hass, this._language()))) return;
-    this._renderKey = "";
     this._render();
   }
 
@@ -323,19 +343,23 @@ export class LernTauschPanel extends HTMLElement {
 
   /** Render the whole panel again, whatever the key says. */
   private _rerender(): void {
-    this._renderKey = "";
     this._render();
   }
 
-  /** Render the panel. */
+  /**
+   * Render the panel.
+   *
+   * Lit decides whether a render is needed -- the panel only says that the
+   * state changed. The markup comes from the page renderers (they are pure
+   * functions and their tests stay).
+   */
+  protected override render(): TemplateResult {
+    return html`${unsafeHTML(renderPanel(this._view()))}`;
+  }
+
+  /** Say that the state changed: Lit renders again. */
   private _render(): void {
-    const root = this.shadowRoot;
-    if (!root) return;
-    const view = this._view();
-    const key = panelRenderKey(view);
-    if (key === this._renderKey) return;
-    this._renderKey = key;
-    root.innerHTML = renderPanel(view);
+    this.requestUpdate();
   }
 
   /**
@@ -345,14 +369,17 @@ export class LernTauschPanel extends HTMLElement {
    * while the parent types. Without the container the whole panel renders.
    */
   private _renderResults(): void {
-    const container = this.shadowRoot?.querySelector<HTMLElement>(".task-results");
-    if (!container) {
-      this._render();
-      return;
-    }
-    const view = this._view();
-    this._renderKey = panelRenderKey(view);
-    container.innerHTML = renderTaskResults(view);
+    // **Nach** dem Render von Lit: sonst schreibt der Teil-Render in einen
+    // DOM, den Lit im selben Moment ersetzt -- und der Cursor des
+    // Suchfeldes waere weg.
+    void this.updateComplete.then(() => {
+      const container = this.shadowRoot?.querySelector<HTMLElement>(".task-results");
+      if (!container) {
+        this._render();
+        return;
+      }
+      container.innerHTML = renderTaskResults(this._view());
+    });
   }
 
   /** Render the exchange block only, so the pasted text keeps its caret. */
@@ -362,13 +389,14 @@ export class LernTauschPanel extends HTMLElement {
 
   /** Render one block of the task page only; the whole panel when it is not there. */
   private _renderBlock(selector: string, markup: () => string): void {
-    const container = this.shadowRoot?.querySelector<HTMLElement>(selector);
-    if (container) {
-      container.innerHTML = markup();
-      return;
-    }
-    this._renderKey = "";
-    this._render();
+    void this.updateComplete.then(() => {
+      const container = this.shadowRoot?.querySelector<HTMLElement>(selector);
+      if (container) {
+        container.innerHTML = markup();
+        return;
+      }
+      this._render();
+    });
   }
 
   /** Store (a picked file) or remove (``null``) the picture of a task, then read again. */
@@ -414,7 +442,6 @@ export class LernTauschPanel extends HTMLElement {
     else if (action?.startsWith("x-") && element) this._exercises.action(action, element, this._rewardContext());
     else if (action === "filter-child") {
       this._taskQuery = { ...this._taskQuery, child: element?.dataset.child ?? "", page: 1 };
-      this._renderKey = "";
       this._render();
     } else if (action === "image-remove") void this._setImage(element?.dataset.task ?? "", null);
     else if (action === "tab" && isPanelTab(element?.dataset.tab)) this._showTab(element.dataset.tab);
@@ -423,7 +450,6 @@ export class LernTauschPanel extends HTMLElement {
       this._renderResults();
     } else if (action === "reset-filters") {
       this._taskQuery = { ...defaultTaskQuery(), group: this._taskQuery.group, pageSize: this._taskQuery.pageSize };
-      this._renderKey = "";
       this._render();
     } else if (action === "settings") {
       event.preventDefault();

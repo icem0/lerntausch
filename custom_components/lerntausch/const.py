@@ -42,7 +42,6 @@ NOTIFICATION_EVENTS: tuple[str, ...] = (
     "approval",
     "expired",
     "lockout",
-    "exercise",
 )
 # The events the layer renders for the **child's own** target today: the
 # two things a child can act on. The outcome, the expired window and the lockout
@@ -65,9 +64,6 @@ NOTIFICATION_KINDS: tuple[str, ...] = (*NOTIFICATION_EVENTS, "approver")
 # in the sidebar without any external notify integration (ChoreOps does the same,
 # see docs/choreops_api.md §2 "Notifications (outgoing)").
 NOTIFICATION_KINDS_APPROVER: frozenset[str] = frozenset({"approver"})
-# v0.17.2: the end of an exercise run goes to both roles, from its own watcher
-# (``exercise_events.py``): named to the child's own target, generic to parents.
-NOTIFICATION_KINDS_EXERCISE: frozenset[str] = frozenset({"exercise"})
 # ChoreOps also stores a per-user importance (min|low|default|high|max plus a
 # stored-only ``none``); LernTausch has no such config key (``logic/children.py``
 # CHILD_DATA_KEYS), so no importance is shipped here.
@@ -125,6 +121,10 @@ EVENT_REWARD_GRANTED = "lerntausch_reward_granted"
 EVENT_REWARD_DENIED = "lerntausch_reward_denied"
 # v0.17.2: a run of an exercise started, passed, failed or expired (its period ended).
 EVENT_EXERCISE_PREFIX = "lerntausch_exercise_"
+#: The gamification events of AP87: the points a child earned and the level
+#: it reached. They carry handles and numbers only -- never an answer.
+EVENT_POINTS_EARNED = "lerntausch_points_earned"
+EVENT_LEVEL_UP = "lerntausch_level_up"
 
 # The frontend layer: one bundled JS module built out of the Lit/TS
 # sources in the repo's ``frontend/`` and shipped **inside** the integration
@@ -143,7 +143,7 @@ FRONTEND_ASSET_URL_PATHS: tuple[str, ...] = (FRONTEND_MODULE_URL_PATH,)
 # asset is served with long-lived cache headers, so a new build only reaches a
 # browser once this version changes. It is the release version ``manifest.json``
 # ``manifest.json`` carries.
-FRONTEND_VERSION = "0.17.2"
+FRONTEND_VERSION = "0.18.1"
 
 COLORS: list[str] = [
     "#e63946",

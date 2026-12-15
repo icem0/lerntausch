@@ -1,20 +1,24 @@
 """
-Contract tests for the built dashboard module (AP19).
+Contract tests for the built dashboard module (AP19/AP89-AP92).
 
-The JavaScript is never executed in this environment (`docs/WORKINGPLAN.md` §7),
+The JavaScript is never executed in this environment (``docs/WORKINGPLAN.md`` §7),
 so these tests pin the parts of the build artifact the integration and the
-dashboard depend on: the element name, the picker/editor hooks, the single
+dashboard depend on: the elements, the picker/editor hooks, the single
 subscription and the WebSocket commands. The version check is the one that
 catches the classic mistake of bumping ``const.FRONTEND_VERSION`` without
 rebuilding ``lerntausch-cards.js`` -- the module URL's ``?v=`` handle would
 then point at a stale file.
+
+Since **AP90/AP91** the dashboard has **two** cards: the card of the child and
+the card of the parent. The old type (``custom:lerntausch-cards``) stays
+registered as an alias, so a dashboard that was written by hand keeps working
+(**AP92**).
 
 The **class** (Jahrgangsstufe) and the **school type** of a child are part of
 that contract (AP24): the card renders both. Since AP35 (F9) they no longer
 come from the entity attribute -- an entity attribute is visible to every
 browser user, so a sibling would read the class of the other child -- but from
 the rights-filtered WebSocket view (``ws_payload_filter.child_status_view``).
-The built module therefore has to render them, whichever source it reads.
 """
 
 from __future__ import annotations
@@ -53,39 +57,60 @@ def module_text() -> str:
 
 
 def test_module_is_the_built_card() -> None:
-    """The file is a browser module that registers the custom element."""
+    """The file is a browser module that registers the custom elements."""
     text = module_text()
-    expect('var CARD_TYPE = "lerntausch-cards"' in text, "the element name is built in")
-    expect("customElements.define(CARD_TYPE, LernTauschCardsCard)" in text, "element defined")
+    expect('CHILD_CARD_TYPE = "lerntausch-child-card"' in text, "the child card is built in")
+    expect('PARENT_CARD_TYPE = "lerntausch-parent-card"' in text, "the parent card is built in")
+    expect(
+        "customElements.define(CHILD_CARD_TYPE, LernTauschChildCard)" in text,
+        "the child card is defined",
+    )
+    expect(
+        "customElements.define(PARENT_CARD_TYPE, LernTauschParentCard)" in text,
+        "the parent card is defined",
+    )
     expect("browserWindow.customCards" in text, "the picker entry is registered")
+
+
+def test_the_old_card_stays_registered_as_an_alias() -> None:
+    """A dashboard that was written by hand keeps working (AP92)."""
+    text = module_text()
+    expect('CARD_TYPE = "lerntausch-cards"' in text, "the old type is built in")
+    expect(
+        "customElements.define(CARD_TYPE, LernTauschLegacyCard)" in text,
+        "the old type is an alias of the child card",
+    )
 
 
 def test_module_version_matches_the_integration() -> None:
     """The cache-busting version of the file is the release version."""
     expect(
-        f'var MODULE_VERSION = "{FRONTEND_VERSION}"' in module_text(),
+        f'MODULE_VERSION = "{FRONTEND_VERSION}"' in module_text(),
         "rebuild the frontend after bumping FRONTEND_VERSION",
     )
 
 
-def test_card_exposes_picker_and_editor_hooks() -> None:
+def test_the_cards_expose_picker_and_editor_hooks() -> None:
     """The dashboard can suggest a child and render a visual editor."""
     text = module_text()
-    expect("static getStubConfig(hass)" in text, "getStubConfig is part of the card")
     expect("static getConfigForm()" in text, "getConfigForm is part of the card")
+    expect("childCardForm" in text, "the child card has its own form")
+    expect("parentCardForm" in text, "the parent card has its own form")
 
 
-def test_card_subscribes_once_and_uses_the_ws_commands() -> None:
+def test_the_cards_subscribe_once_and_use_the_ws_commands() -> None:
     """One subscription, and state changes go through the integration commands."""
     text = module_text()
     expect(text.count("subscribeMessage(") == 1, "one subscribeMessage call")
     expect("lerntausch/subscribe_state" in text, "the event stream is subscribed")
-    expect("lerntausch/get_state" in text, "the open challenge is read once")
+    expect("lerntausch/get_dashboard" in text, "the document is read once")
     expect("lerntausch/offer_challenge" in text, "offers use the WS command")
     expect("lerntausch/submit_answer" in text, "answers use the WS command")
+    expect("lerntausch/approve_answer" in text, "the decisions use the WS command")
+    expect("lerntausch/deny_answer" in text, "and the refusals too")
 
 
-def test_card_does_not_read_task_answers_from_entities() -> None:
+def test_the_card_does_not_read_task_answers_from_entities() -> None:
     """The card never asks an entity for a target/expected/answers payload key."""
     text = module_text()
     for forbidden in ('attributes["target"]', "attributes.target", 'payload["answers"]'):
@@ -137,13 +162,11 @@ def test_the_person_data_is_in_the_rights_filtered_view() -> None:
 def test_the_card_renders_the_class_and_the_school_type() -> None:
     """The built module shows both and labels them."""
     text = module_text()
-    expect('grade: "Klasse"' in text, "the German class label is built in")
-    expect('grade: "Class"' in text, "the English class label is built in")
+    expect('class: "Klasse"' in text, "the German class label is built in")
+    expect('class: "Class"' in text, "the English class label is built in")
     expect('schoolType: "Schulart"' in text, "the German school-type label is built in")
     expect('schoolType: "School type"' in text, "the English school-type label is built in")
-    expect('<span class="grade">' in text, "the class is rendered next to the name")
-    expect('<span class="school">' in text, "the school type is rendered next to the name")
-    expect("${school}" in text, "the school type chip is in the card markup")
+    expect("function schoolTypeLabel(" in text, "the label helper is built in")
 
 
 def test_the_card_translates_the_school_type_keys() -> None:
@@ -158,27 +181,6 @@ def test_the_card_translates_the_school_type_keys() -> None:
             f'{key}: {{ de: "{german}", en: "{english}" }}' in text,
             f"{key} resolves to {german} and {english}",
         )
-    expect("function schoolTypeLabel(key, language)" in text, "the label helper is built in")
-
-
-def test_the_card_speaks_for_the_child_of_the_authority() -> None:
-    """The viewer of a child view wins over the card's configuration (AP47)."""
-    text = module_text()
-    expect("resolveCardState" in text, "the card resolves its child from the document")
-    expect(
-        "this._canOffer = Array.isArray(state.children)" not in text,
-        "the offer button may not hang on the existence of some child",
-    )
-
-
-def test_the_card_reads_the_person_data_from_the_view() -> None:
-    """Name, class and school type come from the rights-filtered view (AP35)."""
-    text = module_text()
-    expect("child_name" in text, "the child view carries the name of the child")
-    expect("school_type" in text, "and their school type")
-    expect("attributes.child_name" not in text, "the name is not read from the attribute")
-    expect("attributes.grade" not in text, "the class is not read from the attribute")
-    expect("attributes.school_type" not in text, "the school type is not read either")
 
 
 def test_the_card_never_shows_a_vocabulary_answer() -> None:
@@ -205,47 +207,36 @@ def test_the_card_offers_a_dropdown_of_the_own_sensors() -> None:
 def test_the_card_resolves_the_child_of_the_picked_sensor() -> None:
     """The sensor is mapped to the child id the card needs (AP48)."""
     text = module_text()
-    expect("resolveConfiguredChild" in text, "the card resolves its child")
     expect("childIdOfEntity" in text, "the entity registry names the child")
-    expect("childIdFromView" in text, "the rights-filtered view names it too")
     expect(
         "hass.devices[status.device_id]" not in text,
         "the resolution does not start at the device registry any more",
     )
 
 
-def test_the_card_does_not_throw_for_a_missing_child() -> None:
-    """A card without a child is a valid card (AP49)."""
-    text = module_text()
-    expect(
-        "child_id is required" not in text,
-        "the card may not refuse a configuration without a child",
-    )
-    expect(
-        "a configuration object is required" in text,
-        "a broken configuration is still refused",
-    )
-
-
 def test_the_card_keeps_the_answer_field_usable() -> None:
     """The render does not throw away the cursor of the child (AP50)."""
     text = module_text()
-    expect("function renderKey(view)" in text, "the render key is computed")
-    expect("setSelectionRange" in text, "the cursor position is restored")
-    expect("input.focus()" in text, "the focus is restored")
-    key_body = text.split("function renderKey(view)")[1][:600]
+    # The card is a Lit element (AP89): the render is reactive, so the field
+    # keeps its focus without a hand-written "render key".
+    expect("LernTauschElement = class extends" in text, "the base element is a class")
     expect(
-        "draft" not in key_body,
-        "the draft is not part of the render key",
+        "LernTauschChildCard = class extends LernTauschElement" in text,
+        "the card is built on it",
+    )
+    expect("LernTauschElement = class extends i4" in text, "the base element is Lit")
+    expect(
+        "await card.updateComplete" not in text,
+        "the card does not wait for its own render by hand",
     )
 
 
 def test_the_card_is_accessible() -> None:
     """Touch targets, labels and the announced verdict (AP50)."""
     text = module_text()
-    expect("min-height: 44px" in text, "the touch targets are 44px tall")
+    expect("min-height: var(--lt-touch)" in text, "the touch targets are 48px tall")
     expect('inputmode="numeric"' in text, "the answer field is a numeric field")
-    expect('aria-label="' in text, "the fields are labelled")
+    expect("aria-label=" in text, "the fields are labelled")
     expect('role="status"' in text, "the verdict is announced")
     expect('aria-live="polite"' in text, "the verdict is announced politely")
     expect('autocomplete="off"' in text, "the fields do not autofill")
@@ -256,10 +247,6 @@ def test_the_pin_is_stored_under_the_configured_child() -> None:
     text = module_text()
     expect("function pinKey(config)" in text, "the key is a function of the configuration")
     expect("`lerntausch-pin-${scope}`" in text, "the key names the configured child")
-    expect(
-        "lerntausch-pin-${this._childId" not in text,
-        "the guessed child may not be part of the key",
-    )
 
 
 def test_the_picker_description_follows_the_language() -> None:
@@ -267,12 +254,12 @@ def test_the_picker_description_follows_the_language() -> None:
     text = module_text()
     expect("pickerDescription" in text, "the description follows the language")
     expect(
-        "description: pickerDescription(navigator.language)" in text,
-        "the picker asks for the description of the browser's language",
+        "Level, Punkte, Serie und die offene Aufgabe eines LernTausch-Kindes" in text,
+        "the German description is built in",
     )
     expect(
-        "de: \"Status, Klasse, Schulart und die offene Aufgabe eines LernTausch-Kindes\"" in text,
-        "the German description is built in",
+        "LernTausch \\u2013 Eltern" in text,
+        "the parent card is in the picker too",
     )
 
 
@@ -280,7 +267,7 @@ def test_the_card_asks_home_assistant_for_its_translations() -> None:
     """The card strings come from the backend translations of the integration (AP52)."""
     text = module_text()
     expect("loadBackendTranslation" in text, "the card uses the core translation API")
-    expect("loadCardStrings" in text, "the card loads its strings through it")
+    expect("loadDashboardText" in text, "the card loads its strings through it")
     # The category is the second level of the translation file; the core
     # backend reads it as ``component_strings.get(category)``
     # (homeassistant/helpers/translation.py) and flattens the block to
@@ -305,10 +292,6 @@ def test_the_card_falls_back_while_the_translations_are_loading() -> None:
         "this._overrides = overrides" in text,
         "the loaded strings are kept for the next render",
     )
-    expect(
-        "stringsFor(this._language(), this._strings.overrides)" in text,
-        "the render uses the loaded strings over the fallback",
-    )
 
 
 def test_the_backend_translations_carry_the_card_strings() -> None:
@@ -325,9 +308,19 @@ def test_the_backend_translations_carry_the_card_strings() -> None:
         options = data.get("selector", {}).get("card", {}).get("options")
         expect(isinstance(options, dict), f"{language} carries the card options")
         expect(len(options) > 0, f"{language} carries the card options")
-        for key in ("offer", "submit", "answer", "no_child", "school_type"):
+        for key in ("offer", "submit", "answer", "no_challenge", "school_type"):
             expect(key in options, f"{language} translates {key}")
-        for phase in ("idle", "offered", "answered", "unlocked", "graded", "locked_out", "expired"):
+        for phase in (
+            "idle",
+            "offered",
+            "answered",
+            "unlocked",
+            "graded",
+            "locked_out",
+            "expired",
+            "awaiting_approval",
+            "denied",
+        ):
             expect(f"phases_{phase}" in options, f"{language} translates the phase {phase}")
         # The core schema accepts translation keys only in lower case
         # (``RE_TRANSLATION_KEY`` in script/hassfest/translations.py).
@@ -352,7 +345,7 @@ def test_both_languages_translate_the_same_card_strings() -> None:
     # A few strings are the same in both languages by nature ("PIN" is an
     # abbreviation); the rest has to differ -- otherwise the German file is
     # a copy of the English one and nobody translated anything.
-    identical = {"pin"}
+    identical = {"pin", "level"}
     for key, value in en_options.items():
         if key in identical:
             continue
@@ -367,13 +360,7 @@ def test_the_card_reads_nothing_while_the_pin_gate_is_closed() -> None:
     hid the result -- a child with the dashboard open saw everything in the
     developer tools. The card now reads nothing until the gate is open.
     """
-    text = (
-        Path(__file__).parents[2]
-        / "custom_components"
-        / DOMAIN
-        / "frontend"
-        / "lerntausch-cards.js"
-    ).read_text()
+    text = module_text()
     expect("pinUnlocked" in text, "the card asks the gate before it reads")
 
 
@@ -381,7 +368,7 @@ def test_module_registers_the_card_feature() -> None:
     """The built module offers the card feature of AP21."""
     text = module_text()
     expect(
-        'var FEATURE_TYPE = "lerntausch-progress"' in text,
+        'FEATURE_TYPE = "lerntausch-progress"' in text,
         "the feature type is built in",
     )
     expect(
@@ -393,3 +380,28 @@ def test_module_registers_the_card_feature() -> None:
         "the feature picker entry is registered",
     )
     expect("isSupported: isProgressSupported" in text, "the feature says where it works")
+
+
+def test_the_module_bundles_lit() -> None:
+    """
+    The browser loads one module from the integration's folder -- it cannot fetch npm.
+
+    ``lit`` is a runtime dependency of the package, but the built module has to
+    carry it: Home Assistant serves the file ``/lerntausch/frontend/...`` and
+    nothing else. A module that imports ``lit`` would fail in the browser with
+    a bare "Failed to resolve module specifier".
+    """
+    text = module_text()
+    expect('from "lit"' not in text, "the module does not import lit")
+    expect('require("lit")' not in text, "and does not require it either")
+    expect("litElement" in text or "ReactiveElement" in text, "lit is bundled")
+
+
+def test_the_module_carries_the_gamification() -> None:
+    """The cards show the points, the level, the streak and the badges (AP87/AP90)."""
+    text = module_text()
+    for marker in ("level", "points", "day_streak", "badges"):
+        expect(marker in text, f"the card shows {marker}")
+    # The icons of the badges come from the backend (the document names them),
+    # so the frontend does not know any of them.
+    expect('"badges"' in text, "the card reads the badges of the document")

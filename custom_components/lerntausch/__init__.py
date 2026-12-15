@@ -155,10 +155,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     notifier = LernTauschNotifier(hass, entry.entry_id, coordinator)
     coordinator.add_state_listener(notifier.sync)
     notifier.sync()
-    # v0.17.2: the runs of the exercises on the bus and in the notes.
+    # v0.17.2: the runs of the exercises on the bus.
     from .exercise_events import ExerciseWatcher
 
-    coordinator.add_state_listener(ExerciseWatcher(hass, entry.entry_id, coordinator).sync)
+    coordinator.add_state_listener(ExerciseWatcher(hass, coordinator).sync)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     # Deadlines and lockout ends reach the sensors without a transition.
     timer = WakeupTimer(hass, coordinator)

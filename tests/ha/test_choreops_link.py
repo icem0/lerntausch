@@ -67,6 +67,15 @@ def _selector_of(schema: object, key: str) -> selector.Selector:
     raise AssertionError(msg)
 
 
+def _selectors(schema: object) -> dict[str, selector.SelectSelector]:
+    """Return every dropdown of a probatio schema, by the key it serves."""
+    return {
+        str(getattr(marker, "schema", "")): value
+        for marker, value in schema.schema.items()  # type: ignore[attr-defined]
+        if isinstance(value, selector.SelectSelector)
+    }
+
+
 def _dropdown_values(field: selector.SelectSelector) -> list[str]:
     """Return the values one dropdown offers."""
     return [
@@ -342,11 +351,17 @@ def test_the_names_come_from_the_entities_of_the_entry() -> None:
         _dropdown_values(_selector_of(schema, APPROVER_NAME_KEY)) == ["Mama"],
         "the ChoreOps approver is offered",
     )
-    for dropdown in _dropdowns(schema):
-        expect(
-            dropdown.config.get("custom_value") is not True,
-            "no name is typed by hand (**Q12**)",
-        )
+    for key, dropdown in _selectors(schema).items():
+        if key == APPROVER_NAME_KEY:
+            expect(
+                dropdown.config.get("custom_value") is True,
+                "the approver accepts a typed name -- ChoreOps lists none",
+            )
+        else:
+            expect(
+                dropdown.config.get("custom_value") is not True,
+                "every other name is picked from the list, never typed (**Q12**)",
+            )
 
 
 def test_the_child_and_the_privilege_are_dropdowns_too() -> None:
@@ -451,6 +466,20 @@ def test_an_unknown_reward_is_refused_with_its_own_key() -> None:
     )
     expect(step["type"] == "form", "the form refuses the reward")
     expect(step["errors"] == {"base": "unknown_choreops_reward"}, "with the key of the reward")
+
+
+def test_a_typed_approver_is_accepted_without_a_catalog_entry() -> None:
+    """ChoreOps exposes no approver entity, so a typed name has to be accepted."""
+    hass = HomeAssistant()
+    entry = family_entry(hass)
+    choreops = choreops_entry(hass, "choreops-1", "ChoreOps")
+    choreops_entity(hass, choreops, "choreops-1_anna", "Anna")
+    choreops_entity(hass, choreops, "choreops-1_screen_reward", "30 Min Bildschirmzeit")
+    result = asyncio.run(
+        link_flow(hass, entry).async_step_user({**_form(), APPROVER_NAME_KEY: "Papa"}),
+    )
+    expect(result["type"] == "create_entry", "the typed approver is accepted")
+    expect(result["data"][APPROVER_NAME_KEY] == "Papa", "and stored verbatim")
 
 
 def test_the_form_stores_the_names_and_the_handle_is_the_child() -> None:

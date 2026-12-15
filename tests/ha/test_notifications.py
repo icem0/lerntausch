@@ -47,7 +47,6 @@ from custom_components.lerntausch.const import (
     NOTIFICATION_KINDS,
     NOTIFICATION_KINDS_APPROVER,
     NOTIFICATION_KINDS_CHILD,
-    NOTIFICATION_KINDS_EXERCISE,
     NOTIFICATION_KINDS_PARENT,
     NOTIFY_DOMAIN,
     NOTIFY_TAG_PREFIX,
@@ -219,8 +218,8 @@ def answer_of(coordinator: LernTauschCoordinator, challenge_id: str) -> object:
 
 
 def test_the_three_groups_of_the_kinds_are_disjoint() -> None:
-    """Every kind is rendered by exactly one of the four delivery shapes."""
-    approver = set(NOTIFICATION_KINDS_APPROVER) | set(NOTIFICATION_KINDS_EXERCISE)
+    """Every kind is rendered by exactly one of the three delivery shapes."""
+    approver = set(NOTIFICATION_KINDS_APPROVER)
     child_facing = set(CHILD_FACING_KINDS)
     parent_facing = set(NOTIFICATION_KINDS_PARENT)
     expect(

@@ -23,7 +23,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from .logic.exercise_progress import child_progress
 from .logic.workflow_phases import child_locked, child_phase, deadline_of, is_expired
 
 if TYPE_CHECKING:
@@ -34,7 +33,6 @@ __all__ = [
     "ENTITY_STATUS_FIELDS",
     "child_status_view",
     "entity_status_view",
-    "exercise_progress_view",
 ]
 
 # The keys of the shared entity attribute: the workflow of the rotation.
@@ -57,7 +55,6 @@ CHILD_STATUS_FIELDS: tuple[str, ...] = (
     "child_name",
     "grade",
     "school_type",
-    "exercise",
 )
 
 
@@ -123,17 +120,5 @@ def child_status_view(state: State, child: Child, now: str) -> dict[str, Any]:
         "child_name": child.name,
         "grade": child.grade,
         "school_type": child.school_type,
-        # v0.17.2: where the child stands in its current exercise (counts only).
-        "exercise": child_progress(state, child.child_id, now),
     }
     return {key: facts[key] for key in CHILD_STATUS_FIELDS}
-
-
-def exercise_progress_view(state: State, now: str) -> dict[str, Any]:
-    """Return every child's current exercise and the exercise names (parent card, v0.17.2)."""
-    return {
-        "children": {
-            child.child_id: child_progress(state, child.child_id, now) for child in state.children
-        },
-        "exercises": {exercise.exercise_id: exercise.name for exercise in state.exercises},
-    }

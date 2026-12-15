@@ -5,12 +5,18 @@
 [![hacs](https://github.com/icem0/lerntausch/actions/workflows/hacs.yml/badge.svg)](https://github.com/icem0/lerntausch/actions/workflows/hacs.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Home Assistant custom integration and Lovelace card. Kids solve learning tasks to
-unlock privileges.
+Home Assistant custom integration and Lovelace cards. Kids solve learning tasks to
+unlock privileges -- and collect points, levels and badges while they do.
 
-> **Status:** v0.17.2. Setup, options, child/task/rule/parent/reward subentries,
-> per-child entities, the task catalog, the parent approval, the entity
-> rewards, the parent's approvals on the card, the config panel and the
+![The card of the child](docs/bilder/karte-kind.png)
+
+![The card of the parents](docs/bilder/karte-eltern.png)
+
+> **Status:** v0.18.1. The dashboard has **two cards** -- the card of the
+> child (level, points, streak, badges and the open task) and the card of the
+> parent (the open approvals and the state of every child). Setup, options,
+> child/task/rule/parent/reward subentries, per-child entities, the task
+> catalog, the parent approval, the entity rewards, the config panel and the
 > configuration export/import are usable. See [docs/STATUS.md](docs/STATUS.md) and
 > [docs/marketplace.md](docs/marketplace.md).
 
@@ -28,8 +34,16 @@ Use Home Assistant's built-in **Marketplace** from Home Assistant 2026.11 on:
 4. The integration opens its config flow directly, without a restart.
 5. Complete setup under **Settings > Devices & services**.
 
-The Lovelace card is bundled with the integration and registers itself once the
-integration is set up.
+The Lovelace cards are bundled with the integration and register themselves
+once the integration is set up:
+
+| Card | For | What it shows |
+|------|-----|---------------|
+| `custom:lerntausch-child-card` | the child | level, points, streak, badges, the open task and what the rotation waits for |
+| `custom:lerntausch-parent-card` | the parents | the answers that wait for a confirmation (with the reward they would unlock) and the state of every child |
+
+The old type `custom:lerntausch-cards` still works -- it is the card of the
+child now.
 
 The module registers a **card feature** as well, so the progress of a child can
 be attached to a tile card -- or to a Mushroom card, whose `features:` take it
@@ -74,15 +88,17 @@ offer challenges, change grades and clear lockouts.
 
 ## For parents
 
-- **Approvals on the card** -- a parent's card can list the answers that wait
-  for a confirmation, grouped per child, with an **approve** and a **deny**
-  button each. Switch it on in the card's editor (`show_approvals`); it is
-  **off** by default, so a child's card stays as it was.
-- **Statistics on the card** -- a parent's card can show a small table per
-  child: solved and correct today, in the last 7 days and in the whole history
-  window, the share of correct answers, the average attempts of a correct
-  answer and the open challenges. Switch it on in the card's editor
-  (`show_statistics`); it is **off** by default and a child's card never shows it.
+The **parent card** (`custom:lerntausch-parent-card`) shows
+
+- the **open approvals** -- the answers that wait for a confirmation, grouped
+  per child, each with the answer the child gave and **what the confirmation
+  unlocks**, with an **approve** and a **deny** button each (and a "approve
+  all" button above the list);
+- **every child** with its level, its points, its streak, the tasks of the
+  week and the quick actions (offer a task, clear a lockout).
+
+The card needs no selection: it speaks for all the children of the entry. An
+account that is no parent account gets a sentence instead of an empty card.
 - **The config panel** -- under **Settings > Devices & services > LernTausch**
   there is a page that shows the whole configuration at once: the children, the
   tasks, the rules, the rewards, the ChoreOps mappings, the ChoreOps rewards
@@ -109,9 +125,9 @@ reward system whose rewards become learning tasks. Three steps:
 1. Install and set up **ChoreOps 1.6.0 or newer** -- that is the release the
    bridge is built and tested against.
 2. Add the **ChoreOps mapping** for the child: the LernTausch child becomes a
-   ChoreOps user, a privilege becomes a ChoreOps reward, and a parent becomes
-   the ChoreOps approver. The mapping is what links the two -- without it,
-   LernTausch never calls ChoreOps.
+   ChoreOps user and a privilege becomes a ChoreOps reward. The mapping is what
+   links the two -- without it, LernTausch never calls ChoreOps. An approver
+   name is optional; without one ChoreOps' log names the deciding parent.
 3. The bridge runs: a reward the child claims in ChoreOps becomes a learning
    task, and the parent's approval is reported back to ChoreOps.
 

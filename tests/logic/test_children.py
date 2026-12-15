@@ -69,6 +69,14 @@ STORED = Child(
     privileges=("garden",),
     ha_user_id="user-1",
     locked_until=LATER,
+    # The gamification of AP86 is runtime data too (it was found in a real
+    # Home Assistant: without these the score was gone after every restart).
+    points=165,
+    total_solved=14,
+    total_correct=11,
+    day_streak=3,
+    last_active_day="2026-12-15",
+    badges=("first_task", "ten_tasks"),
 )
 STATE_WITH_RUNTIME = State(
     children=(
@@ -248,6 +256,26 @@ def test_stored_runtime_data_survives() -> None:
     fresh = child_from_subentry("ada", {"name": "Ada"})
     expect(fresh.grade == MIN_GRADE, "a new child without a birth year gets the default")
     expect(fresh.locked_until is None, "a new child is not locked out")
+
+
+def test_the_score_survives_the_reload() -> None:
+    """
+    The points, the level, the streak and the badges are runtime data (AP86).
+
+    The subentry configures the **person**; the score belongs to the child and
+    lives in the stored document. Without this the whole gamification would be
+    gone after every restart of Home Assistant.
+    """
+    child = child_from_subentry("ada", {"name": "Ada"}, STORED)
+    expect(child.points == 165, "the points stay")
+    expect(child.total_solved == 14, "the solved tasks stay")
+    expect(child.total_correct == 11, "the right answers stay")
+    expect(child.day_streak == 3, "the day streak stays")
+    expect(child.last_active_day == "2026-12-15", "the day of the last activity stays")
+    expect(child.badges == ("first_task", "ten_tasks"), "the badges stay")
+    fresh = child_from_subentry("ada", {"name": "Ada"})
+    expect(fresh.points == 0, "a new child has no points")
+    expect(fresh.badges == (), "and no badges")
 
 
 def test_the_pin_is_gone() -> None:

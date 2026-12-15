@@ -42,16 +42,11 @@ Since AP17 ``state`` became a **property** whose setter hands a change to the
 push listeners of the entity/notification surface (:meth:`add_state_listener`):
 the manifest declares ``iot_class: local_push``, so nothing polls a status
 sensor -- the coordinator reporting a new state is what writes its snapshot.
-Every transition in AP07-AP16 assigns to ``state`` (the AP12 services and the
-AP13 WebSocket handlers included), so the seam sees all of them and neither of
-those files had to change. A listener raising surfaces in the transition that
-triggered it, which is how a broken entity shows up.
 
 Since AP36 the coordinator also owns the **approver list** of the entry: the
 accounts that hold the parent role without being an admin. They live in
-``entry.options`` under ``approvers``, the Options dialog is where the user picks
-them, and the coordinator hands them to the rights registry on every setup and
-every reload (:meth:`LernTauschCoordinator._apply_approvers`).
+``entry.options`` under ``approvers`` and the coordinator hands them to the
+rights registry on every setup and every reload.
 
 Since AP55 it also reads the entry's **``parent`` config subentries** (**Q14**
 of ``docs/WORKINGPLAN.md`` §13): the account, the parent's own notify target and
@@ -68,6 +63,8 @@ the mapping of a child, a privilege and a parent into ChoreOps --
 *config*, like a parent and a reward: it grants no right and reaches
 no stored ``State``. Since **AP77** it also reports the two guards of the
 ChoreOps support: a loaded ``kidschores`` entry and a ChoreOps below 1.6.0.
+Since **AP87** it also reads the **scoring rules** of the entry: what a right
+answer is worth and what the day streak adds (:meth:`scoring_rules`).
 
 The **challenge transitions** -- offering a task and grading an answer -- live
 in :mod:`custom_components.lerntausch.coordinator_challenges`, next to
@@ -104,12 +101,14 @@ from .logic import (
     Parent,
     Reward,
     RewardRequests,
+    ScoringRules,
     State,
     approver_ids_from_options,
     choreops_enabled_from_options,
     entry_budgets,
     history_days_from_options,
     options_defaults,
+    scoring_rules_from_options,
 )
 from .logic import Workflow as Workflow
 from .logic.timestamps import set_default_timezone
@@ -249,6 +248,17 @@ class LernTauschCoordinator:
         the challenges.
         """
         return entry_budgets(self.options)
+
+    def scoring_rules(self) -> ScoringRules:
+        """
+        Return the entry's own scoring rules (AP87).
+
+        The four knobs of the gamification are the entry's own: what a right
+        answer is worth, what the first try is worth extra and what a day of
+        the streak is worth. An entry that names none of them keeps the
+        defaults.
+        """
+        return scoring_rules_from_options(self.options)
 
     async def _apply_parents(self, entry: ConfigEntry) -> tuple[str, ...]:
         """

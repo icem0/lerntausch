@@ -62,10 +62,27 @@ from .notifications import (
     matrix_from_switches,
     matrix_keys,
     quiet_window,
-    quiet_window_text,
     switch_of,
     validate_switch,
 )
+from .options_knobs import (
+    BADGES_ENABLED_KEY,
+    BONUS_FIRST_TRY_KEY,
+    DAILY_GOAL_KEY,
+    MIN_HISTORY_DAYS,
+    POINTS_PER_CORRECT_KEY,
+    STREAK_BONUS_KEY,
+    STREAK_BONUS_MAX_KEY,
+    scoring_defaults,
+    scoring_keys,
+    validate_approvers,
+    validate_daily_goal,
+    validate_history_days,
+    validate_palette,
+    validate_points_knob,
+    validate_quiet_hours,
+)
+from .points import ScoringRules
 from .validation import (
     _as_int,
     validate_expiry_minutes,
@@ -75,14 +92,22 @@ from .validation import (
 
 __all__ = [
     "APPROVERS_KEY",
+    "BADGES_ENABLED_KEY",
+    "BONUS_FIRST_TRY_KEY",
     "CHOREOPS_ENABLED_KEY",
+    "DAILY_GOAL_KEY",
     "MATRIX_PREFIX",
     "MIN_HISTORY_DAYS",
     "OPTION_KEYS",
+    "POINTS_PER_CORRECT_KEY",
     "QUIET_CHILD_KEY",
     "QUIET_PARENT_KEY",
+    "STREAK_BONUS_KEY",
+    "STREAK_BONUS_MAX_KEY",
     "approver_ids_from_options",
+    "badges_enabled_from_options",
     "choreops_enabled_from_options",
+    "daily_goal_from_options",
     "entry_budgets",
     "normalise_options",
     "notify_allowed",
@@ -90,6 +115,7 @@ __all__ = [
     "options_defaults",
     "options_suggestions",
     "quiet_hours_from_options",
+    "scoring_rules_from_options",
     "validate_options",
     "validate_approvers",
     "validate_history_days",
@@ -116,6 +142,13 @@ CHOREOPS_ENABLED_KEY = "choreops_enabled"
 # ``entry.options``. A switch is a **boolean** and a window is a time, so
 # neither of them carries a reference to an object.
 _QUIET_KEYS: dict[str, str] = {CHILD_ROLE: QUIET_CHILD_KEY, PARENT_ROLE: QUIET_PARENT_KEY}
+#: The four knobs of the scoring, by their key.
+_POINTS_KEYS: tuple[str, ...] = (
+    POINTS_PER_CORRECT_KEY,
+    BONUS_FIRST_TRY_KEY,
+    STREAK_BONUS_KEY,
+    STREAK_BONUS_MAX_KEY,
+)
 
 OPTION_KEYS: tuple[str, ...] = (
     EXPIRY_KEY,
@@ -128,83 +161,15 @@ OPTION_KEYS: tuple[str, ...] = (
     QUIET_CHILD_KEY,
     QUIET_PARENT_KEY,
     CHOREOPS_ENABLED_KEY,
+    *scoring_keys(),
 )
 
-MIN_HISTORY_DAYS = 1
-HEX_DIGITS = frozenset("0123456789abcdefABCDEF")
+#: The largest value a points knob may have -- a knob of the entry must not
+#: turn the score into a number nobody can read.
+MAX_POINTS = 1000
+#: The largest value the daily goal may have.
+MAX_DAILY_GOAL = 50
 
-
-def validate_history_days(value: object, label: str = HISTORY_KEY) -> int:
-    """Ensure the history window keeps at least one day."""
-    days = _as_int(value, label)
-    if days < MIN_HISTORY_DAYS:
-        msg = f"{label}: history days must be at least {MIN_HISTORY_DAYS}, got {days}"
-        raise ValueError(msg)
-    return days
-
-
-def validate_palette(value: object, label: str = PALETTE_KEY) -> tuple[str, ...]:
-    """Return a non-empty palette of plain hex colours, normalised to a tuple."""
-    if not isinstance(value, (list, tuple)):
-        msg = f"{label}: expected a list of colours, got {type(value).__name__}"
-        raise ValueError(msg)
-    if not value:
-        msg = f"{label}: at least one colour is required"
-        raise ValueError(msg)
-    palette: list[str] = []
-    for index, colour in enumerate(value):
-        if not isinstance(colour, str):
-            msg = f"{label}[{index}]: expected a colour string, got {type(colour).__name__}"
-            raise ValueError(msg)
-        trimmed = colour.strip()
-        if (
-            len(trimmed) != 7
-            or not trimmed.startswith("#")
-            or any(digit not in HEX_DIGITS for digit in trimmed[1:])
-        ):
-            msg = f"{label}[{index}]: expected a hex colour like #06d6a0, got {trimmed!r}"
-            raise ValueError(msg)
-        palette.append(trimmed)
-    return tuple(palette)
-
-
-def validate_approvers(value: object, label: str = APPROVERS_KEY) -> tuple[str, ...]:
-    """
-    Return the approver account ids of the entry, trimmed and without duplicates.
-
-    An approver is a **Home Assistant account**, so its id is a text: it has to
-    be a non-empty string, and the same account may not be listed twice -- the
-    list is what the rights model reads, and a duplicate would only make the
-    Options dialog show the same account twice.
-
-    A **single** string is refused on purpose: it is neither a list nor an
-    account id, and accepting it would hide a mistake in the caller.
-    """
-    if isinstance(value, str) or not isinstance(value, (list, tuple)):
-        msg = f"{label}: expected a list of account ids, got {type(value).__name__}"
-        raise ValueError(msg)
-    accounts: list[str] = []
-    for index, account in enumerate(value):
-        if not isinstance(account, str):
-            msg = f"{label}[{index}]: expected an account id, got {type(account).__name__}"
-            raise ValueError(msg)
-        trimmed = account.strip()
-        if not trimmed:
-            msg = f"{label}[{index}]: an account id must not be empty"
-            raise ValueError(msg)
-        if trimmed in accounts:
-            msg = f"{label}[{index}]: the account id {trimmed!r} is listed twice"
-            raise ValueError(msg)
-        accounts.append(trimmed)
-    return tuple(accounts)
-
-
-def validate_quiet_hours(value: object, label: str = QUIET_CHILD_KEY) -> str:
-    """Return one Ruhefenster as the canonical ``"HH:MM-HH:MM"`` text, ``""`` for none."""
-    window = quiet_window(value, label)
-    if window is None:
-        return ""
-    return quiet_window_text(window)
 
 
 def _normalise_one(key: str, value: object) -> object:
@@ -221,7 +186,11 @@ def _normalise_one(key: str, value: object) -> object:
         return validate_approvers(value, APPROVERS_KEY)
     if key in _QUIET_KEYS.values():
         return validate_quiet_hours(value, key)
-    if switch_of(key) is not None or key == CHOREOPS_ENABLED_KEY:
+    if key in _POINTS_KEYS:
+        return validate_points_knob(value, key)
+    if key == DAILY_GOAL_KEY:
+        return validate_daily_goal(value, DAILY_GOAL_KEY)
+    if switch_of(key) is not None or key == CHOREOPS_ENABLED_KEY or key == BADGES_ENABLED_KEY:
         return validate_switch(value, key)
     return validate_palette(value, PALETTE_KEY)
 
@@ -246,6 +215,9 @@ def options_defaults() -> dict[str, object]:
         # On: the link only does something once ChoreOps is installed and a
         # mapping exists, so "on" changes nothing for an entry without one.
         CHOREOPS_ENABLED_KEY: True,
+        # The gamification of AP87: the defaults of the scoring, the badges on
+        # and a goal of three tasks a day.
+        **dict(scoring_defaults()),
     }
 
 
@@ -385,3 +357,43 @@ def notify_allowed(value: object, event: str, role: str, now: object) -> bool:
     if not matrix.get(event, dict.fromkeys((CHILD_ROLE, PARENT_ROLE), False))[role]:
         return False
     return deliver(event, role, now, quiet_hours_from_options(options, role))
+
+
+def scoring_rules_from_options(value: object) -> ScoringRules:
+    """
+    Return the scoring rules an entry's options describe.
+
+    The four knobs of the gamification are read here, so the workflow, the
+    card and the panel all score the same way. An options mapping that names
+    none of them keeps the defaults -- an entry that was set up before AP87
+    scores the way the defaults say.
+    """
+    options = normalise_options(value)
+    return ScoringRules.from_mapping({key: options[key] for key in _POINTS_KEYS})
+
+
+def badges_enabled_from_options(value: object) -> bool:
+    """
+    Say whether the entry shows the badges.
+
+    Off, the child sees its points and its level but no badges -- the knob
+    exists for the families that do not want a trophy case.
+    """
+    try:
+        return bool(normalise_options(value)[BADGES_ENABLED_KEY])
+    except ValueError:
+        return True
+
+
+def daily_goal_from_options(value: object) -> int:
+    """
+    Return how many tasks a child should solve a day.
+
+    The goal is what the card shows next to the points ("2 von 3 geschafft");
+    it is a goal and not a rule -- nothing is punished when it is missed.
+    """
+    try:
+        goal = normalise_options(value)[DAILY_GOAL_KEY]
+    except ValueError:
+        goal = options_defaults()[DAILY_GOAL_KEY]
+    return goal if isinstance(goal, int) else 3

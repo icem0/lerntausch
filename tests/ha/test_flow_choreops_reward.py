@@ -129,7 +129,7 @@ def _form(**overrides: object) -> dict[str, object]:
 
 
 def test_the_type_is_offered_only_when_choreops_is_installed() -> None:
-    """Without ChoreOps there is no reward to redeem -- the menu point is hidden."""
+    """Without ChoreOps there is no reward to grant -- the menu point is hidden."""
     hass = HomeAssistant()
     entry = family_entry(hass)
     flows = LernTauschConfigFlow.async_get_supported_subentry_types(entry)

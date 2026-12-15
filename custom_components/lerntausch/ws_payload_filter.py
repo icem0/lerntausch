@@ -57,7 +57,6 @@ from .status_views import (
     ENTITY_STATUS_FIELDS,
     child_status_view,
     entity_status_view,
-    exercise_progress_view,
 )
 from .ws_parent_view import pending_approvals_view
 
@@ -146,6 +145,7 @@ CHILD_COMMANDS: frozenset[str] = frozenset(
     {
         "lerntausch/subscribe_state",
         "lerntausch/get_state",
+        "lerntausch/get_dashboard",
         "lerntausch/submit_answer",
     }
 )
@@ -287,7 +287,6 @@ def filter_payload(
             **state_to_json(state),
             "repair_issues": list(repair_issues),
             "pending_approvals": pending_approvals_view(state),
-            "exercise_progress": exercise_progress_view(state, now),
         }
     child_id = viewer.child_id or ""
     resolved = {result.challenge_id for result in state.results}

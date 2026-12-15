@@ -40,6 +40,7 @@ from .logic.catalog import catalog_topics_of
 from .logic.catalog_query import task_subject_of
 from .logic.exercise_runs import exercise_candidates, exercise_of, open_run
 from .logic.exercises import exercise_reaches, exercise_to_subentry
+from .logic.points import level_of
 from .logic.selector import offered_task_ids
 from .logic.task_sets import set_reaches, sets_of_task
 from .ws_payload_filter import sanitize_task_payload
@@ -117,7 +118,12 @@ def _child_view(child: Child, state: State) -> dict[str, Any]:
     ``set_task_ids`` are the tasks of its sets whatever their class (the
     "34 tasks" of the panel), ``task_ids`` the ones that reach it ("28 fit
     its class"); ``exceptions`` are the tasks hidden for it alone.
+
+    The **score** of the child (AP87) travels with it: the panel is a page of
+    parents, and the level of a child belongs next to its name. It is a number
+    and a level -- never an answer.
     """
+    level = level_of(child.points)
     return {
         "task_ids": list(offered_task_ids(state, child)),
         "set_task_ids": _set_task_ids(child, state),
@@ -130,6 +136,9 @@ def _child_view(child: Child, state: State) -> dict[str, Any]:
         "grade": child.grade,
         "birth_year": child.birth_year,
         "school_type": child.school_type,
+        "points": child.points,
+        "level": level.level,
+        "day_streak": child.day_streak,
     }
 
 

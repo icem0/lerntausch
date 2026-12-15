@@ -7,8 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { taskImage } from "./card-state";
-import { renderBody } from "./card-view";
+import { taskImage } from "./child-card/child-view";
 import { CMD_IMPORT_TASKS } from "./panel-exchange";
 import {
   CMD_GENERATE_TASKS,
@@ -162,19 +161,5 @@ describe("the language of the tasks", () => {
   it("is named in the language of the panel", () => {
     expect(languageLabel("en", "de")).toBe("Englisch");
     expect(languageLabel("de", "en")).toBe("German");
-  });
-});
-
-describe("the picture on the card", () => {
-  it("stands above the question", () => {
-    const html = renderBody({
-      unlocked: true,
-      busy: false,
-      draft: "",
-      strings: { pin: "PIN", unlock: "", noChallenge: "", offer: "", answer: "", submit: "" },
-      challenge: { id: "x", question: "Wie viele Äpfel?", image: "/lerntausch/media/a.png" },
-    } as unknown as Parameters<typeof renderBody>[0]);
-    expect(html.indexOf("<img")).toBeGreaterThan(-1);
-    expect(html.indexOf("<img")).toBeLessThan(html.indexOf("Wie viele Äpfel?"));
   });
 });

@@ -4,8 +4,8 @@ The **execution** of a reward that is defined in ChoreOps.
 A privilege may be fulfilled by an entity action (:mod:`custom_components.
 lerntausch.reward_runner`) or by a reward the family already defines in
 ChoreOps. This module is the second path: when a privilege is unlocked,
-LernTausch **redeems** the ChoreOps reward and **approves** it, so ChoreOps
-books the points and the reward is granted.
+LernTausch **approves** the ChoreOps reward directly, so ChoreOps books the
+points and the reward is granted.
 
 Three rules shape the calls, and they are the ones of the bridge
 (:mod:`custom_components.lerntausch.choreops_report`):
@@ -15,13 +15,13 @@ Three rules shape the calls, and they are the ones of the bridge
 * **the names, never ids** -- the reward name comes from the subentry, the user
   name from the child's ``choreops_link`` mapping, and the approver from that
   mapping as well (the deciding parent's own approver first, the mapping's
-  default second);
+  default second, and without one the name of the deciding account);
 * **a failure is a repair note** -- a child without a mapping, a reward ChoreOps
   refuses or an instance that does not answer never takes the LernTausch
   approval back. The privilege stays unlocked, the note says what did not run.
 
 A challenge that **came from** ChoreOps is skipped: the bridge has already
-approved its reward, and a second redemption would charge the child twice.
+approved its reward, and a second approval would charge the child twice.
 """
 
 from __future__ import annotations
@@ -29,11 +29,11 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from .choreops_report import (
-    NOTE_BROKEN,
     SERVICE_APPROVE_REWARD,
+    actor_name,
     call_choreops,
 )
-from .logic import approver_for_decision, solved_pairs
+from .logic import solved_pairs
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -115,14 +115,8 @@ async def _run_reward(
     user_id: str | None,
 ) -> tuple[str, ...]:
     """Approve one ChoreOps reward for the child of ``link`` (a direct grant)."""
-    approver = approver_for_decision(link, user_id)
-    if not approver:
-        return (
-            f"{NOTE_BROKEN}: {link.child_id} "
-            "(no ChoreOps approver for the reward -- none is guessed)",
-        )
     data: dict[str, object] = {
-        "approver_name": approver,
+        "approver_name": await actor_name(hass, link, user_id),
         "user_name": link.user_name,
         "reward_name": reward.reward_name,
         "config_entry_id": reward.choreops_entry_id,

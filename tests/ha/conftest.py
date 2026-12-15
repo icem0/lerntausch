@@ -180,7 +180,9 @@ class _FakeEventBus:
 
     ``async_listen_once`` is core's ``@callback`` method, which registers the
     listener straight away and returns the unsubscribe callback -- which is why
-    the shipping precedents call it without awaiting it.
+    the shipping precedents call it without awaiting it. ``async_listen`` is
+    core's permanent variant of it (``EventBus.async_listen``): the listener
+    stays, and every event of that name reaches it.
 
     ``async_fire`` is core's shape since **AP61**: a ``@callback`` that runs the
     listeners right away and returns nothing (``EventBus.async_fire``,
@@ -195,10 +197,22 @@ class _FakeEventBus:
         """Bind the bus to a ``hass`` instance and start without listeners (core's shape)."""
         self.hass = hass
         self._once: dict[str, list[object]] = {}
+        self._all: dict[str, list[object]] = {}
 
     def async_listen_once(self, event_name: str, callback: object) -> object:
         """Remember a one-shot listener, return its unsubscribe callback."""
         listeners = self._once.setdefault(event_name, [])
+        listeners.append(callback)
+
+        def unsubscribe() -> None:
+            """Stop listening to this one callback."""
+            listeners.remove(callback)
+
+        return unsubscribe
+
+    def async_listen(self, event_name: str, callback: object) -> object:
+        """Remember a listener for every event of that name (core's shape)."""
+        listeners = self._all.setdefault(event_name, [])
         listeners.append(callback)
 
         def unsubscribe() -> None:
@@ -215,7 +229,8 @@ class _FakeEventBus:
         """Hand the event data to every listener of that event, once."""
         data: dict[str, Any] = dict(event_data or {})
         data["event_type"] = event_name
-        for callback in self._once.pop(event_name, []):
+        callbacks = [*self._all.get(event_name, []), *self._once.pop(event_name, [])]
+        for callback in callbacks:
             result = callback(data)  # type: ignore[operator]
             if isawaitable(result):
                 asyncio.get_running_loop().create_task(result)

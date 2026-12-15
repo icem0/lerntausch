@@ -36,9 +36,19 @@ from .exercise_flow import (
     exercise_settle,
 )
 from .history import prune_history
-from .models import Challenge, Child, State, Task, TaskResult
+from .models import Challenge, State, Task, TaskResult
 from .progress import apply_lockout, fold_answer, lockout_minutes_for
-from .selector import Assignment, generate_allocation
+from .scoring import score_answer, score_approval
+from .workflow_helpers import (
+    ChallengeExpiredError,
+    expired_error,
+    find_challenge,
+    pick_assignment,
+    recorded_result,
+    require_open_child,
+    strikes_of,
+    task_needs_approval,
+)
 from .workflow_phases import (
     ChallengePhase,
     advance_expiry,
@@ -46,9 +56,7 @@ from .workflow_phases import (
     budgets_for,
     build_challenge,
     challenge_phase,
-    child_locked,
     child_phase,
-    deadline_of,
     is_expiry_miss,
     lockout_until,
     resolved_challenge_ids,
@@ -58,23 +66,9 @@ from .workflow_phases import (
 if TYPE_CHECKING:
     from random import Random
 
+    from .points import ScoringRules
+
 __all__ = ["ChallengeExpiredError", "ChallengePhase", "Workflow"]
-
-
-class ChallengeExpiredError(ValueError):
-    """
-    The answer arrived after the challenge's window closed.
-
-    The error carries the **resolved state**: the auto-miss that the expiry
-    recorded is in it, so the caller can persist the miss and report the
-    expiry to the child instead of losing the result. The message names the
-    expiry -- the old "already resolved" said nothing about the deadline.
-    """
-
-    def __init__(self, message: str, *, state: State, challenge_id: str) -> None:
-        super().__init__(message)
-        self.state = state
-        self.challenge_id = challenge_id
 
 
 class Workflow:
@@ -113,10 +107,10 @@ class Workflow:
         the same challenge id.
         """
         advanced = advance_expiry(state, now)
-        _require_open_child(advanced, child_id, now)
+        require_open_child(advanced, child_id, now)
         if task is None and advanced.exercises:
             advanced, task = exercise_offer(advanced, child_id, now, rng, seed)
-        assignment = _pick_assignment(advanced, child_id, now, rng=rng, seed=seed, task=task)
+        assignment = pick_assignment(advanced, child_id, now, rng=rng, seed=seed, task=task)
         budgets = exercise_budgets(advanced, child_id, assignment.task, budgets)
         challenge = build_challenge(advanced, child_id, assignment.task, now, budgets)
         tasks = list(advanced.tasks)
@@ -139,6 +133,7 @@ class Workflow:
         *,
         budgets: tuple[int, int, int] | None = None,
         history_days: int | None = None,
+        scoring: ScoringRules | None = None,
     ) -> State:
         """
         Grade one attempt against an open challenge (offered/answered -> graded).
@@ -151,6 +146,10 @@ class Workflow:
         fallback for a task no rule names; ``history_days`` is the
         window the result history is pruned to.
 
+        **AP87**: the answer is scored as well -- the points, the counters and
+        the day streak. A correct answer that waits for a parent is **not**
+        scored here: it is scored when the parent grants it (:meth:`approve`).
+
         An answer that arrives **after** the window closed raises
         :class:`ChallengeExpiredError`: the challenge is auto-missed, and the
         error carries that resolved state so the miss is not lost. A
@@ -158,18 +157,18 @@ class Workflow:
         too -- not the misleading "already resolved".
         """
         advanced = advance_expiry(state, now)
-        challenge = _find_challenge(advanced, challenge_id)
+        challenge = find_challenge(advanced, challenge_id)
         if challenge is None:
             msg = f"submit_answer: unknown challenge_id {challenge_id!r}"
             raise ValueError(msg)
-        recorded = _recorded_result(state, challenge.challenge_id)
+        recorded = recorded_result(state, challenge.challenge_id)
         if recorded is not None:
             if is_expiry_miss(challenge, recorded):
-                raise _expired_error(challenge, advanced, now, history_days)
+                raise expired_error(challenge, advanced, now, history_days)
             msg = f"submit_answer: challenge {challenge_id!r} already resolved"
             raise ValueError(msg)
         if challenge.challenge_id in resolved_challenge_ids(advanced):
-            raise _expired_error(challenge, advanced, now, history_days)
+            raise expired_error(challenge, advanced, now, history_days)
         graded = check(challenge.task.kind, challenge.task.payload, answer)
         used = challenge.attempts_used + 1
         updated_challenge = replace(challenge, attempts_used=used)
@@ -185,7 +184,7 @@ class Workflow:
             # right away, exactly as before AP59.
             needs_approval = exercise_approval(advanced, challenge.child_id, challenge.task)
             if needs_approval is None:
-                needs_approval = _task_needs_approval(advanced, challenge.task)
+                needs_approval = task_needs_approval(advanced, challenge.task)
             result = TaskResult(
                 challenge_id=challenge.challenge_id,
                 child_id=challenge.child_id,
@@ -204,6 +203,14 @@ class Workflow:
             )
             if not needs_approval:
                 with_result = apply_unlocks(with_result, challenge.child_id)
+                with_result, _score = score_answer(
+                    with_result,
+                    challenge.child_id,
+                    correct=True,
+                    attempts=used,
+                    now=now,
+                    rules=scoring,
+                )
             return prune_history(exercise_settle(with_result, now), now, history_days)
         if used >= challenge.max_attempts:
             own = exercise_budgets(advanced, challenge.child_id, challenge.task, budgets)
@@ -225,9 +232,19 @@ class Workflow:
             )
             penalty = lockout_until(
                 now,
-                lockout_minutes_for(lockout_minutes, _strikes_of(advanced, challenge.child_id)),
+                lockout_minutes_for(lockout_minutes, strikes_of(advanced, challenge.child_id)),
             )
             locked = apply_lockout(with_result, challenge.child_id, penalty)
+            # AP87: a wrong answer counts as an answered task, but it is worth
+            # no points -- the points measure what was achieved.
+            locked, _score = score_answer(
+                locked,
+                challenge.child_id,
+                correct=False,
+                attempts=used,
+                now=now,
+                rules=scoring,
+            )
             return prune_history(exercise_settle(locked, now), now, history_days)
         open_state = replace(advanced, challenges=challenges)
         return prune_history(open_state, now, history_days)
@@ -239,6 +256,7 @@ class Workflow:
         now: str,
         *,
         history_days: int | None = None,
+        scoring: ScoringRules | None = None,
     ) -> State:
         """
         Grant the correct answer of ``challenge_id``.
@@ -246,8 +264,20 @@ class Workflow:
         The answer must still be waiting -- :mod:`approvals` owns the check and
         the unlock; ``now`` and ``history_days`` are the caller's clock and
         window, so the same pruning rule applies as to every other transition.
+
+        **AP87**: the answer is scored now -- the points it was worth are the
+        ones the child gets when the parent says yes (Q24).
         """
+        waiting = recorded_result(state, challenge_id)
         settled = exercise_settle(approve_result(state, challenge_id), now)
+        if waiting is not None:
+            settled, _score = score_approval(
+                settled,
+                waiting.child_id,
+                attempts=waiting.attempts,
+                now=now,
+                rules=scoring,
+            )
         return prune_history(settled, now, history_days)
 
     def deny(
@@ -269,132 +299,3 @@ class Workflow:
     def phase_of_child(self, state: State, child_id: str, now: str) -> ChallengePhase:
         """Return the whole-child lifecycle phase (idle/offered/.../locked out)."""
         return child_phase(state, child_id, now)
-
-
-def _require_open_child(state: State, child_id: str, now: str) -> None:
-    """Reject ``start_challenge`` when the child is locked or already has an open one."""
-    child = _find_child(state, child_id)
-    if child is None:
-        msg = f"start_challenge: unknown child_id {child_id!r}"
-        raise ValueError(msg)
-    if child_locked(child, now):
-        msg = f"start_challenge: child {child_id!r} is still locked out at {now}"
-        raise ValueError(msg)
-    resolved = resolved_challenge_ids(state)
-    open_here = any(
-        challenge.child_id == child_id and challenge.challenge_id not in resolved
-        for challenge in state.challenges
-    )
-    if open_here:
-        msg = f"start_challenge: child {child_id!r} already has an open challenge"
-        raise ValueError(msg)
-    # While a parent has not decided about the last answer, the child
-    # gets no new task -- otherwise the same rule could be farmed for a second
-    # pending privilege before the first one is answered.
-    if any(
-        result.child_id == child_id
-        and result.correct
-        and result.approval is Approval.PENDING
-        for result in state.results
-    ):
-        msg = f"start_challenge: child {child_id!r} is waiting for an approval"
-        raise ValueError(msg)
-
-
-def _find_child(state: State, child_id: str) -> Child | None:
-    """Return the child with ``child_id`` or ``None`` if unknown."""
-    for child in state.children:
-        if child.child_id == child_id:
-            return child
-    return None
-
-
-def _find_challenge(state: State, challenge_id: str) -> Challenge | None:
-    """Return the challenge with ``challenge_id`` or ``None`` if unknown."""
-    for challenge in state.challenges:
-        if challenge.challenge_id == challenge_id:
-            return challenge
-    return None
-
-
-def _recorded_result(state: State, challenge_id: str) -> TaskResult | None:
-    """Return the result recorded for ``challenge_id`` or ``None`` if there is none."""
-    for result in state.results:
-        if result.challenge_id == challenge_id:
-            return result
-    return None
-
-
-def _expired_error(
-    challenge: Challenge,
-    state: State,
-    now: str,
-    history_days: int | None,
-) -> ChallengeExpiredError:
-    """
-    Build the error of an answer that arrived after the window closed.
-
-    The error carries the **resolved state**: the auto-miss of the expiry is
-    in it, so the caller can persist the miss instead of losing it.
-    """
-    deadline = deadline_of(challenge)
-    msg = (
-        f"submit_answer: challenge {challenge.challenge_id!r} expired at {deadline} "
-        "-- the answer arrived after the window closed"
-    )
-    return ChallengeExpiredError(
-        msg,
-        state=prune_history(state, now, history_days),
-        challenge_id=challenge.challenge_id,
-    )
-
-
-def _pick_assignment(
-    state: State,
-    child_id: str,
-    now: str,
-    rng: Random | None,
-    seed: int | None,
-    task: Task | None = None,
-) -> Assignment:
-    """
-    Ask the selector for the child's next task; raise if none is available.
-
-    A named ``task`` is the reward request's own choice -- the task
-    of the privilege the request named -- and it is used as it is: the selector
-    would have picked a random one, which is exactly what a request must not
-    do.
-    """
-    if task is not None:
-        return Assignment(child_id=child_id, task=task)
-    assignments = generate_allocation(state, rng, seed=seed, now=now, per_child=1)
-    for assignment in assignments:
-        if assignment.child_id == child_id:
-            return assignment
-    msg = f"start_challenge: child {child_id!r} got no task (locked out or no candidates)"
-    raise ValueError(msg)
-
-
-def _task_needs_approval(state: State, task: Task) -> bool:
-    """
-    Return whether the rule of ``task`` asks for a parent's confirmation.
-
-    A task inherits the configuration of the **first** rule that names it, the
-    same rule :func:`workflow_phases.rule_config_for` reads its budgets from --
-    so budgets and the approval switch can never come from different rules. A
-    task **no** rule names unlocks no privilege at all, so there is nothing to
-    confirm: it needs no approval (and asking for one would block a child on a
-    reward that cannot exist).
-    """
-    for rule in state.rules:
-        if task.task_id in rule.task_ids:
-            return rule.require_approval
-    return False
-
-
-def _strikes_of(state: State, child_id: str) -> int:
-    """Return how many lockouts the child has collected so far."""
-    for child in state.children:
-        if child.child_id == child_id:
-            return child.lockout_count
-    return 0

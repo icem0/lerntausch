@@ -54,6 +54,12 @@ export default defineConfig({
   bundle: true,
   splitting: false,
   treeshake: true,
+
+  // **Lit is bundled** (AP89): the browser loads this one module from the
+  // integration's own folder, and it cannot fetch a package from npm. tsup
+  // keeps the ``dependencies`` external by default -- the card would then look
+  // for a module named ``lit`` that no Home Assistant serves.
+  noExternal: ["lit"],
   target: "es2017",
   platform: "browser",
 

@@ -18,6 +18,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from .logic import ChallengeExpiredError, Workflow
+from .scoring_events import fire_scoring
 
 if TYPE_CHECKING:
     from .coordinator import LernTauschCoordinator
@@ -78,7 +79,9 @@ async def request_challenge(
         now,
         budgets=coordinator.budgets(),
         history_days=coordinator.history_days(),
+        scoring=coordinator.scoring_rules(),
     )
+    fire_scoring(coordinator.hass, before_state, coordinator.state)
     await coordinator.async_save()
     await coordinator.async_apply_rewards(before_state)
     return challenge_id
@@ -109,6 +112,7 @@ async def submit_answer(
             now,
             budgets=coordinator.budgets(),
             history_days=coordinator.history_days(),
+            scoring=coordinator.scoring_rules(),
         )
     except ChallengeExpiredError as err:
         # The auto-miss the expiry recorded is in the error's state: it must
@@ -117,5 +121,6 @@ async def submit_answer(
         await coordinator.async_save()
         await coordinator.async_apply_rewards(before)
         raise
+    fire_scoring(coordinator.hass, before, coordinator.state)
     await coordinator.async_save()
     await coordinator.async_apply_rewards(before)

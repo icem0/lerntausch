@@ -6,21 +6,79 @@ Alle nennenswerten Änderungen an LernTausch. Format nach
 Version stehen in `docs/RELEASE-v<version>.md` und auf der
 [Release-Seite](https://github.com/icem0/lerntausch/releases).
 
-## [0.17.2] - 2026-12-15
+## [Unreleased]
+
+### Behoben
+
+- Die ChoreOps-Anbindung meldet Freigaben, Ablehnungen, Abläufe und Boni jetzt auch ohne
+  eingetragenen Approver. ChoreOps legt keine Approver-Entitäten an, sodass die Auswahl im
+  Zuordnungsformular leer blieb und jeder Aufruf als `choreops_link_broken` abgebrochen
+  wurde. Als Name für ChoreOps' Protokoll dient nun der des entscheidenden Elternteils
+  (beim Ablauf `LernTausch`); ein eigener Name lässt sich im Formular eintippen.
+- Die ChoreOps-Prämie genehmigt die Belohnung direkt (`approve_reward`) statt vorher
+  noch `redeem_reward` aufzurufen. ChoreOps prüft beim Einlösen den vollen Preis, bevor ein
+  `cost_override` bekannt ist — eine geschenkte Belohnung (`0`) scheiterte deshalb bei einem
+  Kind ohne Punkte. Die direkte Genehmigung prüft den eingetragenen Preis und bucht die
+  Belohnung in einem Schritt.
+
+## [0.18.1] - 2026-12-15
 
 ### Neu
 
-- **Karte**: über der Aufgabe der Stand der Übung („Mathe-Woche: 5 von 7 richtig, noch 4
-  Aufgaben“), danach „Geschafft! Belohnung: …“ oder „Nicht geschafft. Neuer Anlauf ab …“.
-- **Sensor je Kind und Übung** (`sensor.<kind>_<übung>_fortschritt`) mit Zählern als
-  Attributen.
-- **Ereignisse** `lerntausch_exercise_started|passed|failed|expired`.
-- **Benachrichtigungen** bei bestanden/nicht bestanden (Kind mit Namen an sein Ziel,
-  Eltern ohne Namen), schaltbar unter Optionen („Übung beendet“).
-- **Statistik**: Runden je Übung; abgelaufene Aufgaben ohne Antwort zählen nicht mehr
-  als falsch.
+- **Sensor je Kind und Übung** (`sensor.<kind>_<übung>_fortschritt`): Zustand
+  `not_started`/`open`/`passed`/`failed`/`expired`, Zähler als Attribute.
+- **Ereignisse** `lerntausch_exercise_started`, `lerntausch_exercise_passed`,
+  `lerntausch_exercise_failed`, `lerntausch_exercise_expired` für Automationen.
 
-Details: [`docs/RELEASE-v0.17.2.md`](docs/RELEASE-v0.17.2.md).
+Details: [`docs/RELEASE-v0.18.1.md`](docs/RELEASE-v0.18.1.md).
+
+## [0.18.0] - 2026-12-15
+
+### Neu
+
+- **Zwei Karten statt einer.** `LernTausch – Kind` zeigt Level, Punkte, Serie,
+  Abzeichen und die offene Aufgabe. `LernTausch – Eltern` zeigt die offenen
+  Freigaben (mit dem Hinweis, was die Freigabe auslöst) und den Stand aller
+  Kinder. Der alte Kartentyp `custom:lerntausch-cards` bleibt als Alias
+  erhalten – bestehende Dashboards laufen weiter.
+- **Gamifikation:** Punkte für richtige Antworten, Level mit Fortschrittsbalken,
+  eine Tages-Serie (🔥 Tage in Folge) und Abzeichen (erste Aufgabe, 10 Aufgaben,
+  5 Tage in Folge, Level 5, perfekte Übung …).
+- **Punkte erst nach der Freigabe:** eine Antwort, die auf die Bestätigung
+  wartet, zählt erst, wenn ein Elternteil sie freigibt.
+- **Die Karte kennt alle neun Zustände des Ablaufs** – auch „wartet auf
+  Freigabe" und „abgelehnt", die die alte Karte nicht anzeigen konnte.
+- **Neuer WebSocket-Befehl** `lerntausch/get_dashboard`: die Karten lesen ein
+  schlankes Dokument statt des kompletten Zustands.
+- **Neue Optionen:** Punkte je richtiger Antwort, Bonus für den ersten Versuch,
+  Serienbonus, Tagesziel und der Schalter für die Abzeichen.
+- **Das Panel** bekommt den Look der Karten und zeigt Level, Punkte und Serie
+  in der Kinder-Tabelle.
+
+### Behoben
+
+- Das **Formular zum Anlegen eines Kindes** war auf einer frischen
+  Installation nicht abschickbar: ohne einen Notify-Dienst hatte die Auswahl
+  keine Einträge, und Home Assistant weist auch den leeren Wert ab. Die
+  Auswahl bietet jetzt immer „kein Notify-Ziel" an.
+- **Punkte, Serie und Abzeichen** gingen bei jedem Neustart von Home Assistant
+  verloren: sie gehören jetzt zu den Laufzeitdaten des Kindes.
+- Die **Schulart** steht in der Karte als Name („Mittelschule") und nicht
+  mehr als Schlüssel („mittelschule").
+- Die **Wochenbalken** der Elternkarte sind an Tagen ohne Aufgabe grau und
+  nicht mehr grün.
+
+### Geändert
+
+- **Modernes Layout:** die Karten folgen dem Home-Assistant-Theme, haben große
+  Touch-Ziele, Fortschrittsbalken, Animationen und eine Erfolgs-Anzeige mit
+  Punkten.
+- Die Karten und das **Config-Panel** sind **Lit-Elemente**: der Fokus bleibt
+  beim Tippen erhalten, und die Frontend-Tests laufen gegen ein echtes DOM.
+- Die Karten wurden in einem **echten Home Assistant** geprüft (die Bilder im
+  README stammen daraus).
+
+Details: [`docs/RELEASE-v0.18.0.md`](docs/RELEASE-v0.18.0.md).
 
 ## [0.17.1] - 2026-12-15
 

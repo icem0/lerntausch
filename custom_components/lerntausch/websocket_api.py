@@ -15,11 +15,13 @@ Commands:
   open challenge (or any for a parent role).
 * ``lerntausch/get_state`` -- the rights-filtered state view (see
   :mod:`ws_payload_filter`). A parent gets the whole state (plus the repair
-  notes of the entry) and the ``approvers`` field -- the accounts the entry
-  names as approvers and the account that is asking; a child gets their
+  notes of the entry) and the ``approvers`` field; a child gets their
   own status and their own open challenges -- with the options of a
   multiple-choice task, but never the key that names the right one
   (AP35/F14).
+* ``lerntausch/get_dashboard`` -- the **dashboard document** of AP88: what the
+  card of the child and the card of the parent read (see
+  :mod:`ws_dashboard`).
 * ``lerntausch/set_child_grade``/``reset_lockout`` -- parent-role adjustments.
 
 **The wire protocol is core's, not ours.** Core validates every message
@@ -80,10 +82,9 @@ from .ws_commands import broadcast, sends_result, target
 from .ws_commands import call_data as message_data
 from .ws_commands import viewer as target_viewer
 from .ws_config import CMD_GET_CONFIG, handle_get_config
+from .ws_dashboard import CMD_GET_DASHBOARD, handle_get_dashboard
 from .ws_exercises import EXERCISE_COMMANDS, EXERCISE_HANDLERS
 from .ws_payload_filter import (
-    filter_payload,
-    is_parent,
     require_challenge_owner,
     require_role,
     transition_events,
@@ -93,7 +94,6 @@ from .ws_registry import (
     WS_APPROVERS_KEY,
     WS_CONNECTIONS_KEY,
     WS_REGISTRY_KEY,
-    approver_ids,
     set_approvers,
 )
 from .ws_rewards import (
@@ -104,6 +104,7 @@ from .ws_rewards import (
     handle_save_choreops_child,
     handle_save_reward,
 )
+from .ws_state import CMD_GET_STATE, handle_get_state
 from .ws_subscriptions import register_subscription
 from .ws_task_sets import (
     CMD_DELETE_TASK_SET,
@@ -138,6 +139,7 @@ __all__ = [
     "CMD_DENY_ANSWER",
     "CMD_EXPORT_TASKS",
     "CMD_GET_CONFIG",
+    "CMD_GET_DASHBOARD",
     "CMD_GENERATE_TASKS",
     "CMD_GET_STATE",
     "CMD_IMPORT_TASKS",
@@ -160,7 +162,6 @@ __all__ = [
     "set_approvers",
 ]
 
-CMD_GET_STATE = "lerntausch/get_state"
 CMD_OFFER_CHALLENGE = "lerntausch/offer_challenge"
 CMD_RESET_LOCKOUT = "lerntausch/reset_lockout"
 CMD_SET_CHILD_GRADE = "lerntausch/set_child_grade"
@@ -179,6 +180,8 @@ COMMANDS: tuple[str, ...] = (
     CMD_DENY_ANSWER,
     # The configuration document the config panel reads.
     CMD_GET_CONFIG,
+    # The document the two cards of the dashboard read (AP88).
+    CMD_GET_DASHBOARD,
     # The task exchange of the config panel.
     CMD_EXPORT_TASKS,
     CMD_IMPORT_TASKS,
@@ -283,44 +286,6 @@ async def _handle_submit_answer(
 
 @websocket_api.websocket_command(
     {
-        probatio.Required("type"): CMD_GET_STATE,
-        probatio.Optional("config_entry_id"): str,
-    }
-)
-@websocket_api.async_response
-@sends_result
-async def _handle_get_state(
-    hass: HomeAssistant,
-    connection: Any,
-    msg: dict[str, Any],
-) -> dict[str, Any]:
-    """
-    Return the rights-filtered state document for the viewer.
-
-    A **parent** also learns **who** holds the parent role: the
-    accounts the entry names as approvers and the account that is asking. The
-    list is no secret -- it is the entry's own setting -- but a child has no
-    use for it, so the child document stays as it is.
-    """
-    coordinator = target(hass, msg)
-    viewer = target_viewer(hass, connection, coordinator)
-    require_role(CMD_GET_STATE, viewer)
-    payload = filter_payload(
-        viewer,
-        coordinator.state,
-        coordinator.clock(),
-        coordinator.repair_issues,
-    )
-    if is_parent(viewer):
-        payload["approvers"] = {
-            "viewer": viewer.user_id,
-            "ids": list(approver_ids(hass)),
-        }
-    return payload
-
-
-@websocket_api.websocket_command(
-    {
         probatio.Required("type"): CMD_SET_CHILD_GRADE,
         probatio.Required("child_id"): str,
         probatio.Required("grade"): int,
@@ -378,12 +343,13 @@ def register_commands(hass: HomeAssistant) -> None:
         _handle_subscribe_state,
         _handle_offer_challenge,
         _handle_submit_answer,
-        _handle_get_state,
+        handle_get_state,
         _handle_set_child_grade,
         _handle_reset_lockout,
         handle_approve_answer,
         handle_deny_answer,
         handle_get_config,
+        handle_get_dashboard,
         handle_export_tasks,
         handle_import_tasks,
         handle_set_task_image,
