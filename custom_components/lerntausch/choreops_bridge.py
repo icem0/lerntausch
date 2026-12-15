@@ -2,9 +2,9 @@
 The **ChoreOps bridge** of LernTausch.
 
 A child claims a reward in ChoreOps, solves the task in LernTausch, and the
-parent's word decides -- in ChoreOps as well. The bridge speaks
-**only ChoreOps' public surface** (services, entities, states; **§13.4**),
-and it is **optional**: without a mapping it is not even set up (v0.8.1).
+parent's word decides -- in ChoreOps as well. The bridge speaks **only
+ChoreOps' public surface** (services, entities, states; **§13.4**), and it is
+**optional**: without a mapping it is not even set up (v0.8.1).
 
 Two directions:
 
@@ -120,14 +120,14 @@ class ChoreOpsBridge:
         The sensor of a pair is found by its **names**. While ChoreOps is
         still starting its sensors carry no names yet: the bridge then watches
         **every** reward-status sensor of that instance and matches the pair
-        on change. Only a sensor missing from a *loaded* ChoreOps is reported
-        as ``choreops_link_broken``.
+        on change. Only a sensor missing from a *loaded* ChoreOps is
+        reported as ``choreops_link_broken``.
         """
         notes: list[str] = []
         watched: dict[str, ChoreOpsLink] = {}
         pending: list[ChoreOpsLink] = []
         entity_ids: set[str] = set()
-        for link in self._coordinator.choreops_links:
+        for link in (one for one in self._coordinator.choreops_links if one.reward_name):
             sensors = choreops_pair_sensors(self._hass, link.choreops_entry_id)
             entity_id = sensors.get((link.user_name, link.reward_name))
             if entity_id:

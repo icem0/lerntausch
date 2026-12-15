@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `0.14.1`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `0.15.0`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,6 +22,11 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
+- v0.15.0: the panel's **Belohnungen** page (`panel-rewards*.ts`, `reward_links.py`,
+  `ws_rewards.py`) makes a reward in one form (tasks, confirmation, ChoreOps reward)
+  and connects each child to its ChoreOps user and approver (`choreops_link` without
+  a privilege/reward pair). Rewards now fire for **every** solved task
+  (`solved_pairs`), and a ChoreOps reward is granted with `approve_reward` alone.
 - v0.14.1: a calculation the generator built at runtime (`math:g…`) shows the Fach
   Mathematik on the task page and can be deleted there like any other task
   (`task_admin.py` drops it from the stored state with its challenges and results).

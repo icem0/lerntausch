@@ -22,6 +22,7 @@
  */
 
 import { type PanelTaskSet, type PanelTaskSetRow, ids, taskSetRow } from "./panel-sets-model";
+import { type PanelChoreOps, type RewardPage, resolveRewardPage } from "./panel-rewards";
 
 /**
  * The tag name of the panel's web component.
@@ -133,6 +134,8 @@ export interface PanelDocument {
   approvers?: string[];
   repair_issues?: string[];
   task_sets?: PanelTaskSet[];
+  /** The ChoreOps instances and the names they offer (the rewards page). */
+  choreops?: PanelChoreOps;
 }
 
 /** The part of `hass` the panel reads. */
@@ -268,6 +271,8 @@ export interface PanelResolution {
   parents: PanelParentRow[];
   approvers: string[];
   repairIssues: string[];
+  /** The rewards page: rewards, their ChoreOps reward and the children's connection. */
+  rewardPage: RewardPage;
 }
 
 function text(value: unknown): string {
@@ -430,5 +435,6 @@ export function resolvePanel(document?: PanelDocument): PanelResolution {
       .map((id) => text(id))
       .filter((id) => id !== ""),
     repairIssues: issues.map((issue) => text(issue)).filter((issue) => issue !== ""),
+    rewardPage: resolveRewardPage(document),
   };
 }

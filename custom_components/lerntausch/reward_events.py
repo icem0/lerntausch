@@ -37,7 +37,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from .const import EVENT_REWARD_DENIED, EVENT_REWARD_GRANTED
-from .logic import RewardRequest, denied_privileges, reward_event_data, unlocked_privileges
+from .logic import RewardRequest, denied_privileges, reward_event_data, solved_privileges
 
 if TYPE_CHECKING:
     from homeassistant import HomeAssistant
@@ -71,7 +71,7 @@ def fire_reward_decision(
     if request is None:
         return
     if granted:
-        privileges = unlocked_privileges(before, after)
+        privileges = solved_privileges(before, after)
         event = EVENT_REWARD_GRANTED
     else:
         privileges = denied_privileges(before, after)

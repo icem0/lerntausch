@@ -55,8 +55,8 @@ def test_the_subentry_type_is_the_mapping() -> None:
     expect(CHOREOPS_SUBENTRY_TYPE == "choreops_link", "the type is choreops_link")
     expect(
         set(CHOREOPS_REQUIRED_KEYS)
-        == {CHOREOPS_ENTRY_ID_KEY, PRIVILEGE_KEY, USER_NAME_KEY, REWARD_NAME_KEY},
-        "the entry, the privilege and the two names are needed",
+        == {CHOREOPS_ENTRY_ID_KEY, USER_NAME_KEY},
+        "the entry and the user are needed; the privilege/reward pair is optional",
     )
 
 

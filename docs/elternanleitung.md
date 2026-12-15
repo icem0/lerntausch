@@ -9,21 +9,46 @@ und steuerst den Ablauf.
 
 ## 1. Reihenfolge
 
-Die Einrichtung hat eine Reihenfolge, weil jedes Schritt auf dem vorherigen
-aufbaut:
+Kurz gesagt: **Eine Aufgabe ist eine Frage. Eine Belohnung legt fest, was dein Kind
+bekommt, wenn es eine bestimmte Aufgabe richtig löst.** Mit ChoreOps wird diese
+Belohnung direkt in ChoreOps gebucht.
 
 ```
-1. Kind anlegen        (mit eigenem HA-Konto)
-2. Aufgabe anlegen      (die Frage, die das Kind beantwortet)
-3. Regel anlegen        (welche Aufgabe schaltet welches Privileg frei)
-4. Prämie anlegen       (optional: was mit dem Privileg passiert)
-5. ChoreOps-Zuordnung    (optional: nur mit ChoreOps — Schritt 10)
-6. ChoreOps-Prämie       (optional: nur mit ChoreOps — Schritt 10.1)
-7. Karte ins Dashboard  (das Kind sieht seine Karte)
+1. Kind anlegen         (mit eigenem HA-Konto)
+2. Aufgaben anlegen      (die Fragen, die das Kind beantwortet)
+3. Belohnung anlegen     (Panel → Belohnungen: welche Aufgaben, welche Belohnung)
+4. Mit ChoreOps: jedes Kind einmal verbinden (Panel → Belohnungen, unten)
+5. Karte ins Dashboard   (das Kind sieht seine Karte)
 ```
 
-**Ohne Regel wird kein Privileg freigeschaltet.** Die Aufgabe nennt die Frage,
-die Regel nennt das Privileg.
+Der schnellste Weg ist die Seite **LernTausch → Belohnungen** in der Seitenleiste
+(Abschnitt [„Belohnungen im Panel“](#belohnungen-im-panel)). Intern ist eine
+Belohnung eine **Regel** (Aufgaben + Privileg) und optional eine **Prämie**
+(Geräte-Aktion) oder **ChoreOps-Prämie**; die Formulare dafür unter *Konfigurieren*
+gibt es weiterhin (Schritte 4, 5 und 10).
+
+---
+
+### Belohnungen im Panel
+
+*Seitenleiste → LernTausch → Belohnungen*
+
+1. **Neue Belohnung**: Name eingeben (z. B. „30 Minuten Tablet“), die Aufgaben
+   anhaken oder mit **„Aufgaben aus einem Satz übernehmen“** alle Aufgaben eines
+   Satzes holen, die Bestätigung wählen und, mit ChoreOps, die **ChoreOps-Belohnung**
+   aus der Liste. **Punkte**: leer = Preis aus ChoreOps, 0 = geschenkt.
+2. **Kinder mit ChoreOps verbinden** (nur mit ChoreOps): für jedes Kind sein
+   ChoreOps-Konto und den **Genehmiger** wählen und speichern.
+
+**Jede richtig gelöste Aufgabe löst die Belohnung einmal aus** (bei „Bestätigung“
+erst nach deiner Freigabe). LernTausch bucht sie dann in ChoreOps mit
+`approve_reward` für das ChoreOps-Konto des Kindes.
+
+> **Warum ein Genehmiger?** ChoreOps bucht eine Belohnung immer im Namen eines
+> Genehmigers; das Feld ist in ChoreOps Pflicht. Bestätigst du die Antwort in
+> LernTausch, prüft ChoreOps außerdem dein Home Assistant-Konto: es muss
+> **Administrator** sein oder in ChoreOps als **Genehmiger dieses Kindes**
+> eingetragen sein. Bei „Sofort, ohne Bestätigung“ entfällt diese Prüfung.
 
 ---
 

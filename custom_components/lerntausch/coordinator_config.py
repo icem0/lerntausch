@@ -284,7 +284,7 @@ def apply_choreops_links(
     issues += [
         f"choreops_privilege_unknown: {link.privilege}"
         for link in configured
-        if link.privilege not in known_privileges
+        if link.privilege and link.privilege not in known_privileges
     ]
     unreadable = len(entry.get_subentries_of_type(CHOREOPS_SUBENTRY_TYPE)) - len(configured)
     if unreadable:

@@ -97,6 +97,14 @@ from .ws_registry import (
     approver_ids,
     set_approvers,
 )
+from .ws_rewards import (
+    CMD_DELETE_REWARD,
+    CMD_SAVE_CHOREOPS_CHILD,
+    CMD_SAVE_REWARD,
+    handle_delete_reward,
+    handle_save_choreops_child,
+    handle_save_reward,
+)
 from .ws_subscriptions import register_subscription
 from .ws_task_sets import (
     CMD_DELETE_TASK_SET,
@@ -135,6 +143,9 @@ __all__ = [
     "CMD_OFFER_CHALLENGE",
     "CMD_RESET_LOCKOUT",
     "CMD_SAVE_TASK_SET",
+    "CMD_SAVE_REWARD",
+    "CMD_DELETE_REWARD",
+    "CMD_SAVE_CHOREOPS_CHILD",
     "CMD_SET_CHILD_GRADE",
     "CMD_SET_TASK_IMAGE",
     "CMD_SUBSCRIBE_STATE",
@@ -175,6 +186,10 @@ COMMANDS: tuple[str, ...] = (
     CMD_DELETE_TASKS,
     CMD_SAVE_TASK_SET,
     CMD_DELETE_TASK_SET,
+    # The rewards page of the config panel.
+    CMD_SAVE_REWARD,
+    CMD_DELETE_REWARD,
+    CMD_SAVE_CHOREOPS_CHILD,
 )
 
 
@@ -371,5 +386,8 @@ def register_commands(hass: HomeAssistant) -> None:
         handle_delete_tasks,
         handle_save_task_set,
         handle_delete_task_set,
+        handle_save_reward,
+        handle_delete_reward,
+        handle_save_choreops_child,
     ):
         websocket_api.async_register_command(hass, command)
