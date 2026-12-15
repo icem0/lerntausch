@@ -2084,6 +2084,8 @@ var LernTauschChildCard = class extends LernTauschElement {
     const challenge = (_a6 = this._child()) == null ? void 0 : _a6.challenge;
     const trimmed = answer.trim();
     if (!challenge || !trimmed) return;
+    this._answeredChallenge = challenge.id;
+    this._verdict = void 0;
     await this.run(async () => {
       await this.call({
         type: "lerntausch/submit_answer",
@@ -2091,9 +2093,23 @@ var LernTauschChildCard = class extends LernTauschElement {
         answer: trimmed
       });
       this._draft = "";
-      this._verdict = "correct";
-      this._celebrateNow();
     });
+  }
+  /**
+   * The lifecycle events tell the card whether the answer was right.
+   *
+   * The answer itself does not say: the backend answers with an
+   * acknowledgement, and the **verdict** comes with the ``graded`` event of
+   * the challenge the card has just answered for. A card that guessed would
+   * tell a child "Richtig!" after a wrong answer -- so it waits for the event.
+   */
+  _onEvent(message) {
+    const event = message;
+    if ((event == null ? void 0 : event.event) === "graded" && event.challenge_id === this._answeredChallenge) {
+      this._verdict = event.correct === true ? "correct" : "wrong";
+      if (event.correct === true) this._celebrateNow();
+    }
+    super._onEvent(message);
   }
   /** Show the success animation for a moment. */
   _celebrateNow() {
@@ -2577,19 +2593,29 @@ var LernTauschParentCard = class extends LernTauschElement {
       this._decision = approve ? strings.approved : strings.denied_answer;
     });
   }
-  /** Decide about every waiting answer. */
+  /**
+   * Decide about every waiting answer.
+   *
+   * The decisions go one after the other, but the card reads the document
+   **once** at the end -- a bulk approval must not make the card flicker.
+   */
   async _approveAll(view) {
     const entries = [];
     for (const group of view.groups) entries.push(...group.entries);
     if (!entries.length) return;
+    const hass = this.hass;
+    if (!hass) return;
     await this.run(async () => {
       for (const entry of entries) {
-        await this.call({
-          type: "lerntausch/approve_answer",
-          challenge_id: entry.challengeId
-        });
+        await hass.callWS(
+          this.message({
+            type: "lerntausch/approve_answer",
+            challenge_id: entry.challengeId
+          })
+        );
       }
       this._decision = this.text.strings.approved;
+      await this.refresh();
     });
   }
   /** Offer a child a fresh task. */

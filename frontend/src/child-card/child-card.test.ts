@@ -26,8 +26,13 @@ import type { DashboardDocument } from "../ui/base-element";
 import { LernTauschChildCard } from "./child-card";
 
 /** A `hass` that answers the dashboard command with the given document. */
-function hassWith(document: DashboardDocument): { hass: Hass; sent: unknown[] } {
+function hassWith(document: DashboardDocument): {
+  hass: Hass;
+  sent: unknown[];
+  event: (message: unknown) => void;
+} {
   const sent: unknown[] = [];
+  let listener: (message: unknown) => void = () => undefined;
   const hass: Hass = {
     states: {},
     language: "de",
@@ -36,10 +41,13 @@ function hassWith(document: DashboardDocument): { hass: Hass; sent: unknown[] } 
       return document as unknown as T;
     },
     connection: {
-      subscribeMessage: async () => () => undefined,
+      subscribeMessage: async (callback: (message: unknown) => void) => {
+        listener = callback;
+        return () => undefined;
+      },
     },
   };
-  return { hass, sent };
+  return { hass, sent, event: (message: unknown) => listener(message) };
 }
 
 /** A document of a child with an open task. */
@@ -74,20 +82,25 @@ function childDocument(overrides: Partial<DashboardDocument> = {}): DashboardDoc
 async function render(
   doc: DashboardDocument,
   config: Record<string, unknown> = {},
-): Promise<{ card: LernTauschChildCard; markup: string; sent: unknown[] }> {
+): Promise<{
+  card: LernTauschChildCard;
+  markup: string;
+  sent: unknown[];
+  event: (message: unknown) => void;
+}> {
   const card = document_create();
   // A Lit element renders when it is connected -- an element that nobody
   // appended would never draw a single pixel.
   document.body.appendChild(card);
   card.setConfig(config);
-  const { hass, sent } = hassWith(doc);
+  const { hass, sent, event } = hassWith(doc);
   card.hass = hass;
   await card.updateComplete;
   // The document arrives asynchronously (the card reads it from the backend),
   // and the render follows it.
   await new Promise((resolve) => setTimeout(resolve, 0));
   await card.updateComplete;
-  return { card, markup: text(card.shadowRoot?.innerHTML || ""), sent };
+  return { card, markup: text(card.shadowRoot?.innerHTML || ""), sent, event };
 }
 
 /**
@@ -198,6 +211,33 @@ describe("the card of the child (AP90)", () => {
     );
     expect(answers).toHaveLength(1);
     expect((answers[0] as { answer?: unknown }).answer).toBe("56");
+  });
+
+  it("waits for the event before it calls the answer right", async () => {
+    // The backend answers with an acknowledgement -- the **verdict** comes with
+    // the event of the challenge. A card that guessed would tell a child
+    // "Richtig!" after a wrong answer.
+    const { card, event } = await render(childDocument());
+    const input = card.shadowRoot?.querySelector<HTMLInputElement>("[data-input]");
+    if (input) {
+      input.value = "54";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    card.shadowRoot
+      ?.querySelector("form")
+      ?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await card.updateComplete;
+    expect(text(card.shadowRoot?.innerHTML || "")).not.toContain("Richtig!");
+    event({
+      type: "lerntausch/state",
+      event: "graded",
+      challenge_id: "c1",
+      child_id: "ada",
+      correct: false,
+    });
+    await card.updateComplete;
+    expect(text(card.shadowRoot?.innerHTML || "")).toContain("Leider falsch.");
   });
 
   it("reads the document of the dashboard", async () => {

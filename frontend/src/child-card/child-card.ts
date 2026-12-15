@@ -397,6 +397,9 @@ export class LernTauschChildCard extends LernTauschElement {
   /** Whether the success animation runs. */
   private _celebrate = false;
 
+  /** The challenge the child answered for (the verdict belongs to it). */
+  private _answeredChallenge?: string;
+
   /** The timer that ends the celebration. */
   private _celebrateTimer?: number;
 
@@ -771,6 +774,8 @@ export class LernTauschChildCard extends LernTauschElement {
     const challenge = this._child()?.challenge;
     const trimmed = answer.trim();
     if (!challenge || !trimmed) return;
+    this._answeredChallenge = challenge.id;
+    this._verdict = undefined;
     await this.run(async () => {
       await this.call({
         type: "lerntausch/submit_answer",
@@ -778,9 +783,31 @@ export class LernTauschChildCard extends LernTauschElement {
         answer: trimmed,
       });
       this._draft = "";
-      this._verdict = "correct";
-      this._celebrateNow();
     });
+  }
+
+  /**
+   * The lifecycle events tell the card whether the answer was right.
+   *
+   * The answer itself does not say: the backend answers with an
+   * acknowledgement, and the **verdict** comes with the ``graded`` event of
+   * the challenge the card has just answered for. A card that guessed would
+   * tell a child "Richtig!" after a wrong answer -- so it waits for the event.
+   */
+  protected override _onEvent(message: unknown): void {
+    const event = message as {
+      event?: string;
+      challenge_id?: string;
+      correct?: boolean;
+    };
+    if (
+      event?.event === "graded" &&
+      event.challenge_id === this._answeredChallenge
+    ) {
+      this._verdict = event.correct === true ? "correct" : "wrong";
+      if (event.correct === true) this._celebrateNow();
+    }
+    super._onEvent(message);
   }
 
   /** Show the success animation for a moment. */

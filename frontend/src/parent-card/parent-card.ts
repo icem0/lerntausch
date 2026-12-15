@@ -441,19 +441,29 @@ export class LernTauschParentCard extends LernTauschElement {
     });
   }
 
-  /** Decide about every waiting answer. */
+  /**
+   * Decide about every waiting answer.
+   *
+   * The decisions go one after the other, but the card reads the document
+   **once** at the end -- a bulk approval must not make the card flicker.
+   */
   private async _approveAll(view: ParentView): Promise<void> {
     const entries: ApprovalEntry[] = [];
     for (const group of view.groups) entries.push(...group.entries);
     if (!entries.length) return;
+    const hass = this.hass;
+    if (!hass) return;
     await this.run(async () => {
       for (const entry of entries) {
-        await this.call({
-          type: "lerntausch/approve_answer",
-          challenge_id: entry.challengeId,
-        });
+        await hass.callWS(
+          this.message({
+            type: "lerntausch/approve_answer",
+            challenge_id: entry.challengeId,
+          }),
+        );
       }
       this._decision = this.text.strings.approved;
+      await this.refresh();
     });
   }
 
