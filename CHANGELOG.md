@@ -8,7 +8,17 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
 
 ## [Unreleased]
 
+## [0.18.1] - 2026-12-15
+
 ### Behoben
+
+- **Benachrichtigungen kommen in der Sprache von Home Assistant.** Die Hinweise an
+  Kinder („Aufgabe noch offen“, „keine Aufgabe offen“), an die Eltern (Ergebnis,
+  Bestätigung, Ablauf, Sperre) und der Hinweis in der Seitenleiste kamen immer auf
+  Englisch. Die Texte stehen jetzt in den Übersetzungsdateien und folgen
+  `Einstellungen > System > Allgemein > Sprache` (Deutsch und Englisch; `de-CH` &
+  Co. nutzen Deutsch, andere Sprachen Englisch). Die Fälligkeit steht als Uhrzeit
+  (`16:30`) statt als Zeitstempel im Text.
 
 - Die ChoreOps-Anbindung meldet Freigaben, Ablehnungen, Abläufe und Boni jetzt auch ohne
   eingetragenen Approver. ChoreOps legt keine Approver-Entitäten an, sodass die Auswahl im

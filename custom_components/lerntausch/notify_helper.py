@@ -61,9 +61,8 @@ coroutine and are therefore pushed from the async places that have one --
 button's ``async_press`` and the grade knob's ``async_set_native_value``, and
 since AP56 it also carries the parent half (:func:`push_parent_notifications`)
 because that seam is the only one that may await.
-A transition that happens elsewhere (an answer submitted over the WebSocket)
-refreshes the sensors and the approver notification but not the notify-service
-ones. That is a documented caveat, not a hidden one.
+A transition elsewhere (an answer over the WebSocket) refreshes the sensors and
+the approver note but not the notify-service ones -- a documented caveat.
 """
 
 from __future__ import annotations
@@ -81,8 +80,6 @@ from .const import NOTIFY_DOMAIN, NOTIFY_TAG_PREFIX
 from .coordinator_config import options_from_entry
 from .logic import CHILD_ROLE, PARENT_ROLE, notify_allowed
 from .notify_notes import (
-    APPROVER_MESSAGE,
-    APPROVER_TITLE,
     CHILD_FACING_KINDS,
     TAG_SEPARATOR,
     NotificationNote,
@@ -96,6 +93,7 @@ from .notify_targets import (
     notify_targets,
     parent_targets_of_entry,
 )
+from .texts import async_load_texts, texts_for
 
 if TYPE_CHECKING:
     from homeassistant import HomeAssistant
@@ -105,8 +103,6 @@ if TYPE_CHECKING:
     from .logic import State
 
 __all__ = [
-    "APPROVER_MESSAGE",
-    "APPROVER_TITLE",
     "CHILD_FACING_KINDS",
     "PN_DOMAIN",
     "TAG_SEPARATOR",
@@ -227,11 +223,12 @@ async def push_child_notifications(
     services = hass.services.async_services_for_domain(NOTIFY_DOMAIN)
     if not services:
         return ()
+    await async_load_texts(hass)
     entry = hass.config_entries.async_get_entry(entry_id)
     options = options_from_entry(entry)
     targets = notify_targets(entry)
     pushed: list[str] = []
-    for note in child_facing_notes(state, entry_id, now):
+    for note in child_facing_notes(state, entry_id, now, texts_for(hass)):
         if not notify_allowed(options, note["kind"], CHILD_ROLE, now):
             continue
         name = targets.get(note["child_id"] or "")
@@ -291,10 +288,11 @@ async def push_parent_notifications(
     }
     if not targets:
         return ()
+    await async_load_texts(hass)
     services = hass.services.async_services_for_domain(NOTIFY_DOMAIN)
     options = options_from_entry(hass.config_entries.async_get_entry(entry_id))
     pushed: list[str] = []
-    for note in parent_facing_notes(state, entry_id, now, repair_issues):
+    for note in parent_facing_notes(state, entry_id, now, repair_issues, texts_for(hass)):
         if not notify_allowed(options, note["kind"], PARENT_ROLE, now):
             continue
         delivered = False
@@ -364,6 +362,7 @@ class LernTauschNotifier:
             self._entry_id,
             self._coordinator.clock(),
             self._coordinator.repair_issues,
+            texts_for(self.hass),
         )
         if note is not None and not notify_allowed(
             self._coordinator.options,

@@ -126,6 +126,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     from .panel_registration import async_register_config_panel
     from .subentry_reload import async_reload_on_subentry_change
     from .task_images import async_register_media
+    from .texts import async_load_texts
     from .wakeup_timer import WakeupTimer
 
     # A second entry from before 0.8.3 must not rebuild -- and overwrite --
@@ -152,6 +153,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     entry.runtime_data = coordinator
     bucket = hass.data.setdefault(DOMAIN, {})
     bucket[entry.entry_id] = coordinator
+    # The texts of the notifications, in the language Home Assistant is set to.
+    await async_load_texts(hass)
     notifier = LernTauschNotifier(hass, entry.entry_id, coordinator)
     coordinator.add_state_listener(notifier.sync)
     notifier.sync()

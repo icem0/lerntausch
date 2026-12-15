@@ -39,15 +39,15 @@ from .const import (
 )
 from .logic.workflow_phases import child_locked, is_expired, is_expiry_miss
 from .status_views import entity_status_view
+from .texts import clock_time
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from .logic import State
+    from .texts import Texts
 
 __all__ = [
-    "APPROVER_MESSAGE",
-    "APPROVER_TITLE",
     "CHILD_FACING_KINDS",
     "PARENT_FACING_KINDS",
     "TAG_SEPARATOR",
@@ -66,14 +66,11 @@ TAG_SEPARATOR = "_"
 CHILD_FACING_KINDS: frozenset[str] = NOTIFICATION_KINDS_CHILD
 PARENT_FACING_KINDS: frozenset[str] = NOTIFICATION_KINDS_PARENT
 
-# The generic approver note (AP35/F7): a constant text, so it names no child, no
-# outcome, no attempt count and no time -- everything a persistent notification
-# can be read by would show it to every account of the house.
-APPROVER_TITLE = "LernTausch"
-APPROVER_MESSAGE = (
-    "LernTausch: the learning rotation changed. "
-    "The LernTausch card shows the details."
-)
+# Every text of a note comes from the translation files (``exceptions`` section,
+# keys ``notify_<kind>_title``/``notify_<kind>_message``) in the language Home
+# Assistant is set to, see :mod:`custom_components.lerntausch.texts`. The generic
+# approver note (AP35/F7) is a constant text: it names no child, no outcome, no
+# attempt count and no time.
 
 
 class NotificationNote(TypedDict):
@@ -144,6 +141,7 @@ def child_facing_notes(
     state: State,
     entry_id: str,
     now: str,
+    texts: Texts,
 ) -> tuple[NotificationNote, ...]:
     """
     Return one child-facing note per child that can act now.
@@ -169,18 +167,18 @@ def child_facing_notes(
         issued = view["challenge_issued_at"] is not None
         if issued and view["expired"] is False:
             kind = "pending"
-            title = f"{child.name}: challenge still open"
-            message = (
-                f"{child.name} has a challenge still open, due before "
-                f"{view['challenge_due_at']} ({view['attempts_used']} of "
-                f"{view['max_attempts']} attempts used)."
-            )
         elif not issued or view["expired"] is True:
             kind = "offer"
-            title = f"{child.name}: no challenge open"
-            message = f"{child.name} has no open challenge; press the offer button."
         else:
             continue
+        values = {
+            "name": child.name,
+            "due": clock_time(view["challenge_due_at"]),
+            "used": view["attempts_used"],
+            "max": view["max_attempts"],
+        }
+        title = texts(f"notify_{kind}_title", **values)
+        message = texts(f"notify_{kind}_message", **values)
         notes.append(
             _note(
                 entry_id,
@@ -200,6 +198,7 @@ def approver_note(
     entry_id: str,
     now: str,
     repair_issues: tuple[str, ...],
+    texts: Texts,
 ) -> NotificationNote | None:
     """
     Return the generic approver note the state implies -- or ``None``.
@@ -225,8 +224,8 @@ def approver_note(
         entry_id,
         "approver",
         None,
-        APPROVER_TITLE,
-        APPROVER_MESSAGE,
+        texts("notify_approver_title"),
+        texts("notify_approver_message"),
         {},
         family="approver",
     )
@@ -271,34 +270,9 @@ def _window_closed(state: State, now: str) -> bool:
     )
 
 
-# The parent-facing texts: **generic** like the approver pointer,
-# because a parent's notify target is a notify service of the house -- the
-# details (which child, which outcome, how many attempts, until when) stay on
+# The parent-facing texts are **generic** like the approver pointer, because a
+# parent's notify target is a notify service of the house -- the details stay on
 # the rights-filtered WebSocket view (AP35/F7).
-PARENT_TITLES: dict[str, str] = {
-    "answered": "LernTausch: an outcome was recorded",
-    "approval": "LernTausch: a parent has to confirm",
-    "expired": "LernTausch: a due window closed",
-    "lockout": "LernTausch: a child is locked out",
-}
-PARENT_MESSAGES: dict[str, str] = {
-    "answered": (
-        "LernTausch: an outcome was recorded. "
-        "The LernTausch card shows the child and the result."
-    ),
-    "approval": (
-        "LernTausch: a parent has to confirm an answer. "
-        "The LernTausch card shows what is waiting."
-    ),
-    "expired": (
-        "LernTausch: a challenge window closed without an answer. "
-        "The LernTausch card shows the rotation."
-    ),
-    "lockout": (
-        "LernTausch: a child is locked out. "
-        "The LernTausch card shows until when."
-    ),
-}
 
 # The order the notes are reported in, so one state always gives one tuple.
 _PARENT_EVENT_ORDER: tuple[str, ...] = ("answered", "approval", "expired", "lockout")
@@ -308,7 +282,8 @@ def parent_facing_notes(
     state: State,
     entry_id: str,
     now: str,
-    repair_issues: tuple[str, ...] = (),
+    repair_issues: tuple[str, ...],
+    texts: Texts,
 ) -> tuple[NotificationNote, ...]:
     """
     Return the entry-wide notes a **parent** may be told about.
@@ -338,8 +313,8 @@ def parent_facing_notes(
             entry_id,
             kind,
             None,
-            PARENT_TITLES[kind],
-            PARENT_MESSAGES[kind],
+            texts(f"notify_{kind}_title"),
+            texts(f"notify_{kind}_message"),
             {},
             family="parent",
         )
