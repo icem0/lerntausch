@@ -32,7 +32,11 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
   cards: `lerntausch/get_dashboard` (`ws_dashboard.py`, `ws_dashboard_view.py`,
   AP88). The card knows all nine states of the rotation now -- including
   `awaiting_approval` and `denied`, which the old card could not show (B3).
-  The plan of the whole rework is `docs/WORKINGPLAN.md` §16.
+  The plan of the whole rework is `docs/WORKINGPLAN.md` §16. The cards were
+  checked in a **real Home Assistant** (2026.11.0) -- that test found four
+  bugs no unit test could see (a dead child form on a fresh installation, the
+  score lost on every restart, the school type as a key, the week bars green
+  on empty days); the setup is in `tests/frontend-e2e/`.
 - v0.17.1: recurring exercises `daily`/`weekly`/`monthly` (`logic/exercise_periods.py`:
   `period_weekday`, `period_day`, `period_time`, local time) and `start_date`/`end_date`;
   an open run whose period or dates ran out expires (`expired`, not failed) on the
@@ -93,9 +97,9 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Open points
 
-- **AP93 (partly)**: the panel carries the new design tokens and the score of
-  the children, but its element is still the old string renderer -- the port
-  to Lit is the rest of AP93 (or v0.19.0).
+- **The panel's markup is still strings**: the element is a Lit element
+  (AP93b) and the page renderers stay the pure string functions they were --
+  the port of the ~2500 lines of markup to Lit templates is not done.
 - **The points are not in the card feature**: the feature reads only
   `hass.states`, and the points live in the rights-filtered view (Q25). A
   Mushroom card therefore shows the phase, not the level.
