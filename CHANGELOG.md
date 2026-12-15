@@ -6,6 +6,19 @@ Alle nennenswerten Änderungen an LernTausch. Format nach
 Version stehen in `docs/RELEASE-v<version>.md` und auf der
 [Release-Seite](https://github.com/icem0/lerntausch/releases).
 
+## [0.17.1] - 2026-12-15
+
+### Neu
+
+- Übungen **täglich, wöchentlich oder monatlich**: einmal pro Zeitraum bestehen;
+  Wochentag bzw. Tag im Monat und Uhrzeit wählbar (Standard Montag 00:00).
+- Eine Runde, die am Ende des Zeitraums nicht fertig ist, **verfällt**: sie zählt nicht
+  als „nicht bestanden“, und eine neue startet.
+- **Ab / Bis**: Start- und Enddatum je Übung.
+- **Verlauf** je Übung im Panel (bestanden, nicht bestanden, verfallen).
+
+Details: [`docs/RELEASE-v0.17.1.md`](docs/RELEASE-v0.17.1.md).
+
 ## [0.17.0] - 2026-12-15
 
 ### Neu

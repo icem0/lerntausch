@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `0.17.0`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `0.17.1`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,6 +22,11 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
+- v0.17.1: recurring exercises `daily`/`weekly`/`monthly` (`logic/exercise_periods.py`:
+  `period_weekday`, `period_day`, `period_time`, local time) and `start_date`/`end_date`;
+  an open run whose period or dates ran out expires (`expired`, not failed) on the
+  next sync; 30 finished runs kept per child and exercise; panel shows the history.
+  Next: v0.17.2 card progress, sensors, events, notifications, statistics.
 - v0.17.0: **exercises and rewards without tasks.** A reward is a `reward_def`
   subentry (`belohnung:<name>`, `reward_links.py`); an exercise (`exercise`
   subentry, `logic/exercises.py`) draws X tasks by filter or fixed list and is

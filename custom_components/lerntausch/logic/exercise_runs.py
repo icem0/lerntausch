@@ -16,9 +16,11 @@ The rules of v0.17.0:
   can no longer happen; a pass grants the exercise's reward once
   (:func:`passed_pairs`) and adds the reward to the child's privileges;
 * afterwards the next run is due as :func:`due_exercise` says: ``once`` ends
-  with a pass, ``again`` starts anew; a failed run waits ``retry_minutes``
-  (``once`` without a wait never starts again). A new run prefers tasks the
-  last run did not have.
+  with a pass, ``again`` starts anew, ``daily``/``weekly``/``monthly`` wait for
+  the next period (v0.17.1, :mod:`.exercise_periods`; an open run whose period
+  or dates ran out **expires**: neither passed nor failed); a failed run waits
+  ``retry_minutes`` (``once`` without a wait never starts again). A new run
+  prefers tasks the last run did not have; the last ``KEPT_RUNS`` stay.
 
 Everything here is pure: a function takes a state and returns a new one.
 """
@@ -31,6 +33,7 @@ from typing import TYPE_CHECKING
 
 from .catalog import catalog_topics_of
 from .catalog_query import task_subject_of
+from .exercise_periods import in_window, period_start, run_expired
 from .exercises import exercise_reaches
 from .json_helpers import _as_mapping
 from .selector_pool import is_generated, task_grade, task_offered
@@ -58,7 +61,9 @@ __all__ = [
     "sync_runs",
 ]
 
-OPEN, PASSED, FAILED = "open", "passed", "failed"
+OPEN, PASSED, FAILED, EXPIRED = "open", "passed", "failed", "expired"
+#: The finished runs kept per child and exercise (the history).
+KEPT_RUNS = 30
 
 
 @dataclass(frozen=True)
@@ -99,7 +104,7 @@ def run_from_json(value: object) -> ExerciseRun:
             msg = f"exercise run: {key} must be a list of ids"
             raise ValueError(msg)
         fields[key] = tuple(items)
-    if fields["status"] not in (OPEN, PASSED, FAILED):
+    if fields["status"] not in (OPEN, PASSED, FAILED, EXPIRED):
         msg = f"exercise run: unknown status {fields['status']!r}"
         raise ValueError(msg)
     return ExerciseRun(**fields)  # type: ignore[arg-type]
@@ -189,21 +194,24 @@ def _later(now: str, finished_at: str, minutes: int) -> bool:
 def due_exercise(state: State, child_id: str, now: str) -> Exercise | None:
     """Return the first exercise this child is due for, in configuration order."""
     for exercise in state.exercises:
-        if not exercise_reaches(exercise, child_id):
+        if not exercise_reaches(exercise, child_id) or not in_window(exercise, now):
             continue
+        start = period_start(exercise, now)
         runs = [
             run
             for run in state.exercise_runs
-            if run.child_id == child_id and run.exercise_id == exercise.exercise_id
+            if run.child_id == child_id
+            and run.exercise_id == exercise.exercise_id
+            and (start is None or parse_timestamp("started_at", run.started_at) >= start)
         ]
         if not runs:
             return exercise
         if any(run.status == OPEN for run in runs):
             continue
         last = runs[-1]
-        if exercise.repeat == "once" and any(run.status == PASSED for run in runs):
+        if exercise.repeat != "again" and any(run.status == PASSED for run in runs):
             continue
-        if last.status == PASSED:
+        if last.status in (PASSED, EXPIRED):
             return exercise
         if exercise.repeat == "once" and not exercise.retry_minutes:
             continue
@@ -248,15 +256,23 @@ def ensure_run(
             if run.child_id == child_id and run.exercise_id == exercise.exercise_id
         ]
         last = earlier[-1].task_ids if earlier else ()
+        number = 1 + max((_number(one.run_id) for one in earlier), default=0)
         run = ExerciseRun(
-            run_id=f"{exercise.exercise_id}:{child_id}:{len(earlier) + 1}",
+            run_id=f"{exercise.exercise_id}:{child_id}:{number}",
             exercise_id=exercise.exercise_id,
             child_id=child_id,
             started_at=now,
             task_ids=_draw(candidates, exercise.count, last, source),
         )
-        return replace(state, exercise_runs=(*state.exercise_runs, run))
+        kept = earlier[: max(0, len(earlier) - KEPT_RUNS + 1)]
+        runs = tuple(one for one in state.exercise_runs if one not in kept or one.status == OPEN)
+        return replace(state, exercise_runs=(*runs, run))
     return state
+
+
+def _number(run_id: str) -> int:
+    tail = run_id.rsplit(":", 1)[-1]
+    return int(tail) if tail.isdigit() else 0
 
 
 def _without(state: State, skipped: set[str]) -> State:
@@ -328,32 +344,36 @@ def _settle(
     return run, child
 
 
+def _count(state: State, run: ExerciseRun) -> ExerciseRun:
+    """Return the run with its decided first tries counted."""
+    right, wrong, counted = list(run.right), list(run.wrong), list(run.counted)
+    for challenge_id in run.challenge_ids:
+        outcome = None if challenge_id in counted else _outcome(state, challenge_id)
+        if outcome is None:
+            continue
+        counted.append(challenge_id)
+        task_id = next(
+            one.task.task_id for one in state.challenges if one.challenge_id == challenge_id
+        )
+        if outcome == "skip" or task_id in right or task_id in wrong:
+            continue
+        (right if outcome == "right" else wrong).append(task_id)
+    return replace(run, right=tuple(right), wrong=tuple(wrong), counted=tuple(counted))
+
+
 def sync_runs(state: State, now: str) -> State:
     """Count the decided first tries of every open run; settle the runs that ended."""
     result_state = state
     for run in state.exercise_runs:
-        if run.status != OPEN:
-            continue
-        exercise = exercise_of(state, run)
+        exercise = exercise_of(state, run) if run.status == OPEN else None
         child = _child(result_state, run.child_id)
         if exercise is None or child is None:
             continue
-        right, wrong, counted = list(run.right), list(run.wrong), list(run.counted)
-        for challenge_id in run.challenge_ids:
-            if challenge_id in counted:
-                continue
-            outcome = _outcome(state, challenge_id)
-            if outcome is None:
-                continue
-            counted.append(challenge_id)
-            task_id = next(
-                one.task.task_id for one in state.challenges if one.challenge_id == challenge_id
-            )
-            if outcome == "skip" or task_id in right or task_id in wrong:
-                continue
-            (right if outcome == "right" else wrong).append(task_id)
-        updated = replace(run, right=tuple(right), wrong=tuple(wrong), counted=tuple(counted))
-        updated, settled_child = _settle(updated, exercise, child, now)
+        if run_expired(exercise, run.started_at, now):
+            # Its period or its dates ran out: neither passed nor failed (v0.17.1).
+            result_state = _put(result_state, run, replace(run, status=EXPIRED, finished_at=now))
+            continue
+        updated, settled_child = _settle(_count(state, run), exercise, child, now)
         if updated == run and settled_child == child:
             continue
         result_state = _put(result_state, run, updated)

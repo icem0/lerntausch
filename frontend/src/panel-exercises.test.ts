@@ -28,7 +28,8 @@ function resolution() {
         child_id: "anna",
         name: "Anna",
         runs: [
-          { run_id: "r1", exercise_id: "uebung-mathe", name: "Mathe-Woche", status: "open", current: true, count: 10, required: 7, right: 5, wrong: 1 },
+          { run_id: "r2", exercise_id: "uebung-mathe", name: "Mathe-Woche", status: "open", current: true, count: 10, required: 7, right: 5, wrong: 1 },
+          { run_id: "r1", exercise_id: "uebung-mathe", name: "Mathe-Woche", status: "expired", count: 10, required: 7, right: 3, wrong: 0, started_at: "2026-12-07T09:00:00+01:00", finished_at: "2026-12-14T00:00:00+01:00" },
         ],
       },
       { child_id: "ben", name: "Ben", runs: [] },
@@ -49,7 +50,10 @@ function resolution() {
         required: 7,
         all_children: true,
         reward: "Tablet",
-        repeat: "again",
+        repeat: "weekly",
+        period_weekday: 0,
+        period_time: "00:00",
+        end_date: "2026-12-31",
         available: { anna: 12, ben: 4 },
       },
     ],
@@ -84,7 +88,7 @@ const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 describe("the exercises page", () => {
   it("reads the exercises, the runs and the rewards", () => {
     const page = resolution().exercisePage;
-    expect(page.items[0]).toMatchObject({ id: "uebung-mathe", count: 10, required: 7, repeat: "again", reward: "Tablet" });
+    expect(page.items[0]).toMatchObject({ id: "uebung-mathe", count: 10, required: 7, repeat: "weekly", reward: "Tablet" });
     expect(page.children[0].runs[0]).toMatchObject({ right: 5, wrong: 1, current: true });
     expect(page.rewards).toEqual(["Tablet"]);
   });
@@ -97,6 +101,26 @@ describe("the exercises page", () => {
     expect(html).toContain("7 von 10 richtig (70 %)");
     expect(html).toContain("Zu wenig Aufgaben für Ben: 4 passen, 10 werden gebraucht.");
     expect(html).toContain('data-action="x-reset"');
+    expect(html).toContain("wöchentlich ab Montag 00:00, bis 31.12.2026");
+    expect(html).toContain("Verlauf");
+    expect(html).toContain("Anna: verfallen (3 von 10 richtig)");
+  });
+
+  it("asks for the day and time of a recurring exercise", async () => {
+    const { hass, messages } = fakeHass();
+    const editor = new ExerciseEditor(() => undefined, () => undefined);
+    const ctx = { hass, strings: DE, resolution: resolution() };
+    editor.action("x-new", element({}), ctx);
+    expect(renderExercisePage(view(editor.state))).not.toContain("Neue Woche beginnt am");
+    editor.input("name", field({}, "Woche"), true);
+    editor.input("repeat", field({}, "monthly"), false);
+    expect(renderExercisePage(view(editor.state))).toContain("Neuer Monat beginnt am Tag");
+    editor.input("periodDay", field({}, "15"), true);
+    editor.input("periodTime", field({}, "18:30"), true);
+    editor.input("startDate", field({}, "2027-01-01"), false);
+    editor.action("x-save", element({}), ctx);
+    await tick();
+    expect(messages[0]).toMatchObject({ repeat: "monthly", period_day: 15, period_time: "18:30", start_date: "2027-01-01" });
   });
 
   it("has its own tab between tasks and rewards", () => {
@@ -143,6 +167,11 @@ describe("the exercises page", () => {
       repeat: "again",
       retry_minutes: 60,
       require_approval: false,
+      period_weekday: 0,
+      period_day: 1,
+      period_time: "00:00",
+      start_date: "",
+      end_date: "",
     });
     expect(editor.state.message).toContain("Deutsch");
     expect(reloaded).toBe(1);

@@ -41,6 +41,7 @@ EXERCISE_FIELDS = (
     "name", "enabled", "source", "task_ids", "filter_subject", "filter_grade", "filter_tags",
     "filter_set_ids", "filter_lang", "count", "required", "all_children", "child_ids",
     "reward", "repeat", "retry_minutes", "require_approval", "max_attempts", "expiry_minutes",
+    "period_weekday", "period_day", "period_time", "start_date", "end_date",
 )
 
 

@@ -42,8 +42,13 @@ Eine Übung bringt deinem Kind gezielt einen Schwerpunkt nahe:
 3. **Anzahl Aufgaben (X)** und **Davon richtig (Y)**, z. B. 10 und 7 (70 %).
 4. **Für**: alle Kinder oder einzelne.
 5. **Belohnung**: eine vorhandene wählen oder einen neuen Namen eintragen.
-6. **Wiederholen**: „Einmal“ (nach dem Bestehen ist Schluss) oder „Immer wieder“
-   (nach dem Bestehen startet sofort die nächste Runde).
+6. **Wiederholen**: „Einmal“ (nach dem Bestehen ist Schluss), „Immer wieder“
+   (nach dem Bestehen startet sofort die nächste Runde) oder **täglich, wöchentlich,
+   monatlich** (einmal pro Zeitraum). Bei „Wöchentlich“ wählst du den Wochentag, an dem
+   eine neue Woche beginnt, bei „Monatlich“ den Tag (1–28), dazu die Uhrzeit (Standard:
+   Montag 00:00). Eine Runde, die am Ende des Zeitraums nicht fertig ist, **verfällt**:
+   sie zählt nicht als „nicht bestanden“, und es startet eine neue.
+   **Ab / Bis**: optional die Tage, an denen die Übung überhaupt läuft.
 7. **Wartezeit nach „nicht bestanden“** in Minuten: 0 = sofort neu. Bei „Einmal“
    heißt 0: kein neuer Versuch. Beim Neustart zieht LernTausch neue Aufgaben, wenn es
    genug gibt.
@@ -62,7 +67,8 @@ So wird gewertet:
   Ohne Übung bleibt alles wie bisher.
 
 In der Liste steht je Kind der Stand, z. B. „Anna: 6 von 10 erledigt, 5 richtig,
-braucht noch 2“. **„Neu starten“** verwirft eine laufende oder nicht bestandene
+braucht noch 2“, darunter unter **„Verlauf“** die abgeschlossenen Runden (bestanden,
+nicht bestanden, verfallen; die letzten 30 je Kind). **„Neu starten“** verwirft eine laufende oder nicht bestandene
 Runde. Gibt es für ein Kind weniger passende Aufgaben als X, steht dort ein roter
 Hinweis; die Übung startet für dieses Kind erst, wenn es genug gibt.
 
