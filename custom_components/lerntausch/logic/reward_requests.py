@@ -33,8 +33,8 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from .approval import is_approved
-from .selector import grade_matches
-from .task_filters import task_allowed
+from .selector import next_grade
+from .selector_pool import task_offered
 
 if TYPE_CHECKING:
     from .models import Rule, State, Task
@@ -174,9 +174,7 @@ def request_task(state: State, child_id: str, rule: Rule) -> Task | None:
         task = known.get(task_id)
         if task is None or task.task_id in solved:
             continue
-        if not task_allowed(child, task):
-            continue
-        if not grade_matches(child, task):
+        if not task_offered(child, next_grade(child), task, state.task_sets):
             continue
         return task
     return None

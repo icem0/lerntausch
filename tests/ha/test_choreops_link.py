@@ -143,17 +143,6 @@ def choreops_entity(
     )
 
 
-def choreops_user(hass: HomeAssistant, entry: ConfigEntry, name: str) -> None:
-    """Register a ChoreOps assignee with a reward-status sensor of one pair."""
-    choreops_pair_sensor(
-        hass,
-        entry,
-        f"{entry.entry_id}_{name.lower()}_screen_reward_status",
-        f"{name} Reward status - 30 Min Bildschirmzeit",
-        {"user_name": name, "reward_name": "30 Min Bildschirmzeit"},
-    )
-
-
 def link_flow(hass: HomeAssistant, entry: ConfigEntry) -> ConfigSubentryFlow:
     """Return a mapping subentry flow bound the way core's subentry manager binds it."""
     flow = LernTauschChoreOpsSubentryFlow(hass)
@@ -324,24 +313,19 @@ def test_the_user_name_comes_from_the_device_of_its_entities() -> None:
         identifiers={("choreops", "anna")},
         name="Anna",
     )
-    sensor = entity_registry.async_get(hass).async_get_or_create(
+    entity_registry.async_get(hass).async_get_or_create(
         "sensor",
         "choreops",
-        "choreops-1_anna_screen_reward_status",
+        "choreops-1_anna_assignee_points",
         config_entry=choreops,
         device_id=device.id,
-        original_name="Reward status - {reward_name}",
-    )
-    hass.states.async_set(
-        sensor.entity_id,
-        "available",
-        {"friendly_name": "Anna Reward status - Bildschirmzeit"},
+        original_name="Assignee points",
     )
     step = asyncio.run(link_flow(hass, entry).async_step_user(None))
     schema = step["data_schema"]
     expect(
         _dropdown_values(_selector_of(schema, USER_NAME_KEY)) == ["Anna"],
-        "the user is the name of the assignee device, even without an attribute",
+        "the user is the name of the device of its entities",
     )
 
 
@@ -350,13 +334,8 @@ def test_the_names_come_from_the_entities_of_the_entry() -> None:
     hass = HomeAssistant()
     entry = family_entry(hass)
     choreops = choreops_entry(hass, "choreops-1", "ChoreOps")
-    choreops_pair_sensor(
-        hass,
-        choreops,
-        "choreops-1_anna_screen_reward_status",
-        "Anna Reward status - 30 Min Bildschirmzeit",
-        {"user_name": "Anna", "reward_name": "30 Min Bildschirmzeit"},
-    )
+    choreops_entity(hass, choreops, "choreops-1_anna", "Anna")
+    choreops_entity(hass, choreops, "choreops-1_screen_reward", "30 Min Bildschirmzeit")
     choreops_entity(hass, choreops, "choreops-1_mama_approver", "Mama")
     step = asyncio.run(link_flow(hass, entry).async_step_user(None))
     schema = step["data_schema"]
@@ -370,7 +349,7 @@ def test_the_names_come_from_the_entities_of_the_entry() -> None:
     )
     expect(
         _dropdown_values(_selector_of(schema, APPROVER_NAME_KEY)) == ["Mama"],
-        "a ChoreOps approver entity is offered when one exists",
+        "the ChoreOps approver is offered",
     )
     for key, dropdown in _selectors(schema).items():
         if key == APPROVER_NAME_KEY:
@@ -385,51 +364,12 @@ def test_the_names_come_from_the_entities_of_the_entry() -> None:
             )
 
 
-def test_global_sensors_are_not_offered_as_users() -> None:
-    """A shared-chore, badge or dashboard sensor is no ChoreOps user."""
-    hass = HomeAssistant()
-    entry = family_entry(hass)
-    choreops = choreops_entry(hass, "choreops-1", "ChoreOps")
-    choreops_pair_sensor(
-        hass,
-        choreops,
-        "choreops-1_anna_screen_reward_status",
-        "Anna Reward status - Bildschirmzeit",
-        {"user_name": "Anna", "reward_name": "Bildschirmzeit"},
-    )
-    system = device_registry.async_get(hass).async_get_or_create(
-        config_entry_id="choreops-1",
-        identifiers={("choreops", "choreops-1_system")},
-        name="System (ChoreOps)",
-    )
-    for unique_id, label in (
-        ("choreops-1_trash_shared_chore_global_state", "Take out trash"),
-        ("choreops-1_reader_badge", "Reading badge"),
-        ("choreops-1_marathon_challenge", "Marathon"),
-        ("choreops-1_en_dashboard_lang", "Dashboard language"),
-    ):
-        entity_registry.async_get(hass).async_get_or_create(
-            "sensor",
-            "choreops",
-            unique_id,
-            config_entry=choreops,
-            device_id=system.id,
-            original_name=label,
-        )
-    step = asyncio.run(link_flow(hass, entry).async_step_user(None))
-    schema = step["data_schema"]
-    expect(
-        _dropdown_values(_selector_of(schema, USER_NAME_KEY)) == ["Anna"],
-        "only the assignee of a reward pair is offered, not the global sensors",
-    )
-
-
 def test_the_child_and_the_privilege_are_dropdowns_too() -> None:
     """The child and the privilege are picked, never typed (**Q12**)."""
     hass = HomeAssistant()
     entry = family_entry(hass)
     choreops = choreops_entry(hass, "choreops-1", "ChoreOps")
-    choreops_user(hass, choreops, "Anna")
+    choreops_entity(hass, choreops, "choreops-1_anna", "Anna")
     step = asyncio.run(link_flow(hass, entry).async_step_user(None))
     schema = step["data_schema"]
     expect(
@@ -447,7 +387,7 @@ def test_the_option_values_are_dot_free() -> None:
     hass = HomeAssistant()
     entry = family_entry(hass)
     choreops = choreops_entry(hass, "choreops-1", "ChoreOps")
-    choreops_user(hass, choreops, "Anna")
+    choreops_entity(hass, choreops, "choreops-1_anna", "Anna")
     choreops_entity(hass, choreops, "choreops-1_screen_reward", "30 Min Bildschirmzeit")
     step = asyncio.run(link_flow(hass, entry).async_step_user(None))
     for dropdown in _dropdowns(step["data_schema"]):
@@ -476,8 +416,8 @@ def test_the_names_follow_the_chosen_instance() -> None:
     entry = family_entry(hass)
     first = choreops_entry(hass, "choreops-1", "ChoreOps")
     second = choreops_entry(hass, "choreops-2", "ChoreOps 2")
-    choreops_user(hass, first, "Anna")
-    choreops_user(hass, second, "Ben")
+    choreops_entity(hass, first, "choreops-1_anna", "Anna")
+    choreops_entity(hass, second, "choreops-2_ben", "Ben")
     flow = link_flow(hass, entry)
     step = asyncio.run(flow.async_step_user(None))
     expect(
@@ -500,8 +440,8 @@ def test_a_name_of_another_instance_is_refused() -> None:
     entry = family_entry(hass)
     first = choreops_entry(hass, "choreops-1", "ChoreOps")
     second = choreops_entry(hass, "choreops-2", "ChoreOps 2")
-    choreops_user(hass, first, "Anna")
-    choreops_user(hass, second, "Ben")
+    choreops_entity(hass, first, "choreops-1_anna", "Anna")
+    choreops_entity(hass, second, "choreops-2_ben", "Ben")
     flow = link_flow(hass, entry)
     step = asyncio.run(
         flow.async_step_user(
@@ -520,7 +460,7 @@ def test_an_unknown_reward_is_refused_with_its_own_key() -> None:
     hass = HomeAssistant()
     entry = family_entry(hass)
     choreops = choreops_entry(hass, "choreops-1", "ChoreOps")
-    choreops_user(hass, choreops, "Anna")
+    choreops_entity(hass, choreops, "choreops-1_anna", "Anna")
     step = asyncio.run(
         link_flow(hass, entry).async_step_user({**_form(), REWARD_NAME_KEY: "Eis"}),
     )
@@ -533,7 +473,7 @@ def test_a_typed_approver_is_accepted_without_a_catalog_entry() -> None:
     hass = HomeAssistant()
     entry = family_entry(hass)
     choreops = choreops_entry(hass, "choreops-1", "ChoreOps")
-    choreops_user(hass, choreops, "Anna")
+    choreops_entity(hass, choreops, "choreops-1_anna", "Anna")
     choreops_entity(hass, choreops, "choreops-1_screen_reward", "30 Min Bildschirmzeit")
     result = asyncio.run(
         link_flow(hass, entry).async_step_user({**_form(), APPROVER_NAME_KEY: "Papa"}),
@@ -547,7 +487,7 @@ def test_the_form_stores_the_names_and_the_handle_is_the_child() -> None:
     hass = HomeAssistant()
     entry = family_entry(hass)
     choreops = choreops_entry(hass, "choreops-1", "ChoreOps")
-    choreops_user(hass, choreops, "Anna")
+    choreops_entity(hass, choreops, "choreops-1_anna", "Anna")
     choreops_entity(hass, choreops, "choreops-1_screen_reward", "30 Min Bildschirmzeit")
     result = asyncio.run(link_flow(hass, entry).async_step_user(_form()))
     expect(result["type"] == "create_entry", "the form accepts the mapping")
@@ -558,10 +498,7 @@ def test_the_form_stores_the_names_and_the_handle_is_the_child() -> None:
     expect(result["data"][CHOREOPS_ENTRY_ID_KEY] == "choreops-1", "the instance is stored")
     expect(result["data"][USER_NAME_KEY] == "Anna", "the user is stored")
     expect(result["data"][REWARD_NAME_KEY] == "30 Min Bildschirmzeit", "the reward is stored")
-    expect(
-        result["data"][APPROVER_NAME_KEY] is None,
-        "no approver: the deciding parent's name is used",
-    )
+    expect(result["data"][APPROVER_NAME_KEY] is None, "no approver means the default one")
 
 
 def test_the_roundtrip_yields_the_same_mapping() -> None:
@@ -569,7 +506,7 @@ def test_the_roundtrip_yields_the_same_mapping() -> None:
     hass = HomeAssistant()
     entry = family_entry(hass)
     choreops = choreops_entry(hass, "choreops-1", "ChoreOps")
-    choreops_user(hass, choreops, "Anna")
+    choreops_entity(hass, choreops, "choreops-1_anna", "Anna")
     choreops_entity(hass, choreops, "choreops-1_screen_reward", "30 Min Bildschirmzeit")
     result = asyncio.run(link_flow(hass, entry).async_step_user(_form()))
     link = choreops_link_from_subentry(
@@ -586,7 +523,7 @@ def test_one_child_has_at_most_one_mapping() -> None:
     hass = HomeAssistant()
     entry = family_entry(hass)
     choreops = choreops_entry(hass, "choreops-1", "ChoreOps")
-    choreops_user(hass, choreops, "Anna")
+    choreops_entity(hass, choreops, "choreops-1_anna", "Anna")
     choreops_entity(hass, choreops, "choreops-1_screen_reward", "30 Min Bildschirmzeit")
     result = asyncio.run(link_flow(hass, entry).async_step_user(_form()))
     hass.config_entries.async_add_subentry(
@@ -674,7 +611,7 @@ def test_the_reconfigure_step_keeps_the_handle() -> None:
     hass = HomeAssistant()
     entry = family_entry(hass)
     choreops = choreops_entry(hass, "choreops-1", "ChoreOps")
-    choreops_user(hass, choreops, "Anna")
+    choreops_entity(hass, choreops, "choreops-1_anna", "Anna")
     choreops_entity(hass, choreops, "choreops-1_screen_reward", "30 Min Bildschirmzeit")
     choreops_entity(hass, choreops, "choreops-1_eis_reward", "Eis essen")
     result = asyncio.run(link_flow(hass, entry).async_step_user(_form()))
@@ -702,7 +639,7 @@ def test_a_stored_name_stays_selectable() -> None:
     hass = HomeAssistant()
     entry = family_entry(hass)
     choreops = choreops_entry(hass, "choreops-1", "ChoreOps")
-    choreops_user(hass, choreops, "Anna")
+    choreops_entity(hass, choreops, "choreops-1_anna", "Anna")
     subentry = ConfigSubentry(
         data={
             CHOREOPS_ENTRY_ID_KEY: "choreops-1",

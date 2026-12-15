@@ -78,6 +78,11 @@ def task_allowed(child: Child, task: Task) -> bool:
     """
     Return whether the **filters** of the child leave this task a candidate.
 
+    Since v0.16.0 the blacklist of task ids is the child's list of **exceptions**;
+    the task sets (:func:`.selector_pool.task_offered`) decide everything else.
+    The whitelist and the topics are kept for documents the migration has not
+    rewritten yet.
+
     The order is **Q17** of ``docs/WORKINGPLAN.md`` §13 and reads off the two
     dropdowns: a **non-empty whitelist** restricts first -- the task must be named
     by ``allowed_task_ids`` **or** carry one of ``allowed_topics`` -- and the

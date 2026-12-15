@@ -14,9 +14,7 @@ Three names are needed, and ChoreOps' services take them verbatim
 
 * the **users** -- the assignees of the ChoreOps instance,
 * the **rewards** -- the rewards it knows,
-* the **approvers** -- kept for an instance that does expose such an entity;
-  the real ChoreOps creates none, so the list is empty there and the form
-  accepts a typed label instead.
+* the **approvers** -- the accounts that may approve a reward.
 
 How the name of an object is found
 ---------------------------------
@@ -77,6 +75,7 @@ from .logic.choreops_ids import (
     CHOREOPS_APPROVER,
     CHOREOPS_REWARD,
     CHOREOPS_REWARD_STATUS,
+    CHOREOPS_USER,
     parse_choreops_entity,
 )
 
@@ -296,23 +295,22 @@ def name_part(text: str | None) -> str | None:
     return cleaned or None
 
 
-def _named_extra_objects(
+def _named_objects(
     hass: HomeAssistant,
     entry_id: str,
-) -> tuple[dict[str, str], dict[str, str]]:
+) -> tuple[dict[str, str], dict[str, str], dict[str, str]]:
     """
-    Return the reward and approver entities of one ChoreOps entry, by id.
+    Return the users, rewards and approvers of one ChoreOps entry, by id.
 
-    The real ChoreOps exposes neither: a reward lives only in the reward-status
-    sensor, and an approver has no entity at all. An instance that does expose
-    such a sensor is read here, and its label is the name.
+    Only the **sensors** are read: ChoreOps' buttons carry *actions* ("Approve
+    reward"), and such a text is no name -- a service would not accept it.
 
-    A **user** is deliberately not read from a bare sensor: the global sensors
-    (shared chores, badges, challenges, dashboard languages) have a unique id
-    of the same shape as an assignee's, and their label names an *object*, not
-    a person. The users come from the reward-status sensors of
-    :func:`_named_pairs`, whose device is the assignee.
+    The name of a **user** is the name of the **device** its entities belong
+    to (ChoreOps groups the entities of an assignee in a device named after
+    them); the label of the entity itself is the fallback of the fallback.
+    An entity of an unknown shape is skipped, never guessed.
     """
+    users: dict[str, str] = {}
     rewards: dict[str, str] = {}
     approvers: dict[str, str] = {}
     for entry in choreops_registry_entries(hass, entry_id):
@@ -323,11 +321,15 @@ def _named_extra_objects(
         if entity is None:
             continue
         label = entity_label(hass, entry)
-        if entity.kind == CHOREOPS_REWARD and label:
+        if entity.kind == CHOREOPS_USER:
+            name = device_name(hass, entry) or label
+            if name:
+                users.setdefault(entity.object_id, name)
+        elif entity.kind == CHOREOPS_REWARD and label:
             rewards.setdefault(entity.object_id, label)
         elif entity.kind == CHOREOPS_APPROVER and label:
             approvers.setdefault(entity.object_id, label)
-    return rewards, approvers
+    return users, rewards, approvers
 
 
 def _named_pairs(
@@ -386,9 +388,10 @@ def choreops_catalog(hass: HomeAssistant, entry_id: str) -> ChoreOpsCatalog:
     A name that stays unknown is not offered: a name ChoreOps would not
     accept is worse than no option.
     """
-    users, rewards = _named_pairs(hass, entry_id)
-    extra_rewards, approvers = _named_extra_objects(hass, entry_id)
-    rewards.update(extra_rewards)
+    users, rewards, approvers = _named_objects(hass, entry_id)
+    pair_users, pair_rewards = _named_pairs(hass, entry_id)
+    users.update(pair_users)
+    rewards.update(pair_rewards)
     return ChoreOpsCatalog(
         users=tuple(dict.fromkeys(users.values())),
         rewards=tuple(dict.fromkeys(rewards.values())),

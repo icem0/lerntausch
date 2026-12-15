@@ -37,6 +37,7 @@ const FORM_LABELS: Record<string, { de: string; en: string }> = {
   pin: { de: "PIN (optional)", en: "PIN (optional)" },
   title: { de: "Titel (optional)", en: "Title (optional)" },
   show_approvals: { de: "Freigaben anzeigen", en: "Show approvals" },
+  show_statistics: { de: "Statistik anzeigen", en: "Show statistics" },
 };
 
 /** Return the visual-editor label of one config field. */
@@ -73,6 +74,7 @@ export function normalizeCardConfig(config: unknown): CardConfig {
     pin: optionalText(source.pin, "pin"),
     title: optionalText(source.title, "title"),
     show_approvals: optionalBoolean(source.show_approvals, "show_approvals"),
+    show_statistics: optionalBoolean(source.show_statistics, "show_statistics"),
   };
 }
 
@@ -134,6 +136,8 @@ export function configForm(german: boolean): Record<string, unknown> {
         name: "show_approvals",
         selector: { boolean: {} },
       },
+      // The learning statistics of every child (AP20), the parent's opt-in too.
+      { name: "show_statistics", selector: { boolean: {} } },
     ],
     computeLabel: (schema: { name: string }): string => configLabel(schema.name, german),
   };

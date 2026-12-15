@@ -76,6 +76,32 @@ Core. It can be increased later per release.
    - green hassfest run
    - complete PR checklist
 
+## Catalog pull request checklist (AP23)
+
+The checklist for the pull request against `hacs/default` (file `integration`), as of
+December 2026. Check it against the current publishing guide
+(<https://hacs.xyz/docs/publish/include>) right before opening the pull request; the
+guide may have changed.
+
+| # | Requirement | Where LernTausch stands |
+|---|-------------|-------------------------|
+| 1 | Public GitHub repository, not archived, issues enabled | yes (`icem0/lerntausch`) |
+| 2 | Repository **description** set | yes: "Home Assistant integration and Lovelace card: kids solve learning tasks to unlock privileges" |
+| 3 | Repository **topics** set | yes: `education`, `hacs`, `home-assistant`, `homeassistant-integration` |
+| 4 | README with what it does and how to use it; **images** help the review | README yes; screenshots still missing -- add them before the pull request |
+| 5 | `hacs.json` in the root with `name` (and `homeassistant`) | yes (`2026.11.0`, `render_readme`, `country: DE`) |
+| 6 | `manifest.json` with `domain`, `name`, `version`, `documentation`, `issue_tracker`, `codeowners` | yes; `scripts/check_version.py` keeps `version` in step |
+| 7 | One integration folder under `custom_components/` | yes (`custom_components/lerntausch/`) |
+| 8 | Brand images | yes, local: `custom_components/lerntausch/brand/icon.png`, `icon@2x.png` |
+| 9 | A **full GitHub release** (not only a tag), not a pre-release | yes, `auto-release.yml` publishes one per version |
+| 10 | HACS action green **without `ignore`** | `hacs.yml`, green on `main` |
+| 11 | hassfest green | `hassfest.yml`, green on `main` |
+| 12 | Pull request from a fork branch (not the fork's default branch), the repository added in **alphabetical order**, the pull request template filled in completely | to do when the pull request is opened |
+| 13 | The person opening the pull request is the owner or a major contributor | Matthias (`icem0`) |
+
+Until the catalog has accepted the pull request, users add the repository by link
+(the Marketplace badge in the README).
+
 ## Alternatives considered
 
 ### Separate card repository

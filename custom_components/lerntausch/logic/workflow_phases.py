@@ -204,14 +204,8 @@ def advance_expiry(state: State, now: str) -> State:
         changed = True
     if not changed:
         return state
-    return State(
-        version=state.version,
-        children=state.children,
-        tasks=state.tasks,
-        rules=state.rules,
-        challenges=state.challenges,
-        results=tuple(results),
-    )
+    # ``replace`` keeps the task sets, the exercises and their runs.
+    return replace(state, results=tuple(results))
 
 
 def lockout_until(now: str, minutes: int) -> str | None:

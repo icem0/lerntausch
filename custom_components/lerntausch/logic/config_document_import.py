@@ -50,11 +50,13 @@ from .config_document import (
     TASK_ENTRY_KEYS,
     TASK_ID_KEY,
     TASK_IDS_KEY,
+    TASK_SETS_KEY,
     TASKS_KEY,
     VERSION_KEY,
 )
 from .json_helpers import _as_mapping, _require_unique
 from .rules import normalise_rule_data, rule_from_subentry
+from .task_sets import normalise_task_set_data
 from .tasks import normalise_task_data, task_from_subentry
 from .validation import validate_text
 
@@ -93,6 +95,7 @@ class ConfigPlan:
     children: tuple[tuple[str, dict[str, object]], ...] = ()
     tasks: tuple[tuple[str, dict[str, object]], ...] = ()
     rules: tuple[tuple[str, dict[str, object]], ...] = ()
+    task_sets: tuple[tuple[str, dict[str, object]], ...] = ()
 
 
 def _entries(document: Mapping[str, object], key: str) -> list[object]:
@@ -257,6 +260,23 @@ def _plan_rules(
     return tuple(planned)
 
 
+def _plan_task_sets(
+    entries: list[object], task_ids: set[str]
+) -> tuple[tuple[str, dict[str, object]], ...]:
+    """Plan the task sets; a task the merged configuration does not know is left out."""
+    planned: list[tuple[str, dict[str, object]]] = []
+    for index, entry in enumerate(entries):
+        mapping = dict(_as_mapping(entry, f"task_sets[{index}]"))
+        set_id = validate_text(mapping.pop("set_id", None), f"task_sets[{index}].set_id")
+        data = normalise_task_set_data(mapping)
+        members = data["task_ids"]
+        kept = [one for one in members if one in task_ids] if isinstance(members, list) else []
+        data["task_ids"] = kept
+        planned.append((set_id, data))
+    _require_unique("task_sets set_id", tuple(set_id for set_id, _ in planned))
+    return tuple(planned)
+
+
 def plan_import(
     document: Mapping[str, object],
     existing: ExistingConfig | None = None,
@@ -277,4 +297,5 @@ def plan_import(
         children=_plan_children(_entries(document, CHILDREN_KEY), known),
         tasks=tasks,
         rules=_plan_rules(_entries(document, RULES_KEY), known, task_ids),
+        task_sets=_plan_task_sets(_entries(document, TASK_SETS_KEY), task_ids),
     )

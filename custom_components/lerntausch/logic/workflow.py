@@ -11,17 +11,10 @@ answer; the recorded result history is pruned to the entry's own
 ``State``: the input document is never mutated, a new document is returned and
 its JSON roundtrip stays lossless.
 
-**AP34** made the budgets reach the state machine: the history window is a
-parameter (``history_days``) instead of the ``HISTORY_MAX_DAYS`` constant, and
-an answer that arrives after the window closed raises
-:class:`ChallengeExpiredError` -- which carries the **resolved state**, so the
-auto-miss of the expiry is not thrown away any more.
-
-**AP38** gave the child a progress account of its own: a graded answer is
-folded into the child's streak (two equal answers in a row move the class one
-step, a mixed pair leaves it standing) and the lockout **grows** with every
-strike the child collects.  The auto-miss of an expiry is *neutral*: it counts as
-"not solved" for the privilege, but it moves neither the class nor the strikes.
+A late answer raises :class:`ChallengeExpiredError`, which carries the resolved
+state (AP34). A graded answer moves the child's streak, the lockout grows with
+each strike, and an expiry miss moves neither (AP38). Since v0.17.0 the
+exercises (:mod:`.exercise_flow`) choose the task and count the first tries.
 
 Randomness is only used to pick which task to offer; it follows the AP04/AP05
 convention (standard library PRNG) and never protects anything.
@@ -35,6 +28,13 @@ from typing import TYPE_CHECKING
 from .approval import Approval
 from .approvals import approve_result, deny_result
 from .checkers import check
+from .exercise_flow import (
+    exercise_approval,
+    exercise_budgets,
+    exercise_offer,
+    exercise_record,
+    exercise_settle,
+)
 from .history import prune_history
 from .models import Challenge, Child, State, Task, TaskResult
 from .progress import apply_lockout, fold_answer, lockout_minutes_for
@@ -114,7 +114,10 @@ class Workflow:
         """
         advanced = advance_expiry(state, now)
         _require_open_child(advanced, child_id, now)
+        if task is None and advanced.exercises:
+            advanced, task = exercise_offer(advanced, child_id, now, rng, seed)
         assignment = _pick_assignment(advanced, child_id, now, rng=rng, seed=seed, task=task)
+        budgets = exercise_budgets(advanced, child_id, assignment.task, budgets)
         challenge = build_challenge(advanced, child_id, assignment.task, now, budgets)
         tasks = list(advanced.tasks)
         if not any(existing.task_id == assignment.task.task_id for existing in tasks):
@@ -124,6 +127,7 @@ class Workflow:
             tasks=tuple(tasks),
             challenges=(*advanced.challenges, challenge),
         )
+        offered = exercise_record(offered, challenge.challenge_id, child_id, challenge.task)
         return prune_history(offered, now, history_days)
 
     def submit_answer(
@@ -179,7 +183,9 @@ class Workflow:
             # privilege follows the approval (``approve_result``), not the
             # answer. A rule without the switch records ``auto`` and unlocks
             # right away, exactly as before AP59.
-            needs_approval = _task_needs_approval(advanced, challenge.task)
+            needs_approval = exercise_approval(advanced, challenge.child_id, challenge.task)
+            if needs_approval is None:
+                needs_approval = _task_needs_approval(advanced, challenge.task)
             result = TaskResult(
                 challenge_id=challenge.challenge_id,
                 child_id=challenge.child_id,
@@ -198,11 +204,10 @@ class Workflow:
             )
             if not needs_approval:
                 with_result = apply_unlocks(with_result, challenge.child_id)
-            return prune_history(with_result, now, history_days)
+            return prune_history(exercise_settle(with_result, now), now, history_days)
         if used >= challenge.max_attempts:
-            _budget, _window, lockout_minutes = budgets_for(
-                advanced, challenge.task, budgets
-            )
+            own = exercise_budgets(advanced, challenge.child_id, challenge.task, budgets)
+            _budget, _window, lockout_minutes = budgets_for(advanced, challenge.task, own)
             result = TaskResult(
                 challenge_id=challenge.challenge_id,
                 child_id=challenge.child_id,
@@ -222,11 +227,8 @@ class Workflow:
                 now,
                 lockout_minutes_for(lockout_minutes, _strikes_of(advanced, challenge.child_id)),
             )
-            return prune_history(
-                apply_lockout(with_result, challenge.child_id, penalty),
-                now,
-                history_days,
-            )
+            locked = apply_lockout(with_result, challenge.child_id, penalty)
+            return prune_history(exercise_settle(locked, now), now, history_days)
         open_state = replace(advanced, challenges=challenges)
         return prune_history(open_state, now, history_days)
 
@@ -245,7 +247,8 @@ class Workflow:
         the unlock; ``now`` and ``history_days`` are the caller's clock and
         window, so the same pruning rule applies as to every other transition.
         """
-        return prune_history(approve_result(state, challenge_id), now, history_days)
+        settled = exercise_settle(approve_result(state, challenge_id), now)
+        return prune_history(settled, now, history_days)
 
     def deny(
         self,
@@ -256,7 +259,8 @@ class Workflow:
         history_days: int | None = None,
     ) -> State:
         """Refuse the waiting answer of ``challenge_id``."""
-        return prune_history(deny_result(state, challenge_id), now, history_days)
+        settled = exercise_settle(deny_result(state, challenge_id), now)
+        return prune_history(settled, now, history_days)
 
     def phase_of_challenge(self, state: State, challenge: Challenge, now: str) -> ChallengePhase:
         """Return the lifecycle phase of a single challenge at ``now``."""

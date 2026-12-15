@@ -61,8 +61,9 @@ def schema_export_tasks(call_data: Mapping[str, object]) -> dict[str, object]:
     out: dict[str, object] = {}
     if call_data.get("format") is not None:
         out["format"] = _format_value(call_data["format"])
-    if call_data.get("deck") is not None:
-        out["deck"] = text_value(call_data["deck"], "deck")
+    for key in ("deck", "set_id"):
+        if call_data.get(key) is not None:
+            out[key] = text_value(call_data[key], key)
     copy_target(out, call_data)
     return out
 
@@ -76,6 +77,9 @@ def schema_import_tasks(call_data: Mapping[str, object]) -> dict[str, object]:
         out["format"] = _format_value(call_data["format"])
     if call_data.get("dry_run") is not None:
         out["dry_run"] = _bool_value(call_data["dry_run"], "dry_run")
+    for key in ("set_id", "set_name"):
+        if call_data.get(key):
+            out[key] = text_value(call_data[key], key)
     copy_target(out, call_data)
     return out
 
@@ -100,10 +104,12 @@ async def svc_export_tasks(
     """Return the entry's tasks as a document (parent-only)."""
     entry, _coordinator = _entry(hass, call_data)
     deck = call_data.get("deck")
+    set_id = call_data.get("set_id")
     return export_tasks(
         entry,
         str(call_data.get("format") or FORMAT_JSON),
         str(deck) if isinstance(deck, str) else None,
+        str(set_id) if isinstance(set_id, str) else None,
     )
 
 
@@ -121,7 +127,14 @@ async def svc_import_tasks(
         str(call_data["document"]),
         str(fmt) if isinstance(fmt, str) else None,
         dry_run=bool(call_data.get("dry_run", False)),
+        task_set=(_optional(call_data, "set_id"), _optional(call_data, "set_name")),
     )
+
+
+def _optional(call_data: Mapping[str, object], key: str) -> str | None:
+    """Return an optional text field of a call, ``None`` when it is absent."""
+    value = call_data.get(key)
+    return value if isinstance(value, str) and value else None
 
 
 async def svc_set_task_image(

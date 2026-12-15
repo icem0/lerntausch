@@ -6,8 +6,8 @@
  * subentries -- one little form per object -- make a parent open every single
  * one to see what is configured here.
  *
- * The panel is **read-only**. The subentry flows stay the way the
- * configuration is changed: a second editor here could drift away from them.
+ * The subentry flows stay the way most of the configuration is changed; the
+ * task page also deletes tasks and keeps the task sets (``panel-manage.ts``).
  *
  * The document is the one the WebSocket command ``lerntausch/get_config``
  * returns (``custom_components.lerntausch.ws_config_view``): the **config** of
@@ -20,6 +20,10 @@
  * than the document carries and the resolution can be tested without a browser
  * (``panel-model.test.ts``).
  */
+
+import { type PanelTaskSet, type PanelTaskSetRow, ids, taskSetRow } from "./panel-sets-model";
+import { type PanelChoreOps, type RewardPage, resolveRewardPage } from "./panel-rewards";
+import { type ExercisePage, resolveExercisePage } from "./panel-exercises-model";
 
 /**
  * The tag name of the panel's web component.
@@ -40,6 +44,58 @@ export interface PanelChild {
   school_type?: string | null;
   /** The Home Assistant account of the child, if one is linked. */
   ha_user_id?: string | null;
+  /** The configured tasks the rotation may offer the child (class, sets, filters). */
+  task_ids?: string[];
+  /** The tasks of its sets, any class; its exceptions; its calculation switch. */
+  set_task_ids?: string[];
+  exceptions?: string[];
+  generate_math?: boolean;
+  /** The child's exercise runs (v0.17.0), newest first. */
+  runs?: PanelRun[];
+}
+
+/** One exercise run of a child (v0.17.0). */
+export interface PanelRun {
+  run_id?: string;
+  exercise_id?: string;
+  name?: string;
+  status?: string;
+  current?: boolean;
+  count?: number;
+  required?: number;
+  right?: number;
+  wrong?: number;
+  started_at?: string;
+  finished_at?: string | null;
+  reward?: string;
+}
+
+/** One exercise of the entry (v0.17.0), with the tasks it can draw per child. */
+export interface PanelExercise {
+  exercise_id?: string;
+  name?: string;
+  enabled?: boolean;
+  source?: string;
+  task_ids?: string[];
+  filter_subject?: string;
+  filter_grade?: number | null;
+  filter_tags?: string[];
+  filter_set_ids?: string[];
+  filter_lang?: string;
+  count?: number;
+  required?: number;
+  all_children?: boolean;
+  child_ids?: string[];
+  reward?: string;
+  repeat?: string;
+  retry_minutes?: number;
+  require_approval?: boolean;
+  period_weekday?: number;
+  period_day?: number;
+  period_time?: string;
+  start_date?: string;
+  end_date?: string;
+  available?: Record<string, number>;
 }
 
 /** One task of the entry, as the configuration document holds them. */
@@ -58,6 +114,8 @@ export interface PanelTask {
   lang?: string | null;
   /** The picture of the task (a path or an https URL). */
   image?: string | null;
+  /** The task sets the task belongs to. */
+  sets?: string[];
 }
 
 /** One rule of the entry, as the configuration document holds them. */
@@ -126,6 +184,12 @@ export interface PanelDocument {
   /** The accounts that hold the parent role without being an admin (AP36). */
   approvers?: string[];
   repair_issues?: string[];
+  task_sets?: PanelTaskSet[];
+  /** The ChoreOps instances and the names they offer (the rewards page). */
+  choreops?: PanelChoreOps;
+  /** The rewards (v0.17.0): names only, an exercise gives them. */
+  reward_defs?: string[];
+  exercises?: PanelExercise[];
 }
 
 /** The part of `hass` the panel reads. */
@@ -168,6 +232,14 @@ export interface PanelChildRow {
   grade?: number;
   birthYear?: number;
   schoolType?: string;
+  /** The configured tasks the rotation may offer the child. */
+  taskIds: string[];
+  /** The tasks of the child's sets, whatever their class (v0.16.0). */
+  setTaskIds: string[];
+  /** The tasks hidden for this child alone. */
+  exceptions: string[];
+  /** Generated arithmetic when no task of its sets fits. */
+  generateMath: boolean;
 }
 
 /** One task, ready to be shown. */
@@ -186,6 +258,8 @@ export interface PanelTaskRow {
   image: string;
   /** The privileges of the rules that name this task. */
   privileges: string[];
+  /** The ids of the task sets the task belongs to. */
+  sets: string[];
 }
 
 /** One rule, ready to be shown. */
@@ -249,6 +323,7 @@ export interface PanelResolution {
   isParent: boolean;
   children: PanelChildRow[];
   tasks: PanelTaskRow[];
+  taskSets: PanelTaskSetRow[];
   rules: PanelRuleRow[];
   rewards: PanelRewardRow[];
   choreopsLinks: PanelLinkRow[];
@@ -256,6 +331,10 @@ export interface PanelResolution {
   parents: PanelParentRow[];
   approvers: string[];
   repairIssues: string[];
+  /** The rewards page: rewards, their ChoreOps reward and the children's connection. */
+  rewardPage: RewardPage;
+  /** The exercises page (v0.17.0). */
+  exercisePage: ExercisePage;
 }
 
 function text(value: unknown): string {
@@ -285,6 +364,10 @@ function childRow(child: PanelChild): PanelChildRow {
     grade: optionalNumber(child.grade),
     birthYear: optionalNumber(child.birth_year),
     schoolType: text(child.school_type) || undefined,
+    taskIds: ids(child.task_ids),
+    setTaskIds: ids(child.set_task_ids ?? child.task_ids),
+    exceptions: ids(child.exceptions),
+    generateMath: child.generate_math !== false,
   };
 }
 
@@ -303,6 +386,7 @@ function taskRow(task: PanelTask, privileges: Map<string, string[]>): PanelTaskR
     lang: text(task.lang),
     image: text(task.image),
     privileges: privileges.get(id) ?? [],
+    sets: ids(task.sets),
   };
 }
 
@@ -404,6 +488,7 @@ export function resolvePanel(document?: PanelDocument): PanelResolution {
     isParent: document !== undefined && document !== null,
     children: children.map(childRow),
     tasks: tasks.map((task) => taskRow(task, privileges)),
+    taskSets: list<PanelTaskSet>(document?.task_sets).map(taskSetRow),
     rules: rules.map((rule) => ruleRow(rule, questions)),
     rewards: list<PanelReward>(document?.rewards).map(rewardRow),
     choreopsLinks: list<PanelLink>(document?.choreops_links).map(linkRow),
@@ -415,5 +500,7 @@ export function resolvePanel(document?: PanelDocument): PanelResolution {
       .map((id) => text(id))
       .filter((id) => id !== ""),
     repairIssues: issues.map((issue) => text(issue)).filter((issue) => issue !== ""),
+    rewardPage: resolveRewardPage(document),
+    exercisePage: resolveExercisePage(document),
   };
 }

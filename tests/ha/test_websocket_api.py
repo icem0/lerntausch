@@ -137,7 +137,15 @@ def test_handlers_use_the_core_argument_order() -> None:
     """
     import inspect
 
-    from custom_components.lerntausch import websocket_answers, websocket_api, ws_config, ws_tasks
+    from custom_components.lerntausch import (
+        websocket_answers,
+        websocket_api,
+        ws_config,
+        ws_exercises,
+        ws_rewards,
+        ws_task_sets,
+        ws_tasks,
+    )
 
     handlers = [
         getattr(websocket_api, name)
@@ -157,6 +165,18 @@ def test_handlers_use_the_core_argument_order() -> None:
     handlers += [ws_tasks.handle_export_tasks, ws_tasks.handle_import_tasks]
     # The pictures and the generator of the task page live there too.
     handlers += [ws_tasks.handle_set_task_image, ws_tasks.handle_generate_tasks]
+    # The task management (delete, task sets) lives in ``ws_task_sets``.
+    handlers += [
+        getattr(ws_task_sets, name) for name in ws_task_sets.__all__ if name.startswith("handle_")
+    ]
+    # The rewards page of the panel lives in ``ws_rewards``.
+    handlers += [
+        getattr(ws_rewards, name) for name in ws_rewards.__all__ if name.startswith("handle_")
+    ]
+    # The exercises page of the panel lives in ``ws_exercises``.
+    handlers += [
+        getattr(ws_exercises, name) for name in ws_exercises.__all__ if name.startswith("handle_")
+    ]
     expect(len(handlers) == len(COMMANDS), "every command has a handler")
     for handler in handlers:
         parameters = list(inspect.signature(handler).parameters)

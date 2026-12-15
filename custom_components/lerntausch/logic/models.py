@@ -13,17 +13,8 @@ rights model can resolve ``ActiveConnection.user`` to that child. It is optional
 key still decodes (see ``_expect_keys`` ``optional`` keys), which keeps the
 roundtrip lossless and deterministic.
 
-**AP38** added two more runtime counters to the child: ``lockout_count`` (the
-strikes the child collected -- the lockout grows with them) and ``streak`` (the
-child's account of their streaks of answers, which the class follows). Both are
-optional in the same way, so a document written before AP38 still loads.
-
-**AP58** added the four per-child **task filters** (**Q17** of
-``docs/WORKINGPLAN.md`` §13): ``allowed_task_ids``/``allowed_topics`` (a
-non-empty whitelist restricts) and ``blocked_task_ids``/``blocked_topics``
-(remove afterwards). They are optional in the same way again, so a document
-written before AP58 still loads -- and an empty list filters nothing, which is
-the behaviour such a document had.
+Later keys (AP38 ``lockout_count``/``streak``, AP58 task filters, v0.17.0
+``exercise_runs``) are optional the same way, so an older document still loads.
 
 Task kinds (math, multiple choice, vocabulary) are modelled generically with a
 kind discriminator plus a free-form payload, so the checkers and
@@ -73,6 +64,10 @@ from .validation import (
 if TYPE_CHECKING:
     from typing import Any
 
+    from .exercise_runs import ExerciseRun
+    from .exercises import Exercise
+    from .task_sets import TaskSet
+
 
 @dataclass(frozen=True)
 class Child:
@@ -84,29 +79,21 @@ class Child:
     privileges: tuple[str, ...] = ()
     ha_user_id: str | None = None
     locked_until: str | None = None
-    # The person behind the child. The birth year is what the class
-    # (Jahrgangsstufe) is derived from (``logic/school.py``), the school type is
-    # the school the child attends -- both are facts about the person, not
-    # about the learning rotation.
+    # The person: the class follows the birth year (``logic/school.py``).
     birth_year: int | None = None
     school_type: str | None = None
-    # The strikes of the child (the lockout grows with every strike and
-    # ``reset_lockout`` sets them back) and the streak account of the child (the
-    # class follows it: two correct answers in a row raise the class, two wrong
-    # answers in a row lower it, a mixed pair leaves it standing).
+    # Strikes (the lockout grows with each) and the streak (two equal answers
+    # in a row move the class one step).
     lockout_count: int = 0
     streak: int = 0
-    # The per-child task
-    # filters. A non-empty **whitelist** restricts the candidates first, the
-    # blacklist removes afterwards -- the order is decided in §13.1 and lives
-    # in :mod:`logic/selector`, which is the only place that picks a task.
-    # Both halves are optional the same way AP13's ``ha_user_id`` is, so a
-    # document written before AP58 still loads -- and keeps behaving: an
-    # empty list filters nothing.
+    # The per-child task filters (AP58); since v0.16.0 the blacklist of task ids
+    # is the list of **exceptions**. Optional, so an older document still loads.
     allowed_task_ids: tuple[str, ...] = ()
     allowed_topics: tuple[str, ...] = ()
     blocked_task_ids: tuple[str, ...] = ()
     blocked_topics: tuple[str, ...] = ()
+    #: Math questions of the class when none of the child's sets fits (config, never stored).
+    generate_math: bool = True
 
 
 @dataclass(frozen=True)
@@ -129,10 +116,7 @@ class TaskResult:
     attempts: int
     given_answer: object = None
     resolved_at: str = ""
-    # Whether the answer was
-    # approved. ``auto`` is the value of every result written before AP59 and of
-    # a rule that asks for no confirmation, so those documents load and behave
-    # unchanged; ``pending``/``granted``/``denied`` are the parent's decision.
+    # ``auto`` (no confirmation asked) or the parent's ``pending``/``granted``/``denied``.
     approval: Approval = Approval.AUTO
 
     @property
@@ -166,9 +150,7 @@ class Rule:
     max_attempts: int
     expiry_minutes: int
     lockout_minutes: int
-    # A correct answer to one of the rule's tasks waits for
-    # a parent before the privilege is unlocked. Absent in a rule from before
-    # AP59 -- such a rule never asked, so it keeps unlocking on its own.
+    # A correct answer waits for a parent first (absent before AP59: never asked).
     require_approval: bool = False
 
 
@@ -182,6 +164,11 @@ class State:
     rules: tuple[Rule, ...] = ()
     challenges: tuple[Challenge, ...] = ()
     results: tuple[TaskResult, ...] = ()
+    #: The configured task sets and exercises: copied from the subentries, never stored.
+    task_sets: tuple[TaskSet, ...] = ()
+    exercises: tuple[Exercise, ...] = ()
+    #: The runs of the exercises (v0.17.0), stored; left out while there are none.
+    exercise_runs: tuple[ExerciseRun, ...] = ()
 
 
 def _encode(value: Any) -> Any:
@@ -210,8 +197,15 @@ def to_json(model: object) -> dict[str, Any]:
 
 
 def state_to_json(state: State) -> dict[str, Any]:
-    """Encode the whole state document with deterministic key order."""
-    return to_json(state)
+    """Encode the stored document; the task sets are config and stay out of it."""
+    encoded = to_json(state)
+    encoded.pop("task_sets", None)
+    encoded.pop("exercises", None)
+    if not encoded["exercise_runs"]:
+        encoded.pop("exercise_runs")
+    for child in encoded["children"]:
+        child.pop("generate_math", None)
+    return encoded
 
 
 def state_to_json_text(state: State) -> str:
@@ -260,6 +254,7 @@ def child_from_json(data: object) -> Child:
             "allowed_topics",
             "blocked_task_ids",
             "blocked_topics",
+            "generate_math",
         ),
     )
     child = Child(
@@ -350,7 +345,7 @@ def rule_from_json(data: object) -> Rule:
 def state_from_json(data: object) -> State:
     """Build a validated ``State`` from a plain dict or raise ``ValueError``."""
     mapping = _as_mapping(data, "state")
-    _expect_keys(mapping, State, "state")
+    _expect_keys(mapping, State, "state", optional=("task_sets", "exercises", "exercise_runs"))
     state = State(
         version=_as_int(mapping, "version"),
         children=tuple(child_from_json(item) for item in _as_list(mapping, "children")),
@@ -358,9 +353,16 @@ def state_from_json(data: object) -> State:
         rules=tuple(rule_from_json(item) for item in _as_list(mapping, "rules")),
         challenges=tuple(challenge_from_json(item) for item in _as_list(mapping, "challenges")),
         results=tuple(task_result_from_json(item) for item in _as_list(mapping, "results")),
+        exercise_runs=_runs(mapping.get("exercise_runs", [])),
     )
     validate_state(state)
     return state
+
+
+def _runs(value: object) -> tuple[ExerciseRun, ...]:
+    from .exercise_runs import run_from_json  # noqa: PLC0415 -- it imports this module
+
+    return tuple(run_from_json(item) for item in (value if isinstance(value, list) else []))
 
 
 __all__ = [

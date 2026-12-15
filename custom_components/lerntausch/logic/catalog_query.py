@@ -17,10 +17,15 @@ which is what keeps an import reproducible in a test.
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from .catalog import CATALOG_TASKS, CATALOG_TOPICS, CatalogTask, catalog_subjects
 from .validation import validate_grade, validate_school_type
 
-__all__ = ["catalog_for", "catalog_subject_of"]
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+__all__ = ["catalog_for", "catalog_subject_of", "task_subject_of"]
 
 #: The Fach of every catalog task keyed by task id (the config panel groups by it).
 _SUBJECT_BY_ID: dict[str, str] = {entry.task_id: entry.subject for entry in CATALOG_TASKS}
@@ -29,6 +34,21 @@ _SUBJECT_BY_ID: dict[str, str] = {entry.task_id: entry.subject for entry in CATA
 def catalog_subject_of(task_id: str) -> str | None:
     """Return the Fach of a catalog task id, ``None`` for a task not from the catalog."""
     return _SUBJECT_BY_ID.get(task_id)
+
+
+def task_subject_of(task_id: str, kind: str, payload: Mapping[str, object]) -> str | None:
+    """
+    Return the Fach of any task: the catalog's, the task's own, or Mathematik.
+
+    A calculation (kind ``math``) is always Mathematik -- that covers the tasks
+    the generator builds at runtime (``math:g3:7-3``), which carry no ``subject``
+    of their own and otherwise showed up "without Fach" on the task page.
+    ``None`` means the task really has no Fach.
+    """
+    subject = _SUBJECT_BY_ID.get(task_id) or payload.get("subject")
+    if isinstance(subject, str) and subject.strip():
+        return subject.strip()
+    return "math" if kind == "math" else None
 
 
 def catalog_for(

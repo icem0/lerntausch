@@ -43,6 +43,7 @@ from .logic.children import CHILD_SUBENTRY_TYPE, HA_USER_ID_KEY, NAME_KEY
 from .logic.config_document_csv import document_from_text
 from .logic.config_document_import import ExistingConfig, plan_import
 from .logic.rules import PRIVILEGE_KEY, RULE_SUBENTRY_TYPE
+from .logic.task_sets import TASK_SET_SUBENTRY_TYPE
 from .logic.tasks import TASK_SUBENTRY_TYPE, task_title
 
 if TYPE_CHECKING:
@@ -69,6 +70,7 @@ class _Writer:
         self.entry = entry
         self.created: list[ConfigSubentry] = []
         self.changed: list[tuple[ConfigSubentry, dict[str, object], str]] = []
+        self.removed: list[ConfigSubentry] = []
 
     def _existing(self, subentry_type: str, unique_id: str) -> ConfigSubentry | None:
         """Return the subentry of that type with that id, or ``None``."""
@@ -104,6 +106,15 @@ class _Writer:
             title=title,
         )
 
+    def remove(self, subentry_type: str, unique_id: str) -> bool:
+        """Remove the subentry of that type with that id; ``False`` when there is none."""
+        subentry = self._existing(subentry_type, unique_id)
+        if subentry is None:
+            return False
+        self.hass.config_entries.async_remove_subentry(self.entry, subentry.subentry_id)
+        self.removed.append(subentry)
+        return True
+
     async def undo(self, coordinator: LernTauschCoordinator) -> None:
         """
         Take the written subentries back off, best effort.
@@ -121,6 +132,8 @@ class _Writer:
                     data=data,
                     title=title,
                 )
+            for subentry in self.removed:
+                self.hass.config_entries.async_add_subentry(self.entry, subentry)
             await coordinator.async_update(self.entry)
         except Exception:
             return
@@ -200,6 +213,8 @@ async def import_config(
                 data,
                 str(data.get(PRIVILEGE_KEY) or rule_id),
             )
+        for set_id, data in plan.task_sets:
+            writer.write(TASK_SET_SUBENTRY_TYPE, set_id, data, str(data.get(NAME_KEY) or set_id))
         await coordinator.async_update(entry)
     except Exception as err:
         await writer.undo(coordinator)
@@ -209,6 +224,7 @@ async def import_config(
         "children": len(plan.children),
         "tasks": len(plan.tasks),
         "rules": len(plan.rules),
+        "task_sets": len(plan.task_sets),
         "created": sorted(str(subentry.unique_id) for subentry in writer.created),
         "updated": sorted(str(subentry.unique_id) for subentry, _, _ in writer.changed),
     }

@@ -46,6 +46,7 @@ import {
 } from "./card-model";
 import { type ApprovalView, resolveApprovals } from "./card-approvals";
 import { ChildBinding } from "./card-binding";
+import { resolveStatistics } from "./card-statistics";
 import { configForm, normalizeCardConfig, sameChild, stubConfig } from "./card-config";
 import { CardStrings } from "./card-i18n";
 import { pinUnlocked, rememberUnlock } from "./card-pin";
@@ -60,7 +61,7 @@ export { CARD_TYPE };
  * Version of this built module. It is the `?v=` cache handle the integration
  * registers (`custom_components/lerntausch/frontend_resources.py`).
  */
-export const MODULE_VERSION = "0.12.0";
+export const MODULE_VERSION = "0.17.1";
 
 /**
  * The card element: `type: custom:lerntausch-cards` on a dashboard.
@@ -358,6 +359,10 @@ export class LernTauschCardsCard extends HTMLElement {
       // card says nothing about them.
       approvals: this._config?.show_approvals ? this._approvals : undefined,
       decision: this._decision,
+      // The statistics are the parent's opt-in too (AP20).
+      statistics: this._config?.show_statistics
+        ? resolveStatistics(this._state, new Date())
+        : undefined,
     };
     const key = renderKey(view);
     if (key === this._renderKey) return;

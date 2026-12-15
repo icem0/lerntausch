@@ -15,13 +15,141 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
   Zuordnungsformular leer blieb und jeder Aufruf als `choreops_link_broken` abgebrochen
   wurde. Als Name für ChoreOps' Protokoll dient nun der des entscheidenden Elternteils
   (beim Ablauf `LernTausch`); ein eigener Name lässt sich im Formular eintippen.
-- Die ChoreOps-Prämie meldet die einlösende Person beim Einlösen als Einlöser statt als
-  Approver.
-- Die ChoreOps-Prämie genehmigt die Belohnung jetzt direkt (`approve_reward`) statt vorher
+- Die ChoreOps-Prämie genehmigt die Belohnung direkt (`approve_reward`) statt vorher
   noch `redeem_reward` aufzurufen. ChoreOps prüft beim Einlösen den vollen Preis, bevor ein
   `cost_override` bekannt ist — eine geschenkte Belohnung (`0`) scheiterte deshalb bei einem
   Kind ohne Punkte. Die direkte Genehmigung prüft den eingetragenen Preis und bucht die
   Belohnung in einem Schritt.
+
+## [0.17.1] - 2026-12-15
+
+### Neu
+
+- Übungen **täglich, wöchentlich oder monatlich**: einmal pro Zeitraum bestehen;
+  Wochentag bzw. Tag im Monat und Uhrzeit wählbar (Standard Montag 00:00).
+- Eine Runde, die am Ende des Zeitraums nicht fertig ist, **verfällt**: sie zählt nicht
+  als „nicht bestanden“, und eine neue startet.
+- **Ab / Bis**: Start- und Enddatum je Übung.
+- **Verlauf** je Übung im Panel (bestanden, nicht bestanden, verfallen).
+
+Details: [`docs/RELEASE-v0.17.1.md`](docs/RELEASE-v0.17.1.md).
+
+## [0.17.0] - 2026-12-15
+
+### Neu
+
+- Panel-Reiter **„Übungen“**: welche Aufgaben (Filter nach Fach, Klasse, Themen,
+  Sätzen, Sprache oder feste Aufgaben), wie viele (X), wie viele richtig (Y), für
+  welche Kinder, welche Belohnung, einmal oder immer wieder, optionale Wartezeit
+  nach „nicht bestanden“. Nur der erste Versuch zählt. Je Kind der Stand („6 von 10
+  erledigt, 5 richtig, braucht noch 2“), „Neu starten“, Hinweis bei zu wenig Aufgaben.
+- Sobald es eine Übung gibt, bekommt ein Kind nur noch Aufgaben aus seinen Übungen,
+  eine nach der anderen. Abgelaufene Aufgaben zählen nicht als falsch.
+
+### Geändert
+
+- **Belohnungen ohne Aufgaben**: eine Belohnung ist nur noch Name und optional
+  ChoreOps-Belohnung; sie wird für eine bestandene Übung gegeben.
+
+### Migration
+
+- Einmalig beim Start: jede alte Belohnung (Regel) wird zu einer Belohnung und einer
+  Übung mit genau ihren Aufgaben (alle richtig, „Immer wieder“).
+
+Details: [`docs/RELEASE-v0.17.0.md`](docs/RELEASE-v0.17.0.md).
+
+## [0.16.0] - 2026-12-15
+
+### Geändert
+
+- **Nur Aufgabensätze weisen Aufgaben zu**: Ein Kind bekommt genau die Aufgaben der
+  aktiven Sätze, die bei ihm angehakt sind. Aufgaben ohne Satz bekommt niemand.
+- Neue Tabelle **Sätze × Kinder** mit „Alle (auch neue Kinder)“, „Aktiv“ und dem neuen
+  Schalter **„An Klasse anpassen“** je Satz; je Kind „Aufgaben / davon passend“.
+- **Ausnahmen statt Kinderfilter**: Aufgaben ankreuzen, „Für Kind ausblenden“; beim
+  Kind „Wieder einblenden“. Die Filterfelder sind aus dem Kinder-Formular entfernt.
+- Schalter je Kind **„Wenn nichts passt: Rechenaufgaben erzeugen“**.
+- Neue Aufgaben (Import, KI, Einstellungen, Katalog) landen immer in einem Satz
+  (Deck-Name oder „Allgemein“); der gewählte Ziel-Satz bleibt gespeichert.
+
+### Migration
+
+- Einmalig beim Start: Aufgaben ohne Satz kommen in „Allgemein“ (für alle Kinder),
+  alte Sätze ohne Kinder gelten für alle, die Filter der Kinder werden zu Ausnahmen.
+  Jedes Kind bekommt danach dieselben Aufgaben wie vorher.
+
+Details: [`docs/RELEASE-v0.16.0.md`](docs/RELEASE-v0.16.0.md).
+
+## [0.15.0] - 2026-12-15
+
+### Neu
+
+- Panel-Reiter **„Belohnungen“** ersetzt „Regeln“, „Prämien“ und „ChoreOps“: eine
+  Belohnung wird in einem Formular angelegt (Name, Aufgaben oder ein ganzer Satz,
+  Bestätigung, ChoreOps-Belohnung aus der echten ChoreOps-Liste, Punkte), mit kurzer
+  Erklärung, wie alles zusammenhängt.
+- **Kinder mit ChoreOps verbinden** direkt im Panel: ChoreOps-Konto und Genehmiger je
+  Kind, mit Hinweis, welches Konto ChoreOps prüft.
+
+### Geändert
+
+- Eine Belohnung (ChoreOps-Belohnung, Geräte-Aktion, Ereignis `lerntausch_reward_granted`)
+  wird bei **jeder** richtig gelösten Aufgabe ausgelöst, nicht nur beim ersten Mal.
+- ChoreOps-Belohnungen werden direkt mit `approve_reward` gebucht, ohne vorheriges
+  `redeem_reward`. Damit klappen geschenkte Belohnungen (Punkte 0) auch, wenn das Kind
+  zu wenig Punkte hat.
+
+Details: [`docs/RELEASE-v0.15.0.md`](docs/RELEASE-v0.15.0.md).
+
+## [0.14.1] - 2026-12-15
+
+### Behoben
+
+- Automatisch erzeugte Rechenaufgaben (z. B. `math:g3:7-3`) standen im Panel „Aufgaben“
+  ohne Fach und ließen sich nicht löschen. Sie haben jetzt das Fach Mathematik und lassen
+  sich einzeln und per Mehrfachauswahl löschen; offene Herausforderungen und Ergebnisse
+  dazu gehen mit. Bestehende Installationen brauchen nichts weiter, das Fach wird beim
+  Anzeigen bestimmt.
+
+Details: [`docs/RELEASE-v0.14.1.md`](docs/RELEASE-v0.14.1.md).
+
+## [0.14.0] - 2026-12-15
+
+### Neu
+
+- **Aufgaben löschen** im Panel, einzeln oder mehrfach, immer mit Rückfrage; Verweise in
+  Regeln, Aufgabensätzen und Kinderfiltern werden mit entfernt (nur Eltern).
+- **Aufgabensätze**: anlegen, benennen, aktivieren/pausieren, Kindern zuweisen, Aufgaben
+  zuordnen, einzeln exportieren und löschen. Eine Aufgabe in Sätzen bekommt nur ein Kind,
+  dem einer ihrer aktiven Sätze zugewiesen ist; Aufgaben ohne Satz bekommen alle wie bisher.
+- Panel zeigt „Wer bekommt was“ je Kind, filtert nach Kind und Satz; Import (Deck-Name)
+  und KI-Generator füllen einen Satz; das JSON-Backup enthält die Sätze.
+
+Details: [`docs/RELEASE-v0.14.0.md`](docs/RELEASE-v0.14.0.md).
+
+## [0.13.1] - 2026-12-15
+
+### Neu
+
+- Beispiel-Dashboards in `docs/beispiele/` (Eltern, Kind-Tablet, Mushroom), ein Abschnitt
+  zum Fortschritt in der Kachel (`custom:lerntausch-progress`) in der Elternanleitung und
+  eine Checkliste für den Marketplace-Katalog in `docs/marketplace.md` (AP23).
+
+### Geändert
+
+- Arbeitsplan: Q6-Q13 als entschieden markiert; Changelog-Link zu v0.11.0 ergänzt.
+
+Details: [`docs/RELEASE-v0.13.1.md`](docs/RELEASE-v0.13.1.md).
+
+## [0.13.0] - 2026-12-15
+
+### Neu
+
+- **Statistik in der Elternkarte** (Schalter `show_statistics`, Vorgabe aus): je Kind
+  richtig/gelöst heute, in 7 Tagen und im Verlaufsfenster, Anteil richtig, Ø Versuche
+  einer richtigen Antwort und offene Aufgaben. Eine Kinderkarte zeigt sie nie (AP20).
+
+Details: [`docs/RELEASE-v0.13.0.md`](docs/RELEASE-v0.13.0.md).
 
 ## [0.12.0] - 2026-12-14
 
@@ -52,6 +180,8 @@ Details: [`docs/RELEASE-v0.12.0.md`](docs/RELEASE-v0.12.0.md).
   Tile-Karte von Home Assistant hängen und an eine Mushroom-Karte, deren `features:`
   sie ebenfalls nimmt. Die Anzeige liest nur `hass.states` (kein Rundlauf, keine
   WebSocket-Frage) und zeigt für jede andere Entität nichts an.
+
+Details: [`docs/RELEASE-v0.11.0.md`](docs/RELEASE-v0.11.0.md).
 
 ## [0.10.1] - 2026-12-14
 

@@ -61,8 +61,9 @@ function target(entryId: string | undefined): Record<string, unknown> {
 export function exportMessage(
   entryId: string | undefined,
   format: ExchangeFormat,
+  setId?: string,
 ): Record<string, unknown> {
-  return { type: CMD_EXPORT_TASKS, format, ...target(entryId) };
+  return { type: CMD_EXPORT_TASKS, format, ...(setId ? { set_id: setId } : {}), ...target(entryId) };
 }
 
 /** The message of a check (``dryRun``) or an import; the backend guesses the form. */
@@ -70,8 +71,10 @@ export function importMessage(
   entryId: string | undefined,
   text: string,
   dryRun: boolean,
+  setId?: string,
 ): Record<string, unknown> {
-  return { type: CMD_IMPORT_TASKS, document: text, dry_run: dryRun, ...target(entryId) };
+  const set = setId ? { set_id: setId } : {};
+  return { type: CMD_IMPORT_TASKS, document: text, dry_run: dryRun, ...set, ...target(entryId) };
 }
 
 /** The file an export is saved as. */
@@ -175,10 +178,11 @@ export class TaskExchange {
     entryId: string | undefined,
     format: ExchangeFormat,
     strings: PanelStrings,
+    setId?: string,
   ): Promise<void> {
     this._start();
     try {
-      const answer = await hass.callWS<ExportAnswer>(exportMessage(entryId, format));
+      const answer = await hass.callWS<ExportAnswer>(exportMessage(entryId, format, setId));
       const file = exportFile(answer, format);
       this.save(file.name, file.content, file.mime);
       const skipped = (answer.skipped ?? []).map((item) => `${item.task_id}: ${item.reason}`);
@@ -194,12 +198,13 @@ export class TaskExchange {
     entryId: string | undefined,
     dryRun: boolean,
     strings: PanelStrings,
+    setId?: string,
   ): Promise<void> {
     if (!this.state.text.trim()) return;
     this._start();
     try {
       const summary = await hass.callWS<ImportSummary>(
-        importMessage(entryId, this.state.text, dryRun),
+        importMessage(entryId, this.state.text, dryRun, setId),
       );
       this.state = { ...this.state, busy: false, message: summaryText(summary, strings) };
       this.render();

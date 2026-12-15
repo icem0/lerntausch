@@ -22,6 +22,13 @@ import {
   taskOptions,
 } from "./panel-tasks";
 import type { PanelStrings } from "./panel-strings";
+import {
+  renderPageCheckbox,
+  renderRowCheckbox,
+  renderSelectionBar,
+  renderSetChips,
+  renderSetsBlock,
+} from "./panel-sets";
 import type { PanelViewState } from "./panel-view";
 
 function option(value: string, label: string, selected: string): string {
@@ -60,6 +67,13 @@ export function renderTaskToolbar(view: PanelViewState, options: TaskOptions): s
   const langs =
     option(ALL, strings.allLanguages, query.lang) +
     options.langs.map((code) => option(code, languageLabel(code, view.language), query.lang)).join("");
+  const sets =
+    option(ALL, strings.allSets, query.set) +
+    view.resolution.taskSets.map((set) => option(set.id, set.name, query.set)).join("") +
+    option(NONE, strings.noSet, query.set);
+  const children =
+    option(ALL, strings.allChildren, query.child) +
+    view.resolution.children.map((child) => option(child.id, child.name, query.child)).join("");
   const groupings: Array<[TaskGrouping, string]> = [
     ["subject", strings.subject],
     ["grade", strings.grade],
@@ -78,6 +92,8 @@ export function renderTaskToolbar(view: PanelViewState, options: TaskOptions): s
       ${select("kind", strings.kind, kinds)}
       ${options.topics.length ? select("topic", strings.topics, topics) : ""}
       ${options.langs.length ? select("lang", strings.language, langs) : ""}
+      ${view.resolution.taskSets.length ? select("set", strings.setColumn, sets) : ""}
+      ${view.resolution.children.length ? select("child", strings.childFilter, children) : ""}
       ${select("group", strings.groupBy, group)}
       ${select("pageSize", strings.perPage, sizes)}
     </div>`;
@@ -95,7 +111,7 @@ function groupHeading(group: TaskGroup, grouping: TaskGrouping, view: PanelViewS
   } else {
     label = kindLabel(group.key, strings);
   }
-  return `<tr class="group"><td colspan="6">${escapeHtml(label)}<span class="count">${group.total}</span></td></tr>`;
+  return `<tr class="group"><td colspan="9">${escapeHtml(label)}<span class="count">${group.total}</span></td></tr>`;
 }
 
 /** The grouped, paged table and the pager. */
@@ -103,7 +119,8 @@ export function renderTaskResults(view: PanelViewState): string {
   const { strings } = view;
   const tasks = view.resolution.tasks;
   if (!tasks.length) return `<div class="muted">${escapeHtml(strings.noTasks)}</div>`;
-  const page = queryTasks(tasks, view.taskQuery);
+  const child = view.resolution.children.find((one) => one.id === view.taskQuery.child);
+  const page = queryTasks(tasks, view.taskQuery, child ? new Set(child.taskIds) : undefined);
   const summary = page.filtered
     ? fill(strings.filtered, { count: page.matched, total: page.total })
     : `${page.total} ${strings.tasks}`;
@@ -120,6 +137,7 @@ export function renderTaskResults(view: PanelViewState): string {
         group.rows
           .map(
             (task) => `<tr>
+        <td>${renderRowCheckbox(view, task)}</td>
         <td>${escapeHtml(task.question || task.id)}<div class="muted small">${escapeHtml(task.id)}${
           task.lang ? ` · ${escapeHtml(languageLabel(task.lang, view.language))}` : ""
         }</div></td>
@@ -132,7 +150,10 @@ export function renderTaskResults(view: PanelViewState): string {
             ? task.privileges.map((name) => `<span class="chip">${escapeHtml(name)}</span>`).join("")
             : `<span class="muted">${escapeHtml(strings.notUsed)}</span>`
         }</td>
+        <td>${renderSetChips(view, task)}</td>
         <td>${imageCell(task.id, task.image, strings)}</td>
+        <td><button class="plain small" data-action="m-delete" data-task="${escapeHtml(task.id)}"
+          aria-label="${escapeHtml(`${strings.delete}: ${task.question || task.id}`)}">${escapeHtml(strings.delete)}</button></td>
       </tr>`,
           )
           .join(""),
@@ -142,14 +163,18 @@ export function renderTaskResults(view: PanelViewState): string {
     ? `<pre class="error" role="alert">${escapeHtml(view.imageError)}</pre>`
     : "";
   return `${imageError}<div class="pager"><span class="muted">${escapeHtml(summary)}</span>${reset}</div>
+    ${renderSelectionBar(view, page)}
     <div class="scroll"><table>
       <thead><tr>
+        <th>${renderPageCheckbox(view, page)}</th>
         <th>${escapeHtml(strings.question)}</th>
         <th>${escapeHtml(strings.grade)}</th>
         <th>${escapeHtml(strings.subject)} / ${escapeHtml(strings.topics)}</th>
         <th>${escapeHtml(strings.kind)}</th>
         <th>${escapeHtml(strings.usedBy)}</th>
+        <th>${escapeHtml(strings.setColumn)}</th>
         <th>${escapeHtml(strings.image)}</th>
+        <th></th>
       </tr></thead>
       <tbody>${rows}</tbody>
     </table></div>
@@ -180,7 +205,8 @@ export function renderTaskPage(view: PanelViewState): string {
   const toolbar = view.resolution.tasks.length
     ? renderTaskToolbar(view, taskOptions(view.resolution.tasks))
     : "";
-  return `<section class="block">
+  return `<section class="block task-sets">${renderSetsBlock(view)}</section>
+    <section class="block">
       <h2>${escapeHtml(strings.tasks)}</h2>
       ${toolbar}
       <div class="task-results">${renderTaskResults(view)}</div>

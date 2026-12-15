@@ -113,7 +113,7 @@ describe("the markup of the panel (AP21, AP80)", () => {
   });
 
   it("shows the rules of the entry", () => {
-    const html = renderPanel(view({ tab: "rules" }));
+    const html = renderPanel(view({ tab: "rewards" }));
     expect(html).toContain("Rules");
     expect(html).toContain("screen_time");
     expect(html).toContain("Confirmation by a parent");
@@ -127,7 +127,7 @@ describe("the markup of the panel (AP21, AP80)", () => {
   });
 
   it("shows the ChoreOps half of the entry", () => {
-    const html = renderPanel(view({ tab: "choreops" }));
+    const html = renderPanel(view({ tab: "rewards" }));
     expect(html).toContain("ChoreOps mappings");
     expect(html).toContain("Screen time");
     expect(html).toContain("ChoreOps rewards");
@@ -171,7 +171,7 @@ describe("the markup of the panel (AP21, AP80)", () => {
       }),
     );
     expect(html).toContain("Children");
-    const page = (tab: "tasks" | "rules" | "rewards") =>
+    const page = (tab: "tasks" | "rewards") =>
       renderPanel(
         view({
           tab,
@@ -179,8 +179,9 @@ describe("the markup of the panel (AP21, AP80)", () => {
         }),
       );
     expect(page("tasks")).toContain("No tasks configured.");
-    expect(page("rules")).toContain("No rules configured.");
+    expect(page("rewards")).toContain("No rules configured.");
     expect(page("rewards")).toContain("No rewards configured.");
+    expect(page("rewards")).toContain("No reward yet. Create one.");
   });
 
   it("says that the entry configures nothing at all", () => {
@@ -218,9 +219,13 @@ describe("the markup of the panel (AP21, AP80)", () => {
     expect(html).not.toContain("Anna");
   });
 
-  it("writes only through the task tools of the task page (AP81, AP82, AP83)", () => {
+  it("writes only through the task tools and the rewards page (AP81, AP82, AP83, task sets, rewards)", () => {
     const reading = ['data-action="reload"', 'data-action="tab"', 'data-action="settings"', 'data-action="page"'];
     const exchange = [
+      'data-action="filter-child"',
+      ...["m-set-new", "m-set-edit", "m-set-export", "m-set-delete", "m-delete", "m-select-matches"].map(
+        (action) => `data-action="${action}"`,
+      ),
       'data-action="export-tasks"',
       'data-action="import-tasks"',
       'data-action="gen-run"',
@@ -228,10 +233,11 @@ describe("the markup of the panel (AP21, AP80)", () => {
       'data-action="gen-discard"',
       'data-action="image-remove"',
     ];
-    for (const tab of ["overview", "children", "tasks", "rules", "rewards", "choreops", "parents"] as const) {
+    const rewards = ["r-new", "r-edit", "r-delete", "r-connect"].map((action) => `data-action="${action}"`);
+    for (const tab of ["overview", "children", "tasks", "rewards", "parents"] as const) {
       const html = renderPanel(view({ tab }));
       const actions = new Set(html.match(/data-action="[^"]*"/g) || []);
-      const allowed = tab === "tasks" ? [...reading, ...exchange] : reading;
+      const allowed = tab === "tasks" ? [...reading, ...exchange] : tab === "rewards" ? [...reading, ...rewards] : reading;
       for (const action of actions) expect(allowed).toContain(action);
     }
   });
@@ -265,7 +271,7 @@ describe("the markup of the panel (AP21, AP80)", () => {
   it("shortens the tasks of a rule", () => {
     const html = renderPanel(
       view({
-        tab: "rules",
+        tab: "rewards",
         resolution: resolvePanel({
           tasks: ["a", "b", "c", "d", "e"].map((id) => ({ task_id: id, question: `Q-${id}` })),
           rules: [{ rule_id: "r", privilege: "tv", task_ids: ["a", "b", "c", "d", "e"] }],

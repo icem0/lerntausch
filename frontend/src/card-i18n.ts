@@ -82,6 +82,16 @@ const STRING_NAMES: Record<keyof Omit<Strings, "phases">, string> = {
   noApprovals: "no_approvals",
   approved: "approved",
   denied: "denied",
+  statistics: "statistics",
+  statChild: "stat_child",
+  statToday: "stat_today",
+  statWeek: "stat_week",
+  statTotal: "stat_total",
+  statRate: "stat_rate",
+  statAttempts: "stat_attempts",
+  statOpen: "stat_open",
+  noStatistics: "no_statistics",
+  statNote: "stat_note",
 };
 
 /**

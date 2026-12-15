@@ -9,21 +9,92 @@ und steuerst den Ablauf.
 
 ## 1. Reihenfolge
 
-Die Einrichtung hat eine Reihenfolge, weil jedes Schritt auf dem vorherigen
-aufbaut:
+Kurz gesagt: **Eine Aufgabe ist eine Frage. Eine Übung legt fest, welche Aufgaben
+dein Kind wie gut lösen muss. Eine Belohnung ist das, was es für eine bestandene
+Übung bekommt.** Mit ChoreOps wird diese Belohnung direkt in ChoreOps gebucht.
 
 ```
-1. Kind anlegen        (mit eigenem HA-Konto)
-2. Aufgabe anlegen      (die Frage, die das Kind beantwortet)
-3. Regel anlegen        (welche Aufgabe schaltet welches Privileg frei)
-4. Prämie anlegen       (optional: was mit dem Privileg passiert)
-5. ChoreOps-Zuordnung    (optional: nur mit ChoreOps — Schritt 10)
-6. ChoreOps-Prämie       (optional: nur mit ChoreOps — Schritt 10.1)
-7. Karte ins Dashboard  (das Kind sieht seine Karte)
+1. Kind anlegen         (mit eigenem HA-Konto)
+2. Aufgaben anlegen      (die Fragen, die das Kind beantwortet)
+3. Belohnung anlegen     (Panel → Belohnungen: Name, optional ChoreOps-Belohnung)
+4. Übung anlegen         (Panel → Übungen: welche Aufgaben, X davon, Y richtig, Belohnung)
+5. Mit ChoreOps: jedes Kind einmal verbinden (Panel → Belohnungen, unten)
+6. Karte ins Dashboard   (das Kind sieht seine Karte)
 ```
 
-**Ohne Regel wird kein Privileg freigeschaltet.** Die Aufgabe nennt die Frage,
-die Regel nennt das Privileg.
+Belohnung und Übung lassen sich auch in einem Schritt anlegen: Im Übungsformular
+einfach unter „oder neue Belohnung“ einen Namen eintragen.
+
+---
+
+### Übungen im Panel
+
+*Seitenleiste → LernTausch → Übungen*
+
+Eine Übung bringt deinem Kind gezielt einen Schwerpunkt nahe:
+
+1. **Neue Übung**: Name (z. B. „Mathe-Woche“).
+2. **Aufgaben**: entweder **„Nach Filter“** (Fach, Klasse, Themen, nur aus bestimmten
+   Sätzen, Sprache; leere Felder schränken nicht ein) oder **„Feste Aufgaben“**
+   (ankreuzen oder einen ganzen Satz übernehmen). In Frage kommen nur Aufgaben, die
+   dem Kind über seine Aufgabensätze zugewiesen sind. **„Passende Aufgaben zählen“**
+   zeigt je Kind, wie viele Aufgaben passen.
+3. **Anzahl Aufgaben (X)** und **Davon richtig (Y)**, z. B. 10 und 7 (70 %).
+4. **Für**: alle Kinder oder einzelne.
+5. **Belohnung**: eine vorhandene wählen oder einen neuen Namen eintragen.
+6. **Wiederholen**: „Einmal“ (nach dem Bestehen ist Schluss), „Immer wieder“
+   (nach dem Bestehen startet sofort die nächste Runde) oder **täglich, wöchentlich,
+   monatlich** (einmal pro Zeitraum). Bei „Wöchentlich“ wählst du den Wochentag, an dem
+   eine neue Woche beginnt, bei „Monatlich“ den Tag (1–28), dazu die Uhrzeit (Standard:
+   Montag 00:00). Eine Runde, die am Ende des Zeitraums nicht fertig ist, **verfällt**:
+   sie zählt nicht als „nicht bestanden“, und es startet eine neue.
+   **Ab / Bis**: optional die Tage, an denen die Übung überhaupt läuft.
+7. **Wartezeit nach „nicht bestanden“** in Minuten: 0 = sofort neu. Bei „Einmal“
+   heißt 0: kein neuer Versuch. Beim Neustart zieht LernTausch neue Aufgaben, wenn es
+   genug gibt.
+8. **Bestätigung**: ob ein Elternteil jede Antwort bestätigt.
+
+So wird gewertet:
+
+* LernTausch zieht X Aufgaben aus den passenden. **Es zählt nur der erste Versuch**
+  einer Aufgabe.
+* Sobald Y richtig sind, ist die Übung **bestanden** und die Belohnung wird gegeben
+  (mit ChoreOps gebucht). Ist Y nicht mehr erreichbar, ist sie **nicht bestanden**.
+* Eine **abgelaufene** Aufgabe gilt als nicht versucht: sie zählt nicht als falsch
+  und kommt in der Runde später noch einmal.
+* **Sobald es mindestens eine Übung gibt, bekommt dein Kind nur noch Aufgaben aus
+  seinen Übungen**, eine Übung nach der anderen (in der Reihenfolge der Liste).
+  Ohne Übung bleibt alles wie bisher.
+
+In der Liste steht je Kind der Stand, z. B. „Anna: 6 von 10 erledigt, 5 richtig,
+braucht noch 2“, darunter unter **„Verlauf“** die abgeschlossenen Runden (bestanden,
+nicht bestanden, verfallen; die letzten 30 je Kind). **„Neu starten“** verwirft eine laufende oder nicht bestandene
+Runde. Gibt es für ein Kind weniger passende Aufgaben als X, steht dort ein roter
+Hinweis; die Übung startet für dieses Kind erst, wenn es genug gibt.
+
+### Belohnungen im Panel
+
+*Seitenleiste → LernTausch → Belohnungen*
+
+1. **Neue Belohnung**: Name eingeben (z. B. „30 Minuten Tablet“) und, mit ChoreOps,
+   die **ChoreOps-Belohnung** aus der Liste. **Punkte**: leer = Preis aus ChoreOps,
+   0 = geschenkt. Welche Aufgaben sie auslösen, legt die **Übung** fest; in der Liste
+   steht, welche Übungen eine Belohnung geben.
+2. **Kinder mit ChoreOps verbinden** (nur mit ChoreOps): für jedes Kind sein
+   ChoreOps-Konto und den **Genehmiger** wählen und speichern.
+
+**Jede bestandene Übung gibt ihre Belohnung einmal.** LernTausch bucht sie dann in
+ChoreOps mit `approve_reward` für das ChoreOps-Konto des Kindes.
+
+> **Seit v0.17.0:** Alte Belohnungen (Aufgaben + Belohnung) wurden beim Update
+> automatisch zu je einer Belohnung und einer Übung mit genau diesen Aufgaben
+> („alle richtig“, „Immer wieder“).
+
+> **Warum ein Genehmiger?** ChoreOps bucht eine Belohnung immer im Namen eines
+> Genehmigers; das Feld ist in ChoreOps Pflicht. Bestätigst du die Antwort in
+> LernTausch, prüft ChoreOps außerdem dein Home Assistant-Konto: es muss
+> **Administrator** sein oder in ChoreOps als **Genehmiger dieses Kindes**
+> eingetragen sein. Ohne Bestätigung entfällt diese Prüfung.
 
 ---
 
@@ -158,6 +229,28 @@ Dashboard-YAML der Karte im Klartext und schützt nicht gegen ein Kind, das in
 den Karteneinstellungen oder den Entwicklerwerkzeugen nachschaut. Sie
 verhindert nur, dass am gemeinsamen Tablet versehentlich mitgelesen wird.
 
+### Der Fortschritt in einer Kachel
+
+Statt der ganzen Karte kannst du den Fortschritt eines Kindes auch klein in
+eine **Kachelkarte** hängen, z. B. auf dem Eltern-Dashboard. Kachelkarte mit
+dem Status-Sensor des Kindes anlegen, dann unter **Features → Feature
+hinzufügen** den Eintrag **LernTausch** wählen. In YAML:
+
+```yaml
+type: tile
+entity: sensor.anna_status
+features:
+  - type: custom:lerntausch-progress
+```
+
+Das Feature zeigt die Phase in Worten, die Versuche und bis wann die Aufgabe
+offen ist. Bei einer Kachel für eine andere Entität zeigt es nichts. Eine
+**Mushroom-Vorlagenkarte** (aus dem Marketplace) nimmt das Feature genauso in
+ihre `features:`-Liste.
+
+**Fertige Dashboards** zum Einfügen (Eltern, Kind-Tablet, Mushroom) liegen in
+[`beispiele/`](beispiele/README.md).
+
 ### Die wartenden Antworten
 
 Hat das Kind eine Aufgabe richtig beantwortet und verlangt die Regel eine
@@ -176,6 +269,33 @@ Bei jeder Antwort stehen zwei Knöpfe:
 > den Schalter **„Freigaben anzeigen"** (im Karten-Config heißt er
 > `show_approvals`); erst wenn du ihn einschaltest, erscheint die Liste. Eine
 > Kinderkarte bleibt damit genau so, wie sie vorher war.
+
+### Die Statistik
+
+Die Karte eines Elternteils kann zusätzlich eine kleine Tabelle zeigen, eine
+Zeile je Kind:
+
+| Spalte | Bedeutung |
+|--------|-----------|
+| **Heute** / **7 Tage** / **Gesamt** | richtig gelöst / gelöst, z. B. `3/4`. „Gesamt“ zählt alles im Verlaufsfenster (Optionen → „Aufbewahrte Ergebnisse (Tage)“). |
+| **Richtig** | Anteil der richtigen Ergebnisse im Verlaufsfenster. |
+| **Ø Versuche** | wie viele Versuche eine richtige Antwort im Schnitt gebraucht hat. |
+| **Offen** | gestellte Aufgaben ohne Ergebnis. |
+
+„Gelöst“ heißt: die Aufgabe ist abgeschlossen, richtig oder mit allen
+Versuchen falsch. Einzelne Fehlversuche vor einer richtigen Antwort stecken in
+**Ø Versuche**.
+
+> Den Schalter **„Statistik anzeigen"** (`show_statistics`) findest du im
+> Editor der Karte; er ist **aus** (Vorgabe). Eine Kinderkarte zeigt die
+> Statistik nie, auch wenn der Schalter an ist: ein Kind bekommt keinen Verlauf.
+
+```yaml
+type: custom:lerntausch-cards
+child_entity: sensor.anna_status
+show_approvals: true
+show_statistics: true
+```
 
 ### Das Privileg freischalten
 
@@ -344,6 +464,60 @@ und Beispiele stehen in [aufgaben_austausch.md](aufgaben_austausch.md).
 Aufgabe; das Kind sieht es in seiner Karte über der Frage. „Bild entfernen“
 nimmt es wieder weg. Die Bilder liegen unter `/config/www/lerntausch/` und sind
 wie alles unter `www` ohne Anmeldung abrufbar: nimm keine privaten Fotos.
+
+### Aufgabensätze: wer bekommt welche Aufgaben
+
+*Konfigurationsseite → Aufgaben → „Aufgabensätze“*
+
+Seit v0.16.0 gilt eine einzige Regel: **Ein Kind bekommt genau die Aufgaben der
+aktiven Sätze, die bei ihm angehakt sind.** Eine Aufgabe ohne Satz bekommt
+niemand. Beim Update landen alle Aufgaben, die noch in keinem Satz waren, im
+Satz **„Allgemein“** für alle Kinder; es ändert sich also nichts, bis du
+umstellst.
+
+Die Tabelle zeigt die Sätze als Zeilen und die Kinder als Spalten:
+
+* **Haken beim Kind**: das Kind bekommt diesen Satz. **„Alle (auch neue
+  Kinder)“** hakt jedes Kind an, auch später angelegte.
+* **Aktiv**: pausiert den ganzen Satz (z. B. in den Ferien).
+* **An Klasse anpassen**: an = nur Aufgaben passend zur Klasse des Kindes
+  (±1), aus = alle Aufgaben des Satzes, egal welche Klasse.
+* Im Spaltenkopf steht je Kind „Aufgaben im Satz / davon passend“.
+* „Ohne Satz“ zeigt Aufgaben, die gerade niemand bekommt.
+
+So gehst du vor:
+
+1. „Neuer Aufgabensatz“: Name, „Aktiv“, „An Klasse anpassen“, „Speichern“.
+   Dann in der Tabelle die Kinder anhaken.
+2. In der Aufgabentabelle mit Suche und Filtern (Fach, Klasse, Sprache, Satz)
+   die passenden Aufgaben finden, ankreuzen (oder „Alle … Treffer auswählen“),
+   oben den Satz wählen und „Zum Satz hinzufügen“.
+3. Unter „Was übt jedes Kind“ siehst du je Kind seine Sätze und die Zahl der
+   Aufgaben; „Zeigen“ filtert die Tabelle auf genau diese Aufgaben.
+
+**Ausnahmen:** Soll ein Kind einzelne Aufgaben aus seinen Sätzen nicht
+bekommen, kreuze sie an, wähle oben das Kind und drücke „Für Kind
+ausblenden“. Unter „Was übt jedes Kind → Ausgeblendet“ holst du sie mit
+„Wieder einblenden“ zurück. Die früheren Filter am Kind (Erlaubt/Gesperrt,
+Aufgaben und Themen) wurden beim Update in solche Ausnahmen umgewandelt und
+stehen nicht mehr im Kinder-Formular unter *Einstellungen*.
+
+**Rechenaufgaben:** Passt aus den Sätzen eines Kindes gerade nichts, erzeugt
+LernTausch Rechenaufgaben seiner Klasse. Der Schalter „Wenn nichts passt:
+Rechenaufgaben erzeugen“ beim Kind schaltet das ab.
+
+**Neue Aufgaben** landen immer in einem Satz: beim Import im Satz mit dem
+Deck-Namen der Datei, sonst in „Allgemein“; unter „Neue Aufgaben … kommen in“
+wählst du für Import und KI-Generator einen festen Satz (die Wahl bleibt
+gespeichert). Auch Aufgaben aus *Einstellungen* und aus dem Katalog kommen in
+„Allgemein“.
+
+### Aufgaben löschen
+
+Aufgaben ankreuzen und „Löschen“ drücken, oder „Löschen“ in der Zeile einer
+Aufgabe. Es kommt immer erst eine Rückfrage mit den Regeln, die die Aufgaben
+nutzen. Gelöschte Aufgaben verschwinden auch aus Regeln, Sätzen und den Ausnahmen
+der Kinder; eine Regel ohne verbleibende Aufgabe wird mit gelöscht.
 
 ### Aufgaben mit KI generieren
 
@@ -517,6 +691,7 @@ wurde deinstalliert. Prüfe dann die Zuordnung (Schritt 10).
 
 ## 12. Mehr
 
+- [Beispiel-Dashboards und Beispiel-Aufgaben](beispiele/README.md)
 - [Projektstatus und Roadmap](STATUS.md)
 - [Home Assistant Marketplace / Installation](marketplace.md)
 - [WebSocket-API (für Automationen)](ws_api.md)

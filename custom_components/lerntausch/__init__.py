@@ -131,6 +131,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     # A second entry from before 0.8.3 must not rebuild -- and overwrite --
     # the shared store from its own subentries.
     ensure_store_owner(hass, entry)
+    # v0.16.0: every assignment goes through task sets -- migrated once.
+    from .assignment_migration import migrate_assignment
+
+    migrate_assignment(hass, entry)
+    # v0.17.0: rules become rewards of their own and exercises.
+    from .reward_migration import migrate_rewards
+
+    migrate_rewards(hass, entry)
     coordinator = LernTauschCoordinator(hass)
     await coordinator.async_new(entry)
     await async_register_frontend(hass)

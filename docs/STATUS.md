@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `0.12.0`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `0.17.1`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,7 +22,45 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
-- Work packages AP01-AP84 are done. The newest, AP82-AP84 of
+- v0.17.1: recurring exercises `daily`/`weekly`/`monthly` (`logic/exercise_periods.py`:
+  `period_weekday`, `period_day`, `period_time`, local time) and `start_date`/`end_date`;
+  an open run whose period or dates ran out expires (`expired`, not failed) on the
+  next sync; 30 finished runs kept per child and exercise; panel shows the history.
+  Next: v0.17.2 card progress, sensors, events, notifications, statistics.
+- v0.17.0: **exercises and rewards without tasks.** A reward is a `reward_def`
+  subentry (`belohnung:<name>`, `reward_links.py`); an exercise (`exercise`
+  subentry, `logic/exercises.py`) draws X tasks by filter or fixed list and is
+  passed with Y right first tries (`logic/exercise_runs.py`, runs in the store as
+  `exercise_runs`; `logic/exercise_flow.py` hooks into `workflow.py`). With at least
+  one exercise a child only gets tasks of its open run. Panel tab "Übungen"
+  (`panel-exercises*.ts`, `ws_exercises.py`, `exercise_admin.py`). One-time
+  migration `reward_migration.py` (`entry.data.reward_version = 2`): rules become
+  reward + exercise. Next: v0.17.1 periods (daily/weekly/monthly), history,
+  v0.17.2 card progress, sensors, events, notifications.
+- v0.16.0: **only task sets assign tasks.** A child gets the tasks of the enabled
+  sets that tick it (`all_children`/`child_ids`), minus its exceptions
+  (`blocked_task_ids`); `match_grade` per set; `generate_math` per child
+  (`child_plan.py`, `lerntausch/save_child_plan`). One-time migration
+  (`assignment_migration.py`, `entry.data.assignment_version = 2`): tasks in no set
+  go to "Allgemein", child filters become exceptions; the filter fields left the
+  child form (`flow_filters.py` removed). New tasks always land in a set. The panel
+  shows a table sets x children. Next (v0.17.0): rewards without tasks, an
+  "Übungen" page (tasks/sets, child, period, success rate on the first try, reward,
+  once or recurring).
+- v0.15.0: the panel's **Belohnungen** page (`panel-rewards*.ts`, `reward_links.py`,
+  `ws_rewards.py`) makes a reward in one form (tasks, confirmation, ChoreOps reward)
+  and connects each child to its ChoreOps user and approver (`choreops_link` without
+  a privilege/reward pair). Rewards now fire for **every** solved task
+  (`solved_pairs`), and a ChoreOps reward is granted with `approve_reward` alone.
+- v0.14.1: a calculation the generator built at runtime (`math:g…`) shows the Fach
+  Mathematik on the task page and can be deleted there like any other task
+  (`task_admin.py` drops it from the stored state with its challenges and results).
+- v0.14.0 adds **task sets** (`task_set` subentries, `logic/task_sets.py`): who gets
+  which task (a task in sets only reaches the children of one of its enabled sets),
+  deleting tasks and keeping the sets from the panel (`task_admin.py`, `ws_task_sets.py`).
+- Work packages AP01-AP84 are done; AP20 is complete since v0.13.0 (the
+  parent card shows the learning statistics per child, `show_statistics`).
+- The newest packages, AP82-AP84 of
   `docs/WORKINGPLAN.md` §15, give tasks a picture, generate tasks through a Home
   Assistant AI Task entity (Ollama and others) and add a language per task.
 - Before that: AP01-AP81, including the second review AP64-AP74 of
@@ -41,8 +79,6 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Open points
 
-- **AP20**: the statistics of the parent card (the approvals are done).
-- **AP23**: sample dashboards and a catalog contribution checklist.
 - **AP68 follow-up**: `tests/ha/conftest.py` (the core shim, a recorded deviation
   from the line budget) can shrink now that `tests/realha` covers setup, flows,
   entities, rights, timer and unload on a real core.

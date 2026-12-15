@@ -97,6 +97,12 @@ class LernTauschTaskSubentryFlow(ConfigSubentryFlow):
                 # never be shown -- the error belongs to the form as a whole.
                 errors={"base": "already_configured"},
             )
+        # v0.16.0: a new task always lands in a set -- here "Allgemein".
+        from .config_import import SubentryWriter
+        from .task_admin import add_tasks_to_set
+
+        entry = self._get_entry()
+        add_tasks_to_set(SubentryWriter(self.hass, entry), entry, None, None, [task_id])
         return self.async_create_entry(
             title=task_title(data),
             data=data,

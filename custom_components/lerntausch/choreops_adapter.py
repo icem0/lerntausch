@@ -18,6 +18,7 @@ whose ``Store`` argument order was corrected this AP to the core signature
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from .adapter_mapping import (
@@ -235,7 +236,8 @@ def repair_state(state: State) -> tuple[State, list[str]]:
         if not (rules_changed or chal_changed or res_changed):
             break
 
-    repaired = State(
+    repaired = replace(
+        state,
         version=version,
         children=children,
         tasks=tasks,

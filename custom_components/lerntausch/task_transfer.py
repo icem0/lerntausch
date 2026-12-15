@@ -29,7 +29,9 @@ from .logic.task_exchange import document_from_tasks, tasks_from_document
 from .logic.task_exchange_csv import FORMAT_CSV, document_to_table, task_document_from_text
 from .logic.task_extras import IMAGE_KEY
 from .logic.tasks import PAYLOAD_KEY, TASK_SUBENTRY_TYPE, task_title, task_to_subentry
+from .task_admin import add_tasks_to_set
 from .task_images import async_store_image, async_store_task_images
+from .task_sets_config import configured_task_sets
 
 if TYPE_CHECKING:
     from homeassistant import ConfigEntry, HomeAssistant
@@ -42,9 +44,14 @@ __all__ = ["TABLE_KEY", "export_tasks", "import_tasks", "set_task_image"]
 TABLE_KEY = "csv"
 
 
-def export_tasks(entry: ConfigEntry, fmt: str, deck: str | None = None) -> dict[str, object]:
+def export_tasks(
+    entry: ConfigEntry, fmt: str, deck: str | None = None, set_id: str | None = None
+) -> dict[str, object]:
     """
     Return the entry's configured tasks as a ``lerntausch.tasks`` document.
+
+    With ``set_id`` only the tasks of that task set travel, and the set's name
+    becomes the deck name unless the call names one.
 
     The response carries the document under ``document``, the table form under
     :data:`TABLE_KEY` when asked for, and under ``skipped`` every configured
@@ -52,6 +59,13 @@ def export_tasks(entry: ConfigEntry, fmt: str, deck: str | None = None) -> dict[
     document itself therefore always imports again.
     """
     tasks = configured_tasks(entry) or ()
+    if set_id:
+        task_set = next((one for one in configured_task_sets(entry) if one.set_id == set_id), None)
+        if task_set is None:
+            msg = f"export: the entry {entry.title!r} has no task set {set_id!r}"
+            raise ServiceValidationError(msg)
+        tasks = tuple(task for task in tasks if task.task_id in task_set.task_ids)
+        deck = deck or task_set.name
     document, skipped = document_from_tasks(tasks, deck)
     response: dict[str, object] = {"document": document, "skipped": skipped}
     if fmt == FORMAT_CSV:
@@ -67,16 +81,23 @@ async def import_tasks(  # noqa: PLR0913 -- the call's fields, spelled out
     fmt: str | None = None,
     *,
     dry_run: bool = False,
+    task_set: tuple[str | None, str | None] = (None, None),
 ) -> dict[str, object]:
     """
     Write the tasks of a document into the entry's task subentries.
+
+    ``task_set`` is ``(set_id, set_name)``: the imported tasks join that set --
+    an existing one by id, or the one with that name, created when missing.
+    Without either, a document that names a ``deck`` fills the set of that name,
+    and every other import fills "Allgemein": a new task always lands in a set.
 
     Returns a summary: how many tasks the document yields and which task ids
     were (or, for ``dry_run``, would be) created and updated. A document that
     breaks a rule is refused as a whole with every problem listed.
     """
     try:
-        tasks = tasks_from_document(task_document_from_text(text, fmt))
+        document = task_document_from_text(text, fmt)
+        tasks = tasks_from_document(document)
     except ValueError as err:
         raise ServiceValidationError(str(err)) from err
     existing = {
@@ -97,6 +118,10 @@ async def import_tasks(  # noqa: PLR0913 -- the call's fields, spelled out
         for task in tasks:
             data = task_to_subentry(task)
             writer.write(TASK_SUBENTRY_TYPE, task.task_id, data, task_title(data))
+        set_id, set_name = task_set
+        deck = document.get("deck")
+        set_name = set_name or (deck if isinstance(deck, str) and deck.strip() else None)
+        summary["set_id"] = add_tasks_to_set(writer, entry, set_id, set_name, ids)
         await coordinator.async_update(entry)
     except Exception as err:
         await writer.undo(coordinator)

@@ -23,7 +23,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from .approval import Approval
+from .approval import Approval, is_approved
 from .workflow_phases import is_expiry_miss
 
 if TYPE_CHECKING:
@@ -36,6 +36,8 @@ __all__ = [
     "expired_privileges",
     "granted_pairs",
     "privileges_for_task",
+    "solved_pairs",
+    "solved_privileges",
     "unlocked_privileges",
 ]
 
@@ -91,6 +93,44 @@ def granted_pairs(before_state: State, after_state: State) -> tuple[tuple[str, s
             if privilege not in known:
                 gained.append((child.child_id, privilege))
     return tuple(gained)
+
+
+def solved_pairs(before_state: State, after_state: State) -> tuple[tuple[str, str], ...]:
+    """
+    Return one ``(child id, privilege)`` pair per task **solved** in the transition.
+
+    A task counts as solved when its result is correct and approved -- by the
+    parent, or at once for a rule that asks for no confirmation -- and was not
+    both before. Unlike :func:`granted_pairs` this does not depend on the
+    child's privilege list, which only ever grows: a reward fires **every
+    time** the child solves one of its tasks, not only the first time
+    (December 2026, "eine gelöste Aufgabe löst die Belohnung aus").
+    """
+    before = {result.challenge_id: result for result in before_state.results}
+    pairs: list[tuple[str, str]] = []
+    for result in after_state.results:
+        if not result.correct or not is_approved(result.approval):
+            continue
+        previous = before.get(result.challenge_id)
+        if previous is not None and previous.correct and is_approved(previous.approval):
+            continue
+        pairs.extend(
+            (result.child_id, privilege)
+            for privilege in privileges_for_task(after_state, result.task_id)
+        )
+    # Since v0.17.0 a reward follows a passed exercise run, once per run.
+    from .exercise_runs import passed_pairs  # noqa: PLC0415 -- it imports this module's peers
+
+    return (*pairs, *passed_pairs(before_state, after_state))
+
+
+def solved_privileges(before_state: State, after_state: State) -> tuple[str, ...]:
+    """Return the privileges of the tasks solved in the transition, each once, in order."""
+    privileges: list[str] = []
+    for _child, privilege in solved_pairs(before_state, after_state):
+        if privilege not in privileges:
+            privileges.append(privilege)
+    return tuple(privileges)
 
 
 def denied_privileges(before_state: State, after_state: State) -> tuple[str, ...]:

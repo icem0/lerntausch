@@ -16,24 +16,14 @@
  *    parent-only, so the refusal is what the panel shows -- in words, not as an
  *    empty page.
  *
- * The panel edits nothing by hand: the config subentries stay the way the
- * configuration is changed. The one write is the task exchange of the task
- * page (AP81), which goes through the same merge writer as the import action.
+ * Most of the configuration is changed in the config subentries. The task page
+ * writes too (``panel-manage.ts``), and so do the rewards and exercises pages.
  *
- * **Pages** (December 2026): the panel shows one page at a time -- an overview
- * and one page per area -- and remembers the page in the URL's hash, so a
- * reload stays on it. The task page keeps its search, filters and page as
- * element state; typing re-renders only the results, so the field keeps focus.
- * The document is read again whenever the panel is attached again, so a child
- * added under "Configure" shows up when the parent comes back.
+ * **Pages**: one page at a time, remembered in the URL's hash; typing on the task
+ * page re-renders only the results. Attaching the panel again reads again.
  *
- * **The read must not get stuck** (**AP80**). A read that starts before the
- * frontend's websocket connection is up is never answered -- core's frontend
- * drops the message instead of answering it -- so the panel waits for the
- * connection, gives every read a deadline and lets a new read supersede a
- * pending one. Before **AP80** a single such read left the page on "Lade …"
- * for ever: the button that would have read it again was disabled while the
- * read was pending.
+ * **The read must not get stuck** (**AP80**): the panel waits for the connection,
+ * gives every read a deadline and lets a new read supersede a pending one.
  */
 
 import { errorMessage } from "./card-model";
@@ -60,40 +50,21 @@ import { renderTaskResults } from "./panel-tasks-view";
 import { type ExchangeFormat, TaskExchange, renderExchange } from "./panel-exchange";
 import { TaskGenerator, aiTaskEntities, renderGenerate } from "./panel-generate";
 import { setTaskImage } from "./panel-images";
+import { type ManageContext, TaskManager, manageContext } from "./panel-manage";
+import { isUnauthorized, navigate, readTab, writeTab } from "./panel-nav";
+import { renderSetsBlock } from "./panel-sets";
+import { type RewardContext, RewardEditor } from "./panel-rewards";
+import { ExerciseEditor } from "./panel-exercises";
 
 export { PANEL_TYPE };
 
 /** The command the panel reads the configuration with. */
 const GET_CONFIG = "lerntausch/get_config";
 
-/**
- * The deadline of one read, in milliseconds.
- *
- * A read that is not answered within this time is given up on: the panel
- * shows the reason and offers the read again, instead of waiting for an
- * answer that never comes.
- */
+/** The deadline of one read (ms): an unanswered read is given up and offered again. */
 const READ_TIMEOUT_MS = 10000;
 
-/**
- * Report whether an error is core's refusal of an unauthorized caller.
- *
- * The command is parent-only, so a viewer without the parent's rights gets
- * this refusal -- and the panel says so in words instead of showing a raw
- * error message.
- */
-function isUnauthorized(error: unknown): boolean {
-  if (!error || typeof error !== "object") return false;
-  const record = error as { code?: unknown; message?: unknown };
-  const code = typeof record.code === "string" ? record.code.toLowerCase() : "";
-  if (code === "unauthorized") return true;
-  const message = typeof record.message === "string" ? record.message.toLowerCase() : "";
-  return message.includes("unauthorized");
-}
-
-/**
- * The panel element: the page under **Settings > Devices & services**.
- */
+/** The panel element: the page under **Settings > Devices & services**. */
 export class LernTauschPanel extends HTMLElement {
   private _hass?: PanelHass;
   private _panel?: PanelInfo;
@@ -144,6 +115,21 @@ export class LernTauschPanel extends HTMLElement {
   );
   /** The refusal of the last picture upload. */
   private _imageError?: string;
+  /** The task management: selection, deleting, task sets; a write reads again. */
+  private readonly _manager = new TaskManager(
+    (part) =>
+      part === "sets"
+        ? this._renderBlock(".task-sets", () => renderSetsBlock(this._view()))
+        : this._renderResults(),
+    () => void this._load(true),
+    (setId) => {
+      if (this._hass) void this._exchange.exportTasks(this._hass, this._entryId(), "json", this._view().strings, setId);
+    },
+  );
+
+  /** The rewards and exercises pages: a write reads again. */
+  private readonly _rewards = new RewardEditor(() => this._rerender(), () => void this._load(true));
+  private readonly _exercises = new ExerciseEditor(() => this._rerender(), () => void this._load(true));
 
   constructor() {
     super();
@@ -254,6 +240,7 @@ export class LernTauschPanel extends HTMLElement {
       const document = await this._read(hass, message);
       if (id !== this._readId) return; // A newer read answers now.
       this._resolution = resolvePanel(document);
+      this._manager.prune(this._resolution);
       this._loadedEntryId = entryId;
       this._loaded = true;
       this._error = undefined;
@@ -318,7 +305,26 @@ export class LernTauschPanel extends HTMLElement {
       generate: this._generator.state,
       aiEntities: aiTaskEntities(this._hass),
       imageError: this._imageError,
+      manage: this._manager.state,
+      rewards: this._rewards.state,
+      exercises: this._exercises.state,
     };
+  }
+
+  /** What the task management needs for an action: the call and the shown tasks. */
+  private _manageContext(): ManageContext {
+    return manageContext(this._view(), this._hass, this._entryId());
+  }
+
+  /** What the rewards page needs for an action. */
+  private _rewardContext(): RewardContext {
+    return { hass: this._hass, entryId: this._entryId(), strings: this._view().strings, resolution: this._resolution };
+  }
+
+  /** Render the whole panel again, whatever the key says. */
+  private _rerender(): void {
+    this._renderKey = "";
+    this._render();
   }
 
   /** Render the panel. */
@@ -383,7 +389,8 @@ export class LernTauschPanel extends HTMLElement {
       const format: ExchangeFormat = element.dataset.format === "csv" ? "csv" : "json";
       void this._exchange.exportTasks(hass, this._entryId(), format, strings);
     } else {
-      void this._exchange.importTasks(hass, this._entryId(), element.dataset.dryRun !== "false", strings);
+      const dryRun = element.dataset.dryRun !== "false";
+      void this._exchange.importTasks(hass, this._entryId(), dryRun, strings, this._manager.target(this._resolution));
     }
   }
 
@@ -399,9 +406,17 @@ export class LernTauschPanel extends HTMLElement {
     }
     else if (action === "gen-run" && this._hass) void this._generator.generate(this._hass, this._entryId());
     else if (action === "gen-accept" && this._hass) {
-      void this._generator.accept(this._hass, this._entryId(), this._view().strings);
+      const target = this._manager.target(this._resolution);
+      void this._generator.accept(this._hass, this._entryId(), this._view().strings, target);
     } else if (action === "gen-discard") this._generator.discard();
-    else if (action === "image-remove") void this._setImage(element?.dataset.task ?? "", null);
+    else if (action?.startsWith("m-") && element) this._manager.action(action, element, this._manageContext());
+    else if (action?.startsWith("r-") && element) this._rewards.action(action, element, this._rewardContext());
+    else if (action?.startsWith("x-") && element) this._exercises.action(action, element, this._rewardContext());
+    else if (action === "filter-child") {
+      this._taskQuery = { ...this._taskQuery, child: element?.dataset.child ?? "", page: 1 };
+      this._renderKey = "";
+      this._render();
+    } else if (action === "image-remove") void this._setImage(element?.dataset.task ?? "", null);
     else if (action === "tab" && isPanelTab(element?.dataset.tab)) this._showTab(element.dataset.tab);
     else if (action === "page") {
       this._taskQuery = { ...this._taskQuery, page: Number(element?.dataset.page) || 1 };
@@ -436,6 +451,20 @@ export class LernTauschPanel extends HTMLElement {
       this._generator.set(gen, target);
       return;
     }
+    const manage = (target as HTMLElement | null)?.dataset?.manage;
+    if (target && manage) {
+      this._manager.input(manage, target, this._manageContext(), event.type);
+      return;
+    }
+    const { reward, exercise } = (target as HTMLElement | null)?.dataset ?? {};
+    if (target && (reward || exercise)) {
+      // A text field changes the state while typing (it keeps its focus); a pick renders.
+      const typing = target.tagName === "INPUT" && (target as HTMLInputElement).type === "text";
+      if (event.type !== (typing ? "input" : "change")) return;
+      if (exercise) this._exercises.input(exercise, target, typing);
+      else if (reward) this._rewards.input(reward, target, this._rewardContext());
+      return;
+    }
     const image = (target as HTMLElement | null)?.dataset?.image;
     if (target && image) {
       const file = (target as HTMLInputElement).files?.[0];
@@ -455,8 +484,8 @@ export class LernTauschPanel extends HTMLElement {
     }
     if (filter === "group") query.group = value as TaskGrouping;
     else if (filter === "pageSize") query.pageSize = Number(value) || query.pageSize;
-    else if (["subject", "grade", "kind", "topic", "lang"].includes(filter)) {
-      query[filter as "subject" | "grade" | "kind" | "topic" | "lang"] = value;
+    else if (["subject", "grade", "kind", "topic", "lang", "set", "child"].includes(filter)) {
+      query[filter as "subject" | "grade" | "kind" | "topic" | "lang" | "set" | "child"] = value;
     } else return;
     this._taskQuery = query;
     this._renderResults();
@@ -471,23 +500,4 @@ export class LernTauschPanel extends HTMLElement {
       if (file) void file.text().then((text) => this._exchange.setText(text, true));
     }
   }
-}
-
-/** The page named in the URL's hash, the overview when it names none. */
-function readTab(): PanelTab {
-  const hash = typeof location === "undefined" ? "" : location.hash.replace(/^#/, "");
-  return isPanelTab(hash) ? hash : "overview";
-}
-
-/** Remember the page in the URL's hash without a new history entry. */
-function writeTab(tab: PanelTab): void {
-  if (typeof history === "undefined" || typeof location === "undefined") return;
-  history.replaceState(history.state, "", `${location.pathname}${location.search}#${tab}`);
-}
-
-/** Navigate inside the Home Assistant frontend (its own ``location-changed`` event). */
-function navigate(path: string): void {
-  if (typeof history === "undefined" || typeof window === "undefined") return;
-  history.pushState(null, "", path);
-  window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
 }

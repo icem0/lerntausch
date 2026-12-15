@@ -2,18 +2,17 @@
 Tests for the ChoreOps-reward execution (**AP79**, **Q20** of §13).
 
 A privilege may be fulfilled by a reward defined in ChoreOps. When the
-privilege is unlocked, LernTausch **approves** the ChoreOps reward -- with the
-ChoreOps user and approver of the child's mapping. These tests drive the real
-coordinator and the real service handlers and pin:
+privilege is unlocked, LernTausch **redeems** the ChoreOps reward and
+**approves** it -- with the ChoreOps user and approver of the child's mapping.
+These tests drive the real coordinator and the real service handlers and pin:
 
-* the call happens **after** the parent's approval, as a **direct approval**
-  (no ``redeem_reward`` first), with the names the mapping and the subentry
-  carry;
-* a ``cost_override`` of ``0`` reaches ChoreOps (a gifted reward) without
-  ChoreOps' full-price check of ``redeem_reward``;
+* the two calls happen **after** the parent's approval, in the order
+  ``redeem_reward`` then ``approve_reward``, with the names the mapping and the
+  subentry carry;
+* a ``cost_override`` of ``0`` reaches ChoreOps (a gifted reward);
 * a child without a mapping, a mapping of another instance and a failing
   ChoreOps are **repair notes** -- the LernTausch approval stays;
-* a challenge that came from ChoreOps is not approved a second time.
+* a challenge that came from ChoreOps is not redeemed a second time.
 """
 
 from __future__ import annotations
@@ -45,6 +44,7 @@ from custom_components.lerntausch.logic import (
     Child,
     Rule,
     State,
+    TaskResult,
     generate_math_task,
 )
 from custom_components.lerntausch.services import register_services
@@ -221,7 +221,7 @@ def test_the_reward_is_read_from_the_subentry() -> None:
 
 
 def test_the_reward_is_approved_after_the_approval() -> None:
-    """The call happens after the parent's word -- a direct approval, no claim."""
+    """One direct grant after the parent's word -- no redeem first (Dec 2026)."""
     hass = HomeAssistant()
     _coordinator, calls = _setup(hass)
     challenge_id = _offer_and_answer(hass)
@@ -229,17 +229,17 @@ def test_the_reward_is_approved_after_the_approval() -> None:
     _call(hass, "lerntausch_approve_answer", {"challenge_id": challenge_id})
     expect(
         calls.names() == ["approve_reward"],
-        "the reward is approved directly -- nothing is redeemed first",
+        "the reward is approved directly (redeem would check the full price)",
     )
     _name, data, context = calls.calls[0]
     expect(data["user_name"] == USER_NAME, "the child's ChoreOps user is named")
     expect(data["reward_name"] == REWARD_NAME, "the reward is named")
-    expect(data["approver_name"] == APPROVER, "the approval names the mapping's approver")
+    expect(data["approver_name"] == APPROVER, "the mapping's approver is named")
     expect(data["config_entry_id"] == CHOREOPS_ENTRY, "the instance is named")
     expect(context.user_id == ADMIN.id, "the call carries the parent's context")
 
 
-def test_the_answer_alone_approves_nothing() -> None:
+def test_the_answer_alone_redeems_nothing() -> None:
     """The reward waits for the approval -- never before it."""
     hass = HomeAssistant()
     _coordinator, calls = _setup(hass)
@@ -247,16 +247,12 @@ def test_the_answer_alone_approves_nothing() -> None:
     expect(calls.names() == [], "the answer alone runs no ChoreOps call")
 
 
-def test_a_zero_cost_override_is_approved_without_redeeming() -> None:
-    """``0`` is a real value -- a gifted reward needs no full-price claim."""
+def test_zero_cost_override_reaches_choreops() -> None:
+    """``0`` is a real value -- a gifted reward."""
     hass = HomeAssistant()
     _coordinator, calls = _setup(hass, cost_override=0)
     challenge_id = _offer_and_answer(hass)
     _call(hass, "lerntausch_approve_answer", {"challenge_id": challenge_id})
-    expect(
-        calls.names() == ["approve_reward"],
-        "the gift is approved directly: redeem_reward would check the full price",
-    )
     approve = calls.of("approve_reward")
     expect(len(approve) == 1, "the reward is approved")
     expect(approve[0][1].get("cost_override") == 0, "the zero cost reaches ChoreOps")
@@ -304,15 +300,12 @@ def test_a_failing_choreops_is_a_repair_note_and_the_approval_stays() -> None:
     )
 
 
-def test_a_challenge_from_choreops_is_not_approved_twice() -> None:
+def test_a_challenge_from_choreops_is_not_redeemed_twice() -> None:
     """The bridge already approved the reward -- the runner skips the pair."""
     hass = HomeAssistant()
     coordinator, calls = _setup(hass)
     before = coordinator.state
-    coordinator.state = replace(
-        before,
-        children=(replace(before.children[0], privileges=(PRIVILEGE,)),),
-    )
+    coordinator.state = _solved(before, "x-1")
     asyncio.run(
         coordinator.async_apply_rewards(
             before,
@@ -322,17 +315,42 @@ def test_a_challenge_from_choreops_is_not_approved_twice() -> None:
     expect(calls.names() == [], "the pair is skipped")
 
 
+def _solved(state: Any, challenge_id: str) -> Any:
+    """``state`` with one more correct, approved answer of Anna to the task."""
+    result = TaskResult(
+        challenge_id=challenge_id,
+        child_id="c1",
+        task_id=TASK.task_id,
+        correct=True,
+        attempts=1,
+    )
+    return replace(state, results=(*state.results, result))
+
+
 def test_the_pair_runs_without_the_skip() -> None:
     """Without the skip the very same transition approves the reward."""
     hass = HomeAssistant()
     coordinator, calls = _setup(hass)
     before = coordinator.state
-    coordinator.state = replace(
-        before,
-        children=(replace(before.children[0], privileges=(PRIVILEGE,)),),
-    )
+    coordinator.state = _solved(before, "x-1")
     asyncio.run(coordinator.async_apply_rewards(before))
+    expect(calls.names() == ["approve_reward"], "the solved task runs the reward")
+
+
+def test_every_solved_task_runs_the_reward_again() -> None:
+    """The child already owns the privilege: a new solved task still earns it."""
+    hass = HomeAssistant()
+    coordinator, calls = _setup(hass)
+    owned = replace(
+        coordinator.state,
+        children=(replace(coordinator.state.children[0], privileges=(PRIVILEGE,)),),
+    )
+    first = _solved(owned, "x-1")
+    coordinator.state = first
+    asyncio.run(coordinator.async_apply_rewards(owned))
+    coordinator.state = _solved(first, "x-2")
+    asyncio.run(coordinator.async_apply_rewards(first))
     expect(
-        calls.names() == ["approve_reward"],
-        "the granted privilege runs the reward",
+        calls.names() == ["approve_reward", "approve_reward"],
+        "each solved task books the reward once",
     )

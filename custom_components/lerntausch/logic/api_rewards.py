@@ -83,6 +83,8 @@ from .reward_transitions import (
     expired_privileges,
     granted_pairs,
     privileges_for_task,
+    solved_pairs,
+    solved_privileges,
     unlocked_privileges,
 )
 from .rewards import (
@@ -153,6 +155,8 @@ __all__ = [
     "entity_parts",
     "expired_privileges",
     "granted_pairs",
+    "solved_pairs",
+    "solved_privileges",
     "normalise_choreops_link_data",
     "normalise_choreops_reward_data",
     "normalise_reward_data",

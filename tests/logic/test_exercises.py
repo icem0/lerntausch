@@ -1,0 +1,152 @@
+"""
+The exercises of v0.17.0: X tasks, Y right on the first try, then the reward.
+
+Pinned here: the subentry data, that a child gets only the tasks of its run,
+that only the first try counts, that a closed window is "not tried", that a
+pass grants the reward once, and when the next run is due.
+"""
+
+from __future__ import annotations
+
+from dataclasses import replace
+
+import pytest
+
+from custom_components.lerntausch.logic import (
+    Child,
+    State,
+    Task,
+    TaskKind,
+    TaskSet,
+    Workflow,
+    solved_pairs,
+)
+from custom_components.lerntausch.logic.exercise_runs import due_exercise, open_run
+from custom_components.lerntausch.logic.exercises import (
+    exercise_from_subentry,
+    exercise_id_for_name,
+    exercise_to_subentry,
+    normalise_exercise_data,
+)
+from custom_components.lerntausch.logic.models import state_from_json, state_to_json
+
+
+def expect(condition: object, message: str) -> None:
+    """Fail the test unless ``condition`` holds (repo style: no bare asserts)."""
+    if not condition:
+        raise AssertionError(message)
+
+
+NOW = "2026-12-16T10:00:00+00:00"
+LATER = "2026-12-16T12:00:00+00:00"
+NO_LOCK = (3, 30, 0)
+
+
+def _task(n: int) -> Task:
+    return Task(task_id=f"t{n}", kind=TaskKind.MC,
+                payload={"question": f"{n}?", "options": ["a", "b"], "correct": "a", "grade": 3})
+
+
+def _state(**exercise: object) -> State:
+    data = {"name": "Mathe", "source": "tasks", "task_ids": ["t1", "t2", "t3"], "count": 3,
+            "required": 2, "all_children": True, "reward": "Tablet", **exercise}
+    return State(
+        children=(Child(child_id="anna", name="Anna", grade=3),),
+        tasks=tuple(_task(n) for n in (1, 2, 3, 4)),
+        task_sets=(TaskSet(set_id="s", name="S", all_children=True,
+                           task_ids=("t1", "t2", "t3", "t4")),),
+        exercises=(exercise_from_subentry("uebung-mathe", data),),
+    )
+
+
+def _answer(state: State, answer: str, now: str = NOW) -> State:
+    flow = Workflow()
+    done = {one.challenge_id for one in state.results}
+    waiting = [one for one in state.challenges if one.challenge_id not in done]
+    current = state if waiting else flow.start_challenge(
+        state, "anna", now, seed=1, budgets=NO_LOCK
+    )
+    challenge_id = current.challenges[-1].challenge_id
+    while not any(one.challenge_id == challenge_id for one in current.results):
+        current = flow.submit_answer(current, challenge_id, answer, now, budgets=NO_LOCK)
+    return current
+
+
+def test_the_subentry_data_is_normalised() -> None:
+    """Defaults filled in, Y capped by X, a fixed list caps X."""
+    data = normalise_exercise_data({"name": " Mathe ", "source": "tasks", "task_ids": ["a", "b"],
+                                    "count": 10, "required": 2})
+    expect(data["count"] == 2 and data["required"] == 2, f"capped: {data}")
+    expect(data["repeat"] == "once" and data["enabled"] is True, "defaults")
+    expect(exercise_to_subentry(exercise_from_subentry("x", data)) == data, "roundtrip")
+    expect(exercise_id_for_name("Mathe Woche") == "uebung-mathe-woche", "the id")
+    for broken in ({"name": "x", "count": 3, "required": 4}, {"name": ""},
+                   {"name": "x", "source": "tasks"}, {"name": "x", "repeat": "often"}):
+        with pytest.raises(ValueError):
+            normalise_exercise_data(broken)
+
+
+def test_a_child_gets_only_the_tasks_of_its_run_and_passes() -> None:
+    """Two right first tries of three pass the run and grant the reward once."""
+    state = _state()
+    first = _answer(state, "a")
+    run = open_run(first, "anna")
+    expect(run is not None and set(run.task_ids) == {"t1", "t2", "t3"}, f"run: {run}")
+    expect(first.challenges[-1].task.task_id in run.task_ids, "a task of the run")
+    expect(solved_pairs(state, first) == (), "not yet")
+    second = _answer(first, "a")
+    expect(solved_pairs(first, second) == (("anna", "Tablet"),), "the pass grants the reward")
+    expect("Tablet" in second.children[0].privileges, "and the privilege")
+    expect(second.exercise_runs[0].status == "passed", "passed")
+    expect(due_exercise(second, "anna", LATER) is None, "once: nothing more is due")
+    with pytest.raises(ValueError, match="no exercise task"):
+        Workflow().start_challenge(second, "anna", LATER, seed=1)
+
+
+def test_only_the_first_try_counts() -> None:
+    """A wrong first answer stays wrong even if the second is right; two wrong fail."""
+    state = _state(max_attempts=2)
+    flow = Workflow()
+    offered = flow.start_challenge(state, "anna", NOW, seed=1)
+    cid = offered.challenges[-1].challenge_id
+    after = flow.submit_answer(flow.submit_answer(offered, cid, "b", NOW), cid, "a", NOW)
+    expect(after.exercise_runs[0].wrong == (offered.challenges[-1].task.task_id,), "wrong")
+    failed = _answer(after, "b")
+    expect(failed.exercise_runs[0].status == "failed", f"failed: {failed.exercise_runs[0]}")
+    expect(solved_pairs(after, failed) == (), "no reward")
+
+
+def test_a_closed_window_is_not_tried_and_a_retry_waits() -> None:
+    """The expired task comes back; after a failed run the retry waits its minutes."""
+    state = _state(expiry_minutes=5, retry_minutes=60, required=3)
+    offered = Workflow().start_challenge(state, "anna", NOW, seed=1)
+    expired_task = offered.challenges[-1].task.task_id
+    later = Workflow().start_challenge(offered, "anna", "2026-12-16T10:10:00+00:00", seed=2)
+    run = later.exercise_runs[0]
+    expect(expired_task not in run.wrong and expired_task not in run.right, "not tried")
+    failed = _answer(later, "b", "2026-12-16T10:10:00+00:00")
+    expect(failed.exercise_runs[0].status == "failed", "one wrong of three fails a 3/3")
+    expect(due_exercise(failed, "anna", "2026-12-16T10:30:00+00:00") is None, "still waiting")
+    again = Workflow().start_challenge(failed, "anna", "2026-12-16T11:20:00+00:00", seed=3)
+    expect(len(again.exercise_runs) == 2, "a new run after the wait")
+
+
+def test_the_runs_are_stored_and_read_back() -> None:
+    """The runs travel with the store; without runs the key stays out."""
+    expect("exercise_runs" not in state_to_json(_state()), "no runs, no key")
+    first = _answer(_state(), "a")
+    stored = state_to_json(first)
+    expect(len(stored["exercise_runs"]) == 1 and "exercises" not in stored, f"{sorted(stored)}")
+    back = state_from_json(stored)
+    expect(back.exercise_runs == first.exercise_runs, "read back")
+
+
+def test_again_starts_a_new_run_with_fresh_tasks_first() -> None:
+    """A filter exercise of two out of four draws the other two next time."""
+    state = _state(source="filter", task_ids=[], count=2, required=1, repeat="again")
+    passed = _answer(state, "a")
+    expect(passed.exercise_runs[0].status == "passed", "one right of two passes")
+    nxt = Workflow().start_challenge(passed, "anna", LATER, seed=4)
+    first, second = nxt.exercise_runs
+    expect(not set(first.task_ids) & set(second.task_ids), f"fresh: {first} {second}")
+    expect(replace(second, task_ids=()).status == "open", "open")

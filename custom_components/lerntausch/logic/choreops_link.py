@@ -23,16 +23,19 @@ What one link subentry configures:
 * ``choreops_entry_id`` -- required: the config entry of ChoreOps the mapping
   belongs to. Several ChoreOps instances are possible, and their users and
   rewards are different ones.
-* ``privilege`` -- required: the LernTausch privilege the ChoreOps reward
-  stands for. It is the LernTausch half of the ``reward_name`` pair, and the
-  bridge of AP76 needs it to know which task to set.
+* ``privilege`` -- optional since December 2026: the LernTausch privilege the
+  ChoreOps reward stands for. It is the LernTausch half of the ``reward_name``
+  pair, and the bridge of AP76 needs it to know which task to set.
 * ``user_name`` -- required: the ChoreOps user the LernTausch child is.
-* ``reward_name`` -- required: the ChoreOps reward the LernTausch privilege
-  stands for.
-* ``approver_name`` -- optional: the label ChoreOps writes into its log and
-  notifications. ``None`` means the bridge names the deciding parent's Home
-  Assistant account (and ``LernTausch`` when nobody decided); ChoreOps creates
-  no approver entity, and its rights check runs on the context account.
+* ``reward_name`` -- optional since December 2026: the ChoreOps reward the
+  LernTausch privilege stands for. A link without the pair only says who the
+  child is in ChoreOps and who approves -- the panel's "connect a child" writes
+  such a link -- and the bridge simply watches nothing for it.
+* ``approver_name`` -- optional: the ChoreOps approver the mapping uses.
+  ``None`` means "the default approver of the mapping", which is what AP76
+  falls back to. A mapping without one is still a working mapping: the
+  report falls back to the name of the deciding account, because the approver
+  name is only the label ChoreOps writes into its log.
 * ``cost_override`` -- optional number: the points the reward costs, when it
   should differ from the one ChoreOps knows. ``0`` is a real value -- a gifted
   reward -- so "not set" (``None``) and "free" (``0``) are different things.
@@ -98,9 +101,7 @@ CHOREOPS_DATA_KEYS: tuple[str, ...] = (
 #: The keys a link subentry cannot do without.
 CHOREOPS_REQUIRED_KEYS: tuple[str, ...] = (
     CHOREOPS_ENTRY_ID_KEY,
-    PRIVILEGE_KEY,
     USER_NAME_KEY,
-    REWARD_NAME_KEY,
 )
 
 __all__ = [
@@ -127,6 +128,9 @@ __all__ = [
 class ChoreOpsLink:
     """
     One configured mapping: a child, a privilege and their ChoreOps names.
+
+    ``privilege`` and ``reward_name`` are ``""`` for a link that only names the
+    child's ChoreOps user and approver (no pair for the bridge).
 
     This is **config**, not a model of the stored document -- the ``State``
     knows the children only, so a ``ChoreOpsLink`` is never part of it
@@ -166,12 +170,11 @@ def approver_for_decision(link: ChoreOpsLink, account: str | None) -> str | None
     """
     Return the ChoreOps approver that may confirm the reward of ``link``.
 
-    The **own** approver of the releasing parent wins -- that is the label the
-    family configured -- and the **default approver of the mapping** is the
-    fallback. When neither is known the answer is ``None``: the caller uses it
-    as "no label configured" and falls back to the deciding account's name.
-    The label never decides whether ChoreOps may act; ChoreOps checks the
-    context account itself (``is_user_authorized_for_action``).
+    The **own** approver of the releasing parent wins -- ChoreOps checks the
+    account that confirms (``is_user_authorized_for_action``) -- and the
+    **default approver of the mapping** is the fallback. When neither is
+    known the answer is ``None``: the caller reports ``choreops_link_broken``
+    instead of calling ChoreOps with a name nobody chose.
     """
     return link.approver_for(account)
 
@@ -259,9 +262,15 @@ def _link_config(value: object) -> dict[str, object]:
         msg = f"choreops_link subentry: unknown keys {unknown}"
         raise ValueError(msg)
     entry_id = validate_text(mapping[CHOREOPS_ENTRY_ID_KEY], CHOREOPS_ENTRY_ID_KEY).strip()
-    privilege = validate_text(mapping[PRIVILEGE_KEY], PRIVILEGE_KEY).strip()
+    privilege = _optional_name(mapping.get(PRIVILEGE_KEY), PRIVILEGE_KEY)
     user_name = validate_text(mapping[USER_NAME_KEY], USER_NAME_KEY).strip()
-    reward_name = validate_text(mapping[REWARD_NAME_KEY], REWARD_NAME_KEY).strip()
+    reward_name = _optional_name(mapping.get(REWARD_NAME_KEY), REWARD_NAME_KEY)
+    if not user_name:
+        msg = f"{USER_NAME_KEY}: expected a name"
+        raise ValueError(msg)
+    if (privilege is None) != (reward_name is None):
+        msg = "choreops_link subentry: the privilege and the reward come as a pair"
+        raise ValueError(msg)
     return {
         CHOREOPS_ENTRY_ID_KEY: entry_id,
         PRIVILEGE_KEY: privilege,
@@ -298,9 +307,9 @@ def choreops_link_from_subentry(link_id: object, data: object) -> ChoreOpsLink:
     return ChoreOpsLink(
         child_id=child_id,
         choreops_entry_id=str(config[CHOREOPS_ENTRY_ID_KEY]),
-        privilege=str(config[PRIVILEGE_KEY]),
+        privilege=str(config[PRIVILEGE_KEY] or ""),
         user_name=str(config[USER_NAME_KEY]),
-        reward_name=str(config[REWARD_NAME_KEY]),
+        reward_name=str(config[REWARD_NAME_KEY] or ""),
         approver_name=cast("str | None", config[APPROVER_NAME_KEY]),
         cost_override=cast("float | None", config[COST_OVERRIDE_KEY]),
         bonus_name=cast("str | None", config[BONUS_NAME_KEY]),
@@ -360,9 +369,9 @@ def choreops_link_to_subentry(link: ChoreOpsLink) -> dict[str, object]:
     """
     return {
         CHOREOPS_ENTRY_ID_KEY: link.choreops_entry_id,
-        PRIVILEGE_KEY: link.privilege,
+        PRIVILEGE_KEY: link.privilege or None,
         USER_NAME_KEY: link.user_name,
-        REWARD_NAME_KEY: link.reward_name,
+        REWARD_NAME_KEY: link.reward_name or None,
         APPROVER_NAME_KEY: link.approver_name,
         COST_OVERRIDE_KEY: link.cost_override,
         BONUS_NAME_KEY: link.bonus_name,

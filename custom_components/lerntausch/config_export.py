@@ -27,6 +27,7 @@ from typing import TYPE_CHECKING
 from .coordinator_config import configured_children, configured_rules, configured_tasks
 from .logic.config_document import FORMAT_CSV, document_from_config, document_to_json_object
 from .logic.config_document_csv import document_to_csv
+from .task_sets_config import configured_task_sets
 
 if TYPE_CHECKING:
     from homeassistant import ConfigEntry
@@ -66,7 +67,7 @@ def export_config(
         children = coordinator.state.children
     tasks = configured_tasks(entry) or ()
     rules = configured_rules(entry, coordinator.state, coordinator.options) or ()
-    document = document_from_config(children, tasks, rules)
+    document = document_from_config(children, tasks, rules, configured_task_sets(entry))
     response = document_to_json_object(document)
     if fmt == FORMAT_CSV:
         response[CSV_KEY] = document_to_csv(document)

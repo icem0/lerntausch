@@ -293,8 +293,8 @@ The task exchange of the config panel's task page. Both commands are
 
 | Command | Fields | Answer |
 | --- | --- | --- |
-| `lerntausch/export_tasks` | `format` (`json`/`csv`, optional), `deck` (optional), `config_entry_id` | `document`, `skipped`, `csv` for the table form |
-| `lerntausch/import_tasks` | `document` (text, JSON or CSV), `format` (optional, guessed), `dry_run` (optional), `config_entry_id` | `tasks`, `created`, `updated`, `dry_run` |
+| `lerntausch/export_tasks` | `format` (`json`/`csv`, optional), `deck` (optional), `set_id` (optional: only that task set, its name as deck), `config_entry_id` | `document`, `skipped`, `csv` for the table form |
+| `lerntausch/import_tasks` | `document` (text, JSON or CSV), `format` (optional, guessed), `dry_run` (optional), `set_id` / `set_name` (optional: the task set the tasks join; without them a document's `deck` names the set), `config_entry_id` | `tasks`, `created`, `updated`, `dry_run`, `set_id` when a set was filled |
 
 A document that breaks a rule is refused as a whole; the error message lists
 every problem.
@@ -309,6 +309,83 @@ Both are **parent-only**.
 | `lerntausch/generate_tasks` | `subject`, `grade`, `count` (1-20, default 5), `language` (default `de`), `prompt` (≤ 500 chars), `kinds` (`number`/`choice`/`text`/`cloze`), `entity_id` (an `ai_task.*` entity, optional), `config_entry_id` | `document` (a `lerntausch.tasks` preview, nothing saved), `problems`, `rounds` |
 
 A child view carries the `image` of an open challenge next to its question.
+
+## `delete_tasks` / `save_task_set` / `delete_task_set` (v0.14.0)
+
+The task management of the panel; all three are **parent-only**.
+
+| Command | Fields | Answer |
+| --- | --- | --- |
+| `lerntausch/delete_tasks` | `task_ids` (one or more), `config_entry_id` | `deleted`, `rules_updated`, `rules_removed` (privileges of rules left without a task) |
+| `lerntausch/save_task_set` | `set_id` (absent: a new set), `name`, `enabled`, `all_children` (v0.16.0), `child_ids`, `match_grade` (v0.16.0), `task_ids` (replace), `add_task_ids`, `remove_task_ids`, `config_entry_id` | `set_id`, `name`, `enabled`, `all_children`, `child_ids`, `match_grade`, `task_ids` |
+| `lerntausch/delete_task_set` | `set_id`, `config_entry_id` | `set_id` |
+| `lerntausch/save_child_plan` (v0.16.0) | `child_id`, `hide_task_ids`, `show_task_ids`, `generate_math`, `config_entry_id` | `child_id`, `exceptions`, `generate_math` |
+
+Deleting a task also drops it from every rule, task set and child filter. Since
+v0.14.1 `delete_tasks` also takes a task the entry holds outside any subentry
+(a calculation the generator built, `math:g…`): it leaves the stored state with
+its open challenges and results. A task of kind `math` carries the `subject`
+`math` in `get_config` even without one of its own. A
+task set is a `task_set` config subentry. **Who gets a task (v0.16.0):** a child
+gets exactly the tasks of the **enabled** sets that tick it (`all_children` or
+`child_ids`), minus its exceptions (`blocked_task_ids` of the child); with
+`match_grade` only the tasks that fit its class (+-1). A task in no set goes to
+nobody (an entry without any set keeps the old rule: every task by class).
+`get_config` carries `task_sets`, the `sets` of each task and, per child, the
+`task_ids` the rotation may offer it, the `set_task_ids` of its sets whatever
+the class, its `exceptions` and `generate_math`. A one-time migration
+(`entry.data.assignment_version = 2`) puts tasks in no set into "Allgemein"
+(all children) and turns the old child filters into exceptions.
+
+## `save_reward` / `delete_reward` / `save_choreops_child` (v0.15.0)
+
+The rewards page of the panel; all three are **parent-only**.
+
+| Command | Fields | Answer |
+| --- | --- | --- |
+| `lerntausch/save_reward` | `privilege` (the name), `choreops_reward` (empty: none), `choreops_entry_id` (only with several instances), `cost_override` (`null` = ChoreOps price, `0` = free), `config_entry_id`; `task_ids` is accepted and ignored since v0.17.0 | `privilege`, `choreops_reward` |
+| `lerntausch/delete_reward` | `privilege`, `config_entry_id` | `privilege` |
+| `lerntausch/save_choreops_child` | `child_id`, `user_name` (empty: disconnect), `approver_name`, `choreops_entry_id`, `config_entry_id` | `child_id`, `connected` |
+
+Since v0.17.0 `save_reward` writes a `reward_def` subentry (unique id
+`belohnung:<name>`) and the `choreops_reward` subentry of the privilege;
+`delete_reward` removes the reward, a legacy rule of the same name, the entity
+reward and the ChoreOps reward, and clears the `reward` of every exercise that
+named it. `get_config` lists the rewards as `reward_defs` (names). Every ChoreOps name is
+checked against the names ChoreOps exposes; `get_config` carries them as
+`choreops: {installed, entries: [{entry_id, title, users, rewards, approvers}]}`.
+Since v0.17.0 a reward is given for every **passed exercise** (below).
+
+## Exercises (v0.17.0)
+
+An exercise (`exercise` subentry, unique id `uebung-<slug>`) draws `count` (X)
+tasks for a child and is passed with `required` (Y) right first tries. Once an
+entry has at least one exercise, a child is only offered tasks of its open run.
+
+| Command | Fields | Answer |
+| --- | --- | --- |
+| `lerntausch/save_exercise` | `exercise_id` (none: new), `name`, `enabled`, `source` (`filter` or `tasks`), `task_ids`, `filter_subject`, `filter_grade` (`null`: any), `filter_tags`, `filter_set_ids`, `filter_lang`, `count` (1..50), `required` (1..count), `all_children`, `child_ids`, `reward` (a new name creates the reward), `repeat` (`once`, `again`, `daily`, `weekly`, `monthly`), `retry_minutes` (0..10080), `require_approval`, `max_attempts`, `expiry_minutes`, `period_weekday` (0 = Monday), `period_day` (1..28), `period_time` (`HH:MM`, local), `start_date`/`end_date` (`YYYY-MM-DD`, empty: open), `config_entry_id` | `exercise_id` and the stored fields |
+| `lerntausch/delete_exercise` | `exercise_id`, `config_entry_id` | `exercise_id` |
+| `lerntausch/preview_exercise` | the fields of `save_exercise` | `count`, `children: {child_id: matching tasks}` |
+| `lerntausch/reset_exercise_run` | `exercise_id`, `child_id`, `config_entry_id` | `exercise_id`, `child_id`, `removed` |
+
+Candidates are the tasks assigned to the child through its task sets (minus its
+exceptions) that match the filter, or the fixed `task_ids`. Only the first try
+of a task counts; an expired task without an attempt is not counted and comes
+again. A failed run starts anew after `retry_minutes` (with `once` and `0`: never)
+and prefers tasks the last run did not use. Since v0.17.1 `daily`/`weekly`/`monthly`
+allow one pass per period (it begins at `period_time` every day, on
+`period_weekday`, or on `period_day`; Home Assistant's time zone); an open run
+whose period or dates ran out gets the status `expired` (neither passed nor
+failed). The last 30 finished runs per child and exercise are kept.
+
+`get_config` carries `exercises` (the fields above plus `available: {child_id:
+matching tasks}`) and per child `runs` (newest first: `run_id`, `exercise_id`,
+`name`, `status` `open`/`passed`/`failed`/`expired`, `current`, `count`, `required`,
+`right`, `wrong`, `started_at`, `finished_at`, `reward`). The runs live in the
+store (`exercise_runs`). A one-time migration (`entry.data.reward_version = 2`)
+turns every legacy `rule` into a `reward_def` plus an exercise with exactly its
+tasks (`count = required =` the number of tasks, `repeat: again`).
 
 ## Why child payloads cannot leak answers
 
