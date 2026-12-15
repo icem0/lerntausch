@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `0.15.0`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `0.16.0`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,6 +22,16 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
+- v0.16.0: **only task sets assign tasks.** A child gets the tasks of the enabled
+  sets that tick it (`all_children`/`child_ids`), minus its exceptions
+  (`blocked_task_ids`); `match_grade` per set; `generate_math` per child
+  (`child_plan.py`, `lerntausch/save_child_plan`). One-time migration
+  (`assignment_migration.py`, `entry.data.assignment_version = 2`): tasks in no set
+  go to "Allgemein", child filters become exceptions; the filter fields left the
+  child form (`flow_filters.py` removed). New tasks always land in a set. The panel
+  shows a table sets x children. Next (v0.17.0): rewards without tasks, an
+  "Übungen" page (tasks/sets, child, period, success rate on the first try, reward,
+  once or recurring).
 - v0.15.0: the panel's **Belohnungen** page (`panel-rewards*.ts`, `reward_links.py`,
   `ws_rewards.py`) makes a reward in one form (tasks, confirmation, ChoreOps reward)
   and connects each child to its ChoreOps user and approver (`choreops_link` without

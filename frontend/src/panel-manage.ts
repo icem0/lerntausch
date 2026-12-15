@@ -4,7 +4,9 @@
  * The parent ticks tasks in the table (one, a page, or every match of the
  * filters) and then deletes them -- after an inline question, never at once --
  * or adds them to a task set or takes them out of one. The task sets are kept
- * in the block above the table: a new set, its name, its switch, its children.
+ * in the block above the table: a new set, its name, its switches, and the
+ * table of sets x children; a child's exceptions and its calculation switch
+ * go through ``lerntausch/save_child_plan`` (v0.16.0).
  *
  * Every write goes through one of the parent-only commands
  * ``lerntausch/delete_tasks``, ``lerntausch/save_task_set`` and
@@ -22,6 +24,26 @@ import { type TaskQuery, queryTasks } from "./panel-tasks";
 export const CMD_DELETE_TASKS = "lerntausch/delete_tasks";
 export const CMD_SAVE_TASK_SET = "lerntausch/save_task_set";
 export const CMD_DELETE_TASK_SET = "lerntausch/delete_task_set";
+export const CMD_SAVE_CHILD_PLAN = "lerntausch/save_child_plan";
+
+/** Where the last chosen target set is remembered between visits. */
+const TARGET_KEY = "lerntausch-target-set";
+
+function storedTarget(): string {
+  try {
+    return globalThis.localStorage?.getItem(TARGET_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+function storeTarget(value: string): void {
+  try {
+    globalThis.localStorage?.setItem(TARGET_KEY, value);
+  } catch {
+    // A browser without storage simply forgets the choice.
+  }
+}
 
 /** The form of a new or a changed task set. */
 export interface SetEditor {
@@ -29,7 +51,7 @@ export interface SetEditor {
   setId?: string;
   name: string;
   enabled: boolean;
-  childIds: string[];
+  matchGrade: boolean;
 }
 
 /** Everything the task management shows. */
@@ -43,6 +65,8 @@ export interface ManageState {
   editor?: SetEditor;
   /** The set picked in the bar above the table. */
   bulkSet: string;
+  /** The child picked in the bar above the table ("hide for child"). */
+  bulkChild: string;
   /** The set new tasks of the import and the generator go into ("" = none). */
   target: string;
   busy: boolean;
@@ -53,7 +77,7 @@ export interface ManageState {
 }
 
 export function emptyManage(): ManageState {
-  return { selected: [], bulkSet: "", target: "", busy: false };
+  return { selected: [], bulkSet: "", bulkChild: "", target: storedTarget(), busy: false };
 }
 
 /** What the controller needs from the panel at the moment of an action. */
@@ -131,20 +155,30 @@ export class TaskManager {
       this.render("results");
     } else if (field === "bulk-set") {
       this.state = { ...this.state, bulkSet: value };
+    } else if (field === "bulk-child") {
+      this.state = { ...this.state, bulkChild: value };
     } else if (field === "target") {
+      storeTarget(value);
       this.state = { ...this.state, target: value };
     } else if (field === "set-enabled") {
       void this._save(ctx, { set_id: target.dataset.set, enabled: checked }, false);
+    } else if (field === "set-match") {
+      void this._save(ctx, { set_id: target.dataset.set, match_grade: checked }, false);
+    } else if (field === "set-all") {
+      void this._save(ctx, { set_id: target.dataset.set, all_children: checked }, false);
+    } else if (field === "set-child") {
+      const set = ctx.resolution.taskSets.find((one) => one.id === target.dataset.set);
+      const id = target.dataset.child ?? "";
+      if (!set || !id) return;
+      const rest = set.childIds.filter((one) => one !== id);
+      void this._save(ctx, { set_id: set.id, child_ids: checked ? [...rest, id] : rest }, false);
+    } else if (field === "child-math") {
+      void this._plan(ctx, { child_id: target.dataset.child ?? "", generate_math: checked }, "sets");
     } else if (this.state.editor) {
       const editor = { ...this.state.editor };
       if (field === "editor-name") editor.name = value;
       else if (field === "editor-enabled") editor.enabled = checked;
-      else if (field === "editor-child") {
-        const id = target.dataset.child ?? "";
-        editor.childIds = checked
-          ? [...editor.childIds.filter((one) => one !== id), id]
-          : editor.childIds.filter((one) => one !== id);
-      }
+      else if (field === "editor-match") editor.matchGrade = checked;
       this.state = { ...this.state, editor };
     }
   }
@@ -161,13 +195,21 @@ export class TaskManager {
     } else if (action === "m-delete-cancel") this.state = { ...this.state, confirmDelete: undefined };
     else if (action === "m-delete-yes") return void this._delete(ctx);
     else if (action === "m-add" || action === "m-remove") return void this._bulk(ctx, action === "m-add");
+    else if (action === "m-hide") {
+      const ids = this.state.selected;
+      if (!this.state.bulkChild || !ids.length) return;
+      return void this._plan(ctx, { child_id: this.state.bulkChild, hide_task_ids: ids }, "results");
+    } else if (action === "m-show-again") {
+      const fields = { child_id: element.dataset.child ?? "", show_task_ids: [element.dataset.task ?? ""] };
+      return void this._plan(ctx, fields, "sets");
+    }
     else if (action === "m-set-new") {
-      this.state = { ...this.state, editor: { name: "", enabled: true, childIds: [] }, message: undefined };
+      this.state = { ...this.state, editor: { name: "", enabled: true, matchGrade: true }, message: undefined };
       return this.render("sets");
     } else if (action === "m-set-edit" && set) {
       this.state = {
         ...this.state,
-        editor: { setId: set.id, name: set.name, enabled: set.enabled, childIds: [...set.childIds] },
+        editor: { setId: set.id, name: set.name, enabled: set.enabled, matchGrade: set.matchGrade },
         message: undefined,
       };
       return this.render("sets");
@@ -178,7 +220,7 @@ export class TaskManager {
       const editor = this.state.editor;
       return void this._save(
         ctx,
-        { set_id: editor.setId, name: editor.name, enabled: editor.enabled, child_ids: editor.childIds },
+        { set_id: editor.setId, name: editor.name, enabled: editor.enabled, match_grade: editor.matchGrade },
         true,
       );
     } else if (action === "m-set-delete" && set) {
@@ -262,6 +304,25 @@ export class TaskManager {
     this.changed();
   }
 
+  private async _plan(ctx: ManageContext, fields: Record<string, unknown>, part: ManageRender): Promise<void> {
+    const answer = await this._call(ctx, { type: CMD_SAVE_CHILD_PLAN, ...fields }, part);
+    if (!answer) return;
+    const child = ctx.resolution.children.find((one) => one.id === fields.child_id);
+    const name = child?.name ?? String(fields.child_id ?? "");
+    const hidden = Array.isArray(fields.hide_task_ids) ? fields.hide_task_ids.length : 0;
+    const message = hidden
+      ? fill(ctx.strings.hiddenFor, { count: hidden, name })
+      : fill(ctx.strings.shownFor, { name });
+    this.state = { ...this.state, selected: hidden ? [] : this.state.selected, message };
+    this.changed();
+  }
+
+  private _forgetTarget(setId: string): string {
+    if (this.state.target !== setId) return this.state.target;
+    storeTarget("");
+    return "";
+  }
+
   private async _deleteSet(ctx: ManageContext, setId: string): Promise<void> {
     const answer = await this._call(ctx, { type: CMD_DELETE_TASK_SET, set_id: setId }, "sets");
     if (!answer) return;
@@ -269,7 +330,7 @@ export class TaskManager {
       ...this.state,
       confirmSet: undefined,
       bulkSet: this.state.bulkSet === setId ? "" : this.state.bulkSet,
-      target: this.state.target === setId ? "" : this.state.target,
+      target: this._forgetTarget(setId),
       message: ctx.strings.setDeleted,
     };
     this.changed();

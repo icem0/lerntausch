@@ -39,10 +39,8 @@ What each dropdown offers:
   Assistant has registered, labelled with their call name. Shared services
   (``persistent_notification``) and the entity service ``send_message`` are not
   offered: a child note cannot go there (``flow_notify.py``).
-* **the task filters** -- the child's whitelist and blacklist of
-  **task ids** (the entry's tasks, labelled with their question) and of **tags**
-  (the catalog's, labelled in German), each selectable several at once. The
-  fields themselves live in :mod:`custom_components.lerntausch.flow_filters`.
+* the task filters of a child are no longer asked here (v0.16.0): the panel
+  assigns tasks through task sets and per-child exceptions.
 
 The functions take plain data (the option lists), not a ``HomeAssistant``: the
 logic layer stays Home-Assistant-free and the flow decides what to pass.
@@ -58,7 +56,6 @@ from homeassistant import data_entry_flow as flow
 from homeassistant.helpers import selector
 
 from .const import NOTIFY_SERVICE_KEY
-from .flow_filters import child_filter_fields
 from .flow_notify import notify_service_selector
 from .flow_tasks import (
     ANSWERS_KEY,
@@ -198,14 +195,9 @@ def child_schema(
     current_account: str | None = None,
     notify_services: Sequence[tuple[str, str]] = (),
     current_notify: str | None = None,
-    tasks: Sequence[tuple[str, str]] = (),
-    current_allowed_ids: Sequence[str] = (),
-    current_allowed_topics: Sequence[str] = (),
-    current_blocked_ids: Sequence[str] = (),
-    current_blocked_topics: Sequence[str] = (),
 ) -> probatio.Schema:
     """
-    Return the form of one child: the **person's** data plus their task filters.
+    Return the form of one child: the **person's** data.
 
     Three inputs are the person: the Home Assistant **account**
     (a dropdown of the accounts this Home Assistant knows, labelled with their
@@ -221,13 +213,9 @@ def child_schema(
     ``current_notify`` are the stored values, which stay selectable -- re-saving
     a form must not drop them.
 
-    **AP58** adds the four **task filters** -- two **whitelists** (task ids, tags)
-    and two **blacklists** -- as a block of their own after the person's data,
-    all four **multiple dropdowns** (**Q12**: the parent picks a task by its
-    question and a tag by its German label). ``tasks`` are the entry's ``(task id,
-    question)`` pairs and the four ``current_*`` lists the filters stored today,
-    which stay selectable. The fields live in :mod:`.flow_filters`, in the order
-    the selector applies them: whitelist first, blacklist removes afterwards.
+    The task filters of AP58 left the form with v0.16.0: which tasks a child
+    gets is set on the panel (task sets, exceptions), and a reconfigure keeps
+    the stored exceptions because it merges the form into the stored data.
     """
     oldest, youngest = birth_year_bounds()
     return probatio.Schema(
@@ -258,15 +246,6 @@ def child_schema(
             ),
             probatio.Optional(NOTIFY_SERVICE_KEY, default=""): (
                 notify_service_selector(notify_services, current_notify)
-            ),
-            # The task filters of the child, whitelist first.
-            **child_filter_fields(
-                tasks,
-                None,
-                current_allowed_ids,
-                current_allowed_topics,
-                current_blocked_ids,
-                current_blocked_topics,
             ),
         }
     )

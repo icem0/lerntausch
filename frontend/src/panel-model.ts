@@ -45,6 +45,10 @@ export interface PanelChild {
   ha_user_id?: string | null;
   /** The configured tasks the rotation may offer the child (class, sets, filters). */
   task_ids?: string[];
+  /** The tasks of its sets, any class; its exceptions; its calculation switch. */
+  set_task_ids?: string[];
+  exceptions?: string[];
+  generate_math?: boolean;
 }
 
 /** One task of the entry, as the configuration document holds them. */
@@ -180,6 +184,12 @@ export interface PanelChildRow {
   schoolType?: string;
   /** The configured tasks the rotation may offer the child. */
   taskIds: string[];
+  /** The tasks of the child's sets, whatever their class (v0.16.0). */
+  setTaskIds: string[];
+  /** The tasks hidden for this child alone. */
+  exceptions: string[];
+  /** Generated arithmetic when no task of its sets fits. */
+  generateMath: boolean;
 }
 
 /** One task, ready to be shown. */
@@ -303,6 +313,9 @@ function childRow(child: PanelChild): PanelChildRow {
     birthYear: optionalNumber(child.birth_year),
     schoolType: text(child.school_type) || undefined,
     taskIds: ids(child.task_ids),
+    setTaskIds: ids(child.set_task_ids ?? child.task_ids),
+    exceptions: ids(child.exceptions),
+    generateMath: child.generate_math !== false,
   };
 }
 

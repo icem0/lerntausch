@@ -77,6 +77,7 @@ ALLOWED_TASK_IDS_KEY = "allowed_task_ids"
 ALLOWED_TOPICS_KEY = "allowed_topics"
 BLOCKED_TASK_IDS_KEY = "blocked_task_ids"
 BLOCKED_TOPICS_KEY = "blocked_topics"
+GENERATE_MATH_KEY = "generate_math"
 #: The filter keys of a child subentry, whitelist first.
 FILTER_KEYS: tuple[str, ...] = (
     ALLOWED_TASK_IDS_KEY,
@@ -105,6 +106,7 @@ CHILD_DATA_KEYS: tuple[str, ...] = (
     ALLOWED_TOPICS_KEY,
     BLOCKED_TASK_IDS_KEY,
     BLOCKED_TOPICS_KEY,
+    GENERATE_MATH_KEY,
 )
 CHILD_REQUIRED_KEYS: tuple[str, ...] = (NAME_KEY,)
 
@@ -114,6 +116,7 @@ __all__ = [
     "BIRTH_YEAR_KEY",
     "BLOCKED_TASK_IDS_KEY",
     "BLOCKED_TOPICS_KEY",
+    "GENERATE_MATH_KEY",
     "CHILD_DATA_KEYS",
     "CHILD_ID_KEY",
     "CHILD_REQUIRED_KEYS",
@@ -227,13 +230,20 @@ def normalise_child_data(value: object) -> dict[str, object]:
         BIRTH_YEAR_KEY: birth_year,
         SCHOOL_TYPE_KEY: school_type,
     }
-    # A filter the subentry **named** is kept as it stands --
-    # an empty tuple means "restricts nothing" and has to survive a reload. A
-    # filter it says nothing about is left **out**, which is the one shape a
-    # document from before AP58 has and keeps the data of an unfiltered child
-    # exactly as it was.
+    # A named filter is kept (empty = restricts nothing); an unnamed one stays out.
     data.update({key: names for key, names in filters.items() if names is not None})
+    if GENERATE_MATH_KEY in _as_mapping(value, "child subentry"):
+        data[GENERATE_MATH_KEY] = _generate_math(value, True)
     return data
+
+
+def _generate_math(data: object, default: bool) -> bool:
+    """Return the child's switch for generated math questions (v0.16.0)."""
+    value = _as_mapping(data, "child subentry").get(GENERATE_MATH_KEY, default)
+    if not isinstance(value, bool):
+        msg = f"{GENERATE_MATH_KEY}: expected true or false, got {value!r}"
+        raise ValueError(msg)
+    return value
 
 
 def child_from_subentry(
@@ -259,10 +269,7 @@ def child_from_subentry(
         birth_year = runtime.birth_year
     if school_type is None and runtime is not None:
         school_type = runtime.school_type
-    # A filter the subentry names **wins** over the stored
-    # one -- the subentry is the source of truth. A subentry that says
-    # nothing keeps the stored list, which is what lets a document from before
-    # AP58 keep its filters after a reload.
+    # A filter the subentry names wins; one it says nothing about keeps the stored list.
     resolved = {
         key: (
             value
@@ -271,10 +278,7 @@ def child_from_subentry(
         )
         for key, value in filters.items()
     }
-    # A **topic** is a fact of the catalog, so a topic name the
-    # catalog does not use is a typo the parent cannot read off the form any more,
-    # and a filter naming one would silently restrict nothing. A **task id** gets
-    # no such check: hand-made tasks are legitimate and have no topic at all.
+    # A topic the catalog does not use would silently restrict nothing: refused.
     known = catalog_topics()
     for key in (ALLOWED_TOPICS_KEY, BLOCKED_TOPICS_KEY):
         for topic in resolved[key]:
@@ -304,6 +308,7 @@ def child_from_subentry(
         allowed_topics=resolved[ALLOWED_TOPICS_KEY],
         blocked_task_ids=resolved[BLOCKED_TASK_IDS_KEY],
         blocked_topics=resolved[BLOCKED_TOPICS_KEY],
+        generate_math=_generate_math(data, runtime.generate_math if runtime else True),
     )
     validate_child(child)
     return child
@@ -346,14 +351,13 @@ def child_to_subentry(child: Child) -> dict[str, object]:
         HA_USER_ID_KEY: child.ha_user_id,
         BIRTH_YEAR_KEY: child.birth_year,
         SCHOOL_TYPE_KEY: child.school_type,
-        # A filter list is written back only when it does
-        # something -- an empty one restricts nothing, so leaving it out keeps
-        # the subentry of an unfiltered child byte-identical to the old shape.
+        # Only a filter list that restricts something is written back.
         **{
             key: names
             for key, names in zip(FILTER_KEYS, filter_lists(child), strict=True)
             if names
         },
+        **({GENERATE_MATH_KEY: False} if not child.generate_math else {}),
     }
 
 

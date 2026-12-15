@@ -55,6 +55,7 @@ from typing import TYPE_CHECKING
 
 from .generators import generate_math_batch, math_capacity
 from .task_filters import filters_configured, task_allowed
+from .task_sets import set_reaches
 from .validation import MAX_GRADE, MIN_GRADE
 from .workflow_phases import resolved_challenge_ids
 
@@ -63,6 +64,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
     from .models import Child, State, Task
+    from .task_sets import TaskSet
 
 __all__ = [
     "Pool",
@@ -72,6 +74,7 @@ __all__ = [
     "is_generated",
     "questions_for",
     "task_grade",
+    "task_offered",
 ]
 
 #: The prefix of a **generated** task id: the class is encoded in the id
@@ -260,6 +263,36 @@ def _busy_tasks(state: State) -> frozenset[str]:
     )
 
 
+def _templates_for(
+    state: State,
+    active: Sequence[Child],
+    grades: Mapping[str, int],
+    templates: Sequence[Task],
+    per_child: int,
+) -> tuple[list[Task], list[Child]]:
+    """Return the configured tasks the children get, and the children left waiting."""
+    tasks: list[Task] = []
+    seen: set[str] = set()
+    waiting: list[Child] = []
+    for child in active:
+        fitting = [
+            task
+            for task in templates
+            if task_offered(child, grades[child.child_id], task, state.task_sets)
+        ]
+        if fitting:
+            for task in fitting[:per_child]:
+                if task.task_id not in seen:
+                    seen.add(task.task_id)
+                    tasks.append(task)
+        elif child.generate_math:
+            # Nothing of the child's sets fits: math questions of its class,
+            # unless the parent switched that off for this child.
+            waiting.append(child)
+
+    return tasks, waiting
+
+
 def build_pool(
     state: State,
     active: Sequence[Child],
@@ -292,22 +325,7 @@ def build_pool(
         if is_generated(task) and task.task_id not in busy
     ]
 
-    tasks: list[Task] = []
-    seen: set[str] = set()
-    waiting: list[Child] = []
-    for child in active:
-        fitting = [
-            task
-            for task in templates
-            if grade_ok(grades[child.child_id], task) and task_allowed(child, task, state.task_sets)
-        ]
-        if fitting:
-            for task in fitting[:per_child]:
-                if task.task_id not in seen:
-                    seen.add(task.task_id)
-                    tasks.append(task)
-        else:
-            waiting.append(child)
+    tasks, waiting = _templates_for(state, active, grades, templates, per_child)
 
     groups: dict[int, list[Child]] = {}
     for child in waiting:
@@ -333,4 +351,26 @@ def build_pool(
         tasks=tuple(tasks),
         reusable=frozenset(task.task_id for task in templates),
         questions=questions,
+    )
+
+
+def task_offered(child: Child, grade: int, task: Task, sets: Sequence[TaskSet]) -> bool:
+    """
+    Return whether the rotation may offer this task to this child (v0.16.0).
+
+    The one rule of assignment: a configured task reaches a child through an
+    **enabled set ticked for the child** -- with the class check (±1) only when
+    the set says ``match_grade`` -- and never when it is one of the child's
+    **exceptions**. A generated question belongs to exactly its class. An entry
+    without any set keeps the old rule: every task whose class fits.
+    """
+    if not task_allowed(child, task):
+        return False
+    if is_generated(task) or not sets:
+        return grade_ok(grade, task)
+    return any(
+        task.task_id in one.task_ids
+        and set_reaches(one, child.child_id)
+        and (not one.match_grade or grade_ok(grade, task))
+        for one in sets
     )

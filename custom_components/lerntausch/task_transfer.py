@@ -88,7 +88,8 @@ async def import_tasks(  # noqa: PLR0913 -- the call's fields, spelled out
 
     ``task_set`` is ``(set_id, set_name)``: the imported tasks join that set --
     an existing one by id, or the one with that name, created when missing.
-    Without either, a document that names a ``deck`` fills the set of that name.
+    Without either, a document that names a ``deck`` fills the set of that name,
+    and every other import fills "Allgemein": a new task always lands in a set.
 
     Returns a summary: how many tasks the document yields and which task ids
     were (or, for ``dry_run``, would be) created and updated. A document that
@@ -120,8 +121,7 @@ async def import_tasks(  # noqa: PLR0913 -- the call's fields, spelled out
         set_id, set_name = task_set
         deck = document.get("deck")
         set_name = set_name or (deck if isinstance(deck, str) and deck.strip() else None)
-        if set_id or set_name:
-            summary["set_id"] = add_tasks_to_set(writer, entry, set_id, set_name, ids)
+        summary["set_id"] = add_tasks_to_set(writer, entry, set_id, set_name, ids)
         await coordinator.async_update(entry)
     except Exception as err:
         await writer.undo(coordinator)

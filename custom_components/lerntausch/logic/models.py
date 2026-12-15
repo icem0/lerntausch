@@ -98,17 +98,14 @@ class Child:
     # answers in a row lower it, a mixed pair leaves it standing).
     lockout_count: int = 0
     streak: int = 0
-    # The per-child task
-    # filters. A non-empty **whitelist** restricts the candidates first, the
-    # blacklist removes afterwards -- the order is decided in §13.1 and lives
-    # in :mod:`logic/selector`, which is the only place that picks a task.
-    # Both halves are optional the same way AP13's ``ha_user_id`` is, so a
-    # document written before AP58 still loads -- and keeps behaving: an
-    # empty list filters nothing.
+    # The per-child task filters (AP58); since v0.16.0 the blacklist of task ids
+    # is the list of **exceptions**. Optional, so an older document still loads.
     allowed_task_ids: tuple[str, ...] = ()
     allowed_topics: tuple[str, ...] = ()
     blocked_task_ids: tuple[str, ...] = ()
     blocked_topics: tuple[str, ...] = ()
+    #: Math questions of the class when none of the child's sets fits (config, never stored).
+    generate_math: bool = True
 
 
 @dataclass(frozen=True)
@@ -217,6 +214,8 @@ def state_to_json(state: State) -> dict[str, Any]:
     """Encode the stored document; the task sets are config and stay out of it."""
     encoded = to_json(state)
     encoded.pop("task_sets", None)
+    for child in encoded["children"]:
+        child.pop("generate_math", None)
     return encoded
 
 
@@ -266,6 +265,7 @@ def child_from_json(data: object) -> Child:
             "allowed_topics",
             "blocked_task_ids",
             "blocked_topics",
+            "generate_math",
         ),
     )
     child = Child(

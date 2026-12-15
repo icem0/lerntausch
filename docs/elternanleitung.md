@@ -423,34 +423,54 @@ wie alles unter `www` ohne Anmeldung abrufbar: nimm keine privaten Fotos.
 
 *Konfigurationsseite → Aufgaben → „Aufgabensätze“*
 
-Ein **Aufgabensatz** bündelt Aufgaben (z. B. „Englisch Klasse 5“) und legt fest,
-**welche Kinder** sie bekommen. Die Regel ist einfach:
+Seit v0.16.0 gilt eine einzige Regel: **Ein Kind bekommt genau die Aufgaben der
+aktiven Sätze, die bei ihm angehakt sind.** Eine Aufgabe ohne Satz bekommt
+niemand. Beim Update landen alle Aufgaben, die noch in keinem Satz waren, im
+Satz **„Allgemein“** für alle Kinder; es ändert sich also nichts, bis du
+umstellst.
 
-* Eine Aufgabe **ohne Satz** bekommt jedes Kind, dessen Klasse passt (wie bisher).
-* Eine Aufgabe **in Sätzen** bekommt nur ein Kind, dem einer dieser Sätze
-  zugewiesen ist, und nur solange der Satz **aktiv** ist. Ist im Satz kein Kind
-  angehakt, gilt er für alle Kinder.
-* Klasse und die Filter des Kindes gelten zusätzlich.
+Die Tabelle zeigt die Sätze als Zeilen und die Kinder als Spalten:
+
+* **Haken beim Kind**: das Kind bekommt diesen Satz. **„Alle (auch neue
+  Kinder)“** hakt jedes Kind an, auch später angelegte.
+* **Aktiv**: pausiert den ganzen Satz (z. B. in den Ferien).
+* **An Klasse anpassen**: an = nur Aufgaben passend zur Klasse des Kindes
+  (±1), aus = alle Aufgaben des Satzes, egal welche Klasse.
+* Im Spaltenkopf steht je Kind „Aufgaben im Satz / davon passend“.
+* „Ohne Satz“ zeigt Aufgaben, die gerade niemand bekommt.
 
 So gehst du vor:
 
-1. „Neuer Aufgabensatz“: Name, „Aktiv“ und die Kinder wählen, „Speichern“.
+1. „Neuer Aufgabensatz“: Name, „Aktiv“, „An Klasse anpassen“, „Speichern“.
+   Dann in der Tabelle die Kinder anhaken.
 2. In der Aufgabentabelle mit Suche und Filtern (Fach, Klasse, Sprache, Satz)
    die passenden Aufgaben finden, ankreuzen (oder „Alle … Treffer auswählen“),
    oben den Satz wählen und „Zum Satz hinzufügen“.
-3. Unter „Wer bekommt was“ siehst du je Kind, wie viele Aufgaben es bekommen
-   kann; „Zeigen“ filtert die Tabelle auf genau diese Aufgaben.
+3. Unter „Was übt jedes Kind“ siehst du je Kind seine Sätze und die Zahl der
+   Aufgaben; „Zeigen“ filtert die Tabelle auf genau diese Aufgaben.
 
-Ein Satz lässt sich mit dem Haken „Aktiv“ pausieren (z. B. in den Ferien),
-einzeln exportieren und löschen; seine Aufgaben bleiben dabei erhalten. Beim
-Import landet eine Datei mit Deck-Namen automatisch im gleichnamigen Satz; unter
-„Neue Aufgaben … kommen in“ wählst du für Import und KI-Generator einen Satz.
+**Ausnahmen:** Soll ein Kind einzelne Aufgaben aus seinen Sätzen nicht
+bekommen, kreuze sie an, wähle oben das Kind und drücke „Für Kind
+ausblenden“. Unter „Was übt jedes Kind → Ausgeblendet“ holst du sie mit
+„Wieder einblenden“ zurück. Die früheren Filter am Kind (Erlaubt/Gesperrt,
+Aufgaben und Themen) wurden beim Update in solche Ausnahmen umgewandelt und
+stehen nicht mehr im Kinder-Formular unter *Einstellungen*.
+
+**Rechenaufgaben:** Passt aus den Sätzen eines Kindes gerade nichts, erzeugt
+LernTausch Rechenaufgaben seiner Klasse. Der Schalter „Wenn nichts passt:
+Rechenaufgaben erzeugen“ beim Kind schaltet das ab.
+
+**Neue Aufgaben** landen immer in einem Satz: beim Import im Satz mit dem
+Deck-Namen der Datei, sonst in „Allgemein“; unter „Neue Aufgaben … kommen in“
+wählst du für Import und KI-Generator einen festen Satz (die Wahl bleibt
+gespeichert). Auch Aufgaben aus *Einstellungen* und aus dem Katalog kommen in
+„Allgemein“.
 
 ### Aufgaben löschen
 
 Aufgaben ankreuzen und „Löschen“ drücken, oder „Löschen“ in der Zeile einer
 Aufgabe. Es kommt immer erst eine Rückfrage mit den Regeln, die die Aufgaben
-nutzen. Gelöschte Aufgaben verschwinden auch aus Regeln, Sätzen und den Filtern
+nutzen. Gelöschte Aufgaben verschwinden auch aus Regeln, Sätzen und den Ausnahmen
 der Kinder; eine Regel ohne verbleibende Aufgabe wird mit gelöscht.
 
 ### Aufgaben mit KI generieren

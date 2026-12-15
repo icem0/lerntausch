@@ -1,28 +1,29 @@
 """
-The **task sets** (Aufgabensätze) of an entry and who is offered their tasks.
+The **task sets** (Aufgabensätze) of an entry: the one way tasks reach a child.
 
-A task set is a named group of tasks with a switch and a list of children:
+A task set is a named group of tasks with two switches and its children:
 
-    {"name": "Englisch Klasse 5", "enabled": true,
-     "child_ids": ["anna"], "task_ids": ["vocab-house", "vocab-tree"]}
+    {"name": "Englisch Klasse 5", "enabled": true, "all_children": false,
+     "child_ids": ["anna"], "match_grade": true,
+     "task_ids": ["vocab-house", "vocab-tree"]}
 
 It is stored as a config subentry of the type ``task_set`` -- the ``unique_id``
-is the ``set_id`` -- exactly like a task or a rule, so the configuration stays
-the source of truth and the stored ``State`` keeps only runtime data. The
-coordinator copies the configured sets into ``State.task_sets`` on every
-derive; they are **not** written to the store (:func:`.models.state_to_json`).
+is the ``set_id`` -- exactly like a task or a rule. The coordinator copies the
+configured sets into ``State.task_sets`` on every derive; they are **not**
+written to the store (:func:`.models.state_to_json`).
 
-Who gets which task (:func:`set_allows`), the one rule the selector applies:
+Who gets which task (v0.16.0, :func:`set_reaches`), one rule:
 
-* a task that belongs to **no** set is offered to every child, as before
-  task sets existed -- an entry without sets behaves exactly as it did;
-* a task that belongs to sets is offered to a child only when **one** of those
-  sets is **enabled** and assigned to the child -- an empty ``child_ids`` list
-  means "every child".
+* a child gets the tasks of the **enabled** sets ticked for it -- ``all_children``
+  ticks a set for every child, also for a child added later;
+* ``match_grade`` keeps only the tasks whose class fits the child (±1);
+  switched off, the child gets every task of the set;
+* the child's **exceptions** (``blocked_task_ids``) take single tasks away.
 
-The class of the task and the child's own filters still apply on top
-(:func:`.task_filters.task_allowed`), so a set never brings a task to a child
-whose class it does not fit.
+A task in no set reaches nobody. Only an entry without **any** set keeps the
+old behaviour (every task for every child whose class fits), so a document of
+runtime tasks without configuration still works; the migration of v0.16.0
+puts the tasks of an existing entry into the set "Allgemein".
 """
 
 from __future__ import annotations
@@ -42,7 +43,7 @@ __all__ = [
     "TaskSet",
     "normalise_task_set_data",
     "reconcile_task_sets",
-    "set_allows",
+    "set_reaches",
     "set_id_for_name",
     "sets_of_task",
     "task_set_from_subentry",
@@ -55,7 +56,9 @@ NAME_KEY = "name"
 ENABLED_KEY = "enabled"
 CHILD_IDS_KEY = "child_ids"
 TASK_IDS_KEY = "task_ids"
-_KEYS = (NAME_KEY, ENABLED_KEY, CHILD_IDS_KEY, TASK_IDS_KEY)
+ALL_CHILDREN_KEY = "all_children"
+MATCH_GRADE_KEY = "match_grade"
+_KEYS = (NAME_KEY, ENABLED_KEY, ALL_CHILDREN_KEY, CHILD_IDS_KEY, MATCH_GRADE_KEY, TASK_IDS_KEY)
 MAX_SET_NAME_CHARS = 80
 
 
@@ -66,9 +69,13 @@ class TaskSet:
     set_id: str
     name: str
     enabled: bool = True
-    #: The children the set is assigned to; empty means every child.
+    #: The children the set is ticked for (ignored when ``all_children``).
     child_ids: tuple[str, ...] = ()
     task_ids: tuple[str, ...] = ()
+    #: Ticked for every child, also for one added later.
+    all_children: bool = False
+    #: Only the tasks whose class fits the child (±1).
+    match_grade: bool = True
 
 
 def _names(value: object, label: str) -> tuple[str, ...]:
@@ -102,14 +109,23 @@ def normalise_task_set_data(value: object) -> dict[str, object]:
     if unknown:
         msg = f"task set: unknown keys {unknown}"
         raise ValueError(msg)
-    enabled = mapping.get(ENABLED_KEY, True)
-    if not isinstance(enabled, bool):
-        msg = f"{ENABLED_KEY}: expected true or false, got {enabled!r}"
-        raise ValueError(msg)
+    child_ids = list(_names(mapping.get(CHILD_IDS_KEY), CHILD_IDS_KEY))
+    # A set of v0.14/v0.15 has no ``all_children``: there an empty list meant "all".
+    switches = {
+        ENABLED_KEY: True,
+        ALL_CHILDREN_KEY: not child_ids,
+        MATCH_GRADE_KEY: True,
+    }
+    for key, default in switches.items():
+        value = mapping.get(key, default)
+        if not isinstance(value, bool):
+            msg = f"{key}: expected true or false, got {value!r}"
+            raise ValueError(msg)
+        switches[key] = value
     return {
         NAME_KEY: _name(mapping.get(NAME_KEY)),
-        ENABLED_KEY: enabled,
-        CHILD_IDS_KEY: list(_names(mapping.get(CHILD_IDS_KEY), CHILD_IDS_KEY)),
+        **switches,
+        CHILD_IDS_KEY: child_ids,
         TASK_IDS_KEY: list(_names(mapping.get(TASK_IDS_KEY), TASK_IDS_KEY)),
     }
 
@@ -124,6 +140,8 @@ def task_set_from_subentry(set_id: object, data: object) -> TaskSet:
         enabled=bool(clean[ENABLED_KEY]),
         child_ids=_names(clean[CHILD_IDS_KEY], CHILD_IDS_KEY),
         task_ids=_names(clean[TASK_IDS_KEY], TASK_IDS_KEY),
+        all_children=bool(clean[ALL_CHILDREN_KEY]),
+        match_grade=bool(clean[MATCH_GRADE_KEY]),
     )
 
 
@@ -139,7 +157,9 @@ def task_set_to_subentry(task_set: TaskSet) -> dict[str, object]:
     return {
         NAME_KEY: task_set.name,
         ENABLED_KEY: task_set.enabled,
+        ALL_CHILDREN_KEY: task_set.all_children,
         CHILD_IDS_KEY: list(task_set.child_ids),
+        MATCH_GRADE_KEY: task_set.match_grade,
         TASK_IDS_KEY: list(task_set.task_ids),
     }
 
@@ -186,16 +206,6 @@ def sets_of_task(sets: Sequence[TaskSet], task_id: str) -> tuple[TaskSet, ...]:
     return tuple(one for one in sets if task_id in one.task_ids)
 
 
-def set_allows(sets: Sequence[TaskSet], child_id: str, task_id: str) -> bool:
-    """
-    Return whether the task sets leave this task to this child.
-
-    A task in no set is offered to everybody; a task in sets is offered when one
-    of them is enabled and names the child (or names no child at all).
-    """
-    containing = sets_of_task(sets, task_id)
-    if not containing:
-        return True
-    return any(
-        one.enabled and (not one.child_ids or child_id in one.child_ids) for one in containing
-    )
+def set_reaches(task_set: TaskSet, child_id: str) -> bool:
+    """Return whether an enabled set is ticked for this child."""
+    return task_set.enabled and (task_set.all_children or child_id in task_set.child_ids)
