@@ -719,7 +719,7 @@ LernTausch state and it grants no right.
 | `privilege` | the LernTausch privilege the ChoreOps reward stands for |
 | `user_name` | the ChoreOps **user** the child is |
 | `reward_name` | the ChoreOps **reward** the privilege stands for |
-| `approver_name` | the ChoreOps **approver** (optional; empty = the default approver of the mapping) |
+| `approver_name` | the **label** ChoreOps writes into its log (optional; empty = the deciding account's name) |
 | `cost_override` | the points the reward costs (optional; `0` = a gifted reward) |
 | `bonus_name` | the ChoreOps **bonus** a granted task without a reward relation awards (optional; empty = no bonus) -- **AP76** |
 | `parent_approvers` | the ChoreOps approver **per LernTausch parent account** (optional; the mapping's own `approver_name` is the default) -- **AP76** |
@@ -830,11 +830,14 @@ The services take **names**, so the bridge sends the names of the mapping --
    data of the mapping), and
 2. otherwise the **default approver of the mapping** (`approver_name`).
 
-When neither is known the bridge calls **nothing** and reports
-`choreops_link_broken`: a name is never guessed, and never taken from the list
-of users. (ChoreOps creates no entity for an approver at all -- the approver
-dropdown of the mapping form is therefore empty in the real ChoreOps; the
-mapping's own `approver_name` is the name that is there.)
+When neither is known the bridge does **not** stay silent: `approver_name` is
+a required field, but ChoreOps uses it only as the actor label of its log and
+notifications (the rights check runs on the context account, §8.4.4), and it
+creates no approver entity to pick a name from. The bridge therefore names the
+**deciding parent's Home Assistant account**, and `LernTausch` when nobody
+decided (an expiry). The form accepts a typed approver name for families that
+want a specific label; without one the fallback above applies. A call is never
+blocked by a missing approver label.
 
 #### 8.4.4 The rights
 
@@ -849,7 +852,11 @@ hass.services.async_call("choreops", "approve_reward", data,
 The account is the one that decided: the service path reads it from the
 rights gate (`services_rights.CALLER_USER_ID_KEY`), the WebSocket path from
 its connection. A decision that nobody made -- the window of a task closed --
-carries the **system context** (no `user_id`).
+carries the **system context** (no `user_id`). The deciding parent's Home
+Assistant account therefore has to be linked as an approver in ChoreOps
+(`ha_user_id` of an approver user); without that link ChoreOps refuses the
+call and LernTausch reports `choreops_link_broken` -- the LernTausch decision
+itself stands.
 
 #### 8.4.5 What a failure means
 
@@ -866,8 +873,9 @@ The **bonus** ("Lernen bringt Punkte") reads the bonus names from the
 **dashboard-helper sensor** of an instance (the attribute `bonuses`), which
 only lists them when ChoreOps' gamification is on -- an instance without that
 sensor offers no bonus. The **approver per parent** is read from the data of
-the mapping, but the form does not offer it yet (ChoreOps exposes no approver
-names at all). Both are documented in `docs/STATUS.md` (AP76).
+the mapping; the form lets the family type an approver label but offers no
+list, because ChoreOps exposes no approver names at all. Both are documented in
+`docs/STATUS.md` (AP76).
 
 ## 9. Live-Anbindung (AP76, AP77)
 
@@ -944,11 +952,11 @@ mapping verbatim -- `user_name` and `reward_name` -- and the **approver**:
    of the mapping), and
 2. otherwise the **default approver of the mapping** (`approver_name`).
 
-When neither is known the bridge calls **nothing** and reports
-`choreops_link_broken`: a name is never guessed, and never taken from the list
-of users. (ChoreOps creates no entity for an approver at all -- the approver
-dropdown of the mapping form is therefore empty in the real ChoreOps; the
-mapping's own `approver_name` is the name that is there.)
+When neither is known the bridge names the **deciding parent's Home Assistant
+account** (and `LernTausch` for an expiry nobody decided): ChoreOps exposes no
+approver entity, uses `approver_name` only as a log/notification label, and
+checks the rights on the context account (§9.4). The name is never taken from
+the list of users and never blocks the call.
 
 ### 9.4 The rights
 
@@ -1026,13 +1034,17 @@ fulfilled by *that* reward of ChoreOps. It is a second config subentry
 (`choreops_reward`), one per privilege, and it is what lets LernTausch hand a
 reward out **in ChoreOps** when a privilege is unlocked.
 
-When the privilege is unlocked, LernTausch calls two services of ChoreOps, in
-this order:
+When the privilege is unlocked, LernTausch calls **one** service of ChoreOps:
 
 | Service | Fields |
 |---------|--------|
-| `choreops.redeem_reward` | `approver_name` (required), `user_name` (required), `reward_name` (required), `config_entry_id` (optional) |
 | `choreops.approve_reward` | `approver_name` (required), `user_name` (required), `reward_name` (required), `cost_override` (optional number), `config_entry_id` (optional) |
+
+The call is a **direct approval**: the parent's word in LernTausch is what
+grants the reward, so there is nothing to claim first. That is also what makes
+`cost_override` work -- `choreops.redeem_reward` checks the reward's *full*
+price before an override is known and would refuse a gifted reward to a child
+without points, while `approve_reward` checks the override it is given.
 
 The **names** come from the mapping of §8 (`user_name`, the approver) and from
 the reward subentry (`reward_name`); the `cost_override` is the one of the
@@ -1049,7 +1061,7 @@ The rules around the calls:
 * **A missing mapping is a note**, not a crash: `choreops_reward_no_link`.
 * **A failure never takes the approval back** -- the note is
   `choreops_link_broken`, the LernTausch privilege stays unlocked.
-* **No double redemption.** A reward the child claimed **in ChoreOps** was
+* **No double approval.** A reward the child claimed **in ChoreOps** was
   already approved by the bridge of §8; that pair is skipped, so the child is
   not charged twice.
 

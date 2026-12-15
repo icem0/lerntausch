@@ -29,9 +29,10 @@ What one link subentry configures:
 * ``user_name`` -- required: the ChoreOps user the LernTausch child is.
 * ``reward_name`` -- required: the ChoreOps reward the LernTausch privilege
   stands for.
-* ``approver_name`` -- optional: the ChoreOps approver the mapping uses.
-  ``None`` means "the default approver of the mapping", which is what AP76
-  falls back to.
+* ``approver_name`` -- optional: the label ChoreOps writes into its log and
+  notifications. ``None`` means the bridge names the deciding parent's Home
+  Assistant account (and ``LernTausch`` when nobody decided); ChoreOps creates
+  no approver entity, and its rights check runs on the context account.
 * ``cost_override`` -- optional number: the points the reward costs, when it
   should differ from the one ChoreOps knows. ``0`` is a real value -- a gifted
   reward -- so "not set" (``None``) and "free" (``0``) are different things.
@@ -165,11 +166,12 @@ def approver_for_decision(link: ChoreOpsLink, account: str | None) -> str | None
     """
     Return the ChoreOps approver that may confirm the reward of ``link``.
 
-    The **own** approver of the releasing parent wins -- ChoreOps checks the
-    account that confirms (``is_user_authorized_for_action``) -- and the
-    **default approver of the mapping** is the fallback. When neither is
-    known the answer is ``None``: the caller reports ``choreops_link_broken``
-    instead of calling ChoreOps with a name nobody chose.
+    The **own** approver of the releasing parent wins -- that is the label the
+    family configured -- and the **default approver of the mapping** is the
+    fallback. When neither is known the answer is ``None``: the caller uses it
+    as "no label configured" and falls back to the deciding account's name.
+    The label never decides whether ChoreOps may act; ChoreOps checks the
+    context account itself (``is_user_authorized_for_action``).
     """
     return link.approver_for(account)
 

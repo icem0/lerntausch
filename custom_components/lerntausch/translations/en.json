@@ -353,14 +353,14 @@
       "step": {
         "user": {
           "title": "Add a ChoreOps link",
-          "description": "Map a child to a ChoreOps user, a privilege to a ChoreOps reward and -- optionally -- a parent to a ChoreOps approver.",
+          "description": "Map a LernTausch child to a ChoreOps user and a privilege to a ChoreOps reward. When the child claims the reward in ChoreOps, LernTausch offers the task of the privilege; after the parents decide, LernTausch reports the approval or refusal back to ChoreOps.",
           "data": {
             "child_id": "Child (choose)",
             "privilege": "Privilege (choose)",
             "choreops_entry_id": "ChoreOps instance (choose)",
             "user_name": "ChoreOps user (choose)",
             "reward_name": "ChoreOps reward (choose)",
-            "approver_name": "ChoreOps approver (choose, optional)",
+            "approver_name": "ChoreOps approver (name, optional)",
             "cost_override": "Cost (optional)",
             "bonus_name": "ChoreOps bonus (choose, optional)"
           },
@@ -370,21 +370,21 @@
             "choreops_entry_id": "The ChoreOps instance the link points into. Only the instances set up in this Home Assistant are offered.",
             "user_name": "The ChoreOps user the child is.",
             "reward_name": "The ChoreOps reward the privilege unlocks.",
-            "approver_name": "The ChoreOps approver who confirms the reward. Without a choice the link uses the default approver.",
+            "approver_name": "The name ChoreOps writes into its log for approvals, refusals and bonuses. ChoreOps has no approver list, so type the name if you want one; without it the deciding parent's account name is used.",
             "cost_override": "The points the reward costs in ChoreOps -- 0 for a gifted reward, for instance. Without a value the price of the ChoreOps reward counts.",
             "bonus_name": "The ChoreOps bonus a correct, approved task without a reward brings (\"learning brings points\"). Without a choice there is no bonus."
           }
         },
         "reconfigure": {
           "title": "Change a ChoreOps link",
-          "description": "Change a configured ChoreOps link; the child stays the handle of the link.",
+          "description": "Change a configured ChoreOps link; the child stays the reference of the link. When the ChoreOps user or the reward changes, the new link applies from the next claim.",
           "data": {
             "child_id": "Child (choose)",
             "privilege": "Privilege (choose)",
             "choreops_entry_id": "ChoreOps instance (choose)",
             "user_name": "ChoreOps user (choose)",
             "reward_name": "ChoreOps reward (choose)",
-            "approver_name": "ChoreOps approver (choose, optional)",
+            "approver_name": "ChoreOps approver (name, optional)",
             "cost_override": "Cost (optional)",
             "bonus_name": "ChoreOps bonus (choose, optional)"
           },
@@ -394,7 +394,7 @@
             "choreops_entry_id": "The ChoreOps instance the link points into. Only the instances set up in this Home Assistant are offered.",
             "user_name": "The ChoreOps user the child is.",
             "reward_name": "The ChoreOps reward the privilege unlocks.",
-            "approver_name": "The ChoreOps approver who confirms the reward. Without a choice the link uses the default approver.",
+            "approver_name": "The name ChoreOps writes into its log for approvals, refusals and bonuses. ChoreOps has no approver list, so type the name if you want one; without it the deciding parent's account name is used.",
             "cost_override": "The points the reward costs in ChoreOps -- 0 for a gifted reward, for instance. Without a value the price of the ChoreOps reward counts.",
             "bonus_name": "The ChoreOps bonus a correct, approved task without a reward brings (\"learning brings points\"). Without a choice there is no bonus."
           }
@@ -407,7 +407,7 @@
         "unknown_choreops_entry": "Please choose one of the ChoreOps instances that are set up.",
         "unknown_choreops_user": "Please choose one of the offered ChoreOps users.",
         "unknown_choreops_reward": "Please choose one of the offered ChoreOps rewards.",
-        "unknown_choreops_approver": "Please choose one of the offered ChoreOps approvers.",
+        "unknown_choreops_approver": "The approver name is invalid. Enter a name or leave the field empty.",
         "privilege_required": "Please choose a privilege. Add a rule that unlocks it first.",
         "invalid_cost_override": "Please give a number -- 0 means that the reward costs nothing.",
         "already_configured": "This child already has a ChoreOps link.",
@@ -417,7 +417,7 @@
         "reconfigure_successful": "The ChoreOps link was saved.",
         "choreops_not_installed": "ChoreOps is not installed in this Home Assistant.",
         "choreops_not_ready": "ChoreOps is not ready yet (it is still starting, disabled or failed). Please try again later.",
-        "choreops_no_rewards": "No rewards were found in ChoreOps. Create a reward there and assign it to a user first.",
+        "choreops_no_rewards": "No rewards were found in ChoreOps. Create a reward there, assign it to a user and make sure gamification (rewards) is enabled.",
         "no_children": "Add a child to LernTausch first, then it can be linked to ChoreOps.",
         "no_privileges": "Add a rule with a privilege first: the ChoreOps reward is linked to a privilege.",
         "choreops_unavailable": "The ChoreOps data could not be read; see the Home Assistant log for details. LernTausch keeps working without it.",
@@ -433,7 +433,7 @@
       "step": {
         "user": {
           "title": "Add a ChoreOps reward",
-          "description": "Use a reward defined in ChoreOps as the reward for a privilege. When the privilege is unlocked, LernTausch redeems and approves it in ChoreOps.",
+          "description": "Use a reward defined in ChoreOps as the reward for a privilege. When the privilege is unlocked, LernTausch approves it in ChoreOps.",
           "data": {
             "privilege": "Privilege (choose)",
             "choreops_entry_id": "ChoreOps instance (choose)",
@@ -441,9 +441,9 @@
             "cost_override": "Cost (optional)"
           },
           "data_description": {
-            "privilege": "The privilege the ChoreOps reward is redeemed for. It must belong to one of the entry's rules.",
+            "privilege": "The privilege the ChoreOps reward is granted for. It must belong to one of the entry's rules.",
             "choreops_entry_id": "The ChoreOps instance the reward belongs to. Only the instances set up in this Home Assistant are offered.",
-            "reward_name": "The ChoreOps reward that is redeemed and approved when the privilege is unlocked.",
+            "reward_name": "The ChoreOps reward that is approved when the privilege is unlocked.",
             "cost_override": "The points the reward costs in ChoreOps -- 0 for a gifted reward, for instance. Without a value the price of the ChoreOps reward counts."
           }
         },
@@ -457,9 +457,9 @@
             "cost_override": "Cost (optional)"
           },
           "data_description": {
-            "privilege": "The privilege the ChoreOps reward is redeemed for. It must belong to one of the entry's rules.",
+            "privilege": "The privilege the ChoreOps reward is granted for. It must belong to one of the entry's rules.",
             "choreops_entry_id": "The ChoreOps instance the reward belongs to. Only the instances set up in this Home Assistant are offered.",
-            "reward_name": "The ChoreOps reward that is redeemed and approved when the privilege is unlocked.",
+            "reward_name": "The ChoreOps reward that is approved when the privilege is unlocked.",
             "cost_override": "The points the reward costs in ChoreOps -- 0 for a gifted reward, for instance. Without a value the price of the ChoreOps reward counts."
           }
         }
@@ -476,7 +476,7 @@
         "reconfigure_successful": "The ChoreOps reward was saved.",
         "choreops_not_installed": "ChoreOps is not installed in this Home Assistant.",
         "choreops_not_ready": "ChoreOps is not ready yet (it is still starting, disabled or failed). Please try again later.",
-        "choreops_no_rewards": "No rewards were found in ChoreOps. Create a reward there and assign it to a user first.",
+        "choreops_no_rewards": "No rewards were found in ChoreOps. Create a reward there, assign it to a user and make sure gamification (rewards) is enabled.",
         "no_children": "Add a child to LernTausch first, then it can be linked to ChoreOps.",
         "no_privileges": "Add a rule with a privilege first: the ChoreOps reward is linked to a privilege.",
         "choreops_unavailable": "The ChoreOps data could not be read; see the Home Assistant log for details. LernTausch keeps working without it.",

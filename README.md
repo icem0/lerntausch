@@ -101,9 +101,9 @@ reward system whose rewards become learning tasks. Three steps:
 1. Install and set up **ChoreOps 1.6.0 or newer** -- that is the release the
    bridge is built and tested against.
 2. Add the **ChoreOps mapping** for the child: the LernTausch child becomes a
-   ChoreOps user, a privilege becomes a ChoreOps reward, and a parent becomes
-   the ChoreOps approver. The mapping is what links the two -- without it,
-   LernTausch never calls ChoreOps.
+   ChoreOps user and a privilege becomes a ChoreOps reward. The mapping is what
+   links the two -- without it, LernTausch never calls ChoreOps. An approver
+   name is optional; without one ChoreOps' log names the deciding parent.
 3. The bridge runs: a reward the child claims in ChoreOps becomes a learning
    task, and the parent's approval is reported back to ChoreOps.
 

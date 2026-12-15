@@ -6,6 +6,23 @@ Alle nennenswerten Änderungen an LernTausch. Format nach
 Version stehen in `docs/RELEASE-v<version>.md` und auf der
 [Release-Seite](https://github.com/icem0/lerntausch/releases).
 
+## [Unreleased]
+
+### Behoben
+
+- Die ChoreOps-Anbindung meldet Freigaben, Ablehnungen, Abläufe und Boni jetzt auch ohne
+  eingetragenen Approver. ChoreOps legt keine Approver-Entitäten an, sodass die Auswahl im
+  Zuordnungsformular leer blieb und jeder Aufruf als `choreops_link_broken` abgebrochen
+  wurde. Als Name für ChoreOps' Protokoll dient nun der des entscheidenden Elternteils
+  (beim Ablauf `LernTausch`); ein eigener Name lässt sich im Formular eintippen.
+- Die ChoreOps-Prämie meldet die einlösende Person beim Einlösen als Einlöser statt als
+  Approver.
+- Die ChoreOps-Prämie genehmigt die Belohnung jetzt direkt (`approve_reward`) statt vorher
+  noch `redeem_reward` aufzurufen. ChoreOps prüft beim Einlösen den vollen Preis, bevor ein
+  `cost_override` bekannt ist — eine geschenkte Belohnung (`0`) scheiterte deshalb bei einem
+  Kind ohne Punkte. Die direkte Genehmigung prüft den eingetragenen Preis und bucht die
+  Belohnung in einem Schritt.
+
 ## [0.12.0] - 2026-12-14
 
 ### Neu

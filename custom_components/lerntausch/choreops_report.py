@@ -17,12 +17,19 @@ The **services** (ChoreOps 1.6.0, domain ``choreops``):
 * ``choreops.apply_bonus`` -- ``approver_name``, ``user_name`` and
   ``bonus_name`` are required, ``config_entry_id`` is optional.
 
-Two rules shape every call:
+Three rules shape every call:
 
 * **The context of the parent who decided.** ChoreOps checks the rights of
   the acting account itself (``is_user_authorized_for_action``), so the call
   carries ``context=Context(user_id=...)`` of the parent who decided. A
   decision nobody made (the window closed) carries the system context.
+* **The approver label never blocks a call.** ``approver_name`` is a required
+  field of ChoreOps' services, but ChoreOps uses it only as the name in its
+  log and notifications -- the rights check runs on the context account, and
+  ChoreOps creates no approver entity to pick a name from. A mapping without
+  an ``approver_name`` therefore falls back to the deciding parent's account
+  name and, without an account, to :data:`DEFAULT_ACTOR_NAME`; refusing to
+  call would leave every reward of a default mapping unreported.
 * **A failure is a repair note, never a silent error.** A name that was
   renamed, a reward that was deleted, an unloaded ChoreOps: the call fails,
   the note ``choreops_link_broken`` says so, and the **LernTausch approval
@@ -46,7 +53,9 @@ if TYPE_CHECKING:
 
 __all__ = [
     "CHOREOPS_DOMAIN",
+    "DEFAULT_ACTOR_NAME",
     "NOTE_BROKEN",
+    "actor_name",
     "auto_granted_children",
     "call_choreops",
     "report_auto_bonus",
@@ -65,10 +74,42 @@ SERVICE_APPROVE_REWARD = "approve_reward"
 SERVICE_DISAPPROVE_REWARD = "disapprove_reward"
 SERVICE_APPLY_BONUS = "apply_bonus"
 
-#: The repair note of a broken link: a name that was renamed, a
-#: reward that was deleted, a ChoreOps that was unloaded -- or a decision
-#: without an approver, which is never guessed.
+#: The repair note of a broken link: a name that was renamed, a reward that
+#: was deleted or a ChoreOps that was unloaded.
 NOTE_BROKEN = "choreops_link_broken"
+
+#: The approver label used when the mapping names no approver and nobody is
+#: behind the call (the window of a task closed).
+DEFAULT_ACTOR_NAME = "LernTausch"
+
+
+async def actor_name(
+    hass: HomeAssistant,
+    link: ChoreOpsLink,
+    user_id: str | None,
+) -> str:
+    """
+    Return the name ChoreOps records as the approver of a call.
+
+    The mapping's own approver (or the deciding parent's mapped approver)
+    wins, because that is the name the family chose. Without one the display
+    name of the deciding Home Assistant account is used, and without an
+    account -- an expiry nobody decided -- :data:`DEFAULT_ACTOR_NAME`. The
+    name is only the label ChoreOps writes into its log and notifications;
+    who may act is decided by ChoreOps from the context's ``user_id`` alone.
+    """
+    approver = approver_for_decision(link, user_id)
+    if approver:
+        return approver
+    if user_id:
+        try:
+            user = await hass.auth.async_get_user(user_id)
+        except Exception:  # noqa: BLE001 -- an unreadable account never blocks the report
+            user = None
+        name = str(getattr(user, "name", "") or "").strip()
+        if name:
+            return name
+    return DEFAULT_ACTOR_NAME
 
 
 async def call_choreops(
@@ -110,14 +151,8 @@ async def report_decision(
     user_id: str | None,
 ) -> tuple[str, ...]:
     """Call ChoreOps: the reward of the pair is approved or refused."""
-    approver = approver_for_decision(link, user_id)
-    if not approver:
-        return (
-            f"{NOTE_BROKEN}: {link.child_id} "
-            "(no ChoreOps approver for the decision -- none is guessed)",
-        )
     data: dict[str, object] = {
-        "approver_name": approver,
+        "approver_name": await actor_name(hass, link, user_id),
         "user_name": link.user_name,
         "reward_name": link.reward_name,
         "config_entry_id": link.choreops_entry_id,
@@ -137,14 +172,8 @@ async def report_bonus(
     """Award the ChoreOps bonus of the mapping ("Lernen bringt Punkte")."""
     if not link.bonus_name:
         return ()
-    approver = approver_for_decision(link, user_id)
-    if not approver:
-        return (
-            f"{NOTE_BROKEN}: {link.child_id} "
-            "(no ChoreOps approver for the bonus -- none is guessed)",
-        )
     data: dict[str, object] = {
-        "approver_name": approver,
+        "approver_name": await actor_name(hass, link, user_id),
         "user_name": link.user_name,
         "bonus_name": link.bonus_name,
         "config_entry_id": link.choreops_entry_id,
@@ -164,17 +193,10 @@ async def report_expiry(hass: HomeAssistant, link: ChoreOpsLink) -> tuple[str, .
 
     Nobody decided here -- the task simply ran out of time -- so the call
     carries the **system context**: there is no parent behind it. The approver
-    is the default of the mapping, and a mapping without one is reported
-    instead of guessed.
+    label is the mapping's default, or :data:`DEFAULT_ACTOR_NAME`.
     """
-    approver = approver_for_decision(link, None)
-    if not approver:
-        return (
-            f"{NOTE_BROKEN}: {link.child_id} "
-            "(no ChoreOps approver for the expiry -- none is guessed)",
-        )
     data: dict[str, object] = {
-        "approver_name": approver,
+        "approver_name": await actor_name(hass, link, None),
         "user_name": link.user_name,
         "reward_name": link.reward_name,
         "config_entry_id": link.choreops_entry_id,

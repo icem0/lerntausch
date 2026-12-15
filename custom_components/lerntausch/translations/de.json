@@ -353,14 +353,14 @@
       "step": {
         "user": {
           "title": "ChoreOps-Zuordnung hinzufügen",
-          "description": "Ordne einem Kind einen ChoreOps-Nutzer zu, einem Privileg eine ChoreOps-Belohnung und – optional – einem Elternteil einen ChoreOps-Approver.",
+          "description": "Ordne einem LernTausch-Kind einen ChoreOps-Nutzer und einem Privileg eine ChoreOps-Belohnung zu. Löst das Kind die Belohnung in ChoreOps ein, stellt LernTausch die Aufgabe des Privilegs; nach der Entscheidung der Eltern meldet LernTausch Freigabe oder Ablehnung an ChoreOps zurück.",
           "data": {
             "child_id": "Kind (auswählen)",
             "privilege": "Privileg (auswählen)",
             "choreops_entry_id": "ChoreOps-Instanz (auswählen)",
             "user_name": "ChoreOps-Nutzer (auswählen)",
             "reward_name": "ChoreOps-Belohnung (auswählen)",
-            "approver_name": "ChoreOps-Approver (auswählen, optional)",
+            "approver_name": "ChoreOps-Approver (Name, optional)",
             "cost_override": "Kosten (optional)",
             "bonus_name": "ChoreOps-Bonus (auswählen, optional)"
           },
@@ -370,21 +370,21 @@
             "choreops_entry_id": "Die ChoreOps-Instanz, in die die Zuordnung zeigt. Angeboten werden nur die Instanzen, die in diesem Home Assistant eingerichtet sind.",
             "user_name": "Der ChoreOps-Nutzer, dem das Kind entspricht.",
             "reward_name": "Die ChoreOps-Belohnung, die das Privileg freischaltet.",
-            "approver_name": "Der ChoreOps-Approver, der die Belohnung bestätigt. Ohne Auswahl nutzt die Zuordnung den Standard-Approver.",
+            "approver_name": "Der Name, den ChoreOps bei Freigabe, Ablehnung und Bonus ins Protokoll schreibt. ChoreOps hat keine Approver-Liste, der Name wird darum bei Bedarf eingetippt; ohne Angabe wird der Name des entscheidenden Elternteils verwendet.",
             "cost_override": "Die Punkte, die die Belohnung in ChoreOps kostet – etwa 0 für eine geschenkte Belohnung. Ohne Angabe zählt der Preis der ChoreOps-Belohnung.",
             "bonus_name": "Der ChoreOps-Bonus, den eine richtige, freigegebene Aufgabe ohne Belohnungsbezug bringt (“Lernen bringt Punkte”). Ohne Auswahl gibt es keinen Bonus."
           }
         },
         "reconfigure": {
           "title": "ChoreOps-Zuordnung bearbeiten",
-          "description": "Eine konfigurierte ChoreOps-Zuordnung anpassen; das Kind bleibt das Handle der Zuordnung.",
+          "description": "Eine konfigurierte ChoreOps-Zuordnung anpassen; das Kind bleibt der Bezug der Zuordnung. Ändert sich der ChoreOps-Nutzer oder die Belohnung, gilt die neue Zuordnung ab dem nächsten Einlösen.",
           "data": {
             "child_id": "Kind (auswählen)",
             "privilege": "Privileg (auswählen)",
             "choreops_entry_id": "ChoreOps-Instanz (auswählen)",
             "user_name": "ChoreOps-Nutzer (auswählen)",
             "reward_name": "ChoreOps-Belohnung (auswählen)",
-            "approver_name": "ChoreOps-Approver (auswählen, optional)",
+            "approver_name": "ChoreOps-Approver (Name, optional)",
             "cost_override": "Kosten (optional)",
             "bonus_name": "ChoreOps-Bonus (auswählen, optional)"
           },
@@ -394,7 +394,7 @@
             "choreops_entry_id": "Die ChoreOps-Instanz, in die die Zuordnung zeigt. Angeboten werden nur die Instanzen, die in diesem Home Assistant eingerichtet sind.",
             "user_name": "Der ChoreOps-Nutzer, dem das Kind entspricht.",
             "reward_name": "Die ChoreOps-Belohnung, die das Privileg freischaltet.",
-            "approver_name": "Der ChoreOps-Approver, der die Belohnung bestätigt. Ohne Auswahl nutzt die Zuordnung den Standard-Approver.",
+            "approver_name": "Der Name, den ChoreOps bei Freigabe, Ablehnung und Bonus ins Protokoll schreibt. ChoreOps hat keine Approver-Liste, der Name wird darum bei Bedarf eingetippt; ohne Angabe wird der Name des entscheidenden Elternteils verwendet.",
             "cost_override": "Die Punkte, die die Belohnung in ChoreOps kostet – etwa 0 für eine geschenkte Belohnung. Ohne Angabe zählt der Preis der ChoreOps-Belohnung.",
             "bonus_name": "Der ChoreOps-Bonus, den eine richtige, freigegebene Aufgabe ohne Belohnungsbezug bringt (“Lernen bringt Punkte”). Ohne Auswahl gibt es keinen Bonus."
           }
@@ -407,7 +407,7 @@
         "unknown_choreops_entry": "Bitte wähle eine der eingerichteten ChoreOps-Instanzen aus.",
         "unknown_choreops_user": "Bitte wähle einen der angebotenen ChoreOps-Nutzer aus.",
         "unknown_choreops_reward": "Bitte wähle eine der angebotenen ChoreOps-Belohnungen aus.",
-        "unknown_choreops_approver": "Bitte wähle einen der angebotenen ChoreOps-Approver aus.",
+        "unknown_choreops_approver": "Der Approver-Name ist ungültig. Bitte gib einen Namen ein oder lass das Feld leer.",
         "privilege_required": "Bitte wähle ein Privileg aus. Lege zuerst eine Regel an, die es freischaltet.",
         "invalid_cost_override": "Bitte gib eine Zahl an – 0 bedeutet, dass die Belohnung nichts kostet.",
         "already_configured": "Für dieses Kind ist schon eine ChoreOps-Zuordnung angelegt.",
@@ -417,7 +417,7 @@
         "reconfigure_successful": "Die ChoreOps-Zuordnung wurde gespeichert.",
         "choreops_not_installed": "ChoreOps ist in diesem Home Assistant nicht installiert.",
         "choreops_not_ready": "ChoreOps ist noch nicht bereit (die Integration startet noch, ist deaktiviert oder hatte einen Fehler). Bitte später erneut versuchen.",
-        "choreops_no_rewards": "In ChoreOps wurden keine Belohnungen gefunden. Lege dort zuerst eine Belohnung an und weise sie einem Nutzer zu.",
+        "choreops_no_rewards": "In ChoreOps wurden keine Belohnungen gefunden. Lege dort zuerst eine Belohnung an, weise sie einem Nutzer zu und stelle sicher, dass Gamification (Belohnungen) aktiv ist.",
         "no_children": "Lege zuerst in LernTausch ein Kind an, dann kann es ChoreOps zugeordnet werden.",
         "no_privileges": "Lege zuerst eine Regel mit einem Privileg an: die ChoreOps-Belohnung wird einem Privileg zugeordnet.",
         "choreops_unavailable": "Die Daten von ChoreOps konnten nicht gelesen werden; Details stehen im Home-Assistant-Protokoll. LernTausch funktioniert unabhängig davon weiter.",
@@ -433,7 +433,7 @@
       "step": {
         "user": {
           "title": "ChoreOps-Prämie hinzufügen",
-          "description": "Nutze eine in ChoreOps definierte Belohnung als Prämie für ein Privileg. Beim Freischalten löst LernTausch sie in ChoreOps ein und lässt sie genehmigen.",
+          "description": "Nutze eine in ChoreOps definierte Belohnung als Prämie für ein Privileg. Beim Freischalten genehmigt LernTausch sie in ChoreOps.",
           "data": {
             "privilege": "Privileg (auswählen)",
             "choreops_entry_id": "ChoreOps-Instanz (auswählen)",
@@ -441,9 +441,9 @@
             "cost_override": "Kosten (optional)"
           },
           "data_description": {
-            "privilege": "Das Privileg, für das die ChoreOps-Belohnung eingelöst wird. Es muss zu einer Regel des Eintrags gehören.",
+            "privilege": "Das Privileg, für das die ChoreOps-Belohnung genehmigt wird. Es muss zu einer Regel des Eintrags gehören.",
             "choreops_entry_id": "Die ChoreOps-Instanz, aus der die Belohnung stammt. Angeboten werden nur die Instanzen, die in diesem Home Assistant eingerichtet sind.",
-            "reward_name": "Die ChoreOps-Belohnung, die beim Freischalten eingelöst und genehmigt wird.",
+            "reward_name": "Die ChoreOps-Belohnung, die beim Freischalten genehmigt wird.",
             "cost_override": "Die Punkte, die die Belohnung in ChoreOps kostet – etwa 0 für eine geschenkte Belohnung. Ohne Angabe zählt der Preis der ChoreOps-Belohnung."
           }
         },
@@ -457,9 +457,9 @@
             "cost_override": "Kosten (optional)"
           },
           "data_description": {
-            "privilege": "Das Privileg, für das die ChoreOps-Belohnung eingelöst wird. Es muss zu einer Regel des Eintrags gehören.",
+            "privilege": "Das Privileg, für das die ChoreOps-Belohnung genehmigt wird. Es muss zu einer Regel des Eintrags gehören.",
             "choreops_entry_id": "Die ChoreOps-Instanz, aus der die Belohnung stammt. Angeboten werden nur die Instanzen, die in diesem Home Assistant eingerichtet sind.",
-            "reward_name": "Die ChoreOps-Belohnung, die beim Freischalten eingelöst und genehmigt wird.",
+            "reward_name": "Die ChoreOps-Belohnung, die beim Freischalten genehmigt wird.",
             "cost_override": "Die Punkte, die die Belohnung in ChoreOps kostet – etwa 0 für eine geschenkte Belohnung. Ohne Angabe zählt der Preis der ChoreOps-Belohnung."
           }
         }
@@ -476,7 +476,7 @@
         "reconfigure_successful": "Die ChoreOps-Prämie wurde gespeichert.",
         "choreops_not_installed": "ChoreOps ist in diesem Home Assistant nicht installiert.",
         "choreops_not_ready": "ChoreOps ist noch nicht bereit (die Integration startet noch, ist deaktiviert oder hatte einen Fehler). Bitte später erneut versuchen.",
-        "choreops_no_rewards": "In ChoreOps wurden keine Belohnungen gefunden. Lege dort zuerst eine Belohnung an und weise sie einem Nutzer zu.",
+        "choreops_no_rewards": "In ChoreOps wurden keine Belohnungen gefunden. Lege dort zuerst eine Belohnung an, weise sie einem Nutzer zu und stelle sicher, dass Gamification (Belohnungen) aktiv ist.",
         "no_children": "Lege zuerst in LernTausch ein Kind an, dann kann es ChoreOps zugeordnet werden.",
         "no_privileges": "Lege zuerst eine Regel mit einem Privileg an: die ChoreOps-Belohnung wird einem Privileg zugeordnet.",
         "choreops_unavailable": "Die Daten von ChoreOps konnten nicht gelesen werden; Details stehen im Home-Assistant-Protokoll. LernTausch funktioniert unabhängig davon weiter.",

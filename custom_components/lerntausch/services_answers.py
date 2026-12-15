@@ -130,7 +130,7 @@ async def svc_approve_answer(
         user_id=user_id,
     )
     # A challenge that came from ChoreOps has already had its reward approved
-    # by the bridge: the ChoreOps-reward path of AP79 must not redeem it a
+    # by the bridge: the ChoreOps-reward path of AP79 must not approve it a
     # second time.
     skip = (
         ((request.child_id, request.privilege),)

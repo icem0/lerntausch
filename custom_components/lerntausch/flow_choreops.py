@@ -2,17 +2,18 @@
 The **ChoreOps link** config subentry flow of LernTausch.
 
 The link is the **mapping** between the two worlds: a LernTausch child becomes
-a ChoreOps user, a LernTausch privilege becomes a ChoreOps reward and a
-parent becomes a ChoreOps approver. It is a **config subentry** like the task,
-the rule, the parent and the reward, and its ``unique_id`` **is** the
-LernTausch child -- one child has at most one mapping, and a mapping is
-addressable without ever typing an id.
+a ChoreOps user, a LernTausch privilege becomes a ChoreOps reward and -- if
+the family wants one -- an approver label is stored for ChoreOps' log. It is a
+**config subentry** like the task, the rule, the parent and the reward, and its
+``unique_id`` **is** the LernTausch child -- one child has at most one mapping,
+and a mapping is addressable without ever typing an id.
 
 The form itself is drawn by :mod:`custom_components.lerntausch.flow_choreops_schema`;
 this module is the flow around it: it reads the ChoreOps entries of this Home
-Assistant, offers their names as dropdowns (**Q12**: never free text) and
-refuses a name that the chosen entry does not know -- with a stable error key
-(``flow_errors.py``), never a raw Python message.
+Assistant, offers their names as dropdowns (**Q12**: never free text except the
+optional approver label) and refuses a name that the chosen entry does not
+know -- with a stable error key (``flow_errors.py``), never a raw Python
+message.
 
 The mapping grants no right and changes no stored state:
 it says which ChoreOps user a LernTausch child is and which ChoreOps reward
@@ -129,6 +130,11 @@ class LernTauschChoreOpsSubentryFlow(ConfigSubentryFlow):
         such a name is a mapping that cannot work. The stored names of the
         *same* entry stay acceptable, so a name ChoreOps dropped in the
         meantime can be replaced -- but not silently kept.
+
+        The **approver** is not checked: ChoreOps creates no approver entity,
+        so there is no list to check against. The name is only the label
+        ChoreOps writes into its log; the rights check runs on the deciding
+        account, and without a name the deciding account's name is used.
         """
         same_entry = str((stored or {}).get(CHOREOPS_ENTRY_ID_KEY) or "") == str(
             user_input.get(CHOREOPS_ENTRY_ID_KEY) or "",
@@ -137,7 +143,6 @@ class LernTauschChoreOpsSubentryFlow(ConfigSubentryFlow):
             {
                 str((stored or {}).get(USER_NAME_KEY) or ""),
                 str((stored or {}).get(REWARD_NAME_KEY) or ""),
-                str((stored or {}).get(APPROVER_NAME_KEY) or ""),
                 str((stored or {}).get(BONUS_NAME_KEY) or ""),
             }
             if same_entry
@@ -146,7 +151,6 @@ class LernTauschChoreOpsSubentryFlow(ConfigSubentryFlow):
         for key, offered, error_key in (
             (USER_NAME_KEY, catalog.users, "unknown_choreops_user"),
             (REWARD_NAME_KEY, catalog.rewards, "unknown_choreops_reward"),
-            (APPROVER_NAME_KEY, catalog.approvers, "unknown_choreops_approver"),
             (BONUS_NAME_KEY, tuple(bonuses), "unknown_choreops_bonus"),
         ):
             value = str(user_input.get(key) or "").strip()

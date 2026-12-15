@@ -13,7 +13,8 @@ and the real bridge and pin what the bridge promises:
   ``config_entry_id`` and with the **context of the parent who decided**,
 * a **failure** is the repair note ``choreops_link_broken`` -- and never a
   crash, and never a decision taken back,
-* a decision **without an approver** calls nothing and guesses nothing,
+* a decision **without an approver** still reports, naming the deciding
+  parent's account,
 * the bonus ("Lernen bringt Punkte") runs only where the mapping names one,
 * the listener is gone when the entry is unloaded.
 """
@@ -424,19 +425,43 @@ def test_a_failing_choreops_call_is_a_repair_note() -> None:
     expect(len(calls.calls) == 1, "the call was tried once")
 
 
-def test_without_an_approver_no_call_but_a_repair_note() -> None:
-    """No approver, no call: the note says so and no name is guessed."""
+def test_without_an_approver_the_deciding_parent_is_named() -> None:
+    """No mapped approver: the call still runs and names the deciding account."""
     hass = HomeAssistant()
     coordinator, calls, entity_id = _setup(hass, link=_link_data(approver_name=None))
     _set_state(hass, entity_id, "requested")
     challenge_id = coordinator.state.challenges[0].challenge_id
     _answer(hass, coordinator, challenge_id)
     _call(hass, SERVICE_APPROVE_ANSWER, {"challenge_id": challenge_id})
-    expect(calls.calls == [], "ChoreOps is not called without an approver")
+    expect(calls.names() == ["approve_reward"], "ChoreOps is called without an approver")
+    _name, data, context = calls.of("approve_reward")[0]
+    expect(data["approver_name"] == ADMIN.name, "the deciding parent is named")
+    expect(context.user_id == ADMIN.id, "and the call carries the parent's context")
     expect(
-        any(issue.startswith("choreops_link_broken") for issue in coordinator.repair_issues),
-        "the missing approver is a repair note",
+        not any(issue.startswith("choreops_link_broken") for issue in coordinator.repair_issues),
+        "a mapping without an approver is no broken link",
     )
+
+
+def test_an_expiry_without_an_approver_names_the_bridge() -> None:
+    """Nobody decided the expiry: the label falls back to the bridge's name."""
+    hass = HomeAssistant()
+    coordinator, calls, entity_id = _setup(hass, link=_link_data(approver_name=None))
+    _set_state(hass, entity_id, "requested")
+    challenge_id = coordinator.state.challenges[0].challenge_id
+    with pytest.raises(ValueError, match="expired"):
+        _call(
+            hass,
+            SERVICE_SUBMIT_ANSWER,
+            {
+                "challenge_id": challenge_id,
+                "answer": TASK.payload["target"],
+                "now": LATER,
+            },
+            None,
+        )
+    _name, data, _context = calls.of("disapprove_reward")[0]
+    expect(data["approver_name"] == "LernTausch", "the bridge names itself")
 
 
 def test_the_bonus_runs_only_with_a_bonus_in_the_mapping() -> None:

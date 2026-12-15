@@ -124,9 +124,9 @@ async def run_rewards(
     :mod:`custom_components.lerntausch.choreops_bridge`).
 
     Since **AP79** a privilege may also be fulfilled by a reward defined in
-    ChoreOps: it is redeemed and approved there, before the entity action runs.
+    ChoreOps: it is approved there, before the entity action runs.
     ``skip_choreops`` names the ``(child, privilege)`` pairs the bridge already
-    reported -- a challenge that came **from** ChoreOps must not be redeemed a
+    reported -- a challenge that came **from** ChoreOps must not be approved a
     second time.
 
     What could not be run (an entity that does not exist, a service that

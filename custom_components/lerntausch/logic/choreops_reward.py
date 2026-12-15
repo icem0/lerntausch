@@ -9,7 +9,7 @@ ChoreOps instance and one of the rewards that instance offers.
 
 The subentry is **config**, like a parent, a reward and a mapping: it
 never reaches the stored ``State`` and it grants no right. What it does is name
-the reward the runner of AP79 redeems and approves -- with the ChoreOps user and
+the reward the runner of AP79 approves -- with the ChoreOps user and
 approver of the child's ``choreops_link`` mapping, so the two subentries stay
 one story and no name is typed twice.
 

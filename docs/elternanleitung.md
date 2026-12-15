@@ -272,7 +272,7 @@ musst:
 | **Aufgaben** | Die Frage, die Art, die Klasse |
 | **Regeln** | Das Privileg, die Aufgaben, die Versuche, die Gültigkeit, die Sperre, ob ein Elternteil bestätigen muss |
 | **Prämien** | Welche Entität zu welchem Privileg gehört und was mit ihr passiert |
-| **ChoreOps-Zuordnungen** | Welches Kind zu welchem ChoreOps-Nutzer gehört, welche Belohnung und welcher Approver |
+| **ChoreOps-Zuordnungen** | Welches Kind zu welchem ChoreOps-Nutzer gehört, welche Belohnung und optional welcher Approver-Name (fürs Protokoll) |
 | **ChoreOps-Prämien** | Welche ChoreOps-Belohnung welches Privileg erfüllt (und was sie kostet) |
 | **Elternteile** | Das Konto, sein Benachrichtigungsziel und seine Schalter |
 | **Freigabeberechtigte Konten** | Die Konten, die ohne Administratorrechte freigeben dürfen |
@@ -401,8 +401,8 @@ Die ChoreOps-Anbindung besteht aus drei Schritten:
 1. **ChoreOps installieren und einrichten** — du brauchst **ChoreOps ab Version
    1.6.0**. Das ist die Version, gegen die die Brücke gebaut und geprüft ist.
 2. **Zuordnung anlegen** (dieser Schritt) — damit weiß LernTausch, welches Kind
-   in ChoreOps welches ist, welche ChoreOps-Belohnung zu welchem Privileg
-   gehört und welcher ChoreOps-Approver bestätigt.
+   in ChoreOps welches ist und welche ChoreOps-Belohnung zu welchem Privileg
+   gehört.
 3. **Die Brücke läuft** (Schritt 11) — das Kind fordert die Belohnung in
    ChoreOps an, LernTausch stellt die Aufgabe, und deine Bestätigung geht
    zurück an ChoreOps.
@@ -418,8 +418,10 @@ Die ChoreOps-Anbindung besteht aus drei Schritten:
 *Einstellungen → Geräte & Dienste → LernTausch → Konfigurieren → ChoreOps-Zuordnung hinzufügen*
 
 **Nur sichtbar, wenn ChoreOps installiert ist.** Die Zuordnung sagt LernTausch,
-welches Kind in ChoreOps welches ist, welche ChoreOps-Belohnung zu welchem
-Privileg gehört und welcher ChoreOps-Approver die Belohnung bestätigt.
+welches Kind in ChoreOps welches ist und welche ChoreOps-Belohnung zu welchem
+Privileg gehört. Löst das Kind die Belohnung in ChoreOps ein, stellt LernTausch
+die Aufgabe; nach eurer Entscheidung meldet LernTausch Freigabe oder Ablehnung
+an ChoreOps zurück.
 
 | Feld | Was du auswählst |
 |------|------------------|
@@ -428,13 +430,20 @@ Privileg gehört und welcher ChoreOps-Approver die Belohnung bestätigt.
 | **ChoreOps-Instanz** | Nur wenn mehrere ChoreOps-Instanzen eingerichtet sind: die, in die die Zuordnung zeigen soll. |
 | **ChoreOps-Nutzer** | Das ChoreOps-Konto des Kindes. |
 | **ChoreOps-Belohnung** | Die ChoreOps-Belohnung, die das Privileg freischaltet. |
-| **ChoreOps-Approver** | Optional: das ChoreOps-Konto, das die Belohnung bestätigt. Ohne Auswahl nutzt die Zuordnung den Standard-Approver. |
+| **ChoreOps-Approver** | Optional: der Name, den ChoreOps bei Freigabe, Ablehnung und Bonus ins Protokoll schreibt. ChoreOps bietet dafür keine Auswahlliste an; ohne Eintrag verwendet LernTausch den Namen des entscheidenden Elternteils, beim Ablauf „LernTausch“. |
 | **Kosten** | Optional: die Punkte, die die Belohnung in ChoreOps kostet — etwa **0** für eine geschenkte Belohnung. |
 | **Bonus** | Optional: der ChoreOps-Bonus, den eine richtige, freigegebene Aufgabe ohne Belohnungsbezug bringt („Lernen bringt Punkte"). Ohne Auswahl gibt es keinen Bonus. |
 
-Alle Felder sind **Auswahllisten**: LernTausch liest die Namen aus den
-Entitäten der gewählten ChoreOps-Instanz. Ein Name, den ChoreOps nicht kennt,
-wird abgelehnt — du kannst also nichts falsch eintippen.
+Kind, Privileg, ChoreOps-Nutzer, Belohnung und Bonus sind **Auswahllisten**:
+LernTausch liest die Namen aus den Entitäten der gewählten ChoreOps-Instanz.
+Ein Name, den ChoreOps nicht kennt, wird abgelehnt. Nur der **Approver** ist ein
+optionales Textfeld, weil ChoreOps keine Approver-Entitäten anlegt.
+
+> **Wichtig für die Rückmeldung:** ChoreOps prüft beim Melden selbst, ob das
+> Home-Assistant-Konto des entscheidenden Elternteils in ChoreOps als Approver
+> verknüpft ist. Fehlt diese Verknüpfung, bleibt die Entscheidung in LernTausch
+> gültig, ChoreOps erhält sie aber nicht — LernTausch meldet dann
+> `choreops_link_broken`.
 
 > **Wichtig:** Die Zuordnung ist eine **Einstellung**, keine Freigabe: sie gibt
 > niemandem Rechte und sie steht nicht in den gespeicherten Daten des Kindes.
@@ -457,19 +466,26 @@ selbst zu vergeben.
 | **Kosten** | Optional: die Punkte, die die Belohnung kostet — etwa **0** für eine geschenkte Belohnung. |
 
 **Wann passiert was?** Wird das Privileg freigeschaltet, ruft LernTausch in
-ChoreOps `redeem_reward` und danach `approve_reward` — erst das Einlösen, dann
-die Bestätigung. Nutzer und Approver nimmt LernTausch aus der Zuordnung
-(Schritt 10); steht das Privileg in einer **anderen** ChoreOps-Instanz als die
-Zuordnung, findet ChoreOps die Namen dort nicht — LernTausch meldet das als
-Hinweis (`choreops_reward_entry_mismatch`) und ruft ChoreOps nicht an.
+ChoreOps `approve_reward` auf — eine **direkte Genehmigung**, denn dein Wort in
+LernTausch vergibt die Belohnung; ein vorheriges Einlösen (`redeem_reward`)
+wäre ein zweiter, unnötiger Schritt. Den Nutzer und – falls eingetragen – den
+Approver-Namen nimmt LernTausch aus der Zuordnung (Schritt 10); steht das
+Privileg in einer **anderen** ChoreOps-Instanz als die Zuordnung, findet
+ChoreOps die Namen dort nicht — LernTausch meldet das als Hinweis
+(`choreops_reward_entry_mismatch`) und ruft ChoreOps nicht an.
+
+> **Geschenkte Belohnungen:** Die Kosten `0` (oder ein anderer Wert als der
+> Preis in ChoreOps) kommen direkt mit der Genehmigung an. Deshalb prüft
+> ChoreOps den Preis erst mit deinem Wert — ein Kind ohne Punkte bekommt eine
+> geschenkte Belohnung trotzdem.
 
 > **Wichtig:** Deine Freigabe in LernTausch bleibt immer bestehen — auch wenn
 > ChoreOps nicht antwortet. Du bekommst stattdessen einen **Reparatur-Hinweis**
 > (`choreops_link_broken`).
 
-> **Nicht doppelt einlösen:** Eine Belohnung, die das Kind **in ChoreOps**
+> **Nicht doppelt genehmigen:** Eine Belohnung, die das Kind **in ChoreOps**
 > angefordert hat, ist über die Brücke schon genehmigt. Sie wird deshalb **nicht**
-> noch einmal eingelöst, sonst zahlte das Kind zweimal.
+> noch einmal genehmigt, sonst zahlte das Kind zweimal.
 
 ---
 
@@ -491,10 +507,11 @@ bekommst stattdessen einen **Reparatur-Hinweis** (`choreops_link_broken`):
 Ein Name wurde in ChoreOps umbenannt, eine Belohnung gelöscht oder ChoreOps
 wurde deinstalliert. Prüfe dann die Zuordnung (Schritt 10).
 
-> **Der Approver:** Der ChoreOps-Aufruf trägt dein Konto mit — ChoreOps prüft
-> selbst, ob du bestätigen darfst. Findet LernTausch keinen Approver-Namen,
-> ruft es ChoreOps **nicht** an und meldet den Hinweis. Ein Name wird nie
-> geraten.
+> **Der Approver:** Der ChoreOps-Aufruf trägt dein Home-Assistant-Konto mit —
+> ChoreOps prüft selbst, ob du bestätigen darfst. Der Approver-Name in der
+> Zuordnung ist nur die Beschriftung für ChoreOps' Protokoll und dessen
+> Benachrichtigungen. Fehlt er, verwendet LernTausch deinen Kontonamen (beim
+> Ablauf „LernTausch"); der Aufruf wird dadurch nicht blockiert.
 
 ---
 
