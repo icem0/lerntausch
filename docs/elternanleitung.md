@@ -66,6 +66,16 @@ So wird gewertet:
   seinen Übungen**, eine Übung nach der anderen (in der Reihenfolge der Liste).
   Ohne Übung bleibt alles wie bisher.
 
+**Für Dashboards und Automationen** (seit v0.18.1):
+
+* je Kind und Übung ein Sensor, z. B. `sensor.anna_mathe_woche_fortschritt`. Zustand:
+  `not_started`, `open`, `passed`, `failed` oder `expired`; Attribute `right`, `wrong`,
+  `done`, `left`, `count`, `required`, `needed`, `reward`, `retry_at`.
+* Ereignisse `lerntausch_exercise_started`, `lerntausch_exercise_passed`,
+  `lerntausch_exercise_failed` und `lerntausch_exercise_expired` mit `child_id`,
+  `exercise_id`, `exercise` (Name), `right`, `count`, `required`, `reward` usw. Damit
+  lässt sich z. B. eine Benachrichtigung „Übung bestanden“ per Automation bauen.
+
 In der Liste steht je Kind der Stand, z. B. „Anna: 6 von 10 erledigt, 5 richtig,
 braucht noch 2“, darunter unter **„Verlauf“** die abgeschlossenen Runden (bestanden,
 nicht bestanden, verfallen; die letzten 30 je Kind). **„Neu starten“** verwirft eine laufende oder nicht bestandene

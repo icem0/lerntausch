@@ -21,6 +21,17 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
   Kind ohne Punkte. Die direkte Genehmigung prüft den eingetragenen Preis und bucht die
   Belohnung in einem Schritt.
 
+## [0.18.1] - 2026-12-15
+
+### Neu
+
+- **Sensor je Kind und Übung** (`sensor.<kind>_<übung>_fortschritt`): Zustand
+  `not_started`/`open`/`passed`/`failed`/`expired`, Zähler als Attribute.
+- **Ereignisse** `lerntausch_exercise_started`, `lerntausch_exercise_passed`,
+  `lerntausch_exercise_failed`, `lerntausch_exercise_expired` für Automationen.
+
+Details: [`docs/RELEASE-v0.18.1.md`](docs/RELEASE-v0.18.1.md).
+
 ## [0.18.0] - 2026-12-15
 
 ### Neu

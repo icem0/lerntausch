@@ -1,5 +1,7 @@
 """
-Status sensor per child.
+Status sensor per child; since v0.17.2 also a progress sensor per exercise.
+
+The progress sensors live in ``exercise_sensors.py``.
 
 One ``sensor.status`` per **child config subentry**: the sensor is registered with
 that subentry's ``config_subentry_id``, hangs below the child *device* AP15
@@ -41,6 +43,7 @@ from homeassistant.exceptions import ConfigEntryError
 
 from .coordinator import LernTauschCoordinator
 from .entities import child_device_entry, child_for, child_subentries
+from .exercise_sensors import exercise_entities
 from .ws_payload_filter import ENTITY_STATUS_FIELDS, entity_status_view
 
 if TYPE_CHECKING:
@@ -129,7 +132,10 @@ async def async_setup_entry(
         raise ConfigEntryError(msg)
     for child_id, subentry_id in child_subentries(entry):
         async_add_entities(
-            [LerntauschStatusEntity(hass, coordinator, entry.entry_id, child_id)],
+            [
+                LerntauschStatusEntity(hass, coordinator, entry.entry_id, child_id),
+                *exercise_entities(hass, coordinator, entry.entry_id, child_id),
+            ],
             config_subentry_id=subentry_id,
         )
 

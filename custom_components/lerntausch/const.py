@@ -119,6 +119,8 @@ SERVICE_IMPORT_TASKS = "lerntausch_import_tasks"
 # payload (see ``ws_payload_filter.ANSWER_FIELDS``).
 EVENT_REWARD_GRANTED = "lerntausch_reward_granted"
 EVENT_REWARD_DENIED = "lerntausch_reward_denied"
+# v0.17.2: a run of an exercise started, passed, failed or expired (its period ended).
+EVENT_EXERCISE_PREFIX = "lerntausch_exercise_"
 #: The gamification events of AP87: the points a child earned and the level
 #: it reached. They carry handles and numbers only -- never an answer.
 EVENT_POINTS_EARNED = "lerntausch_points_earned"
@@ -141,7 +143,7 @@ FRONTEND_ASSET_URL_PATHS: tuple[str, ...] = (FRONTEND_MODULE_URL_PATH,)
 # asset is served with long-lived cache headers, so a new build only reaches a
 # browser once this version changes. It is the release version ``manifest.json``
 # ``manifest.json`` carries.
-FRONTEND_VERSION = "0.18.0"
+FRONTEND_VERSION = "0.18.1"
 
 COLORS: list[str] = [
     "#e63946",
