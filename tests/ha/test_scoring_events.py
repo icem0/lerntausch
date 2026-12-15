@@ -13,6 +13,7 @@ only -- never an answer and never a task payload.
 from __future__ import annotations
 
 import asyncio
+from datetime import UTC, datetime, timedelta
 
 from homeassistant import HomeAssistant
 from homeassistant.components.websocket_api import Connection, User
@@ -34,6 +35,12 @@ from custom_components.lerntausch.websocket_api import (
     CMD_SUBMIT_ANSWER,
     register_commands,
 )
+
+# The websocket path grades with the coordinator's real clock, so the task is
+# offered a minute ago -- a fixed moment would close its window as the day goes on.
+_START = datetime.now(UTC).replace(microsecond=0) - timedelta(minutes=1)
+T0 = _START.isoformat()
+T1 = (_START + timedelta(seconds=30)).isoformat()
 
 TASK = Task(
     task_id="math-1",
@@ -73,12 +80,6 @@ def _setup(hass: HomeAssistant, require_approval: bool = False) -> LernTauschCoo
     return coordinator
 
 
-def _now(hass: HomeAssistant) -> str:
-    """Return the coordinator's clock: a challenge issued now is still open on submit."""
-    clock: str = hass.data[DOMAIN]["eid"].clock()
-    return clock
-
-
 def _events(hass: HomeAssistant, name: str) -> list[dict[str, object]]:
     """
     Return the events of the bus with this name.
@@ -105,7 +106,7 @@ def test_a_correct_answer_fires_the_points_event() -> None:
     levels = _events(hass, EVENT_LEVEL_UP)
     # The task is offered and answered.
     state = hass.data[DOMAIN]["eid"].state
-    offered = Workflow().start_challenge(state, "ada", _now(hass), task=TASK)
+    offered = Workflow().start_challenge(state, "ada", T0, task=TASK)
     challenge_id = offered.challenges[-1].challenge_id
     hass.data[DOMAIN]["eid"].state = offered
     _ws(hass, CMD_SUBMIT_ANSWER, challenge_id=challenge_id, answer=4)
@@ -127,7 +128,7 @@ def test_the_points_come_only_after_the_approval() -> None:
     _setup(hass, require_approval=True)
     earned = _events(hass, EVENT_POINTS_EARNED)
     state = hass.data[DOMAIN]["eid"].state
-    offered = Workflow().start_challenge(state, "ada", _now(hass), task=TASK)
+    offered = Workflow().start_challenge(state, "ada", T0, task=TASK)
     challenge_id = offered.challenges[-1].challenge_id
     hass.data[DOMAIN]["eid"].state = offered
     _ws(hass, CMD_SUBMIT_ANSWER, challenge_id=challenge_id, answer=4)
@@ -148,7 +149,7 @@ def test_the_level_up_is_reported_when_the_level_grows() -> None:
     coordinator.state = replace(coordinator.state, children=(child,))
     levels = _events(hass, EVENT_LEVEL_UP)
     state = coordinator.state
-    offered = Workflow().start_challenge(state, "ada", _now(hass), task=TASK)
+    offered = Workflow().start_challenge(state, "ada", T0, task=TASK)
     challenge_id = offered.challenges[-1].challenge_id
     coordinator.state = offered
     _ws(hass, CMD_SUBMIT_ANSWER, challenge_id=challenge_id, answer=4)

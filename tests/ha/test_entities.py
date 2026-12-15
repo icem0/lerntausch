@@ -350,3 +350,21 @@ def test_unload_forgets_the_entities() -> None:
     for domain in PLATFORMS:
         count = len(platform_entities(hass, domain, entry.entry_id))
         expect(count == 0, "and no platform still owns one")
+
+
+def test_an_exercise_gets_a_progress_sensor_per_child() -> None:
+    """v0.17.2: one progress sensor per child and exercise; counts only."""
+    hass = HomeAssistant()
+    entry = with_children("ada")
+    exercise = ConfigSubentry(
+        data={"name": "Mathe", "source": "filter", "count": 1, "required": 1,
+              "all_children": True},
+        subentry_type="exercise", title="Mathe", unique_id="uebung-mathe",
+    )
+    entry.subentries[exercise.subentry_id] = exercise
+    setup(hass, entry)
+    progress = [one for one in entity_ids(hass, entry.entry_id) if "mathe" in one]
+    expect(len(progress) == 1 and progress[0].startswith("sensor.ada_"), f"{progress}")
+    written = hass.states.get(progress[0])
+    expect(written is not None and written.state == "not_started", f"{written}")
+    expect(written.attributes.get("required") == 1, f"{written.attributes}")

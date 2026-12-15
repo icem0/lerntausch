@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `0.18.1`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `0.18.2`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,6 +22,13 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
+- v0.18.2: notifications follow `hass.config.language` (`texts.py`, texts in
+  `translations/*.json` under `exceptions.notify_*`; de/en, fallback en).
+- v0.18.1: a progress sensor per child and exercise (`exercise_sensors.py`, state = status
+  of the newest run, attributes `PROGRESS_FIELDS` of `logic/exercise_progress.py`) and bus
+  events `lerntausch_exercise_started|passed|failed|expired` (`exercise_events.py`).
+  Own exercise notifications were left out on purpose: the notification texts are being
+  localised in another thread; automations use the events meanwhile.
 - v0.18.0: **the dashboard is new.** Two cards instead of one: `custom:lerntausch-child-card`
   and `custom:lerntausch-parent-card`; the old type stays as an alias (AP92). The
   frontend is **Lit** (`frontend/src/ui/`, `child-card/`, `parent-card/`), the

@@ -1,31 +1,25 @@
-# Release v0.18.1 — Benachrichtigungen auf Deutsch
+# LernTausch v0.18.1
 
-## Was sich ändert
+**Übungen für Dashboards und Automationen: Sensoren und Ereignisse.**
 
-- **Benachrichtigungen folgen der Sprache von Home Assistant.** Bisher kamen alle
-  Hinweise, die LernTausch selbst verschickt, auf Englisch — auch wenn Home
-  Assistant auf Deutsch eingestellt war. Das betrifft:
-  - die Hinweise an das Kind („Ada: Aufgabe noch offen“, „Ada: keine Aufgabe offen“),
-  - die Hinweise an die Eltern (Ergebnis eingetragen, Bestätigung nötig, Zeit
-    abgelaufen, Kind gesperrt),
-  - den Hinweis in der Seitenleiste („Es gibt Neuigkeiten beim Lernen“).
+## Neu
 
-  Maßgeblich ist `Einstellungen > System > Allgemein > Sprache`. Unterstützt sind
-  Deutsch und Englisch; regionale Varianten wie `de-CH` nutzen Deutsch, alle
-  anderen Sprachen Englisch.
-- Die Fälligkeit einer offenen Aufgabe steht als Uhrzeit (`16:30`) im Text statt als
-  technischer Zeitstempel.
-- Die ChoreOps-Anbindung meldet Entscheidungen auch ohne eingetragenen Approver, und
-  eine geschenkte Belohnung wird direkt genehmigt (siehe `CHANGELOG.md`).
+* **Sensor je Kind und Übung**, z. B. `sensor.anna_mathe_woche_fortschritt`. Zustand
+  `not_started`, `open`, `passed`, `failed` oder `expired` (die neueste Runde); Attribute
+  `right`, `wrong`, `done`, `left`, `count`, `required`, `needed`, `reward`,
+  `started_at`, `finished_at`, `retry_at`. Keine Aufgaben-IDs, keine Antworten.
+* **Ereignisse** `lerntausch_exercise_started`, `lerntausch_exercise_passed`,
+  `lerntausch_exercise_failed`, `lerntausch_exercise_expired` mit `child_id`,
+  `exercise_id`, `exercise` (Name) und denselben Zählern. Damit lässt sich z. B. eine
+  Benachrichtigung „Übung bestanden“ per Automation bauen.
 
-## Technisch
+Eigene Benachrichtigungstexte für Übungen kommen, sobald die Benachrichtigungen auf
+Deutsch lokalisiert sind. Der Stand der Übung in der Kinderkarte kam schon mit v0.18.0.
 
-- Die Texte stehen in `translations/de.json` und `en.json` (Abschnitt `exceptions`,
-  Schlüssel `notify_<art>_title`/`notify_<art>_message`) und werden über den
-  Übersetzungslader von Home Assistant gelesen (`texts.py`). Neue Benachrichtigungen
-  bekommen dort ihre Texte, nicht im Code.
-- Hinweis: Fehlermeldungen von Aktionen und Panel sind noch Englisch.
+## Testen
 
-## Update
-
-Über den Marketplace aktualisieren und Home Assistant neu starten.
+1. Nach dem Update aus dem Marketplace unter *Einstellungen → Geräte & Dienste →
+   LernTausch* beim Kind den Sensor „<Übung> Fortschritt“ ansehen; er zählt beim Lösen
+   mit.
+2. Unter *Entwicklerwerkzeuge → Ereignisse* auf `lerntausch_exercise_passed` hören und
+   eine Übung bestehen.
