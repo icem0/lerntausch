@@ -1,3 +1,5 @@
+import { css, LitElement, nothing, html } from 'lit';
+
 /*! LernTausch dashboard module -- built from frontend/src by tsup.
  * Version 0.18.0: the integration registers it as
  * /lerntausch/frontend/lerntausch-cards.js?v=0.18.0, and that query is the
@@ -9,18 +11,18 @@ var __getOwnPropSymbols = Object.getOwnPropertySymbols;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
 var __propIsEnum = Object.prototype.propertyIsEnumerable;
 var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
-var __spreadValues = (a3, b3) => {
-  for (var prop in b3 || (b3 = {}))
-    if (__hasOwnProp.call(b3, prop))
-      __defNormalProp(a3, prop, b3[prop]);
+var __spreadValues = (a, b) => {
+  for (var prop in b || (b = {}))
+    if (__hasOwnProp.call(b, prop))
+      __defNormalProp(a, prop, b[prop]);
   if (__getOwnPropSymbols)
-    for (var prop of __getOwnPropSymbols(b3)) {
-      if (__propIsEnum.call(b3, prop))
-        __defNormalProp(a3, prop, b3[prop]);
+    for (var prop of __getOwnPropSymbols(b)) {
+      if (__propIsEnum.call(b, prop))
+        __defNormalProp(a, prop, b[prop]);
     }
-  return a3;
+  return a;
 };
-var __spreadProps = (a3, b3) => __defProps(a3, __getOwnPropDescs(b3));
+var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
 
 // src/card-model.ts
 var CARD_TYPE = "lerntausch-cards";
@@ -44,7 +46,7 @@ function formatTime(value, language2) {
       hour: "2-digit",
       minute: "2-digit"
     });
-  } catch (e4) {
+  } catch (e) {
     return date.toLocaleString();
   }
 }
@@ -243,16 +245,16 @@ var PHASE_NAMES = {
   denied: "phases_denied"
 };
 function textFor(language2, overrides) {
-  var _a6, _b2;
+  var _a, _b;
   const german = (language2 || "en").toLowerCase().startsWith("de");
   const strings = __spreadValues({}, german ? DE : EN);
   const phases = __spreadValues({}, german ? DE_PHASES : EN_PHASES);
-  for (const [field, value] of Object.entries((_a6 = overrides == null ? void 0 : overrides.strings) != null ? _a6 : {})) {
+  for (const [field, value] of Object.entries((_a = overrides == null ? void 0 : overrides.strings) != null ? _a : {})) {
     if (typeof value === "string" && value) {
       strings[field] = value;
     }
   }
-  for (const [phase, value] of Object.entries((_b2 = overrides == null ? void 0 : overrides.phases) != null ? _b2 : {})) {
+  for (const [phase, value] of Object.entries((_b = overrides == null ? void 0 : overrides.phases) != null ? _b : {})) {
     if (typeof value === "string" && value) {
       phases[phase] = value;
     }
@@ -266,7 +268,7 @@ async function loadDashboardText(hass) {
   let localize;
   try {
     localize = await load(CARD_CATEGORY, CARD_DOMAIN);
-  } catch (e4) {
+  } catch (e) {
     return overrides;
   }
   for (const [field, name] of Object.entries(STRING_NAMES)) {
@@ -307,8 +309,8 @@ var TextController = class {
 // src/card-feature.ts
 var FEATURE_TYPE = "lerntausch-progress";
 function isProgressEntity(state) {
-  var _a6;
-  return typeof ((_a6 = state == null ? void 0 : state.attributes) == null ? void 0 : _a6.phase) === "string";
+  var _a;
+  return typeof ((_a = state == null ? void 0 : state.attributes) == null ? void 0 : _a.phase) === "string";
 }
 function isProgressSupported(hass, context) {
   const entityId = context == null ? void 0 : context.entity_id;
@@ -329,12 +331,12 @@ function progressFacts(state) {
   };
 }
 function progressKey(facts, language2) {
-  var _a6, _b2, _c;
+  var _a, _b, _c;
   if (!facts) return "";
   return [
     facts.phase,
-    (_a6 = facts.attempts) != null ? _a6 : "",
-    (_b2 = facts.maxAttempts) != null ? _b2 : "",
+    (_a = facts.attempts) != null ? _a : "",
+    (_b = facts.maxAttempts) != null ? _b : "",
     (_c = facts.dueAt) != null ? _c : "",
     language2 != null ? language2 : ""
   ].join("|");
@@ -385,9 +387,9 @@ var LernTauschProgressFeature = class extends HTMLElement {
     this._render();
   }
   _language() {
-    var _a6;
+    var _a;
     const browser = typeof navigator === "undefined" ? void 0 : navigator.language;
-    return ((_a6 = this._hass) == null ? void 0 : _a6.language) || browser || "en";
+    return ((_a = this._hass) == null ? void 0 : _a.language) || browser || "en";
   }
   async _loadStrings() {
     const hass = this._hass;
@@ -397,10 +399,10 @@ var LernTauschProgressFeature = class extends HTMLElement {
     this._render();
   }
   _render() {
-    var _a6;
+    var _a;
     const root = this.shadowRoot;
     if (!root) return;
-    const entityId = (_a6 = this._context) == null ? void 0 : _a6.entity_id;
+    const entityId = (_a = this._context) == null ? void 0 : _a.entity_id;
     const state = entityId && this._hass ? this._hass.states[entityId] : void 0;
     const facts = progressFacts(state);
     const key = progressKey(facts, this._language());
@@ -467,599 +469,6 @@ function pickerDescription(language2) {
   return (language2 || "en").toLowerCase().startsWith("de") ? "Level, Punkte, Serie und die offene Aufgabe eines LernTausch-Kindes" : "Level, points, streak and the open challenge of one LernTausch child";
 }
 
-// node_modules/@lit/reactive-element/css-tag.js
-var t = globalThis;
-var e = t.ShadowRoot && (void 0 === t.ShadyCSS || t.ShadyCSS.nativeShadow) && "adoptedStyleSheets" in Document.prototype && "replace" in CSSStyleSheet.prototype;
-var s = /* @__PURE__ */ Symbol();
-var o = /* @__PURE__ */ new WeakMap();
-var n = class {
-  constructor(t3, e4, o5) {
-    if (this._$cssResult$ = true, o5 !== s) throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");
-    this.cssText = t3, this.t = e4;
-  }
-  get styleSheet() {
-    let t3 = this.o;
-    const s4 = this.t;
-    if (e && void 0 === t3) {
-      const e4 = void 0 !== s4 && 1 === s4.length;
-      e4 && (t3 = o.get(s4)), void 0 === t3 && ((this.o = t3 = new CSSStyleSheet()).replaceSync(this.cssText), e4 && o.set(s4, t3));
-    }
-    return t3;
-  }
-  toString() {
-    return this.cssText;
-  }
-};
-var r = (t3) => new n("string" == typeof t3 ? t3 : t3 + "", void 0, s);
-var i = (t3, ...e4) => {
-  const o5 = 1 === t3.length ? t3[0] : e4.reduce((e5, s4, o6) => e5 + ((t4) => {
-    if (true === t4._$cssResult$) return t4.cssText;
-    if ("number" == typeof t4) return t4;
-    throw Error("Value passed to 'css' function must be a 'css' function result: " + t4 + ". Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.");
-  })(s4) + t3[o6 + 1], t3[0]);
-  return new n(o5, t3, s);
-};
-var S = (s4, o5) => {
-  if (e) s4.adoptedStyleSheets = o5.map((t3) => t3 instanceof CSSStyleSheet ? t3 : t3.styleSheet);
-  else for (const e4 of o5) {
-    const o6 = document.createElement("style"), n4 = t.litNonce;
-    void 0 !== n4 && o6.setAttribute("nonce", n4), o6.textContent = e4.cssText, s4.appendChild(o6);
-  }
-};
-var c = e ? (t3) => t3 : (t3) => t3 instanceof CSSStyleSheet ? ((t4) => {
-  let e4 = "";
-  for (const s4 of t4.cssRules) e4 += s4.cssText;
-  return r(e4);
-})(t3) : t3;
-
-// node_modules/@lit/reactive-element/reactive-element.js
-var { is: i2, defineProperty: e2, getOwnPropertyDescriptor: h, getOwnPropertyNames: r2, getOwnPropertySymbols: o2, getPrototypeOf: n2 } = Object;
-var a = globalThis;
-var c2 = a.trustedTypes;
-var l = c2 ? c2.emptyScript : "";
-var p = a.reactiveElementPolyfillSupport;
-var d = (t3, s4) => t3;
-var u = { toAttribute(t3, s4) {
-  switch (s4) {
-    case Boolean:
-      t3 = t3 ? l : null;
-      break;
-    case Object:
-    case Array:
-      t3 = null == t3 ? t3 : JSON.stringify(t3);
-  }
-  return t3;
-}, fromAttribute(t3, s4) {
-  let i5 = t3;
-  switch (s4) {
-    case Boolean:
-      i5 = null !== t3;
-      break;
-    case Number:
-      i5 = null === t3 ? null : Number(t3);
-      break;
-    case Object:
-    case Array:
-      try {
-        i5 = JSON.parse(t3);
-      } catch (t4) {
-        i5 = null;
-      }
-  }
-  return i5;
-} };
-var f = (t3, s4) => !i2(t3, s4);
-var b = { attribute: true, type: String, converter: u, reflect: false, useDefault: false, hasChanged: f };
-var _a, _b;
-(_a = Symbol.metadata) != null ? _a : Symbol.metadata = /* @__PURE__ */ Symbol("metadata"), (_b = a.litPropertyMetadata) != null ? _b : a.litPropertyMetadata = /* @__PURE__ */ new WeakMap();
-var y = class extends HTMLElement {
-  static addInitializer(t3) {
-    var _a6;
-    this._$Ei(), ((_a6 = this.l) != null ? _a6 : this.l = []).push(t3);
-  }
-  static get observedAttributes() {
-    return this.finalize(), this._$Eh && [...this._$Eh.keys()];
-  }
-  static createProperty(t3, s4 = b) {
-    if (s4.state && (s4.attribute = false), this._$Ei(), this.prototype.hasOwnProperty(t3) && ((s4 = Object.create(s4)).wrapped = true), this.elementProperties.set(t3, s4), !s4.noAccessor) {
-      const i5 = /* @__PURE__ */ Symbol(), h3 = this.getPropertyDescriptor(t3, i5, s4);
-      void 0 !== h3 && e2(this.prototype, t3, h3);
-    }
-  }
-  static getPropertyDescriptor(t3, s4, i5) {
-    var _a6;
-    const { get: e4, set: r4 } = (_a6 = h(this.prototype, t3)) != null ? _a6 : { get() {
-      return this[s4];
-    }, set(t4) {
-      this[s4] = t4;
-    } };
-    return { get: e4, set(s5) {
-      const h3 = e4 == null ? void 0 : e4.call(this);
-      r4 == null ? void 0 : r4.call(this, s5), this.requestUpdate(t3, h3, i5);
-    }, configurable: true, enumerable: true };
-  }
-  static getPropertyOptions(t3) {
-    var _a6;
-    return (_a6 = this.elementProperties.get(t3)) != null ? _a6 : b;
-  }
-  static _$Ei() {
-    if (this.hasOwnProperty(d("elementProperties"))) return;
-    const t3 = n2(this);
-    t3.finalize(), void 0 !== t3.l && (this.l = [...t3.l]), this.elementProperties = new Map(t3.elementProperties);
-  }
-  static finalize() {
-    if (this.hasOwnProperty(d("finalized"))) return;
-    if (this.finalized = true, this._$Ei(), this.hasOwnProperty(d("properties"))) {
-      const t4 = this.properties, s4 = [...r2(t4), ...o2(t4)];
-      for (const i5 of s4) this.createProperty(i5, t4[i5]);
-    }
-    const t3 = this[Symbol.metadata];
-    if (null !== t3) {
-      const s4 = litPropertyMetadata.get(t3);
-      if (void 0 !== s4) for (const [t4, i5] of s4) this.elementProperties.set(t4, i5);
-    }
-    this._$Eh = /* @__PURE__ */ new Map();
-    for (const [t4, s4] of this.elementProperties) {
-      const i5 = this._$Eu(t4, s4);
-      void 0 !== i5 && this._$Eh.set(i5, t4);
-    }
-    this.elementStyles = this.finalizeStyles(this.styles);
-  }
-  static finalizeStyles(s4) {
-    const i5 = [];
-    if (Array.isArray(s4)) {
-      const e4 = new Set(s4.flat(1 / 0).reverse());
-      for (const s5 of e4) i5.unshift(c(s5));
-    } else void 0 !== s4 && i5.push(c(s4));
-    return i5;
-  }
-  static _$Eu(t3, s4) {
-    const i5 = s4.attribute;
-    return false === i5 ? void 0 : "string" == typeof i5 ? i5 : "string" == typeof t3 ? t3.toLowerCase() : void 0;
-  }
-  constructor() {
-    super(), this._$Ep = void 0, this.isUpdatePending = false, this.hasUpdated = false, this._$Em = null, this._$Ev();
-  }
-  _$Ev() {
-    var _a6;
-    this._$ES = new Promise((t3) => this.enableUpdating = t3), this._$AL = /* @__PURE__ */ new Map(), this._$E_(), this.requestUpdate(), (_a6 = this.constructor.l) == null ? void 0 : _a6.forEach((t3) => t3(this));
-  }
-  addController(t3) {
-    var _a6, _b2;
-    ((_a6 = this._$EO) != null ? _a6 : this._$EO = /* @__PURE__ */ new Set()).add(t3), void 0 !== this.renderRoot && this.isConnected && ((_b2 = t3.hostConnected) == null ? void 0 : _b2.call(t3));
-  }
-  removeController(t3) {
-    var _a6;
-    (_a6 = this._$EO) == null ? void 0 : _a6.delete(t3);
-  }
-  _$E_() {
-    const t3 = /* @__PURE__ */ new Map(), s4 = this.constructor.elementProperties;
-    for (const i5 of s4.keys()) this.hasOwnProperty(i5) && (t3.set(i5, this[i5]), delete this[i5]);
-    t3.size > 0 && (this._$Ep = t3);
-  }
-  createRenderRoot() {
-    var _a6;
-    const t3 = (_a6 = this.shadowRoot) != null ? _a6 : this.attachShadow(this.constructor.shadowRootOptions);
-    return S(t3, this.constructor.elementStyles), t3;
-  }
-  connectedCallback() {
-    var _a6, _b2;
-    (_a6 = this.renderRoot) != null ? _a6 : this.renderRoot = this.createRenderRoot(), this.enableUpdating(true), (_b2 = this._$EO) == null ? void 0 : _b2.forEach((t3) => {
-      var _a7;
-      return (_a7 = t3.hostConnected) == null ? void 0 : _a7.call(t3);
-    });
-  }
-  enableUpdating(t3) {
-  }
-  disconnectedCallback() {
-    var _a6;
-    (_a6 = this._$EO) == null ? void 0 : _a6.forEach((t3) => {
-      var _a7;
-      return (_a7 = t3.hostDisconnected) == null ? void 0 : _a7.call(t3);
-    });
-  }
-  attributeChangedCallback(t3, s4, i5) {
-    this._$AK(t3, i5);
-  }
-  _$ET(t3, s4) {
-    var _a6;
-    const i5 = this.constructor.elementProperties.get(t3), e4 = this.constructor._$Eu(t3, i5);
-    if (void 0 !== e4 && true === i5.reflect) {
-      const h3 = (void 0 !== ((_a6 = i5.converter) == null ? void 0 : _a6.toAttribute) ? i5.converter : u).toAttribute(s4, i5.type);
-      this._$Em = t3, null == h3 ? this.removeAttribute(e4) : this.setAttribute(e4, h3), this._$Em = null;
-    }
-  }
-  _$AK(t3, s4) {
-    var _a6, _b2, _c;
-    const i5 = this.constructor, e4 = i5._$Eh.get(t3);
-    if (void 0 !== e4 && this._$Em !== e4) {
-      const t4 = i5.getPropertyOptions(e4), h3 = "function" == typeof t4.converter ? { fromAttribute: t4.converter } : void 0 !== ((_a6 = t4.converter) == null ? void 0 : _a6.fromAttribute) ? t4.converter : u;
-      this._$Em = e4;
-      const r4 = h3.fromAttribute(s4, t4.type);
-      this[e4] = (_c = r4 != null ? r4 : (_b2 = this._$Ej) == null ? void 0 : _b2.get(e4)) != null ? _c : r4, this._$Em = null;
-    }
-  }
-  requestUpdate(t3, s4, i5, e4 = false, h3) {
-    var _a6, _b2;
-    if (void 0 !== t3) {
-      const r4 = this.constructor;
-      if (false === e4 && (h3 = this[t3]), i5 != null ? i5 : i5 = r4.getPropertyOptions(t3), !(((_a6 = i5.hasChanged) != null ? _a6 : f)(h3, s4) || i5.useDefault && i5.reflect && h3 === ((_b2 = this._$Ej) == null ? void 0 : _b2.get(t3)) && !this.hasAttribute(r4._$Eu(t3, i5)))) return;
-      this.C(t3, s4, i5);
-    }
-    false === this.isUpdatePending && (this._$ES = this._$EP());
-  }
-  C(t3, s4, { useDefault: i5, reflect: e4, wrapped: h3 }, r4) {
-    var _a6, _b2, _c;
-    i5 && !((_a6 = this._$Ej) != null ? _a6 : this._$Ej = /* @__PURE__ */ new Map()).has(t3) && (this._$Ej.set(t3, (_b2 = r4 != null ? r4 : s4) != null ? _b2 : this[t3]), true !== h3 || void 0 !== r4) || (this._$AL.has(t3) || (this.hasUpdated || i5 || (s4 = void 0), this._$AL.set(t3, s4)), true === e4 && this._$Em !== t3 && ((_c = this._$Eq) != null ? _c : this._$Eq = /* @__PURE__ */ new Set()).add(t3));
-  }
-  async _$EP() {
-    this.isUpdatePending = true;
-    try {
-      await this._$ES;
-    } catch (t4) {
-      Promise.reject(t4);
-    }
-    const t3 = this.scheduleUpdate();
-    return null != t3 && await t3, !this.isUpdatePending;
-  }
-  scheduleUpdate() {
-    return this.performUpdate();
-  }
-  performUpdate() {
-    var _a6, _b2;
-    if (!this.isUpdatePending) return;
-    if (!this.hasUpdated) {
-      if ((_a6 = this.renderRoot) != null ? _a6 : this.renderRoot = this.createRenderRoot(), this._$Ep) {
-        for (const [t5, s5] of this._$Ep) this[t5] = s5;
-        this._$Ep = void 0;
-      }
-      const t4 = this.constructor.elementProperties;
-      if (t4.size > 0) for (const [s5, i5] of t4) {
-        const { wrapped: t5 } = i5, e4 = this[s5];
-        true !== t5 || this._$AL.has(s5) || void 0 === e4 || this.C(s5, void 0, i5, e4);
-      }
-    }
-    let t3 = false;
-    const s4 = this._$AL;
-    try {
-      t3 = this.shouldUpdate(s4), t3 ? (this.willUpdate(s4), (_b2 = this._$EO) == null ? void 0 : _b2.forEach((t4) => {
-        var _a7;
-        return (_a7 = t4.hostUpdate) == null ? void 0 : _a7.call(t4);
-      }), this.update(s4)) : this._$EM();
-    } catch (s5) {
-      throw t3 = false, this._$EM(), s5;
-    }
-    t3 && this._$AE(s4);
-  }
-  willUpdate(t3) {
-  }
-  _$AE(t3) {
-    var _a6;
-    (_a6 = this._$EO) == null ? void 0 : _a6.forEach((t4) => {
-      var _a7;
-      return (_a7 = t4.hostUpdated) == null ? void 0 : _a7.call(t4);
-    }), this.hasUpdated || (this.hasUpdated = true, this.firstUpdated(t3)), this.updated(t3);
-  }
-  _$EM() {
-    this._$AL = /* @__PURE__ */ new Map(), this.isUpdatePending = false;
-  }
-  get updateComplete() {
-    return this.getUpdateComplete();
-  }
-  getUpdateComplete() {
-    return this._$ES;
-  }
-  shouldUpdate(t3) {
-    return true;
-  }
-  update(t3) {
-    this._$Eq && (this._$Eq = this._$Eq.forEach((t4) => this._$ET(t4, this[t4]))), this._$EM();
-  }
-  updated(t3) {
-  }
-  firstUpdated(t3) {
-  }
-};
-var _a2;
-y.elementStyles = [], y.shadowRootOptions = { mode: "open" }, y[d("elementProperties")] = /* @__PURE__ */ new Map(), y[d("finalized")] = /* @__PURE__ */ new Map(), p == null ? void 0 : p({ ReactiveElement: y }), ((_a2 = a.reactiveElementVersions) != null ? _a2 : a.reactiveElementVersions = []).push("2.1.2");
-
-// node_modules/lit-html/lit-html.js
-var t2 = globalThis;
-var i3 = (t3) => t3;
-var s2 = t2.trustedTypes;
-var e3 = s2 ? s2.createPolicy("lit-html", { createHTML: (t3) => t3 }) : void 0;
-var h2 = "$lit$";
-var o3 = `lit$${Math.random().toFixed(9).slice(2)}$`;
-var n3 = "?" + o3;
-var r3 = `<${n3}>`;
-var l2 = document;
-var c3 = () => l2.createComment("");
-var a2 = (t3) => null === t3 || "object" != typeof t3 && "function" != typeof t3;
-var u2 = Array.isArray;
-var d2 = (t3) => u2(t3) || "function" == typeof (t3 == null ? void 0 : t3[Symbol.iterator]);
-var f2 = "[ 	\n\f\r]";
-var v = /<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g;
-var _ = /-->/g;
-var m = />/g;
-var p2 = RegExp(`>|${f2}(?:([^\\s"'>=/]+)(${f2}*=${f2}*(?:[^ 	
-\f\r"'\`<>=]|("|')|))|$)`, "g");
-var g = /'/g;
-var $ = /"/g;
-var y2 = /^(?:script|style|textarea|title)$/i;
-var x = (t3) => (i5, ...s4) => ({ _$litType$: t3, strings: i5, values: s4 });
-var b2 = x(1);
-var E = /* @__PURE__ */ Symbol.for("lit-noChange");
-var A = /* @__PURE__ */ Symbol.for("lit-nothing");
-var C = /* @__PURE__ */ new WeakMap();
-var P = l2.createTreeWalker(l2, 129);
-function V(t3, i5) {
-  if (!u2(t3) || !t3.hasOwnProperty("raw")) throw Error("invalid template strings array");
-  return void 0 !== e3 ? e3.createHTML(i5) : i5;
-}
-var N = (t3, i5) => {
-  const s4 = t3.length - 1, e4 = [];
-  let n4, l3 = 2 === i5 ? "<svg>" : 3 === i5 ? "<math>" : "", c4 = v;
-  for (let i6 = 0; i6 < s4; i6++) {
-    const s5 = t3[i6];
-    let a3, u3, d3 = -1, f3 = 0;
-    for (; f3 < s5.length && (c4.lastIndex = f3, u3 = c4.exec(s5), null !== u3); ) f3 = c4.lastIndex, c4 === v ? "!--" === u3[1] ? c4 = _ : void 0 !== u3[1] ? c4 = m : void 0 !== u3[2] ? (y2.test(u3[2]) && (n4 = RegExp("</" + u3[2], "g")), c4 = p2) : void 0 !== u3[3] && (c4 = p2) : c4 === p2 ? ">" === u3[0] ? (c4 = n4 != null ? n4 : v, d3 = -1) : void 0 === u3[1] ? d3 = -2 : (d3 = c4.lastIndex - u3[2].length, a3 = u3[1], c4 = void 0 === u3[3] ? p2 : '"' === u3[3] ? $ : g) : c4 === $ || c4 === g ? c4 = p2 : c4 === _ || c4 === m ? c4 = v : (c4 = p2, n4 = void 0);
-    const x2 = c4 === p2 && t3[i6 + 1].startsWith("/>") ? " " : "";
-    l3 += c4 === v ? s5 + r3 : d3 >= 0 ? (e4.push(a3), s5.slice(0, d3) + h2 + s5.slice(d3) + o3 + x2) : s5 + o3 + (-2 === d3 ? i6 : x2);
-  }
-  return [V(t3, l3 + (t3[s4] || "<?>") + (2 === i5 ? "</svg>" : 3 === i5 ? "</math>" : "")), e4];
-};
-var S2 = class _S {
-  constructor({ strings: t3, _$litType$: i5 }, e4) {
-    let r4;
-    this.parts = [];
-    let l3 = 0, a3 = 0;
-    const u3 = t3.length - 1, d3 = this.parts, [f3, v2] = N(t3, i5);
-    if (this.el = _S.createElement(f3, e4), P.currentNode = this.el.content, 2 === i5 || 3 === i5) {
-      const t4 = this.el.content.firstChild;
-      t4.replaceWith(...t4.childNodes);
-    }
-    for (; null !== (r4 = P.nextNode()) && d3.length < u3; ) {
-      if (1 === r4.nodeType) {
-        if (r4.hasAttributes()) for (const t4 of r4.getAttributeNames()) if (t4.endsWith(h2)) {
-          const i6 = v2[a3++], s4 = r4.getAttribute(t4).split(o3), e5 = /([.?@])?(.*)/.exec(i6);
-          d3.push({ type: 1, index: l3, name: e5[2], strings: s4, ctor: "." === e5[1] ? I : "?" === e5[1] ? L : "@" === e5[1] ? z : H }), r4.removeAttribute(t4);
-        } else t4.startsWith(o3) && (d3.push({ type: 6, index: l3 }), r4.removeAttribute(t4));
-        if (y2.test(r4.tagName)) {
-          const t4 = r4.textContent.split(o3), i6 = t4.length - 1;
-          if (i6 > 0) {
-            r4.textContent = s2 ? s2.emptyScript : "";
-            for (let s4 = 0; s4 < i6; s4++) r4.append(t4[s4], c3()), P.nextNode(), d3.push({ type: 2, index: ++l3 });
-            r4.append(t4[i6], c3());
-          }
-        }
-      } else if (8 === r4.nodeType) if (r4.data === n3) d3.push({ type: 2, index: l3 });
-      else {
-        let t4 = -1;
-        for (; -1 !== (t4 = r4.data.indexOf(o3, t4 + 1)); ) d3.push({ type: 7, index: l3 }), t4 += o3.length - 1;
-      }
-      l3++;
-    }
-  }
-  static createElement(t3, i5) {
-    const s4 = l2.createElement("template");
-    return s4.innerHTML = t3, s4;
-  }
-};
-function M(t3, i5, s4 = t3, e4) {
-  var _a6, _b2, _c;
-  if (i5 === E) return i5;
-  let h3 = void 0 !== e4 ? (_a6 = s4._$Co) == null ? void 0 : _a6[e4] : s4._$Cl;
-  const o5 = a2(i5) ? void 0 : i5._$litDirective$;
-  return (h3 == null ? void 0 : h3.constructor) !== o5 && ((_b2 = h3 == null ? void 0 : h3._$AO) == null ? void 0 : _b2.call(h3, false), void 0 === o5 ? h3 = void 0 : (h3 = new o5(t3), h3._$AT(t3, s4, e4)), void 0 !== e4 ? ((_c = s4._$Co) != null ? _c : s4._$Co = [])[e4] = h3 : s4._$Cl = h3), void 0 !== h3 && (i5 = M(t3, h3._$AS(t3, i5.values), h3, e4)), i5;
-}
-var R = class {
-  constructor(t3, i5) {
-    this._$AV = [], this._$AN = void 0, this._$AD = t3, this._$AM = i5;
-  }
-  get parentNode() {
-    return this._$AM.parentNode;
-  }
-  get _$AU() {
-    return this._$AM._$AU;
-  }
-  u(t3) {
-    var _a6;
-    const { el: { content: i5 }, parts: s4 } = this._$AD, e4 = ((_a6 = t3 == null ? void 0 : t3.creationScope) != null ? _a6 : l2).importNode(i5, true);
-    P.currentNode = e4;
-    let h3 = P.nextNode(), o5 = 0, n4 = 0, r4 = s4[0];
-    for (; void 0 !== r4; ) {
-      if (o5 === r4.index) {
-        let i6;
-        2 === r4.type ? i6 = new k(h3, h3.nextSibling, this, t3) : 1 === r4.type ? i6 = new r4.ctor(h3, r4.name, r4.strings, this, t3) : 6 === r4.type && (i6 = new Z(h3, this, t3)), this._$AV.push(i6), r4 = s4[++n4];
-      }
-      o5 !== (r4 == null ? void 0 : r4.index) && (h3 = P.nextNode(), o5++);
-    }
-    return P.currentNode = l2, e4;
-  }
-  p(t3) {
-    let i5 = 0;
-    for (const s4 of this._$AV) void 0 !== s4 && (void 0 !== s4.strings ? (s4._$AI(t3, s4, i5), i5 += s4.strings.length - 2) : s4._$AI(t3[i5])), i5++;
-  }
-};
-var k = class _k {
-  get _$AU() {
-    var _a6, _b2;
-    return (_b2 = (_a6 = this._$AM) == null ? void 0 : _a6._$AU) != null ? _b2 : this._$Cv;
-  }
-  constructor(t3, i5, s4, e4) {
-    var _a6;
-    this.type = 2, this._$AH = A, this._$AN = void 0, this._$AA = t3, this._$AB = i5, this._$AM = s4, this.options = e4, this._$Cv = (_a6 = e4 == null ? void 0 : e4.isConnected) != null ? _a6 : true;
-  }
-  get parentNode() {
-    let t3 = this._$AA.parentNode;
-    const i5 = this._$AM;
-    return void 0 !== i5 && 11 === (t3 == null ? void 0 : t3.nodeType) && (t3 = i5.parentNode), t3;
-  }
-  get startNode() {
-    return this._$AA;
-  }
-  get endNode() {
-    return this._$AB;
-  }
-  _$AI(t3, i5 = this) {
-    t3 = M(this, t3, i5), a2(t3) ? t3 === A || null == t3 || "" === t3 ? (this._$AH !== A && this._$AR(), this._$AH = A) : t3 !== this._$AH && t3 !== E && this._(t3) : void 0 !== t3._$litType$ ? this.$(t3) : void 0 !== t3.nodeType ? this.T(t3) : d2(t3) ? this.k(t3) : this._(t3);
-  }
-  O(t3) {
-    return this._$AA.parentNode.insertBefore(t3, this._$AB);
-  }
-  T(t3) {
-    this._$AH !== t3 && (this._$AR(), this._$AH = this.O(t3));
-  }
-  _(t3) {
-    this._$AH !== A && a2(this._$AH) ? this._$AA.nextSibling.data = t3 : this.T(l2.createTextNode(t3)), this._$AH = t3;
-  }
-  $(t3) {
-    var _a6;
-    const { values: i5, _$litType$: s4 } = t3, e4 = "number" == typeof s4 ? this._$AC(t3) : (void 0 === s4.el && (s4.el = S2.createElement(V(s4.h, s4.h[0]), this.options)), s4);
-    if (((_a6 = this._$AH) == null ? void 0 : _a6._$AD) === e4) this._$AH.p(i5);
-    else {
-      const t4 = new R(e4, this), s5 = t4.u(this.options);
-      t4.p(i5), this.T(s5), this._$AH = t4;
-    }
-  }
-  _$AC(t3) {
-    let i5 = C.get(t3.strings);
-    return void 0 === i5 && C.set(t3.strings, i5 = new S2(t3)), i5;
-  }
-  k(t3) {
-    u2(this._$AH) || (this._$AH = [], this._$AR());
-    const i5 = this._$AH;
-    let s4, e4 = 0;
-    for (const h3 of t3) e4 === i5.length ? i5.push(s4 = new _k(this.O(c3()), this.O(c3()), this, this.options)) : s4 = i5[e4], s4._$AI(h3), e4++;
-    e4 < i5.length && (this._$AR(s4 && s4._$AB.nextSibling, e4), i5.length = e4);
-  }
-  _$AR(t3 = this._$AA.nextSibling, s4) {
-    var _a6;
-    for ((_a6 = this._$AP) == null ? void 0 : _a6.call(this, false, true, s4); t3 !== this._$AB; ) {
-      const s5 = i3(t3).nextSibling;
-      i3(t3).remove(), t3 = s5;
-    }
-  }
-  setConnected(t3) {
-    var _a6;
-    void 0 === this._$AM && (this._$Cv = t3, (_a6 = this._$AP) == null ? void 0 : _a6.call(this, t3));
-  }
-};
-var H = class {
-  get tagName() {
-    return this.element.tagName;
-  }
-  get _$AU() {
-    return this._$AM._$AU;
-  }
-  constructor(t3, i5, s4, e4, h3) {
-    this.type = 1, this._$AH = A, this._$AN = void 0, this.element = t3, this.name = i5, this._$AM = e4, this.options = h3, s4.length > 2 || "" !== s4[0] || "" !== s4[1] ? (this._$AH = Array(s4.length - 1).fill(new String()), this.strings = s4) : this._$AH = A;
-  }
-  _$AI(t3, i5 = this, s4, e4) {
-    const h3 = this.strings;
-    let o5 = false;
-    if (void 0 === h3) t3 = M(this, t3, i5, 0), o5 = !a2(t3) || t3 !== this._$AH && t3 !== E, o5 && (this._$AH = t3);
-    else {
-      const e5 = t3;
-      let n4, r4;
-      for (t3 = h3[0], n4 = 0; n4 < h3.length - 1; n4++) r4 = M(this, e5[s4 + n4], i5, n4), r4 === E && (r4 = this._$AH[n4]), o5 || (o5 = !a2(r4) || r4 !== this._$AH[n4]), r4 === A ? t3 = A : t3 !== A && (t3 += (r4 != null ? r4 : "") + h3[n4 + 1]), this._$AH[n4] = r4;
-    }
-    o5 && !e4 && this.j(t3);
-  }
-  j(t3) {
-    t3 === A ? this.element.removeAttribute(this.name) : this.element.setAttribute(this.name, t3 != null ? t3 : "");
-  }
-};
-var I = class extends H {
-  constructor() {
-    super(...arguments), this.type = 3;
-  }
-  j(t3) {
-    this.element[this.name] = t3 === A ? void 0 : t3;
-  }
-};
-var L = class extends H {
-  constructor() {
-    super(...arguments), this.type = 4;
-  }
-  j(t3) {
-    this.element.toggleAttribute(this.name, !!t3 && t3 !== A);
-  }
-};
-var z = class extends H {
-  constructor(t3, i5, s4, e4, h3) {
-    super(t3, i5, s4, e4, h3), this.type = 5;
-  }
-  _$AI(t3, i5 = this) {
-    var _a6;
-    if ((t3 = (_a6 = M(this, t3, i5, 0)) != null ? _a6 : A) === E) return;
-    const s4 = this._$AH, e4 = t3 === A && s4 !== A || t3.capture !== s4.capture || t3.once !== s4.once || t3.passive !== s4.passive, h3 = t3 !== A && (s4 === A || e4);
-    e4 && this.element.removeEventListener(this.name, this, s4), h3 && this.element.addEventListener(this.name, this, t3), this._$AH = t3;
-  }
-  handleEvent(t3) {
-    var _a6, _b2;
-    "function" == typeof this._$AH ? this._$AH.call((_b2 = (_a6 = this.options) == null ? void 0 : _a6.host) != null ? _b2 : this.element, t3) : this._$AH.handleEvent(t3);
-  }
-};
-var Z = class {
-  constructor(t3, i5, s4) {
-    this.element = t3, this.type = 6, this._$AN = void 0, this._$AM = i5, this.options = s4;
-  }
-  get _$AU() {
-    return this._$AM._$AU;
-  }
-  _$AI(t3) {
-    M(this, t3);
-  }
-};
-var B = t2.litHtmlPolyfillSupport;
-var _a3;
-B == null ? void 0 : B(S2, k), ((_a3 = t2.litHtmlVersions) != null ? _a3 : t2.litHtmlVersions = []).push("3.3.3");
-var D = (t3, i5, s4) => {
-  var _a6, _b2;
-  const e4 = (_a6 = s4 == null ? void 0 : s4.renderBefore) != null ? _a6 : i5;
-  let h3 = e4._$litPart$;
-  if (void 0 === h3) {
-    const t4 = (_b2 = s4 == null ? void 0 : s4.renderBefore) != null ? _b2 : null;
-    e4._$litPart$ = h3 = new k(i5.insertBefore(c3(), t4), t4, void 0, s4 != null ? s4 : {});
-  }
-  return h3._$AI(t3), h3;
-};
-
-// node_modules/lit-element/lit-element.js
-var s3 = globalThis;
-var i4 = class extends y {
-  constructor() {
-    super(...arguments), this.renderOptions = { host: this }, this._$Do = void 0;
-  }
-  createRenderRoot() {
-    var _a6, _b2;
-    const t3 = super.createRenderRoot();
-    return (_b2 = (_a6 = this.renderOptions).renderBefore) != null ? _b2 : _a6.renderBefore = t3.firstChild, t3;
-  }
-  update(t3) {
-    const r4 = this.render();
-    this.hasUpdated || (this.renderOptions.isConnected = this.isConnected), super.update(t3), this._$Do = D(r4, this.renderRoot, this.renderOptions);
-  }
-  connectedCallback() {
-    var _a6;
-    super.connectedCallback(), (_a6 = this._$Do) == null ? void 0 : _a6.setConnected(true);
-  }
-  disconnectedCallback() {
-    var _a6;
-    super.disconnectedCallback(), (_a6 = this._$Do) == null ? void 0 : _a6.setConnected(false);
-  }
-  render() {
-    return E;
-  }
-};
-var _a4;
-i4._$litElement$ = true, i4["finalized"] = true, (_a4 = s3.litElementHydrateSupport) == null ? void 0 : _a4.call(s3, { LitElement: i4 });
-var o4 = s3.litElementPolyfillSupport;
-o4 == null ? void 0 : o4({ LitElement: i4 });
-var _a5;
-((_a5 = s3.litElementVersions) != null ? _a5 : s3.litElementVersions = []).push("4.2.2");
-
 // src/card-pin.ts
 function pinKey(config) {
   const scope = (config == null ? void 0 : config.child_entity) || (config == null ? void 0 : config.child_id) || "unknown";
@@ -1069,19 +478,17 @@ function pinUnlocked(config) {
   if (!(config == null ? void 0 : config.pin)) return true;
   try {
     return window.sessionStorage.getItem(pinKey(config)) === "1";
-  } catch (e4) {
+  } catch (e) {
     return false;
   }
 }
 function rememberUnlock(config) {
   try {
     window.sessionStorage.setItem(pinKey(config), "1");
-  } catch (e4) {
+  } catch (e) {
   }
 }
-
-// src/ui/base-element.ts
-var LernTauschElement = class extends i4 {
+var LernTauschElement = class extends LitElement {
   constructor() {
     super(...arguments);
     /** Whether an action is running (the buttons are disabled meanwhile). */
@@ -1118,12 +525,12 @@ var LernTauschElement = class extends i4 {
     void this._start();
   }
   disconnectedCallback() {
-    var _a6;
+    var _a;
     if (this._refreshTimer) {
       window.clearTimeout(this._refreshTimer);
       this._refreshTimer = void 0;
     }
-    (_a6 = this._unsub) == null ? void 0 : _a6.call(this);
+    (_a = this._unsub) == null ? void 0 : _a.call(this);
     this._unsub = void 0;
     super.disconnectedCallback();
   }
@@ -1153,7 +560,7 @@ var LernTauschElement = class extends i4 {
       this._unsub = await hass.connection.subscribeMessage((message) => {
         this._onEvent(message);
       }, { type: "lerntausch/subscribe_state" });
-    } catch (e4) {
+    } catch (e) {
     } finally {
       this._subscribing = false;
     }
@@ -1216,9 +623,7 @@ LernTauschElement.properties = {
   _busy: { state: true },
   _note: { state: true }
 };
-
-// src/ui/theme.ts
-var tokens = i`
+var tokens = css`
   :host {
     /* The colours of the Home Assistant theme. */
     --lt-primary: var(--primary-color, #03a9f4);
@@ -1242,7 +647,7 @@ var tokens = i`
     --lt-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 4px 16px rgba(0, 0, 0, 0.06);
   }
 `;
-var base = i`
+var base = css`
   * {
     box-sizing: border-box;
   }
@@ -1366,7 +771,7 @@ var base = i`
 
 // src/child-card/child-view.ts
 function buildChildView(document2, phases, now = /* @__PURE__ */ new Date()) {
-  var _a6, _b2, _c, _d, _e, _f, _g, _h, _i, _j, _k;
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
   const phase = phaseOf(document2);
   const exercise = document2 == null ? void 0 : document2.exercise;
   return {
@@ -1375,8 +780,8 @@ function buildChildView(document2, phases, now = /* @__PURE__ */ new Date()) {
     schoolType: document2 == null ? void 0 : document2.school_type,
     phase,
     phaseLabel: phases[phase] || phase,
-    level: (_a6 = document2 == null ? void 0 : document2.level) != null ? _a6 : 1,
-    points: (_b2 = document2 == null ? void 0 : document2.points) != null ? _b2 : 0,
+    level: (_a = document2 == null ? void 0 : document2.level) != null ? _a : 1,
+    points: (_b = document2 == null ? void 0 : document2.points) != null ? _b : 0,
     levelInto: (_c = document2 == null ? void 0 : document2.level_into) != null ? _c : 0,
     levelNeeded: (_d = document2 == null ? void 0 : document2.level_needed) != null ? _d : 0,
     levelProgress: clamp01((_e = document2 == null ? void 0 : document2.level_progress) != null ? _e : 0),
@@ -1421,8 +826,8 @@ function answerText(given, options2) {
   }
   if (Array.isArray(given)) {
     return given.map((one) => {
-      var _a6;
-      return typeof one === "number" ? (_a6 = options2 == null ? void 0 : options2[one]) != null ? _a6 : String(one) : String(one);
+      var _a;
+      return typeof one === "number" ? (_a = options2 == null ? void 0 : options2[one]) != null ? _a : String(one) : String(one);
     }).join(", ");
   }
   if (given === null || given === void 0) return "";
@@ -1435,7 +840,7 @@ function clamp01(value) {
 
 // src/child-card/child-card.ts
 var CHILD_CARD_TYPE = "lerntausch-child-card";
-var cardStyles = i`
+var cardStyles = css`
     :host {
       display: block;
     }
@@ -1779,9 +1184,9 @@ var LernTauschChildCard = class extends LernTauschElement {
     this._unlocked = pinUnlocked(this._config);
   }
   hassChanged() {
-    var _a6, _b2, _c;
+    var _a, _b, _c;
     const entity = this._config.child_entity;
-    const entry = entity ? (_c = (_b2 = (_a6 = this.hass) == null ? void 0 : _a6.entities) == null ? void 0 : _b2[entity]) == null ? void 0 : _c.config_entry_id : void 0;
+    const entry = entity ? (_c = (_b = (_a = this.hass) == null ? void 0 : _a.entities) == null ? void 0 : _b[entity]) == null ? void 0 : _c.config_entry_id : void 0;
     if (typeof entry === "string") this._entryId = entry;
   }
   /** The child the card shows: the one the document names, or the configured one. */
@@ -1807,10 +1212,10 @@ var LernTauschChildCard = class extends LernTauschElement {
   render() {
     if (!this._unlocked) return this._renderPin();
     const view = this._view();
-    return b2`
+    return html`
       <ha-card>
         <div class="lt">
-          ${this._note ? b2`<div class="note">${this._note}</div>` : A}
+          ${this._note ? html`<div class="note">${this._note}</div>` : nothing}
           ${this._renderHead(view)}
           ${this._renderProgress(view)}
           ${this._renderTask(view)}
@@ -1820,14 +1225,14 @@ var LernTauschChildCard = class extends LernTauschElement {
           ${this._renderFeedback()}
         </div>
       </ha-card>
-      ${this._celebrate ? b2`<div class="celebrate" aria-hidden="true"></div>` : A}
+      ${this._celebrate ? html`<div class="celebrate" aria-hidden="true"></div>` : nothing}
     `;
   }
   /** The head: the child, its level, its points and its streak. */
   _renderHead(view) {
     const { strings } = this.text;
     const name = view.name || this._config.title || "";
-    return b2`
+    return html`
       <div class="head">
         <div class="avatar" aria-hidden="true">${initials(name)}</div>
         <div class="who">
@@ -1842,14 +1247,14 @@ var LernTauschChildCard = class extends LernTauschElement {
           <span class="points">${view.points} ${strings.points}</span>
         </div>
       </div>
-      ${view.streak > 0 ? b2`<div class="streak">🔥 ${view.streak} ${strings.streakDays}</div>` : A}
+      ${view.streak > 0 ? html`<div class="streak">🔥 ${view.streak} ${strings.streakDays}</div>` : nothing}
     `;
   }
   /** The bar towards the next level. */
   _renderProgress(view) {
     const { strings } = this.text;
     const percent2 = Math.round(view.levelProgress * 100);
-    return b2`
+    return html`
       <div class="progress">
         <div
           class="bar"
@@ -1862,25 +1267,25 @@ var LernTauschChildCard = class extends LernTauschElement {
           <div class="fill" style="width: ${percent2}%"></div>
         </div>
         <div class="progress-note">
-          ${view.levelNeeded > 0 ? b2`${view.levelInto} / ${view.levelNeeded} ${strings.points}` : b2`${strings.level} ${view.level}`}
+          ${view.levelNeeded > 0 ? html`${view.levelInto} / ${view.levelNeeded} ${strings.points}` : html`${strings.level} ${view.level}`}
           <span class="spacer"></span>
-          ${view.goal > 0 ? b2`${strings.today}: ${view.today} / ${view.goal}` : b2`${strings.today}: ${view.today}`}
+          ${view.goal > 0 ? html`${strings.today}: ${view.today} / ${view.goal}` : html`${strings.today}: ${view.today}`}
         </div>
       </div>
     `;
   }
   /** The task: the picture, the question and the answer. */
   _renderTask(view) {
-    var _a6;
+    var _a;
     const { strings } = this.text;
     const challenge = view.challenge;
     if (!challenge) {
-      return b2`<div class="muted">${strings.noChallenge}</div>`;
+      return html`<div class="muted">${strings.noChallenge}</div>`;
     }
-    const options2 = ((_a6 = challenge.options) == null ? void 0 : _a6.length) ? b2`
+    const options2 = ((_a = challenge.options) == null ? void 0 : _a.length) ? html`
           <div class="options">
             ${challenge.options.map(
-      (option3, index) => b2`
+      (option3, index) => html`
                 <button
                   class="option"
                   data-answer=${option3}
@@ -1893,7 +1298,7 @@ var LernTauschChildCard = class extends LernTauschElement {
               `
     )}
           </div>
-        ` : b2`
+        ` : html`
           <form class="answer" @submit=${(event) => this._onSubmit(event)}>
             <input
               data-input="answer"
@@ -1908,16 +1313,16 @@ var LernTauschChildCard = class extends LernTauschElement {
             <button type="submit" ?disabled=${this._busy}>${strings.submit}</button>
           </form>
         `;
-    return b2`
+    return html`
       <div class="task">
-        ${challenge.image ? b2`<img class="task-image" src=${challenge.image} alt="" />` : A}
+        ${challenge.image ? html`<img class="task-image" src=${challenge.image} alt="" />` : nothing}
         <div class="question">${challenge.question}</div>
         ${options2}
         <div class="task-meta">
-          ${view.attemptsUsed !== void 0 && view.attemptsUsed !== null && view.maxAttempts !== void 0 && view.maxAttempts !== null ? b2`<span
+          ${view.attemptsUsed !== void 0 && view.attemptsUsed !== null && view.maxAttempts !== void 0 && view.maxAttempts !== null ? html`<span
                 >${strings.attempts} ${view.attemptsUsed + 1}/${view.maxAttempts}</span
-              >` : A}
-          ${view.remainingMinutes !== void 0 ? b2`<span>${strings.remaining} ${view.remainingMinutes} min</span>` : A}
+              >` : nothing}
+          ${view.remainingMinutes !== void 0 ? html`<span>${strings.remaining} ${view.remainingMinutes} min</span>` : nothing}
         </div>
       </div>
     `;
@@ -1926,7 +1331,7 @@ var LernTauschChildCard = class extends LernTauschElement {
   _renderState(view) {
     const { strings } = this.text;
     if (view.awaitingApproval) {
-      return b2`
+      return html`
         <div class="state waiting" role="status">
           <span class="icon">⏳</span>
           <div>
@@ -1937,7 +1342,7 @@ var LernTauschChildCard = class extends LernTauschElement {
       `;
     }
     if (view.denied) {
-      return b2`
+      return html`
         <div class="state refused" role="status">
           <span class="icon">✋</span>
           <div>
@@ -1948,18 +1353,18 @@ var LernTauschChildCard = class extends LernTauschElement {
       `;
     }
     if (view.locked) {
-      return b2`
+      return html`
         <div class="state locked" role="status">
           <span class="icon">⏳</span>
           <div>
             <div class="state-title">${strings.locked}</div>
-            ${view.lockedUntil ? b2`<div class="state-hint">${formatTime2(view.lockedUntil)}</div>` : A}
+            ${view.lockedUntil ? html`<div class="state-hint">${formatTime2(view.lockedUntil)}</div>` : nothing}
           </div>
         </div>
       `;
     }
     if (view.expired) {
-      return b2`
+      return html`
         <div class="state expired" role="status">
           <span class="icon">⌛</span>
           <div>
@@ -1970,7 +1375,7 @@ var LernTauschChildCard = class extends LernTauschElement {
       `;
     }
     if (view.idle) {
-      return b2`
+      return html`
         <div class="state done" role="status">
           <span class="icon">🎉</span>
           <div>
@@ -1979,15 +1384,15 @@ var LernTauschChildCard = class extends LernTauschElement {
         </div>
       `;
     }
-    return b2``;
+    return html``;
   }
   /** The exercise the child is working on and what it brings. */
   _renderExercise(view) {
     const { strings } = this.text;
     const exercise = view.exercise;
-    if (!exercise) return b2``;
+    if (!exercise) return html``;
     const percent2 = exercise.count ? Math.round(100 * exercise.right / exercise.count) : 0;
-    return b2`
+    return html`
       <div class="exercise">
         <div class="row">
           <span class="tag">${strings.exercise}</span>
@@ -2000,7 +1405,7 @@ var LernTauschChildCard = class extends LernTauschElement {
         <div class="bar small">
           <div class="fill" style="width: ${percent2}%"></div>
         </div>
-        ${view.reward ? b2`<div class="reward">${strings.reward}: ${view.reward}</div>` : A}
+        ${view.reward ? html`<div class="reward">${strings.reward}: ${view.reward}</div>` : nothing}
       </div>
     `;
   }
@@ -2008,12 +1413,12 @@ var LernTauschChildCard = class extends LernTauschElement {
   _renderBadges(view) {
     const { strings } = this.text;
     if (!view.badges.length) {
-      return b2`<div class="muted badges-empty">${strings.noBadges}</div>`;
+      return html`<div class="muted badges-empty">${strings.noBadges}</div>`;
     }
-    return b2`
+    return html`
       <div class="badges">
         ${view.badges.map(
-      (badge) => b2`
+      (badge) => html`
             <span class="badge" title=${badge.id}>
               <ha-icon icon=${badge.icon}></ha-icon>
             </span>
@@ -2025,21 +1430,21 @@ var LernTauschChildCard = class extends LernTauschElement {
   /** The verdict of the last answer and the errors. */
   _renderFeedback() {
     const { strings } = this.text;
-    return b2`
-      ${this._verdict ? b2`<div
+    return html`
+      ${this._verdict ? html`<div
             class="verdict ${this._verdict}"
             role="status"
             aria-live="polite"
           >
             ${this._verdict === "correct" ? strings.correct : strings.wrong}
-          </div>` : A}
-      ${this._error ? b2`<div class="error" role="alert">${strings.error}: ${this._error}</div>` : A}
+          </div>` : nothing}
+      ${this._error ? html`<div class="error" role="alert">${strings.error}: ${this._error}</div>` : nothing}
     `;
   }
   /** The PIN gate: the card shows nothing before it is opened. */
   _renderPin() {
     const { strings } = this.text;
-    return b2`
+    return html`
       <ha-card>
         <div class="lt">
           <form class="answer" @submit=${(event) => this._onPin(event)}>
@@ -2053,7 +1458,7 @@ var LernTauschChildCard = class extends LernTauschElement {
             />
             <button type="submit">${strings.unlock}</button>
           </form>
-          ${this._error ? b2`<div class="error" role="alert">${this._error}</div>` : A}
+          ${this._error ? html`<div class="error" role="alert">${this._error}</div>` : nothing}
         </div>
       </ha-card>
     `;
@@ -2080,8 +1485,8 @@ var LernTauschChildCard = class extends LernTauschElement {
   }
   /** Send the answer of the child. */
   async _submit(answer) {
-    var _a6;
-    const challenge = (_a6 = this._child()) == null ? void 0 : _a6.challenge;
+    var _a;
+    const challenge = (_a = this._child()) == null ? void 0 : _a.challenge;
     const trimmed = answer.trim();
     if (!challenge || !trimmed) return;
     this._answeredChallenge = challenge.id;
@@ -2153,7 +1558,7 @@ function formatTime2(value) {
       day: "2-digit",
       month: "2-digit"
     });
-  } catch (e4) {
+  } catch (e) {
     return date.toLocaleString();
   }
 }
@@ -2206,7 +1611,7 @@ function groupApprovals(approvals) {
   return groups;
 }
 function childRow(child, phases, week) {
-  var _a6, _b2, _c, _d, _e;
+  var _a, _b, _c, _d, _e;
   const phase = child.phase || "idle";
   return {
     childId: child.child_id || "",
@@ -2214,8 +1619,8 @@ function childRow(child, phases, week) {
     grade: child.grade,
     phase,
     phaseLabel: phases[phase] || phase,
-    level: (_a6 = child.level) != null ? _a6 : 1,
-    points: (_b2 = child.points) != null ? _b2 : 0,
+    level: (_a = child.level) != null ? _a : 1,
+    points: (_b = child.points) != null ? _b : 0,
     streak: (_c = child.day_streak) != null ? _c : 0,
     badges: child.badges || [],
     today: (_d = child.today) != null ? _d : 0,
@@ -2229,7 +1634,7 @@ function childRow(child, phases, week) {
 
 // src/parent-card/parent-card.ts
 var PARENT_CARD_TYPE = "lerntausch-parent-card";
-var cardStyles2 = i`
+var cardStyles2 = css`
   :host {
     display: block;
   }
@@ -2433,7 +1838,7 @@ var LernTauschParentCard = class extends LernTauschElement {
   render() {
     const view = this._view();
     if (!view.isParent) {
-      return b2`
+      return html`
         <ha-card>
           <div class="lt">
             <div class="muted">${this.text.strings.parentOnly}</div>
@@ -2441,16 +1846,16 @@ var LernTauschParentCard = class extends LernTauschElement {
         </ha-card>
       `;
     }
-    return b2`
+    return html`
       <ha-card>
         <div class="lt">
           ${this._renderHead(view)}
           ${this._renderApprovals(view)}
           ${this._renderChildren(view)}
           ${this._renderDecision()}
-          ${this._error ? b2`<div class="error" role="alert"
+          ${this._error ? html`<div class="error" role="alert"
                 >${this.text.strings.error}: ${this._error}</div
-              >` : A}
+              >` : nothing}
         </div>
       </ha-card>
     `;
@@ -2458,18 +1863,18 @@ var LernTauschParentCard = class extends LernTauschElement {
   /** The head: the title and how many answers wait. */
   _renderHead(view) {
     const { strings } = this.text;
-    return b2`
+    return html`
       <div class="head">
         <div class="name">${this._config.title || strings.children}</div>
         <span class="counter">${view.pending}</span>
         <span class="grow"></span>
-        ${view.pending > 0 ? b2`<button
+        ${view.pending > 0 ? html`<button
               class="secondary"
               ?disabled=${this._busy}
               @click=${() => this._approveAll(view)}
             >
               ${strings.approveAll}
-            </button>` : A}
+            </button>` : nothing}
       </div>
     `;
   }
@@ -2477,13 +1882,13 @@ var LernTauschParentCard = class extends LernTauschElement {
   _renderApprovals(view) {
     const { strings } = this.text;
     if (!view.groups.length) {
-      return b2`<div class="muted">${strings.noApprovals}</div>`;
+      return html`<div class="muted">${strings.noApprovals}</div>`;
     }
-    return b2`
+    return html`
       <div class="approvals">
         <div class="approvals-head">${strings.approvals}</div>
         ${view.groups.map(
-      (group) => b2`
+      (group) => html`
             <div class="group">
               <div class="group-name">${group.childName}</div>
               ${group.entries.map((entry) => this._renderApproval(entry))}
@@ -2496,15 +1901,15 @@ var LernTauschParentCard = class extends LernTauschElement {
   /** One waiting answer with its two decisions. */
   _renderApproval(entry) {
     const { strings } = this.text;
-    return b2`
+    return html`
       <div class="approval">
         <div class="question">${entry.question}</div>
         <div class="meta">
           <span>${strings.answer}: ${entry.answer}</span>
-          ${entry.attempts !== void 0 ? b2`<span>${strings.attempts} ${entry.attempts}</span>` : A}
-          ${entry.resolvedAt ? b2`<span>${formatTime3(entry.resolvedAt)}</span>` : A}
+          ${entry.attempts !== void 0 ? html`<span>${strings.attempts} ${entry.attempts}</span>` : nothing}
+          ${entry.resolvedAt ? html`<span>${formatTime3(entry.resolvedAt)}</span>` : nothing}
         </div>
-        ${entry.reward ? b2`<div class="reward">🔓 ${strings.unlockReward}: ${entry.reward}</div>` : A}
+        ${entry.reward ? html`<div class="reward">🔓 ${strings.unlockReward}: ${entry.reward}</div>` : nothing}
         <div class="actions">
           <button
             ?disabled=${this._busy}
@@ -2525,8 +1930,8 @@ var LernTauschParentCard = class extends LernTauschElement {
   }
   /** The children with their score and the week behind them. */
   _renderChildren(view) {
-    if (!view.children.length) return b2``;
-    return b2`
+    if (!view.children.length) return html``;
+    return html`
       <div class="children">
         ${view.children.map((child) => this._renderChild(child))}
       </div>
@@ -2536,26 +1941,26 @@ var LernTauschParentCard = class extends LernTauschElement {
   _renderChild(child) {
     const { strings } = this.text;
     const max = Math.max(1, ...child.week);
-    return b2`
+    return html`
       <div class="child">
         <div class="child-head">
           <span class="child-name">${child.name}</span>
           <span class="level">${strings.level} ${child.level}</span>
           <span class="points">${child.points} ${strings.points}</span>
-          ${child.streak > 0 ? b2`<span class="streak">🔥 ${child.streak}</span>` : A}
+          ${child.streak > 0 ? html`<span class="streak">🔥 ${child.streak}</span>` : nothing}
         </div>
         <div class="child-meta">
           <span class="phase ${child.locked ? "locked" : ""}">${child.phaseLabel}</span>
-          ${child.goal > 0 ? b2`<span>${strings.today}: ${child.today}/${child.goal}</span>` : A}
-          ${child.exercise ? b2`<span
+          ${child.goal > 0 ? html`<span>${strings.today}: ${child.today}/${child.goal}</span>` : nothing}
+          ${child.exercise ? html`<span
                 >${child.exercise.name}: ${child.exercise.right}/${child.exercise.required}
                 ${strings.exerciseProgress}</span
-              >` : A}
+              >` : nothing}
         </div>
-        ${child.week.length ? b2`
+        ${child.week.length ? html`
               <div class="week" aria-label=${strings.week}>
                 ${child.week.map(
-      (count2) => b2`
+      (count2) => html`
                     <span
                       class="day"
                       style="--lt-day: ${Math.round(100 * count2 / max)}%"
@@ -2564,7 +1969,7 @@ var LernTauschParentCard = class extends LernTauschElement {
                   `
     )}
               </div>
-            ` : A}
+            ` : nothing}
         <div class="actions">
           <button
             class="secondary"
@@ -2579,8 +1984,8 @@ var LernTauschParentCard = class extends LernTauschElement {
   }
   /** The announced outcome of the last decision. */
   _renderDecision() {
-    if (!this._decision) return b2``;
-    return b2`<div class="decision" role="status" aria-live="polite">${this._decision}</div>`;
+    if (!this._decision) return html``;
+    return html`<div class="decision" role="status" aria-live="polite">${this._decision}</div>`;
   }
   /** Decide about one waiting answer. */
   async _decide(challengeId, approve) {
@@ -2642,7 +2047,7 @@ function formatTime3(value) {
       day: "2-digit",
       month: "2-digit"
     });
-  } catch (e4) {
+  } catch (e) {
     return date.toLocaleString();
   }
 }
@@ -2726,7 +2131,7 @@ function languageLabel(code, language2) {
     const DisplayNames = Intl.DisplayNames;
     const name = DisplayNames ? new DisplayNames([language2 || "en"], { type: "language" }).of(code) : void 0;
     return name ? name.charAt(0).toUpperCase() + name.slice(1) : code;
-  } catch (e4) {
+  } catch (e) {
     return code;
   }
 }
@@ -2751,8 +2156,8 @@ function names(value) {
   return Array.isArray(value) ? value.map(text2).filter((one) => one !== "") : [];
 }
 function resolveRewardPage(document2) {
-  var _a6, _b2, _c, _d, _e, _f, _g;
-  const choreops = (_a6 = document2 == null ? void 0 : document2.choreops) != null ? _a6 : {};
+  var _a, _b, _c, _d, _e, _f, _g;
+  const choreops = (_a = document2 == null ? void 0 : document2.choreops) != null ? _a : {};
   const instances = (Array.isArray(choreops.entries) ? choreops.entries : []).map((one) => ({
     id: text2(one.entry_id),
     title: text2(one.title) || text2(one.entry_id),
@@ -2761,7 +2166,7 @@ function resolveRewardPage(document2) {
     approvers: names(one.approvers)
   }));
   const choreopsRewards = new Map(
-    ((_b2 = document2 == null ? void 0 : document2.choreops_rewards) != null ? _b2 : []).map((one) => [text2(one.privilege), one])
+    ((_b = document2 == null ? void 0 : document2.choreops_rewards) != null ? _b : []).map((one) => [text2(one.privilege), one])
   );
   const devices = new Map(((_c = document2 == null ? void 0 : document2.rewards) != null ? _c : []).map((one) => [text2(one.privilege), one]));
   const privileges = [
@@ -2800,10 +2205,10 @@ function emptyRewards() {
   return { childForms: {}, busy: false };
 }
 function childForm(state, page, child) {
-  var _a6;
+  var _a;
   const open = state.childForms[child.childId];
   if (open) return open;
-  const entry = child.entry || ((_a6 = page.instances[0]) == null ? void 0 : _a6.id) || "";
+  const entry = child.entry || ((_a = page.instances[0]) == null ? void 0 : _a.id) || "";
   const instance = page.instances.find((one) => one.id === entry);
   const user = child.user || (instance == null ? void 0 : instance.users.find((one) => one.toLowerCase() === child.name.toLowerCase())) || "";
   const approver = child.approver || ((instance == null ? void 0 : instance.approvers.length) === 1 ? instance.approvers[0] : "");
@@ -2821,9 +2226,9 @@ var RewardEditor = class {
   }
   /** A button of the page. */
   action(action, element, ctx) {
-    var _a6, _b2;
+    var _a, _b;
     const page = ctx.resolution.rewardPage;
-    const privilege = (_a6 = element.dataset.privilege) != null ? _a6 : "";
+    const privilege = (_a = element.dataset.privilege) != null ? _a : "";
     if (action === "r-new") {
       const entry = page.instances.length === 1 ? page.instances[0].id : "";
       this.set({
@@ -2841,12 +2246,12 @@ var RewardEditor = class {
     else if (action === "r-save") void this.save(ctx);
     else if (action === "r-delete") this.set({ confirmDelete: privilege });
     else if (action === "r-delete-yes") void this.remove(ctx, privilege);
-    else if (action === "r-connect") void this.connect(ctx, (_b2 = element.dataset.child) != null ? _b2 : "");
+    else if (action === "r-connect") void this.connect(ctx, (_b = element.dataset.child) != null ? _b : "");
   }
   /** A field of the page changed. */
   input(field, target2, ctx) {
-    var _a6;
-    const value = String((_a6 = target2.value) != null ? _a6 : "");
+    var _a;
+    const value = String((_a = target2.value) != null ? _a : "");
     const form = this.state.form;
     if (["privilege", "choreopsReward", "choreopsEntry", "cost"].includes(field)) {
       if (form) this.state = __spreadProps(__spreadValues({}, this.state), { form: __spreadProps(__spreadValues({}, form), { [field]: value }) });
@@ -2901,11 +2306,11 @@ var RewardEditor = class {
     }
   }
   async connect(ctx, childId) {
-    var _a6;
+    var _a;
     const page = ctx.resolution.rewardPage;
     const child = page.children.find((one) => one.childId === childId);
     if (!child) return;
-    const form = (_a6 = this.state.childForms[childId]) != null ? _a6 : childForm(this.state, page, child);
+    const form = (_a = this.state.childForms[childId]) != null ? _a : childForm(this.state, page, child);
     const message = {
       type: CMD_SAVE_CHOREOPS_CHILD,
       child_id: childId,
@@ -2937,9 +2342,9 @@ function texts(value) {
   return Array.isArray(value) ? value.map(text3).filter((one) => one !== "") : [];
 }
 function item(exercise) {
-  var _a6;
+  var _a;
   const available = {};
-  for (const [child, number] of Object.entries((_a6 = exercise.available) != null ? _a6 : {})) available[child] = count(number);
+  for (const [child, number] of Object.entries((_a = exercise.available) != null ? _a : {})) available[child] = count(number);
   const grade = exercise.filter_grade;
   return {
     id: text3(exercise.exercise_id),
@@ -3024,7 +2429,7 @@ function list(value) {
   return Array.isArray(value) ? value : [];
 }
 function childRow2(child) {
-  var _a6;
+  var _a;
   const id = text4(child.child_id);
   return {
     id,
@@ -3034,7 +2439,7 @@ function childRow2(child) {
     birthYear: optionalNumber(child.birth_year),
     schoolType: text4(child.school_type) || void 0,
     taskIds: ids(child.task_ids),
-    setTaskIds: ids((_a6 = child.set_task_ids) != null ? _a6 : child.task_ids),
+    setTaskIds: ids((_a = child.set_task_ids) != null ? _a : child.task_ids),
     exceptions: ids(child.exceptions),
     generateMath: child.generate_math !== false,
     points: optionalNumber(child.points),
@@ -3043,7 +2448,7 @@ function childRow2(child) {
   };
 }
 function taskRow(task, privileges) {
-  var _a6;
+  var _a;
   const id = text4(task.task_id);
   return {
     id,
@@ -3054,7 +2459,7 @@ function taskRow(task, privileges) {
     tags: list(task.tags).map((tag) => text4(tag)).filter((tag) => tag !== ""),
     lang: text4(task.lang),
     image: text4(task.image),
-    privileges: (_a6 = privileges.get(id)) != null ? _a6 : [],
+    privileges: (_a = privileges.get(id)) != null ? _a : [],
     sets: ids(task.sets)
   };
 }
@@ -3064,8 +2469,8 @@ function ruleRow(rule, questions) {
     id: text4(rule.rule_id),
     privilege: text4(rule.privilege),
     tasks: ids2.map((id) => {
-      var _a6;
-      return (_a6 = questions.get(text4(id))) != null ? _a6 : text4(id);
+      var _a;
+      return (_a = questions.get(text4(id))) != null ? _a : text4(id);
     }),
     maxAttempts: optionalNumber(rule.max_attempts),
     expiryMinutes: optionalNumber(rule.expiry_minutes),
@@ -3111,7 +2516,7 @@ function parentRow(parent) {
   };
 }
 function resolvePanel(document2) {
-  var _a6;
+  var _a;
   const children = list(document2 == null ? void 0 : document2.children);
   const tasks = list(document2 == null ? void 0 : document2.tasks);
   const rules = list(document2 == null ? void 0 : document2.rules);
@@ -3125,7 +2530,7 @@ function resolvePanel(document2) {
     const privilege = text4(rule.privilege);
     for (const id of list(rule.task_ids)) {
       const key = text4(id);
-      const known = (_a6 = privileges.get(key)) != null ? _a6 : [];
+      const known = (_a = privileges.get(key)) != null ? _a : [];
       if (privilege && !known.includes(privilege)) known.push(privilege);
       privileges.set(key, known);
     }
@@ -3746,7 +3151,7 @@ async function loadPanelTranslations(hass) {
   let localize;
   try {
     localize = await load(PANEL_CATEGORY, PANEL_DOMAIN);
-  } catch (e4) {
+  } catch (e) {
     return { overrides };
   }
   for (const [field, name] of Object.entries(PANEL_STRING_NAMES)) {
@@ -3756,7 +3161,7 @@ async function loadPanelTranslations(hass) {
   const labels = (block, key) => {
     try {
       return localize(`component.${PANEL_DOMAIN}.${PANEL_CATEGORY}.${block}.options.${key}`) || "";
-    } catch (e4) {
+    } catch (e) {
       return "";
     }
   };
@@ -3997,10 +3402,10 @@ function emptyExercises() {
   return { busy: false };
 }
 function exerciseForm(item2) {
-  var _a6, _b2, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w;
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w;
   return {
-    id: (_a6 = item2 == null ? void 0 : item2.id) != null ? _a6 : "",
-    name: (_b2 = item2 == null ? void 0 : item2.name) != null ? _b2 : "",
+    id: (_a = item2 == null ? void 0 : item2.id) != null ? _a : "",
+    name: (_b = item2 == null ? void 0 : item2.name) != null ? _b : "",
     enabled: (_c = item2 == null ? void 0 : item2.enabled) != null ? _c : true,
     source: (_d = item2 == null ? void 0 : item2.source) != null ? _d : "filter",
     taskIds: (_e = item2 == null ? void 0 : item2.taskIds) != null ? _e : [],
@@ -4076,8 +3481,8 @@ var ExerciseEditor = class {
   }
   /** A button of the page. */
   action(action, element, ctx) {
-    var _a6, _b2;
-    const id = (_a6 = element.dataset.exerciseId) != null ? _a6 : "";
+    var _a, _b;
+    const id = (_a = element.dataset.exerciseId) != null ? _a : "";
     const fresh = { message: void 0, error: void 0, preview: void 0 };
     if (action === "x-new") this.set(__spreadValues({ form: exerciseForm() }, fresh));
     else if (action === "x-edit") {
@@ -4090,12 +3495,12 @@ var ExerciseEditor = class {
     else if (action === "x-preview") void this.preview(ctx);
     else if (action === "x-delete") this.set({ confirmDelete: id });
     else if (action === "x-delete-yes") void this.remove(ctx, id);
-    else if (action === "x-reset") void this.reset(ctx, id, (_b2 = element.dataset.child) != null ? _b2 : "");
+    else if (action === "x-reset") void this.reset(ctx, id, (_b = element.dataset.child) != null ? _b : "");
   }
   /** A field of the page changed; ``typing`` is an input event of a text field. */
   input(field, target2, typing) {
-    var _a6;
-    const value = String((_a6 = target2.value) != null ? _a6 : "");
+    var _a;
+    const value = String((_a = target2.value) != null ? _a : "");
     const checked = target2.checked === true;
     const form = this.state.form;
     if (!form) return;
@@ -4123,12 +3528,12 @@ var ExerciseEditor = class {
     this.patchForm({ taskIds: [.../* @__PURE__ */ new Set([...form.taskIds, ...set.taskIds])] });
   }
   async call(ctx, message) {
-    var _a6;
+    var _a;
     if (!ctx.hass) return void 0;
     if (ctx.entryId) message.config_entry_id = ctx.entryId;
     this.set({ busy: true, message: void 0, error: void 0 });
     try {
-      return (_a6 = await ctx.hass.callWS(message)) != null ? _a6 : {};
+      return (_a = await ctx.hass.callWS(message)) != null ? _a : {};
     } catch (error) {
       this.set({ error: errorMessage(error) });
       return void 0;
@@ -4156,7 +3561,7 @@ var ExerciseEditor = class {
     }
   }
   async preview(ctx) {
-    var _a6;
+    var _a;
     const form = this.state.form;
     if (!form) return;
     const fields = exerciseFields(form);
@@ -4164,7 +3569,7 @@ var ExerciseEditor = class {
     const answer = await this.call(ctx, __spreadValues({
       type: CMD_PREVIEW_EXERCISE
     }, fields));
-    if (answer) this.set({ preview: (_a6 = answer.children) != null ? _a6 : {} });
+    if (answer) this.set({ preview: (_a = answer.children) != null ? _a : {} });
   }
   async remove(ctx, id) {
     if (await this.call(ctx, { type: CMD_DELETE_EXERCISE, exercise_id: id })) {
@@ -4173,10 +3578,10 @@ var ExerciseEditor = class {
     }
   }
   async reset(ctx, id, childId) {
-    var _a6;
+    var _a;
     const child = ctx.resolution.exercisePage.children.find((one) => one.id === childId);
     if (await this.call(ctx, { type: CMD_RESET_EXERCISE_RUN, exercise_id: id, child_id: childId })) {
-      this.set({ message: fill(ctx.strings.exResetDone, { name: (_a6 = child == null ? void 0 : child.name) != null ? _a6 : childId }) });
+      this.set({ message: fill(ctx.strings.exResetDone, { name: (_a = child == null ? void 0 : child.name) != null ? _a : childId }) });
       this.changed();
     }
   }
@@ -4216,7 +3621,7 @@ function source(item2, view) {
   return parts.length ? parts.join(" \xB7 ") : strings.exFilterAll;
 }
 function standing(item2, child, strings, busy) {
-  var _a6, _b2, _c;
+  var _a, _b, _c;
   const run2 = latestRun(child, item2.id);
   const values = run2 && {
     name: child.name,
@@ -4228,11 +3633,11 @@ function standing(item2, child, strings, busy) {
   let line = fill(strings.exNotStarted, { name: child.name });
   if (run2 && values) {
     const templates = { passed: strings.exPassed, failed: strings.exFailed, expired: strings.exExpired };
-    const template = (_a6 = templates[run2.status]) != null ? _a6 : strings.exProgress;
+    const template = (_a = templates[run2.status]) != null ? _a : strings.exProgress;
     line = fill(template, values);
   }
   const reset = run2 && run2.status !== "passed" ? ` <button class="plain small" data-action="x-reset" data-exercise-id="${esc(item2.id)}" data-child="${esc(child.id)}"${busy ? " disabled" : ""}>${esc(strings.exReset)}</button>` : "";
-  const short = item2.enabled && ((_b2 = item2.available[child.id]) != null ? _b2 : item2.count) < item2.count ? `<div class="error small">${esc(
+  const short = item2.enabled && ((_b = item2.available[child.id]) != null ? _b : item2.count) < item2.count ? `<div class="error small">${esc(
     fill(strings.exShort, { name: child.name, available: (_c = item2.available[child.id]) != null ? _c : 0, count: item2.count })
   )}</div>` : "";
   return `<div>${esc(line)}${reset}${short}</div>`;
@@ -4245,9 +3650,9 @@ function when(value, language2, time = true) {
   return moment.toLocaleString(language2 || "de", options2);
 }
 function schedule(item2, view) {
-  var _a6;
+  var _a;
   const { strings } = view;
-  const day = (_a6 = strings.exWeekdays.split(",")[item2.periodWeekday]) != null ? _a6 : "";
+  const day = (_a = strings.exWeekdays.split(",")[item2.periodWeekday]) != null ? _a : "";
   const modes = {
     once: strings.exRepeatOnce,
     again: strings.exRepeatAgain,
@@ -4270,15 +3675,15 @@ function historyBlock(item2, children, view) {
   };
   const rows = [];
   for (const child of children) for (const run2 of history2(child, item2.id)) rows.push({ child, run: run2 });
-  rows.sort((a3, b3) => (b3.run.finishedAt || b3.run.startedAt).localeCompare(a3.run.finishedAt || a3.run.startedAt));
+  rows.sort((a, b) => (b.run.finishedAt || b.run.startedAt).localeCompare(a.run.finishedAt || a.run.startedAt));
   const lines = rows.map(
     ({ child, run: run2 }) => {
-      var _a6;
+      var _a;
       return `<li>${esc(
         fill(strings.exHistoryLine, {
           date: when(run2.finishedAt || run2.startedAt, view.language),
           name: child.name,
-          status: (_a6 = statuses[run2.status]) != null ? _a6 : run2.status,
+          status: (_a = statuses[run2.status]) != null ? _a : run2.status,
           right: run2.right,
           count: run2.count
         })
@@ -4348,7 +3753,7 @@ function filterFields(form, view) {
 function taskFields(form, view) {
   const { strings, resolution } = view;
   const chosen = new Set(form.taskIds);
-  const tasks = [...resolution.tasks].sort((a3, b3) => Number(chosen.has(b3.id)) - Number(chosen.has(a3.id)));
+  const tasks = [...resolution.tasks].sort((a, b) => Number(chosen.has(b.id)) - Number(chosen.has(a.id)));
   const boxes = tasks.map(
     (task) => `<label class="check"><input type="checkbox" data-exercise="task" data-task="${esc(task.id)}"${chosen.has(task.id) ? " checked" : ""}> ${esc(task.question || task.id)}</label>`
   ).join("<br>");
@@ -4370,11 +3775,11 @@ function childFields(form, page, strings) {
 function previewLine(state, page, strings) {
   if (!state.preview) return "";
   const lines = page.children.filter((child) => {
-    var _a6;
-    return child.id in ((_a6 = state.preview) != null ? _a6 : {});
+    var _a;
+    return child.id in ((_a = state.preview) != null ? _a : {});
   }).map((child) => {
-    var _a6, _b2;
-    return fill(strings.exPreviewResult, { name: child.name, count: (_b2 = (_a6 = state.preview) == null ? void 0 : _a6[child.id]) != null ? _b2 : 0 });
+    var _a, _b;
+    return fill(strings.exPreviewResult, { name: child.name, count: (_b = (_a = state.preview) == null ? void 0 : _a[child.id]) != null ? _b : 0 });
   });
   return lines.length ? `<p class="hint small" role="status">${esc(lines.join(" \xB7 "))}</p>` : "";
 }
@@ -4444,9 +3849,9 @@ function editor(view, state) {
     </div>`;
 }
 function renderExercisePage(view) {
-  var _a6;
+  var _a;
   const { strings } = view;
-  const state = (_a6 = view.exercises) != null ? _a6 : emptyExercises();
+  const state = (_a = view.exercises) != null ? _a : emptyExercises();
   const page = view.resolution.exercisePage;
   const table = page.items.length ? `<div class="scroll"><table>
         <thead><tr><th>${esc(strings.exName)}</th><th>${esc(strings.exSource)}</th><th>${esc(strings.exGoal)}</th>
@@ -4471,8 +3876,8 @@ function options(values, selected, first) {
   return head + all.map((value) => `<option value="${esc2(value)}"${value === selected ? " selected" : ""}>${esc2(value)}</option>`).join("");
 }
 function instanceOf(page, id) {
-  var _a6;
-  return (_a6 = page.instances.find((one) => one.id === id)) != null ? _a6 : page.instances.length === 1 ? page.instances[0] : void 0;
+  var _a;
+  return (_a = page.instances.find((one) => one.id === id)) != null ? _a : page.instances.length === 1 ? page.instances[0] : void 0;
 }
 function status2(state) {
   const message = state.message ? `<p class="ok" role="status">${esc2(state.message)}</p>` : "";
@@ -4506,7 +3911,7 @@ function itemRow2(item2, view, state) {
     </tr>${confirm}`;
 }
 function choreopsChoice(form, page, strings) {
-  var _a6;
+  var _a;
   if (!page.installed) return "";
   if (!page.instances.length) return `<p class="hint small">${esc2(strings.rwChoreopsEmpty)}</p>`;
   const instance = instanceOf(page, form.choreopsEntry);
@@ -4514,7 +3919,7 @@ function choreopsChoice(form, page, strings) {
   const empty = instance && !instance.rewards.length ? `<p class="hint small">${esc2(strings.rwChoreopsEmpty)}</p>` : "";
   return `<div class="toolbar">${pickInstance}
       <label>${esc2(strings.rwChoreops)}<select data-reward="choreopsReward">${options(
-    (_a6 = instance == null ? void 0 : instance.rewards) != null ? _a6 : [],
+    (_a = instance == null ? void 0 : instance.rewards) != null ? _a : [],
     form.choreopsReward,
     strings.rwChoreopsNone
   )}</select></label>
@@ -4546,7 +3951,7 @@ function childrenBlock(view, state) {
     return `<section class="block"><h2>${esc2(strings.rwChildrenTitle)}</h2><p class="hint">${esc2(strings.rwChoreopsEmpty)}</p></section>`;
   }
   const rows = page.children.map((child) => {
-    var _a6, _b2;
+    var _a, _b;
     const form = childForm(state, page, child);
     const instance = instanceOf(page, form.entry);
     const id = ` data-child="${esc2(child.childId)}"`;
@@ -4554,12 +3959,12 @@ function childrenBlock(view, state) {
     return `<tr>
         <td><strong>${esc2(child.name)}</strong>${child.user ? "" : ` <span class="chip">${esc2(strings.rwNotConnected)}</span>`}</td>
         <td>${pickInstance}<select data-reward="child-user"${id} aria-label="${esc2(strings.rwUser)}">${options(
-      (_a6 = instance == null ? void 0 : instance.users) != null ? _a6 : [],
+      (_a = instance == null ? void 0 : instance.users) != null ? _a : [],
       form.user,
       strings.rwNotConnected
     )}</select></td>
         <td><select data-reward="child-approver"${id} aria-label="${esc2(strings.rwApprover)}">${options(
-      (_b2 = instance == null ? void 0 : instance.approvers) != null ? _b2 : [],
+      (_b = instance == null ? void 0 : instance.approvers) != null ? _b : [],
       form.approver,
       strings.rwApproverNone
     )}</select></td>
@@ -4584,9 +3989,9 @@ function missing(page, strings) {
   return names2.length ? `<p class="error small">${esc2(fill(strings.rwMissingChild, { name: names2.join(", ") }))}</p>` : "";
 }
 function renderRewardPage(view) {
-  var _a6;
+  var _a;
   const { strings, resolution } = view;
-  const state = (_a6 = view.rewards) != null ? _a6 : emptyRewards();
+  const state = (_a = view.rewards) != null ? _a : emptyRewards();
   const page = resolution.rewardPage;
   const table = page.items.length ? `<div class="scroll"><table>
         <thead><tr><th>${esc2(strings.rwName)}</th><th>${esc2(strings.tabExercises)}</th>
@@ -4694,9 +4099,9 @@ function importMessage(entryId, text5, dryRun, setId) {
   return __spreadValues(__spreadValues({ type: CMD_IMPORT_TASKS, document: text5, dry_run: dryRun }, set), target(entryId));
 }
 function exportFile(answer, format) {
-  var _a6;
+  var _a;
   if (format === "csv") {
-    return { name: "lerntausch-aufgaben.csv", content: (_a6 = answer.csv) != null ? _a6 : "", mime: "text/csv" };
+    return { name: "lerntausch-aufgaben.csv", content: (_a = answer.csv) != null ? _a : "", mime: "text/csv" };
   }
   return {
     name: "lerntausch-aufgaben.json",
@@ -4764,13 +4169,13 @@ var TaskExchange = class {
     if (rerender) this.render();
   }
   async exportTasks(hass, entryId, format, strings, setId) {
-    var _a6;
+    var _a;
     this._start();
     try {
       const answer = await hass.callWS(exportMessage(entryId, format, setId));
       const file = exportFile(answer, format);
       this.save(file.name, file.content, file.mime);
-      const skipped = ((_a6 = answer.skipped) != null ? _a6 : []).map((item2) => `${item2.task_id}: ${item2.reason}`);
+      const skipped = ((_a = answer.skipped) != null ? _a : []).map((item2) => `${item2.task_id}: ${item2.reason}`);
       this.state = __spreadProps(__spreadValues({}, this.state), { busy: false, skipped, message: fill(strings.exportDone, { name: file.name }) });
     } catch (error) {
       this.state = __spreadProps(__spreadValues({}, this.state), { busy: false, error: errorText(error) });
@@ -4827,8 +4232,8 @@ function emptyGenerate(language2 = "de") {
   };
 }
 function aiTaskEntities(hass) {
-  var _a6;
-  const states = (_a6 = hass == null ? void 0 : hass.states) != null ? _a6 : {};
+  var _a;
+  const states = (_a = hass == null ? void 0 : hass.states) != null ? _a : {};
   return Object.keys(states).filter((id) => id.startsWith("ai_task.")).sort();
 }
 function generateMessage(entryId, form) {
@@ -4843,9 +4248,9 @@ function generateMessage(entryId, form) {
   }, form.entity ? { entity_id: form.entity } : {}), entryId ? { config_entry_id: entryId } : {});
 }
 function noteSummary(note) {
-  var _a6, _b2, _c, _d, _e, _f, _g, _h, _i;
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i;
   if (note.type === "cloze") {
-    const text5 = (_a6 = note.text) != null ? _a6 : "";
+    const text5 = (_a = note.text) != null ? _a : "";
     const gaps = [];
     const pattern = /\{\{c\d+::([^:}]+)/g;
     for (let match = pattern.exec(text5); match; match = pattern.exec(text5)) gaps.push(match[1]);
@@ -4853,7 +4258,7 @@ function noteSummary(note) {
     return { question: text5.replace(/\{\{c\d+::([^:}]+)(?:::[^}]*)?\}\}/g, "[\u2026]"), solution };
   }
   if (note.type === "choice") {
-    const options2 = (_b2 = note.options) != null ? _b2 : [];
+    const options2 = (_b = note.options) != null ? _b : [];
     return {
       question: `${(_c = note.question) != null ? _c : ""} (${options2.join(" / ")})`,
       solution: (_e = options2[(_d = note.correct) != null ? _d : -1]) != null ? _e : ""
@@ -4863,9 +4268,9 @@ function noteSummary(note) {
   return { question: (_h = note.question) != null ? _h : "", solution: ((_i = note.answers) != null ? _i : []).join(" | ") };
 }
 function kindOf(type, strings) {
-  var _a6;
+  var _a;
   if (type === "cloze") return strings.kindCloze;
-  return kindLabel((_a6 = { number: "math", choice: "mc", text: "vocab" }[type]) != null ? _a6 : type, strings);
+  return kindLabel((_a = { number: "math", choice: "mc", text: "vocab" }[type]) != null ? _a : type, strings);
 }
 function option(value, label, selected) {
   return `<option value="${escapeHtml(value)}"${value === selected ? " selected" : ""}>${escapeHtml(label)}</option>`;
@@ -4879,7 +4284,7 @@ function renderGenerate(state, strings, entities, language2, labels) {
   ).join("");
   const grades = Array.from(
     { length: 12 },
-    (_2, i5) => option(String(i5 + 1), fill(strings.gradeN, { grade: i5 + 1 }), String(form.grade))
+    (_, i) => option(String(i + 1), fill(strings.gradeN, { grade: i + 1 }), String(form.grade))
   ).join("");
   const languages = GENERATOR_LANGUAGES.map(
     (code) => option(code, languageLabel(code, language2), form.language)
@@ -4910,8 +4315,8 @@ function renderGenerate(state, strings, entities, language2, labels) {
     ${renderPreview(state, strings)}`;
 }
 function renderPreview(state, strings) {
-  var _a6;
-  const notes = (_a6 = state.document) == null ? void 0 : _a6.notes;
+  var _a;
+  const notes = (_a = state.document) == null ? void 0 : _a.notes;
   if (!notes) return "";
   const problems = state.problems.length ? `<p class="muted">${escapeHtml(fill(strings.generateProblems, { count: state.problems.length }))}</p>
        <ul class="list">${state.problems.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>` : "";
@@ -4946,8 +4351,8 @@ var TaskGenerator = class {
   }
   /** A field of the form changed; only a checkbox re-renders (the counter of the button). */
   set(field, target2) {
-    var _a6;
-    const value = String((_a6 = target2.value) != null ? _a6 : "");
+    var _a;
+    const value = String((_a = target2.value) != null ? _a : "");
     const form = __spreadValues({}, this.state.form);
     if (field === "kind") {
       const checked = target2.checked;
@@ -4968,13 +4373,13 @@ var TaskGenerator = class {
     if (field === "kind") this.render();
   }
   async generate(hass, entryId) {
-    var _a6;
+    var _a;
     if (!this.state.form.kinds.length) return;
     this.state = __spreadProps(__spreadValues({}, this.state), { busy: true, message: void 0, error: void 0 });
     this.render();
     try {
       const answer = await hass.callWS(generateMessage(entryId, this.state.form));
-      this.state = __spreadProps(__spreadValues({}, this.state), { busy: false, document: answer.document, problems: (_a6 = answer.problems) != null ? _a6 : [], dropped: [] });
+      this.state = __spreadProps(__spreadValues({}, this.state), { busy: false, document: answer.document, problems: (_a = answer.problems) != null ? _a : [], dropped: [] });
     } catch (error) {
       this.state = __spreadProps(__spreadValues({}, this.state), { busy: false, error: errorText(error) });
     }
@@ -5028,12 +4433,12 @@ function readDataUrl(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
-      var _a6;
-      return resolve(String((_a6 = reader.result) != null ? _a6 : ""));
+      var _a;
+      return resolve(String((_a = reader.result) != null ? _a : ""));
     };
     reader.onerror = () => {
-      var _a6;
-      return reject((_a6 = reader.error) != null ? _a6 : new Error("read failed"));
+      var _a;
+      return reject((_a = reader.error) != null ? _a : new Error("read failed"));
     };
     reader.readAsDataURL(file);
   });
@@ -5099,19 +4504,19 @@ function groupKey(task, group) {
   if (group === "kind") return task.kind || NONE;
   return "";
 }
-function compareKeys(a3, b3, group) {
-  if (a3 === b3) return 0;
-  if (a3 === NONE) return 1;
-  if (b3 === NONE) return -1;
-  if (group === "grade") return Number(a3) - Number(b3);
-  return a3.localeCompare(b3);
+function compareKeys(a, b, group) {
+  if (a === b) return 0;
+  if (a === NONE) return 1;
+  if (b === NONE) return -1;
+  if (group === "grade") return Number(a) - Number(b);
+  return a.localeCompare(b);
 }
-function compareTasks(a3, b3) {
-  var _a6, _b2;
-  const ga = (_a6 = a3.grade) != null ? _a6 : Number.MAX_SAFE_INTEGER;
-  const gb = (_b2 = b3.grade) != null ? _b2 : Number.MAX_SAFE_INTEGER;
+function compareTasks(a, b) {
+  var _a, _b;
+  const ga = (_a = a.grade) != null ? _a : Number.MAX_SAFE_INTEGER;
+  const gb = (_b = b.grade) != null ? _b : Number.MAX_SAFE_INTEGER;
   if (ga !== gb) return ga - gb;
-  return (a3.question || a3.id).localeCompare(b3.question || b3.id, void 0, { numeric: true });
+  return (a.question || a.id).localeCompare(b.question || b.id, void 0, { numeric: true });
 }
 function taskOptions(tasks) {
   const subjects = /* @__PURE__ */ new Set();
@@ -5132,7 +4537,7 @@ function taskOptions(tasks) {
   }
   return {
     subjects: [...subjects].sort(),
-    grades: [...grades].sort((a3, b3) => a3 - b3),
+    grades: [...grades].sort((a, b) => a - b),
     kinds: [...kinds].sort(),
     topics: [...topics].sort(),
     langs: [...langs].sort(),
@@ -5141,12 +4546,12 @@ function taskOptions(tasks) {
   };
 }
 function queryTasks(tasks, query, offered) {
-  var _a6, _b2;
+  var _a, _b;
   const words = query.search.toLowerCase().split(/\s+/).filter((word) => word !== "");
   const kept = tasks.filter((task) => matches(task, query, words, offered));
-  const sorted = kept.map((task) => ({ task, key: groupKey(task, query.group) })).sort((a3, b3) => compareKeys(a3.key, b3.key, query.group) || compareTasks(a3.task, b3.task));
+  const sorted = kept.map((task) => ({ task, key: groupKey(task, query.group) })).sort((a, b) => compareKeys(a.key, b.key, query.group) || compareTasks(a.task, b.task));
   const totals = /* @__PURE__ */ new Map();
-  for (const { key } of sorted) totals.set(key, ((_a6 = totals.get(key)) != null ? _a6 : 0) + 1);
+  for (const { key } of sorted) totals.set(key, ((_a = totals.get(key)) != null ? _a : 0) + 1);
   const pageSize = Math.max(1, Math.floor(query.pageSize) || PAGE_SIZES[0]);
   const pages = Math.max(1, Math.ceil(sorted.length / pageSize));
   const page = Math.min(Math.max(1, Math.floor(query.page) || 1), pages);
@@ -5156,7 +4561,7 @@ function queryTasks(tasks, query, offered) {
   for (const { task, key } of slice) {
     const last = groups[groups.length - 1];
     if (last && last.key === key) last.rows.push(task);
-    else groups.push({ key, total: (_b2 = totals.get(key)) != null ? _b2 : 0, rows: [task] });
+    else groups.push({ key, total: (_b = totals.get(key)) != null ? _b : 0, rows: [task] });
   }
   return {
     total: tasks.length,
@@ -5179,18 +4584,18 @@ var CMD_DELETE_TASK_SET = "lerntausch/delete_task_set";
 var CMD_SAVE_CHILD_PLAN = "lerntausch/save_child_plan";
 var TARGET_KEY = "lerntausch-target-set";
 function storedTarget() {
-  var _a6, _b2;
+  var _a, _b;
   try {
-    return (_b2 = (_a6 = globalThis.localStorage) == null ? void 0 : _a6.getItem(TARGET_KEY)) != null ? _b2 : "";
-  } catch (e4) {
+    return (_b = (_a = globalThis.localStorage) == null ? void 0 : _a.getItem(TARGET_KEY)) != null ? _b : "";
+  } catch (e) {
     return "";
   }
 }
 function storeTarget(value) {
-  var _a6;
+  var _a;
   try {
-    (_a6 = globalThis.localStorage) == null ? void 0 : _a6.setItem(TARGET_KEY, value);
-  } catch (e4) {
+    (_a = globalThis.localStorage) == null ? void 0 : _a.setItem(TARGET_KEY, value);
+  } catch (e) {
   }
 }
 function emptyManage() {
@@ -5228,12 +4633,12 @@ var TaskManager = class {
   }
   /** A checkbox, a select or a field of the management changed. */
   input(field, target2, ctx, type = "change") {
-    var _a6, _b2, _c, _d;
+    var _a, _b, _c, _d;
     if (field === "editor-name" !== (type === "input")) return;
-    const value = String((_a6 = target2.value) != null ? _a6 : "");
+    const value = String((_a = target2.value) != null ? _a : "");
     const checked = target2.checked === true;
     if (field === "select") {
-      const id = (_b2 = target2.dataset.task) != null ? _b2 : "";
+      const id = (_b = target2.dataset.task) != null ? _b : "";
       this._select([id], checked);
       this.render("results");
     } else if (field === "select-page") {
@@ -5270,8 +4675,8 @@ var TaskManager = class {
   }
   /** A button of the management was pressed (its action starts with ``m-``). */
   action(action, element, ctx) {
-    var _a6, _b2, _c;
-    const setId = (_a6 = element.dataset.set) != null ? _a6 : "";
+    var _a, _b, _c;
+    const setId = (_a = element.dataset.set) != null ? _a : "";
     const set = ctx.resolution.taskSets.find((one) => one.id === setId);
     if (action === "m-select-matches") this._select(ctx.matchedIds, true);
     else if (action === "m-select-none") this.state = __spreadProps(__spreadValues({}, this.state), { selected: [] });
@@ -5286,7 +4691,7 @@ var TaskManager = class {
       if (!this.state.bulkChild || !ids2.length) return;
       return void this._plan(ctx, { child_id: this.state.bulkChild, hide_task_ids: ids2 }, "results");
     } else if (action === "m-show-again") {
-      const fields = { child_id: (_b2 = element.dataset.child) != null ? _b2 : "", show_task_ids: [(_c = element.dataset.task) != null ? _c : ""] };
+      const fields = { child_id: (_b = element.dataset.child) != null ? _b : "", show_task_ids: [(_c = element.dataset.task) != null ? _c : ""] };
       return void this._plan(ctx, fields, "sets");
     } else if (action === "m-set-new") {
       this.state = __spreadProps(__spreadValues({}, this.state), { editor: { name: "", enabled: true, matchGrade: true }, message: void 0 });
@@ -5335,8 +4740,8 @@ var TaskManager = class {
     }
   }
   async _delete(ctx) {
-    var _a6;
-    const ids2 = (_a6 = this.state.confirmDelete) != null ? _a6 : [];
+    var _a;
+    const ids2 = (_a = this.state.confirmDelete) != null ? _a : [];
     if (!ids2.length) return;
     const answer = await this._call(ctx, { type: CMD_DELETE_TASKS, task_ids: ids2 }, "results");
     if (!answer) return;
@@ -5362,23 +4767,23 @@ var TaskManager = class {
     this.changed();
   }
   async _save(ctx, fields, closes) {
-    var _a6, _b2;
+    var _a, _b;
     const message = { type: CMD_SAVE_TASK_SET };
     for (const [key, value] of Object.entries(fields)) if (value !== void 0) message[key] = value;
     const answer = await this._call(ctx, message, "sets");
     if (!answer) return;
     this.state = __spreadProps(__spreadValues({}, this.state), {
       editor: closes ? void 0 : this.state.editor,
-      message: fill(ctx.strings.setSaved, { name: String((_b2 = (_a6 = answer.name) != null ? _a6 : fields.name) != null ? _b2 : "") })
+      message: fill(ctx.strings.setSaved, { name: String((_b = (_a = answer.name) != null ? _a : fields.name) != null ? _b : "") })
     });
     this.changed();
   }
   async _plan(ctx, fields, part) {
-    var _a6, _b2;
+    var _a, _b;
     const answer = await this._call(ctx, __spreadValues({ type: CMD_SAVE_CHILD_PLAN }, fields), part);
     if (!answer) return;
     const child = ctx.resolution.children.find((one) => one.id === fields.child_id);
-    const name = (_b2 = child == null ? void 0 : child.name) != null ? _b2 : String((_a6 = fields.child_id) != null ? _a6 : "");
+    const name = (_b = child == null ? void 0 : child.name) != null ? _b : String((_a = fields.child_id) != null ? _a : "");
     const hidden = Array.isArray(fields.hide_task_ids) ? fields.hide_task_ids.length : 0;
     const message = hidden ? fill(ctx.strings.hiddenFor, { count: hidden, name }) : fill(ctx.strings.shownFor, { name });
     this.state = __spreadProps(__spreadValues({}, this.state), { selected: hidden ? [] : this.state.selected, message });
@@ -5516,9 +4921,9 @@ function setOptions(sets, selected, first) {
   return `<option value="">${escapeHtml(first)}</option>${options2.join("")}`;
 }
 function renderSetsBlock(view) {
-  var _a6;
+  var _a;
   const { strings, resolution } = view;
-  const state = (_a6 = view.manage) != null ? _a6 : emptyManage();
+  const state = (_a = view.manage) != null ? _a : emptyManage();
   const sets = resolution.taskSets;
   const heads = resolution.children.map(
     (child) => `<th class="center">${escapeHtml(child.name)}<br><span class="muted small">${child.setTaskIds.length}/${child.taskIds.length}</span></th>`
@@ -5550,9 +4955,9 @@ function renderSetsBlock(view) {
     ${whoGets(view, state)}`;
 }
 function renderSelectionBar(view, page) {
-  var _a6;
+  var _a;
   const { strings, resolution } = view;
-  const state = (_a6 = view.manage) != null ? _a6 : emptyManage();
+  const state = (_a = view.manage) != null ? _a : emptyManage();
   const count2 = state.selected.length;
   const matches2 = page.matched > count2 || !page.matchedIds.every((id) => state.selected.includes(id)) ? button("m-select-matches", fill(strings.selectMatches, { count: page.matched })) : "";
   const tools = count2 ? `<select data-manage="bulk-set" aria-label="${escapeHtml(strings.chooseSet)}">${setOptions(
@@ -5594,15 +4999,15 @@ function renderDeleteConfirm(view, state) {
   )}</span></div>`;
 }
 function renderPageCheckbox(view, page) {
-  var _a6;
-  const state = (_a6 = view.manage) != null ? _a6 : emptyManage();
+  var _a;
+  const state = (_a = view.manage) != null ? _a : emptyManage();
   const ids2 = page.groups.reduce((all2, group) => all2.concat(group.rows.map((row) => row.id)), []);
   const all = ids2.length > 0 && ids2.every((id) => state.selected.includes(id));
   return `<input type="checkbox" data-manage="select-page" aria-label="${escapeHtml(view.strings.selectPage)}"${all ? " checked" : ""}>`;
 }
 function renderRowCheckbox(view, task) {
-  var _a6;
-  const selected = ((_a6 = view.manage) != null ? _a6 : emptyManage()).selected.includes(task.id);
+  var _a;
+  const selected = ((_a = view.manage) != null ? _a : emptyManage()).selected.includes(task.id);
   return `<input type="checkbox" data-manage="select" data-task="${escapeHtml(task.id)}" aria-label="${escapeHtml(
     task.question || task.id
   )}"${selected ? " checked" : ""}>`;
@@ -5735,7 +5140,7 @@ function imageCell(taskId, image, strings) {
     <button class="plain small" data-action="image-remove" data-task="${id}">${escapeHtml(strings.imageRemove)}</button>`;
 }
 function renderTaskPage(view) {
-  var _a6, _b2, _c;
+  var _a, _b, _c;
   const { strings } = view;
   const toolbar = view.resolution.tasks.length ? renderTaskToolbar(view, taskOptions(view.resolution.tasks)) : "";
   return `<section class="block task-sets">${renderSetsBlock(view)}</section>
@@ -5745,9 +5150,9 @@ function renderTaskPage(view) {
       <div class="task-results">${renderTaskResults(view)}</div>
     </section>
     <section class="block task-generate">${renderGenerate(
-    (_a6 = view.generate) != null ? _a6 : emptyGenerate(),
+    (_a = view.generate) != null ? _a : emptyGenerate(),
     strings,
-    (_b2 = view.aiEntities) != null ? _b2 : [],
+    (_b = view.aiEntities) != null ? _b : [],
     view.language,
     view.labels
   )}</section>
@@ -5809,7 +5214,7 @@ function tabLabel(tab, strings) {
   return strings[tab];
 }
 function renderBody(resolution, view) {
-  var _a6;
+  var _a;
   const { strings } = view;
   if (!resolution.isParent) {
     return `<div class="muted">${escapeHtml(strings.noRights)}</div>`;
@@ -5819,7 +5224,7 @@ function renderBody(resolution, view) {
   if (empty) {
     return `<div class="block"><div class="muted">${escapeHtml(strings.empty)}</div></div>`;
   }
-  const active = (_a6 = view.tab) != null ? _a6 : "overview";
+  const active = (_a = view.tab) != null ? _a : "overview";
   const tabs = PANEL_TABS.map((tab) => {
     const count2 = tab === "overview" ? "" : `<span class="count">${numbers[tab]}</span>`;
     return `<button role="tab" data-action="tab" data-tab="${tab}" aria-selected="${tab === active ? "true" : "false"}">${escapeHtml(tabLabel(tab, strings))}${count2}</button>`;
@@ -6141,9 +5546,9 @@ var LernTauschPanel = class extends HTMLElement {
     /** The task generator: accepted tasks are imported, then the page reads again. */
     this._generator = new TaskGenerator(
       () => this._renderBlock(".task-generate", () => {
-        var _a6;
+        var _a;
         const view = this._view();
-        return renderGenerate(this._generator.state, view.strings, (_a6 = view.aiEntities) != null ? _a6 : [], view.language, view.labels);
+        return renderGenerate(this._generator.state, view.strings, (_a = view.aiEntities) != null ? _a : [], view.language, view.labels);
       }),
       () => void this._load(true)
     );
@@ -6175,8 +5580,8 @@ var LernTauschPanel = class extends HTMLElement {
   }
   /** Home Assistant hands the panel a fresh ``hass`` on every change. */
   set hass(hass) {
-    var _a6;
-    const wasConnected = ((_a6 = this._hass) == null ? void 0 : _a6.connected) !== false;
+    var _a;
+    const wasConnected = ((_a = this._hass) == null ? void 0 : _a.connected) !== false;
     this._hass = hass;
     void this._loadStrings();
     if (wasConnected !== (hass.connected !== false)) {
@@ -6196,13 +5601,13 @@ var LernTauschPanel = class extends HTMLElement {
   }
   /** The id of the entry the panel belongs to, if the backend named one. */
   _entryId() {
-    var _a6, _b2;
-    const entryId = (_b2 = (_a6 = this._panel) == null ? void 0 : _a6.config) == null ? void 0 : _b2.config_entry_id;
+    var _a, _b;
+    const entryId = (_b = (_a = this._panel) == null ? void 0 : _a.config) == null ? void 0 : _b.config_entry_id;
     return typeof entryId === "string" && entryId.trim() !== "" ? entryId.trim() : void 0;
   }
   _language() {
-    var _a6;
-    return ((_a6 = this._hass) == null ? void 0 : _a6.language) || "en";
+    var _a;
+    return ((_a = this._hass) == null ? void 0 : _a.language) || "en";
   }
   /**
    * Load the strings of the panel from Home Assistant.
@@ -6345,8 +5750,8 @@ var LernTauschPanel = class extends HTMLElement {
    * while the parent types. Without the container the whole panel renders.
    */
   _renderResults() {
-    var _a6;
-    const container = (_a6 = this.shadowRoot) == null ? void 0 : _a6.querySelector(".task-results");
+    var _a;
+    const container = (_a = this.shadowRoot) == null ? void 0 : _a.querySelector(".task-results");
     if (!container) {
       this._render();
       return;
@@ -6361,8 +5766,8 @@ var LernTauschPanel = class extends HTMLElement {
   }
   /** Render one block of the task page only; the whole panel when it is not there. */
   _renderBlock(selector, markup) {
-    var _a6;
-    const container = (_a6 = this.shadowRoot) == null ? void 0 : _a6.querySelector(selector);
+    var _a;
+    const container = (_a = this.shadowRoot) == null ? void 0 : _a.querySelector(selector);
     if (container) {
       container.innerHTML = markup();
       return;
@@ -6392,7 +5797,7 @@ var LernTauschPanel = class extends HTMLElement {
     }
   }
   _onClick(event) {
-    var _a6, _b2;
+    var _a, _b;
     const target2 = event.target;
     if (!target2) return;
     const element = target2.closest("[data-action]");
@@ -6409,10 +5814,10 @@ var LernTauschPanel = class extends HTMLElement {
     else if ((action == null ? void 0 : action.startsWith("r-")) && element) this._rewards.action(action, element, this._rewardContext());
     else if ((action == null ? void 0 : action.startsWith("x-")) && element) this._exercises.action(action, element, this._rewardContext());
     else if (action === "filter-child") {
-      this._taskQuery = __spreadProps(__spreadValues({}, this._taskQuery), { child: (_a6 = element == null ? void 0 : element.dataset.child) != null ? _a6 : "", page: 1 });
+      this._taskQuery = __spreadProps(__spreadValues({}, this._taskQuery), { child: (_a = element == null ? void 0 : element.dataset.child) != null ? _a : "", page: 1 });
       this._renderKey = "";
       this._render();
-    } else if (action === "image-remove") void this._setImage((_b2 = element == null ? void 0 : element.dataset.task) != null ? _b2 : "", null);
+    } else if (action === "image-remove") void this._setImage((_b = element == null ? void 0 : element.dataset.task) != null ? _b : "", null);
     else if (action === "tab" && isPanelTab(element == null ? void 0 : element.dataset.tab)) this._showTab(element.dataset.tab);
     else if (action === "page") {
       this._taskQuery = __spreadProps(__spreadValues({}, this._taskQuery), { page: Number(element == null ? void 0 : element.dataset.page) || 1 });
@@ -6434,14 +5839,14 @@ var LernTauschPanel = class extends HTMLElement {
   }
   /** A filter of the task page changed. */
   _onInput(event) {
-    var _a6, _b2, _c, _d, _e, _f, _g, _h;
+    var _a, _b, _c, _d, _e, _f, _g, _h;
     const target2 = event.target;
-    const exchange = (_a6 = target2 == null ? void 0 : target2.dataset) == null ? void 0 : _a6.exchange;
+    const exchange = (_a = target2 == null ? void 0 : target2.dataset) == null ? void 0 : _a.exchange;
     if (target2 && exchange) {
       this._onExchangeInput(exchange, target2, event.type);
       return;
     }
-    const gen = (_b2 = target2 == null ? void 0 : target2.dataset) == null ? void 0 : _b2.gen;
+    const gen = (_b = target2 == null ? void 0 : target2.dataset) == null ? void 0 : _b.gen;
     if (target2 && gen) {
       this._generator.set(gen, target2);
       return;
@@ -6485,11 +5890,11 @@ var LernTauschPanel = class extends HTMLElement {
   }
   /** The pasted text or a picked file of the exchange block. */
   _onExchangeInput(field, target2, type) {
-    var _a6, _b2;
+    var _a, _b;
     if (field === "text" && type === "input") {
-      this._exchange.setText(String((_a6 = target2.value) != null ? _a6 : ""));
+      this._exchange.setText(String((_a = target2.value) != null ? _a : ""));
     } else if (field === "file" && type === "change") {
-      const file = (_b2 = target2.files) == null ? void 0 : _b2[0];
+      const file = (_b = target2.files) == null ? void 0 : _b[0];
       if (file) void file.text().then((text5) => this._exchange.setText(text5, true));
     }
   }
@@ -6537,28 +5942,3 @@ customCardFeatures.push({
   // card is about.
   configurable: false
 });
-/*! Bundled license information:
-
-@lit/reactive-element/css-tag.js:
-  (**
-   * @license
-   * Copyright 2019 Google LLC
-   * SPDX-License-Identifier: BSD-3-Clause
-   *)
-
-@lit/reactive-element/reactive-element.js:
-lit-html/lit-html.js:
-lit-element/lit-element.js:
-  (**
-   * @license
-   * Copyright 2017 Google LLC
-   * SPDX-License-Identifier: BSD-3-Clause
-   *)
-
-lit-html/is-server.js:
-  (**
-   * @license
-   * Copyright 2022 Google LLC
-   * SPDX-License-Identifier: BSD-3-Clause
-   *)
-*/
