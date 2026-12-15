@@ -23,6 +23,7 @@
 
 import { type PanelTaskSet, type PanelTaskSetRow, ids, taskSetRow } from "./panel-sets-model";
 import { type PanelChoreOps, type RewardPage, resolveRewardPage } from "./panel-rewards";
+import { type ExercisePage, resolveExercisePage } from "./panel-exercises-model";
 
 /**
  * The tag name of the panel's web component.
@@ -49,6 +50,47 @@ export interface PanelChild {
   set_task_ids?: string[];
   exceptions?: string[];
   generate_math?: boolean;
+  /** The child's exercise runs (v0.17.0), newest first. */
+  runs?: PanelRun[];
+}
+
+/** One exercise run of a child (v0.17.0). */
+export interface PanelRun {
+  run_id?: string;
+  exercise_id?: string;
+  name?: string;
+  status?: string;
+  current?: boolean;
+  count?: number;
+  required?: number;
+  right?: number;
+  wrong?: number;
+  started_at?: string;
+  finished_at?: string | null;
+  reward?: string;
+}
+
+/** One exercise of the entry (v0.17.0), with the tasks it can draw per child. */
+export interface PanelExercise {
+  exercise_id?: string;
+  name?: string;
+  enabled?: boolean;
+  source?: string;
+  task_ids?: string[];
+  filter_subject?: string;
+  filter_grade?: number | null;
+  filter_tags?: string[];
+  filter_set_ids?: string[];
+  filter_lang?: string;
+  count?: number;
+  required?: number;
+  all_children?: boolean;
+  child_ids?: string[];
+  reward?: string;
+  repeat?: string;
+  retry_minutes?: number;
+  require_approval?: boolean;
+  available?: Record<string, number>;
 }
 
 /** One task of the entry, as the configuration document holds them. */
@@ -140,6 +182,9 @@ export interface PanelDocument {
   task_sets?: PanelTaskSet[];
   /** The ChoreOps instances and the names they offer (the rewards page). */
   choreops?: PanelChoreOps;
+  /** The rewards (v0.17.0): names only, an exercise gives them. */
+  reward_defs?: string[];
+  exercises?: PanelExercise[];
 }
 
 /** The part of `hass` the panel reads. */
@@ -283,6 +328,8 @@ export interface PanelResolution {
   repairIssues: string[];
   /** The rewards page: rewards, their ChoreOps reward and the children's connection. */
   rewardPage: RewardPage;
+  /** The exercises page (v0.17.0). */
+  exercisePage: ExercisePage;
 }
 
 function text(value: unknown): string {
@@ -449,5 +496,6 @@ export function resolvePanel(document?: PanelDocument): PanelResolution {
       .filter((id) => id !== ""),
     repairIssues: issues.map((issue) => text(issue)).filter((issue) => issue !== ""),
     rewardPage: resolveRewardPage(document),
+    exercisePage: resolveExercisePage(document),
   };
 }

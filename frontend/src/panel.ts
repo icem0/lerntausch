@@ -17,12 +17,10 @@
  *    empty page.
  *
  * Most of the configuration is changed in the config subentries. The task page
- * writes too (exchange, pictures, generator, task sets: ``panel-manage.ts``), and
- * so does the rewards page (``panel-rewards.ts``).
+ * writes too (``panel-manage.ts``), and so do the rewards and exercises pages.
  *
- * **Pages** (December 2026): one page at a time, remembered in the URL's hash.
- * Typing on the task page re-renders only the results, so the field keeps focus.
- * The document is read again whenever the panel is attached again.
+ * **Pages**: one page at a time, remembered in the URL's hash; typing on the task
+ * page re-renders only the results. Attaching the panel again reads again.
  *
  * **The read must not get stuck** (**AP80**): the panel waits for the connection,
  * gives every read a deadline and lets a new read supersede a pending one.
@@ -56,6 +54,7 @@ import { type ManageContext, TaskManager, manageContext } from "./panel-manage";
 import { isUnauthorized, navigate, readTab, writeTab } from "./panel-nav";
 import { renderSetsBlock } from "./panel-sets";
 import { type RewardContext, RewardEditor } from "./panel-rewards";
+import { ExerciseEditor } from "./panel-exercises";
 
 export { PANEL_TYPE };
 
@@ -128,8 +127,9 @@ export class LernTauschPanel extends HTMLElement {
     },
   );
 
-  /** The rewards page: a reward is made there; a write reads again. */
+  /** The rewards and exercises pages: a write reads again. */
   private readonly _rewards = new RewardEditor(() => this._rerender(), () => void this._load(true));
+  private readonly _exercises = new ExerciseEditor(() => this._rerender(), () => void this._load(true));
 
   constructor() {
     super();
@@ -307,6 +307,7 @@ export class LernTauschPanel extends HTMLElement {
       imageError: this._imageError,
       manage: this._manager.state,
       rewards: this._rewards.state,
+      exercises: this._exercises.state,
     };
   }
 
@@ -410,6 +411,7 @@ export class LernTauschPanel extends HTMLElement {
     } else if (action === "gen-discard") this._generator.discard();
     else if (action?.startsWith("m-") && element) this._manager.action(action, element, this._manageContext());
     else if (action?.startsWith("r-") && element) this._rewards.action(action, element, this._rewardContext());
+    else if (action?.startsWith("x-") && element) this._exercises.action(action, element, this._rewardContext());
     else if (action === "filter-child") {
       this._taskQuery = { ...this._taskQuery, child: element?.dataset.child ?? "", page: 1 };
       this._renderKey = "";
@@ -454,11 +456,13 @@ export class LernTauschPanel extends HTMLElement {
       this._manager.input(manage, target, this._manageContext(), event.type);
       return;
     }
-    const reward = (target as HTMLElement | null)?.dataset?.reward;
-    if (target && reward) {
+    const { reward, exercise } = (target as HTMLElement | null)?.dataset ?? {};
+    if (target && (reward || exercise)) {
       // A text field changes the state while typing (it keeps its focus); a pick renders.
       const typing = target.tagName === "INPUT" && (target as HTMLInputElement).type === "text";
-      if (event.type === (typing ? "input" : "change")) this._rewards.input(reward, target, this._rewardContext());
+      if (event.type !== (typing ? "input" : "change")) return;
+      if (exercise) this._exercises.input(exercise, target, typing);
+      else if (reward) this._rewards.input(reward, target, this._rewardContext());
       return;
     }
     const image = (target as HTMLElement | null)?.dataset?.image;

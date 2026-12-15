@@ -16,22 +16,15 @@ export interface RewardPageStrings {
   rwNone: string;
   rwName: string;
   rwNameHint: string;
-  rwTasks: string;
   /** %count% is replaced. */
-  rwTasksCount: string;
-  rwTasksHint: string;
-  rwFromSet: string;
-  rwTakeSet: string;
-  rwClearTasks: string;
-  rwApproval: string;
-  rwApprovalYes: string;
-  rwApprovalNo: string;
   rwChoreops: string;
   rwChoreopsNone: string;
   rwInstance: string;
   rwCost: string;
   rwCostHint: string;
   rwDevice: string;
+  rwUsedBy: string;
+  rwUnused: string;
   rwNew: string;
   rwEdit: string;
   rwSave: string;
@@ -43,7 +36,6 @@ export interface RewardPageStrings {
   rwSaved: string;
   rwDeleted: string;
   rwNeedName: string;
-  rwNeedTasks: string;
   rwChildrenTitle: string;
   rwChildrenHint: string;
   rwApproverHint: string;
@@ -65,10 +57,10 @@ export interface RewardPageStrings {
 export const REWARDS_DE: RewardPageStrings = {
   tabRewards: "Belohnungen",
   rwHowTitle: "So hängt es zusammen",
-  rwHowTask: "Eine Aufgabe ist eine Frage, die dein Kind löst.",
+  rwHowTask: "Eine Übung legt fest, welche Aufgaben dein Kind wie gut lösen muss (Reiter „Übungen“).",
   rwHowReward:
-    "Eine Belohnung legt fest, was dein Kind bekommt, wenn es eine der gewählten Aufgaben richtig löst " +
-    "(früher „Regel“ und „Prämie“). Sie wird bei jeder gelösten Aufgabe ausgelöst, nicht nur beim ersten Mal.",
+    "Eine Belohnung ist das, was es für eine bestandene Übung bekommt. Hier legst du sie an; " +
+    "welche Übung sie gibt, wählst du bei der Übung.",
   rwHowChoreops:
     "Mit ChoreOps wählst du einfach eine ChoreOps-Belohnung aus: LernTausch bucht sie dann direkt in ChoreOps. " +
     "Dafür muss jedes Kind einmal unten mit seinem ChoreOps-Konto und einem Genehmiger verbunden sein.",
@@ -76,31 +68,23 @@ export const REWARDS_DE: RewardPageStrings = {
   rwNone: "Noch keine Belohnung. Lege eine an.",
   rwName: "Name der Belohnung",
   rwNameHint: "z. B. „30 Minuten Tablet“. Der Name lässt sich später nicht mehr ändern.",
-  rwTasks: "Aufgaben, die die Belohnung auslösen",
-  rwTasksCount: "%count% Aufgaben gewählt",
-  rwTasksHint: "Jede richtig gelöste Aufgabe dieser Liste löst die Belohnung einmal aus.",
-  rwFromSet: "Aufgaben aus einem Satz übernehmen",
-  rwTakeSet: "Übernehmen",
-  rwClearTasks: "Alle abwählen",
-  rwApproval: "Bestätigung",
-  rwApprovalYes: "Ein Elternteil bestätigt die Antwort, erst dann gibt es die Belohnung",
-  rwApprovalNo: "Sofort, ohne Bestätigung",
   rwChoreops: "ChoreOps-Belohnung",
   rwChoreopsNone: "keine (nur in LernTausch)",
   rwInstance: "ChoreOps-Instanz",
   rwCost: "Punkte",
   rwCostHint: "Leer: Preis aus ChoreOps, die Punkte werden abgezogen. 0: geschenkt.",
   rwDevice: "Gerät",
+  rwUsedBy: "Gegeben von: %names%",
+  rwUnused: "Noch in keiner Übung, dein Kind kann sie so nicht bekommen.",
   rwNew: "Neue Belohnung",
   rwEdit: "Bearbeiten",
   rwSave: "Speichern",
   rwCancel: "Abbrechen",
   rwDelete: "Löschen",
-  rwDeleteConfirm: "Belohnung „%name%“ löschen? Die Aufgaben bleiben erhalten.",
+  rwDeleteConfirm: "Belohnung „%name%“ löschen? Übungen bleiben, geben sie dann aber nicht mehr.",
   rwSaved: "Belohnung „%name%“ gespeichert.",
   rwDeleted: "Belohnung gelöscht.",
   rwNeedName: "Gib der Belohnung einen Namen.",
-  rwNeedTasks: "Wähle mindestens eine Aufgabe.",
   rwChildrenTitle: "Kinder mit ChoreOps verbinden",
   rwChildrenHint:
     "ChoreOps bucht eine Belohnung immer für eine Person und im Namen eines Genehmigers. Wähle deshalb " +
@@ -128,10 +112,10 @@ export const REWARDS_DE: RewardPageStrings = {
 export const REWARDS_EN: RewardPageStrings = {
   tabRewards: "Rewards",
   rwHowTitle: "How it fits together",
-  rwHowTask: "A task is a question your child solves.",
+  rwHowTask: "An exercise says which tasks your child solves and how well (the “Exercises” tab).",
   rwHowReward:
-    "A reward says what your child gets when it solves one of the chosen tasks correctly (formerly " +
-    "“rule” and “reward”). It fires for every solved task, not only the first time.",
+    "A reward is what it gets for a passed exercise. You create it here; which exercise gives it " +
+    "is chosen on the exercise.",
   rwHowChoreops:
     "With ChoreOps you simply pick a ChoreOps reward: LernTausch then books it in ChoreOps directly. " +
     "For that, connect every child once below with its ChoreOps account and an approver.",
@@ -139,31 +123,23 @@ export const REWARDS_EN: RewardPageStrings = {
   rwNone: "No reward yet. Create one.",
   rwName: "Name of the reward",
   rwNameHint: "e.g. “30 minutes tablet”. The name cannot be changed later.",
-  rwTasks: "Tasks that earn the reward",
-  rwTasksCount: "%count% tasks chosen",
-  rwTasksHint: "Every correctly solved task of this list earns the reward once.",
-  rwFromSet: "Take the tasks of a set",
-  rwTakeSet: "Take",
-  rwClearTasks: "Clear",
-  rwApproval: "Confirmation",
-  rwApprovalYes: "A parent confirms the answer before the reward is given",
-  rwApprovalNo: "At once, without confirmation",
   rwChoreops: "ChoreOps reward",
   rwChoreopsNone: "none (LernTausch only)",
   rwInstance: "ChoreOps instance",
   rwCost: "Points",
   rwCostHint: "Empty: the ChoreOps price, the points are deducted. 0: free.",
   rwDevice: "Device",
+  rwUsedBy: "Given by: %names%",
+  rwUnused: "Not in any exercise yet, so your child cannot earn it.",
   rwNew: "New reward",
   rwEdit: "Edit",
   rwSave: "Save",
   rwCancel: "Cancel",
   rwDelete: "Delete",
-  rwDeleteConfirm: "Delete the reward “%name%”? The tasks stay.",
+  rwDeleteConfirm: "Delete the reward “%name%”? Exercises stay but no longer give it.",
   rwSaved: "Reward “%name%” saved.",
   rwDeleted: "Reward deleted.",
   rwNeedName: "Give the reward a name.",
-  rwNeedTasks: "Choose at least one task.",
   rwChildrenTitle: "Connect children with ChoreOps",
   rwChildrenHint:
     "ChoreOps always books a reward for one person and in the name of an approver. Pick each child's " +

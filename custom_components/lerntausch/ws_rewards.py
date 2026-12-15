@@ -1,11 +1,12 @@
 """
 The WebSocket commands of the panel's rewards page (December 2026).
 
-``lerntausch/save_reward`` creates or changes one reward (its tasks, the
-confirmation and the ChoreOps reward it books), ``lerntausch/delete_reward``
-deletes one, and ``lerntausch/save_choreops_child`` says who a child is in
-ChoreOps and which approver confirms for it. All three are **parent-only**;
-the work is in :mod:`custom_components.lerntausch.reward_links`.
+``lerntausch/save_reward`` creates or changes one reward (its name and the
+ChoreOps reward it books; since v0.17.0 no tasks, ``task_ids`` is ignored),
+``lerntausch/delete_reward`` deletes one, and
+``lerntausch/save_choreops_child`` says who a child is in ChoreOps and which
+approver confirms for it. All three are **parent-only**; the work is in
+:mod:`custom_components.lerntausch.reward_links`.
 """
 
 from __future__ import annotations
@@ -46,7 +47,7 @@ _CHILD_FIELDS = ("child_id", "choreops_entry_id", "user_name", "approver_name")
     {
         probatio.Required("type"): CMD_SAVE_REWARD,
         probatio.Required("privilege"): str,
-        probatio.Required("task_ids"): [str],
+        probatio.Optional("task_ids"): [str],
         probatio.Optional("require_approval"): bool,
         probatio.Optional("choreops_entry_id"): str,
         probatio.Optional("choreops_reward"): str,

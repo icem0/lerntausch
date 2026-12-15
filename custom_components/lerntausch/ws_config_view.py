@@ -38,6 +38,8 @@ from typing import TYPE_CHECKING, Any
 
 from .logic.catalog import catalog_topics_of
 from .logic.catalog_query import task_subject_of
+from .logic.exercise_runs import exercise_candidates, exercise_of, open_run
+from .logic.exercises import exercise_reaches, exercise_to_subentry
 from .logic.selector import offered_task_ids
 from .logic.task_sets import set_reaches, sets_of_task
 from .ws_payload_filter import sanitize_task_payload
@@ -66,6 +68,48 @@ def _set_task_ids(child: Child, state: State) -> list[str]:
     ]
 
 
+def _runs_view(child: Child, state: State) -> list[dict[str, Any]]:
+    """Return the child's runs (v0.17.0), newest first, the open one marked."""
+    current = open_run(state, child.child_id)
+    runs = [run for run in state.exercise_runs if run.child_id == child.child_id]
+    records: list[dict[str, Any]] = []
+    for run in reversed(runs[-20:]):
+        exercise = exercise_of(state, run)
+        records.append(
+            {
+                "run_id": run.run_id,
+                "exercise_id": run.exercise_id,
+                "name": exercise.name if exercise else run.exercise_id,
+                "status": run.status,
+                "current": current is not None and current.run_id == run.run_id,
+                "count": len(run.task_ids),
+                "required": exercise.required if exercise else 0,
+                "right": len(run.right),
+                "wrong": len(run.wrong),
+                "started_at": run.started_at,
+                "finished_at": run.finished_at,
+                "reward": exercise.reward if exercise else "",
+            }
+        )
+    return records
+
+
+def _exercise_view(state: State) -> list[dict[str, Any]]:
+    """Return every exercise with, per child it reaches, how many tasks it could draw."""
+    return [
+        {
+            "exercise_id": exercise.exercise_id,
+            **exercise_to_subentry(exercise),
+            "available": {
+                child.child_id: len(exercise_candidates(state, exercise, child))
+                for child in state.children
+                if exercise_reaches(exercise, child.child_id)
+            },
+        }
+        for exercise in state.exercises
+    ]
+
+
 def _child_view(child: Child, state: State) -> dict[str, Any]:
     """
     Return the record of one child, with the configured tasks the rotation offers it.
@@ -79,6 +123,7 @@ def _child_view(child: Child, state: State) -> dict[str, Any]:
         "set_task_ids": _set_task_ids(child, state),
         "exceptions": list(child.blocked_task_ids),
         "generate_math": child.generate_math,
+        "runs": _runs_view(child, state),
         "child_id": child.child_id,
         "name": child.name,
         "ha_user_id": child.ha_user_id,
@@ -220,6 +265,7 @@ def config_view(
         "children": [_child_view(child, state) for child in state.children],
         "tasks": [_task_view(task, state.task_sets) for task in state.tasks],
         "task_sets": [_task_set_view(task_set) for task_set in state.task_sets],
+        "exercises": _exercise_view(state),
         "rules": [_rule_view(rule) for rule in state.rules],
         "rewards": [_reward_view(reward) for reward in rewards],
         "choreops_links": [_link_view(link) for link in choreops_links],

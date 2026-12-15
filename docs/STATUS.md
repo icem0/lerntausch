@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `0.16.0`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `0.17.0`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,6 +22,16 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
+- v0.17.0: **exercises and rewards without tasks.** A reward is a `reward_def`
+  subentry (`belohnung:<name>`, `reward_links.py`); an exercise (`exercise`
+  subentry, `logic/exercises.py`) draws X tasks by filter or fixed list and is
+  passed with Y right first tries (`logic/exercise_runs.py`, runs in the store as
+  `exercise_runs`; `logic/exercise_flow.py` hooks into `workflow.py`). With at least
+  one exercise a child only gets tasks of its open run. Panel tab "Übungen"
+  (`panel-exercises*.ts`, `ws_exercises.py`, `exercise_admin.py`). One-time
+  migration `reward_migration.py` (`entry.data.reward_version = 2`): rules become
+  reward + exercise. Next: v0.17.1 periods (daily/weekly/monthly), history,
+  v0.17.2 card progress, sensors, events, notifications.
 - v0.16.0: **only task sets assign tasks.** A child gets the tasks of the enabled
   sets that tick it (`all_children`/`child_ids`), minus its exceptions
   (`blocked_task_ids`); `match_grade` per set; `generate_math` per child

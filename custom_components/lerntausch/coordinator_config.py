@@ -63,7 +63,7 @@ from .logic import (
 )
 from .notify_targets import without_notify_service
 from .subentry_ids import subentry_key
-from .task_sets_config import derive_task_sets
+from .task_sets_config import derive_exercises, derive_task_sets
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -375,8 +375,7 @@ def derive_tasks_and_rules(
 
     A half with no subentries of its type passes ``None`` and therefore stays
     runtime data (rule 5 of §5), so the AP07 document of an entry that only
-    configures children is untouched. The repair is joint -- a ``Rule`` only
-    makes sense against the tasks it names -- so
+    configures children is untouched. The repair is joint, so
     :func:`custom_components.lerntausch.logic.rules.reconcile_tasks_and_rules`
     drops a task nobody configures, prunes the challenges and results that
     referenced it and repairs a rule naming such a task, one note per step.
@@ -397,4 +396,5 @@ def derive_subentries(
     derived, notes = derive_children(state, entry)
     derived, task_notes = derive_tasks_and_rules(derived, entry, options)
     derived, set_notes = derive_task_sets(derived, entry)
-    return derived, notes + task_notes + set_notes
+    derived, exercise_notes = derive_exercises(derived, entry)
+    return derived, notes + task_notes + set_notes + exercise_notes

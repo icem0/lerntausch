@@ -1,0 +1,136 @@
+"""
+The exercises of the panel (v0.17.0) and the migration of the rules.
+
+Pinned here: a rule becomes a reward and an exercise of the same name, the
+exercise commands are parent-only and write the ``exercise`` subentry, the
+preview counts per child, and the document carries exercises, runs and rewards.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from itertools import count
+
+import pytest
+from homeassistant import ConfigEntry, HomeAssistant
+from homeassistant.components.websocket_api import Connection, User
+from homeassistant.config_entries import ConfigSubentry
+from homeassistant.exceptions import ServiceValidationError
+
+from custom_components.lerntausch.assignment_migration import migrate_assignment
+from custom_components.lerntausch.const import DOMAIN
+from custom_components.lerntausch.coordinator import LernTauschCoordinator
+from custom_components.lerntausch.logic import (
+    CHILD_SUBENTRY_TYPE,
+    RULE_SUBENTRY_TYPE,
+    TASK_SUBENTRY_TYPE,
+)
+from custom_components.lerntausch.reward_migration import migrate_rewards
+from custom_components.lerntausch.websocket_api import CMD_GET_CONFIG, register_commands
+from custom_components.lerntausch.ws_exercises import (
+    CMD_DELETE_EXERCISE,
+    CMD_PREVIEW_EXERCISE,
+    CMD_RESET_EXERCISE_RUN,
+    CMD_SAVE_EXERCISE,
+)
+from custom_components.lerntausch.ws_payload_filter import PermissionsRequired
+
+ADMIN = User("u-admin", name="Parent", is_admin=True)
+ANNA_USER = User("u-anna", name="Anna")
+_IDS = count(1)
+
+
+def expect(condition: object, message: str) -> None:
+    """Fail the test unless ``condition`` holds (repo style: no bare asserts)."""
+    if not condition:
+        raise AssertionError(message)
+
+
+def _add(hass: HomeAssistant, entry: ConfigEntry, kind: str, uid: str, data: dict) -> None:
+    hass.config_entries.async_add_subentry(entry, ConfigSubentry(data, kind, uid, unique_id=uid))
+
+
+def _entry(hass: HomeAssistant) -> ConfigEntry:
+    entry = ConfigEntry("eid", {})
+    entry.title = "Familie"
+    asyncio.run(hass.config_entries.async_add(entry))
+    _add(hass, entry, CHILD_SUBENTRY_TYPE, "anna",
+         {"name": "Anna", "ha_user_id": "u-anna", "birth_year": 2018, "school_type": "gymnasium"})
+    for n in (1, 2, 3):
+        _add(hass, entry, TASK_SUBENTRY_TYPE, f"t{n}",
+             {"kind": "math", "payload": {"question": f"{n} + {n} = ?", "target": n + n}})
+    return entry
+
+
+def _data(entry: ConfigEntry, kind: str) -> dict[str, dict[str, object]]:
+    return {str(one.unique_id): dict(one.data) for one in entry.get_subentries_of_type(kind)}
+
+
+def test_a_rule_becomes_a_reward_and_an_exercise() -> None:
+    """Same name, its tasks as a fixed list, all right, again and again; the rule goes."""
+    hass = HomeAssistant()
+    entry = _entry(hass)
+    _add(hass, entry, RULE_SUBENTRY_TYPE, "tablet",
+         {"privilege": "Tablet", "task_ids": ["t1", "t2", "gone"], "max_attempts": 2,
+          "expiry_minutes": 30, "lockout_minutes": 5, "require_approval": True})
+    expect(migrate_rewards(hass, entry), "written")
+    expect(not _data(entry, RULE_SUBENTRY_TYPE), "the rule is gone")
+    expect(list(_data(entry, "reward_def").values()) == [{"name": "Tablet"}], "the reward")
+    (exercise,) = _data(entry, "exercise").values()
+    expect(exercise["task_ids"] == ["t1", "t2"] and exercise["count"] == 2, f"{exercise}")
+    expect(exercise["required"] == 2 and exercise["repeat"] == "again", "all right, again")
+    expect(exercise["require_approval"] is True and exercise["max_attempts"] == 2, "budgets")
+    expect(exercise["reward"] == "Tablet" and exercise["all_children"] is True, "for all")
+    expect(not migrate_rewards(hass, entry), "once")
+
+
+def _ready() -> tuple[HomeAssistant, ConfigEntry, LernTauschCoordinator]:
+    hass = HomeAssistant()
+    entry = _entry(hass)
+    migrate_assignment(hass, entry)
+    for user in (ADMIN, ANNA_USER):
+        hass.auth.async_add_user(user)
+    coordinator = LernTauschCoordinator(hass)
+    asyncio.run(coordinator.async_update(entry))
+    hass.data.setdefault(DOMAIN, {})["eid"] = coordinator
+    register_commands(hass)
+    return hass, entry, coordinator
+
+
+def _ws(hass: HomeAssistant, user: User, command: str, **fields: object) -> dict[str, object]:
+    msg: dict[str, object] = {"id": next(_IDS), "type": command, **fields}
+    return asyncio.run(hass.websocket.async_handle_message(hass, msg, Connection(user)))
+
+
+def test_an_exercise_is_saved_previewed_and_shown() -> None:
+    """The form writes the subentry and the reward; the document shows both."""
+    hass, entry, coordinator = _ready()
+    form = {"name": "Mathe", "filter_subject": "math", "count": 2, "required": 1,
+            "child_ids": ["anna"], "reward": "Eis"}
+    preview = _ws(hass, ADMIN, CMD_PREVIEW_EXERCISE, **form)
+    expect(preview["children"] == {"anna": 3}, f"three math tasks reach Anna: {preview}")
+    saved = _ws(hass, ADMIN, CMD_SAVE_EXERCISE, **form)
+    expect(saved["exercise_id"] == "uebung-mathe", f"{saved}")
+    expect(list(_data(entry, "reward_def").values()) == [{"name": "Eis"}], "the new reward")
+    expect(coordinator.state.exercises[0].count == 2, "derived")
+    config = _ws(hass, ADMIN, CMD_GET_CONFIG)
+    expect(config["exercises"][0]["available"] == {"anna": 3}, f"{config['exercises']}")
+    expect(config["reward_defs"] == ["Eis"], "the rewards")
+    expect(config["children"][0]["runs"] == [], "no run yet")
+    _ws(hass, ADMIN, CMD_SAVE_EXERCISE, exercise_id="uebung-mathe", required=2)
+    expect(_data(entry, "exercise")["uebung-mathe"]["required"] == 2, "changed")
+    _ws(hass, ADMIN, CMD_RESET_EXERCISE_RUN, exercise_id="uebung-mathe", child_id="anna")
+    _ws(hass, ADMIN, CMD_DELETE_EXERCISE, exercise_id="uebung-mathe")
+    expect(not _data(entry, "exercise"), "deleted")
+
+
+def test_a_wrong_exercise_is_refused_and_a_child_may_not_write() -> None:
+    """Y above X, an unknown task, a child's call: nothing is written."""
+    hass, entry, _coordinator = _ready()
+    for form in ({"name": "X", "count": 2, "required": 3},
+                 {"name": "X", "source": "tasks", "task_ids": ["nope"]}):
+        with pytest.raises(ServiceValidationError):
+            _ws(hass, ADMIN, CMD_SAVE_EXERCISE, **form)
+    with pytest.raises(PermissionsRequired):
+        _ws(hass, ANNA_USER, CMD_SAVE_EXERCISE, name="X")
+    expect(not _data(entry, "exercise"), "nothing written")

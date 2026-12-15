@@ -135,6 +135,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     from .assignment_migration import migrate_assignment
 
     migrate_assignment(hass, entry)
+    # v0.17.0: rules become rewards of their own and exercises.
+    from .reward_migration import migrate_rewards
+
+    migrate_rewards(hass, entry)
     coordinator = LernTauschCoordinator(hass)
     await coordinator.async_new(entry)
     await async_register_frontend(hass)

@@ -42,15 +42,11 @@ from .logic import (
     COST_OVERRIDE_KEY,
     PARENT_APPROVERS_KEY,
     PRIVILEGE_KEY,
-    REQUIRE_APPROVAL_KEY,
     REWARD_SUBENTRY_TYPE,
     RULE_SUBENTRY_TYPE,
-    TASK_IDS_KEY,
-    TASK_SUBENTRY_TYPE,
     USER_NAME_KEY,
     normalise_choreops_link_data,
     normalise_choreops_reward_data,
-    normalise_rule_data,
 )
 from .logic.choreops_link import REWARD_NAME_KEY
 from .subentry_ids import subentry_key, subentry_unique_id
@@ -64,7 +60,10 @@ if TYPE_CHECKING:
     from .coordinator import LernTauschCoordinator
 
 __all__ = [
+    "REWARD_DEF_SUBENTRY_TYPE",
     "choreops_choices",
+    "reward_names",
+    "write_reward_def",
     "delete_reward",
     "save_choreops_child",
     "save_reward",
@@ -153,45 +152,41 @@ def _text(value: object) -> str:
     return value.strip() if isinstance(value, str) else ""
 
 
-def _write_rule(
-    writer: SubentryWriter,
-    entry: ConfigEntry,
-    privilege: str,
-    fields: Mapping[str, object],
-) -> str:
-    """Create or change the rule of ``privilege``; return its id."""
-    task_ids = [str(one) for one in fields.get("task_ids") or []]
-    known = {str(one.unique_id) for one in entry.get_subentries_of_type(TASK_SUBENTRY_TYPE)}
-    unknown = [task_id for task_id in task_ids if task_id not in known]
-    if unknown:
-        msg = f"unknown tasks {unknown}"
+#: Since v0.17.0 a reward stands on its own: a name, no tasks. An exercise
+#: names it; the ChoreOps reward and the device action hang on the same name.
+REWARD_DEF_SUBENTRY_TYPE = "reward_def"
+REWARD_DEF_PREFIX = "belohnung:"
+
+
+def reward_names(entry: ConfigEntry) -> list[str]:
+    """Return the names of the rewards an entry defines, in order."""
+    return [
+        str(one.data.get("name") or "")
+        for one in entry.get_subentries_of_type(REWARD_DEF_SUBENTRY_TYPE)
+    ]
+
+
+def _reward_def_of(entry: ConfigEntry, name: str) -> ConfigSubentry | None:
+    for one in entry.get_subentries_of_type(REWARD_DEF_SUBENTRY_TYPE):
+        if str(one.data.get("name") or "") == name:
+            return one
+    return None
+
+
+def write_reward_def(writer: SubentryWriter, entry: ConfigEntry, name: str) -> str:
+    """Create the reward ``name`` unless it exists; return its id."""
+    existing = _reward_def_of(entry, name)
+    if existing is not None:
+        return str(existing.unique_id)
+    if len(name) > 80:
+        msg = "a reward name has at most 80 characters"
         raise _refuse(msg)
-    if not task_ids:
-        msg = "a reward needs at least one task"
+    unique_id = REWARD_DEF_PREFIX + name
+    if unique_id in {str(one.unique_id) for one in entry.subentries.values()}:
+        msg = f"the name {name!r} is already used; choose another one"
         raise _refuse(msg)
-    rule = _rule_of(entry, privilege)
-    current: dict[str, object] = dict(rule.data) if rule is not None else {PRIVILEGE_KEY: privilege}
-    current[TASK_IDS_KEY] = list(dict.fromkeys(task_ids))
-    approval = fields.get("require_approval")
-    if isinstance(approval, bool):
-        current[REQUIRE_APPROVAL_KEY] = approval
-    elif rule is None:
-        current[REQUIRE_APPROVAL_KEY] = True
-    try:
-        data = normalise_rule_data(current)
-    except ValueError as err:
-        raise _refuse(str(err)) from err
-    if rule is not None:
-        rule_id = str(rule.unique_id)
-    else:
-        rule_id = privilege
-        taken = {str(one.unique_id) for one in entry.subentries.values()}
-        if rule_id in taken:
-            msg = f"the name {privilege!r} is already used by another object; choose another one"
-            raise _refuse(msg)
-    stored = {**data, TASK_IDS_KEY: list(task_ids)}
-    writer.write(RULE_SUBENTRY_TYPE, rule_id, stored, privilege)
-    return rule_id
+    writer.write(REWARD_DEF_SUBENTRY_TYPE, unique_id, {"name": name}, name)
+    return unique_id
 
 
 def _write_choreops_reward(
@@ -250,12 +245,11 @@ async def save_reward(
     fields: Mapping[str, object],
 ) -> dict[str, object]:
     """
-    Create or change one reward: its tasks, its confirmation and its ChoreOps reward.
+    Create or change one reward: its name and its ChoreOps reward (v0.17.0: no tasks).
 
-    The reward is named by its privilege; an existing one keeps its budgets
-    (attempts, window, lockout). An empty ``choreops_reward`` drops the
-    ChoreOps reward of the privilege; a ChoreOps name is checked against the
-    instance before anything is written.
+    An empty ``choreops_reward`` drops the ChoreOps reward of the name; a
+    ChoreOps name is checked against the instance before anything is written.
+    Which tasks earn the reward is said by the exercises that name it.
     """
     privilege = _text(fields.get("privilege"))
     if not privilege:
@@ -263,7 +257,7 @@ async def save_reward(
         raise _refuse(msg)
     writer = SubentryWriter(hass, entry)
     try:
-        rule_id = _write_rule(writer, entry, privilege, fields)
+        rule_id = write_reward_def(writer, entry, privilege)
         choreops = _write_choreops_reward(hass, writer, entry, privilege, fields)
     except ServiceValidationError:
         await writer.undo(coordinator)
@@ -284,6 +278,13 @@ async def delete_reward(
     rule = _rule_of(entry, privilege)
     if rule is not None:
         removed += writer.remove(RULE_SUBENTRY_TYPE, str(rule.unique_id))
+    own = _reward_def_of(entry, privilege)
+    if own is not None:
+        removed += writer.remove(REWARD_DEF_SUBENTRY_TYPE, str(own.unique_id))
+    # An exercise that gave this reward keeps running, now without one.
+    for one in entry.get_subentries_of_type("exercise"):
+        if one.data.get("reward") == privilege:
+            writer.write("exercise", str(one.unique_id), {**one.data, "reward": ""}, one.title)
     for subentry_type in (REWARD_SUBENTRY_TYPE, CHOREOPS_REWARD_SUBENTRY_TYPE):
         existing = _by_key(entry, subentry_type, privilege)
         if existing is not None:

@@ -31,7 +31,8 @@ function resolution(withChoreOps = true) {
       { task_id: "t1", question: "Eins?" },
       { task_id: "t2", question: "Zwei?" },
     ],
-    rules: [{ rule_id: "Tablet", privilege: "Tablet", task_ids: ["t1"], require_approval: true }],
+    reward_defs: ["Tablet", "Eis essen"],
+    exercises: [{ exercise_id: "uebung-mathe", name: "Mathe-Woche", reward: "Tablet" }],
     choreops_rewards: [{ privilege: "Tablet", choreops_entry_id: "co", reward_name: "30 Min Tablet", cost_override: 0 }],
     choreops_links: [{ child_id: "anna", choreops_entry_id: "co", user_name: "Anna", approver_name: "Mama" }],
     task_sets: [{ set_id: "mathe", name: "Mathe", enabled: true, child_ids: [], task_ids: ["t1", "t2"] }],
@@ -77,7 +78,8 @@ function field(data: Record<string, string>, value = "", checked = false): HTMLI
 describe("the rewards page", () => {
   it("reads the reward, its ChoreOps reward and the children's connection", () => {
     const page = resolution().rewardPage;
-    expect(page.items[0]).toMatchObject({ privilege: "Tablet", taskIds: ["t1"], choreopsReward: "30 Min Tablet", cost: "0" });
+    expect(page.items[0]).toMatchObject({ privilege: "Tablet", exercises: ["Mathe-Woche"], choreopsReward: "30 Min Tablet", cost: "0" });
+    expect(page.items[1]).toMatchObject({ privilege: "Eis essen", exercises: [] });
     expect(page.children.map((child) => child.user)).toEqual(["Anna", ""]);
     expect(page.instances[0].rewards).toContain("Eis");
   });
@@ -89,6 +91,8 @@ describe("the rewards page", () => {
     expect(html).toContain("Noch nicht mit ChoreOps verbunden: Ben");
     expect(html).toContain("Kinder mit ChoreOps verbinden");
     expect(html).toContain("Administrator");
+    expect(html).toContain("Gegeben von: Mathe-Woche");
+    expect(html).toContain("Noch in keiner Übung");
   });
 
   it("works without ChoreOps and says so", () => {
@@ -102,7 +106,7 @@ describe("the rewards page", () => {
     expect(childForm(emptyRewards(), page, page.children[1])).toEqual({ entry: "co", user: "Ben", approver: "Mama" });
   });
 
-  it("saves a new reward with the tasks of a set and a ChoreOps reward", async () => {
+  it("saves a new reward with a ChoreOps reward and without tasks", async () => {
     const { hass, messages } = fakeHass();
     let reloaded = 0;
     const editor = new RewardEditor(() => undefined, () => (reloaded += 1));
@@ -110,10 +114,6 @@ describe("the rewards page", () => {
     editor.action("r-new", element({}), ctx);
     expect(renderRewardPage(view(editor.state))).toContain("Name der Belohnung");
     editor.input("privilege", field({}, "Eis essen"), ctx);
-    editor.input("set", field({}, "mathe"), ctx);
-    editor.action("r-take-set", element({}), ctx);
-    editor.input("task", field({ task: "t2" }, "", false), ctx);
-    editor.input("approval", field({}, "no"), ctx);
     editor.input("choreopsReward", field({}, "Eis"), ctx);
     editor.input("cost", field({}, "0"), ctx);
     editor.action("r-save", element({}), ctx);
@@ -121,8 +121,6 @@ describe("the rewards page", () => {
     expect(messages[0]).toEqual({
       type: CMD_SAVE_REWARD,
       privilege: "Eis essen",
-      task_ids: ["t1"],
-      require_approval: false,
       choreops_reward: "Eis",
       choreops_entry_id: "co",
       cost_override: 0,
@@ -131,15 +129,14 @@ describe("the rewards page", () => {
     expect(reloaded).toBe(1);
   });
 
-  it("refuses a reward without a task before it calls anything", () => {
+  it("refuses a reward without a name before it calls anything", () => {
     const { hass, messages } = fakeHass();
     const editor = new RewardEditor(() => undefined, () => undefined);
     const ctx = { hass, strings: DE, resolution: resolution() };
     editor.action("r-new", element({}), ctx);
-    editor.input("privilege", field({}, "Leer"), ctx);
     editor.action("r-save", element({}), ctx);
     expect(messages).toEqual([]);
-    expect(editor.state.error).toBe(DE.rwNeedTasks);
+    expect(editor.state.error).toBe(DE.rwNeedName);
   });
 
   it("deletes after the question and connects a child", async () => {

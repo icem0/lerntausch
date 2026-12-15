@@ -2,13 +2,13 @@
  * Markup of the rewards page (December 2026).
  *
  * Pure functions of the view state (``panel-rewards.ts`` keeps the state):
- * the short explanation, the list of rewards with their form, the children's
+ * the short explanation, the list of rewards (with the exercises that give
+ * them) and their form, the children's
  * ChoreOps connection and -- folded away -- the stored objects behind it.
  */
 
 import { escapeHtml } from "./card-model";
 import { fill } from "./panel-labels";
-import type { PanelResolution } from "./panel-model";
 import { renderChoreOpsRewards, renderLinks, renderRewards, renderRules } from "./panel-pages";
 import {
   type ChoreOpsInstance,
@@ -63,7 +63,7 @@ function itemRow(item: RewardItem, view: PanelViewState, state: RewardState): st
     : strings.none;
   const confirm =
     state.confirmDelete === item.privilege
-      ? `<tr><td colspan="5"><div class="confirm" role="alertdialog">${esc(
+      ? `<tr><td colspan="4"><div class="confirm" role="alertdialog">${esc(
           fill(strings.rwDeleteConfirm, { name: item.privilege }),
         )} <button class="danger" data-action="r-delete-yes"${id}${state.busy ? " disabled" : ""}>${esc(
           strings.rwDelete,
@@ -71,36 +71,16 @@ function itemRow(item: RewardItem, view: PanelViewState, state: RewardState): st
       : "";
   return `<tr>
       <td><strong>${esc(item.privilege)}</strong>${item.device ? `<div class="muted small">${esc(strings.rwDevice)}: ${esc(item.device)}</div>` : ""}</td>
-      <td>${esc(fill(strings.rwTasksCount, { count: item.taskIds.length }))}</td>
-      <td>${esc(item.requireApproval ? strings.approval : strings.noApproval)}</td>
+      <td>${
+        item.exercises.length
+          ? esc(fill(strings.rwUsedBy, { names: item.exercises.join(", ") }))
+          : `<span class="error small">${esc(strings.rwUnused)}</span>`
+      }</td>
       <td>${esc(booked)}</td>
       <td class="actions"><button class="plain small" data-action="r-edit"${id}>${esc(strings.rwEdit)}</button><button class="plain small" data-action="r-delete"${id}>${esc(
         strings.rwDelete,
       )}</button></td>
     </tr>${confirm}`;
-}
-
-function taskChoice(form: RewardForm, resolution: PanelResolution, strings: PanelStrings): string {
-  const chosen = new Set(form.taskIds);
-  const tasks = [...resolution.tasks].sort((a, b) => Number(chosen.has(b.id)) - Number(chosen.has(a.id)));
-  const boxes = tasks
-    .map(
-      (task) => `<label class="check"><input type="checkbox" data-reward="task" data-task="${esc(task.id)}"${
-        chosen.has(task.id) ? " checked" : ""
-      }> ${esc(task.question || task.id)}</label>`,
-    )
-    .join("<br>");
-  const sets = resolution.taskSets.length
-    ? `<label>${esc(strings.rwFromSet)}<select data-reward="set"><option value="">—</option>${resolution.taskSets
-        .map((set) => `<option value="${esc(set.id)}"${set.id === form.set ? " selected" : ""}>${esc(set.name)}</option>`)
-        .join("")}</select></label>
-      <button class="plain small" data-action="r-take-set">${esc(strings.rwTakeSet)}</button>`
-    : "";
-  return `<div class="exchange-row"><strong>${esc(strings.rwTasks)}</strong>
-      <span class="muted">${esc(fill(strings.rwTasksCount, { count: form.taskIds.length }))}</span></div>
-    <p class="hint small">${esc(strings.rwTasksHint)}</p>
-    <div class="toolbar">${sets}<button class="plain small" data-action="r-clear">${esc(strings.rwClearTasks)}</button></div>
-    <div class="task-pick">${boxes || `<span class="muted">${esc(strings.noTasks)}</span>`}</div>`;
 }
 
 function choreopsChoice(form: RewardForm, page: RewardPage, strings: PanelStrings): string {
@@ -136,11 +116,6 @@ function editor(view: PanelViewState, state: RewardState): string {
       <h3>${esc(form.existing ? strings.rwEdit : strings.rwNew)}</h3>
       <div class="toolbar">${name}</div>
       ${form.existing ? "" : `<p class="hint small">${esc(strings.rwNameHint)}</p>`}
-      ${taskChoice(form, resolution, strings)}
-      <div class="toolbar"><label>${esc(strings.rwApproval)}<select data-reward="approval">
-        <option value="yes"${form.requireApproval ? " selected" : ""}>${esc(strings.rwApprovalYes)}</option>
-        <option value="no"${form.requireApproval ? "" : " selected"}>${esc(strings.rwApprovalNo)}</option>
-      </select></label></div>
       ${choreopsChoice(form, resolution.rewardPage, strings)}
       <div class="exchange-row">
         <button data-action="r-save"${state.busy ? " disabled" : ""}>${esc(strings.rwSave)}</button>
@@ -211,7 +186,7 @@ export function renderRewardPage(view: PanelViewState): string {
   const page = resolution.rewardPage;
   const table = page.items.length
     ? `<div class="scroll"><table>
-        <thead><tr><th>${esc(strings.rwName)}</th><th>${esc(strings.tasks)}</th><th>${esc(strings.rwApproval)}</th>
+        <thead><tr><th>${esc(strings.rwName)}</th><th>${esc(strings.tabExercises)}</th>
           <th>${esc(strings.rwChoreops)}</th><th></th></tr></thead>
         <tbody>${page.items.map((item) => itemRow(item, view, state)).join("")}</tbody>
       </table></div>`

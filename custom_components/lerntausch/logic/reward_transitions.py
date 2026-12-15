@@ -118,7 +118,10 @@ def solved_pairs(before_state: State, after_state: State) -> tuple[tuple[str, st
             (result.child_id, privilege)
             for privilege in privileges_for_task(after_state, result.task_id)
         )
-    return tuple(pairs)
+    # Since v0.17.0 a reward follows a passed exercise run, once per run.
+    from .exercise_runs import passed_pairs  # noqa: PLC0415 -- it imports this module's peers
+
+    return (*pairs, *passed_pairs(before_state, after_state))
 
 
 def solved_privileges(before_state: State, after_state: State) -> tuple[str, ...]:

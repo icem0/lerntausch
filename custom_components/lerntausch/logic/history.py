@@ -21,12 +21,16 @@ behaviour before AP34.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import timedelta
+from typing import TYPE_CHECKING
 
 from ..const import HISTORY_MAX_DAYS
-from .models import State, TaskResult
 from .options import HISTORY_KEY, normalise_options, validate_history_days
 from .timestamps import parse_timestamp
+
+if TYPE_CHECKING:
+    from .models import State, TaskResult
 
 __all__ = ["history_days_from_options", "prune_history"]
 
@@ -82,11 +86,5 @@ def prune_history(state: State, now: str, history_days: int | None = None) -> St
         for challenge in state.challenges
         if challenge.challenge_id not in dropped_challenge_ids
     )
-    return State(
-        version=state.version,
-        children=state.children,
-        tasks=state.tasks,
-        rules=state.rules,
-        challenges=kept_challenges,
-        results=tuple(kept_results),
-    )
+    # ``replace`` keeps the task sets, the exercises and their runs.
+    return replace(state, challenges=kept_challenges, results=tuple(kept_results))
