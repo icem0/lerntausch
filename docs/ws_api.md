@@ -320,7 +320,11 @@ The task management of the panel; all three are **parent-only**.
 | `lerntausch/save_task_set` | `set_id` (absent: a new set), `name`, `enabled`, `child_ids` (empty: every child), `task_ids` (replace), `add_task_ids`, `remove_task_ids`, `config_entry_id` | `set_id`, `name`, `enabled`, `child_ids`, `task_ids` |
 | `lerntausch/delete_task_set` | `set_id`, `config_entry_id` | `set_id` |
 
-Deleting a task also drops it from every rule, task set and child filter. A
+Deleting a task also drops it from every rule, task set and child filter. Since
+v0.14.1 `delete_tasks` also takes a task the entry holds outside any subentry
+(a calculation the generator built, `math:g…`): it leaves the stored state with
+its open challenges and results. A task of kind `math` carries the `subject`
+`math` in `get_config` even without one of its own. A
 task set is a `task_set` config subentry. **Who gets a task:** a task in no set
 goes to every child whose class fits; a task in sets only to a child that one of
 its **enabled** sets is assigned to. `get_config` carries `task_sets`, the

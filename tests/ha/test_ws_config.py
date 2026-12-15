@@ -200,7 +200,7 @@ def test_a_task_carries_its_grouping_keys() -> None:
     catalog, generated = document["tasks"]
     expect(catalog["subject"] == entry.subject, "a catalog task names its Fach")
     expect(set(entry.topics) <= set(catalog["tags"]), "and the catalog's tags")
-    expect(generated["subject"] is None, "a generated task has no Fach")
+    expect(generated["subject"] == "math", "a generated calculation is Mathematik")
     expect(generated["tags"] == [], "and no tags")
 
 

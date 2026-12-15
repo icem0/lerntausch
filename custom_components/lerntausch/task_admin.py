@@ -14,6 +14,10 @@ configuration holds to them, so nothing points at a task that is gone:
 * a **task set** forgets the task;
 * a **child's** filters (the whitelist and blacklist of task ids) forget it.
 
+A task the entry holds **outside any subentry** -- a calculation the generator
+built at runtime, kept in the stored state by its challenges and results --
+is deleted from that state, together with them.
+
 Open challenges and recorded results of a deleted task are pruned by the
 derive (:func:`.logic.rules.reconcile_tasks_and_rules`), like for a task
 removed under Settings.
@@ -21,6 +25,7 @@ removed under Settings.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from homeassistant.exceptions import ServiceValidationError
@@ -45,6 +50,7 @@ if TYPE_CHECKING:
     from homeassistant import ConfigEntry, HomeAssistant
 
     from .coordinator import LernTauschCoordinator
+    from .logic import State
 
 __all__ = [
     "add_tasks_to_set",
@@ -130,6 +136,24 @@ def _forget_elsewhere(writer: SubentryWriter, entry: ConfigEntry, gone: set[str]
     return changed
 
 
+def _without_runtime_tasks(state: State, gone: set[str]) -> State:
+    """
+    Return the state without the tasks it holds outside any subentry.
+
+    Such a task -- one the generator built at runtime (``math:g3:7-3``), or a
+    task of an entry that configures none as a subentry -- lives in the stored
+    state only, kept alive by its open challenges and recorded results. It goes
+    together with them, like the results of a deleted subentry task do.
+    """
+    challenges = tuple(c for c in state.challenges if c.task.task_id not in gone)
+    present = {challenge.challenge_id for challenge in challenges}
+    results = tuple(
+        r for r in state.results if r.task_id not in gone and r.challenge_id in present
+    )
+    tasks = tuple(task for task in state.tasks if task.task_id not in gone)
+    return replace(state, tasks=tasks, challenges=challenges, results=results)
+
+
 async def delete_tasks(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -141,15 +165,22 @@ async def delete_tasks(
     if not wanted:
         msg = "tasks: name at least one task to delete"
         raise ServiceValidationError(msg)
-    known = set(_ids(entry, TASK_SUBENTRY_TYPE))
-    unknown = [task_id for task_id in wanted if task_id not in known]
+    configured = set(_ids(entry, TASK_SUBENTRY_TYPE))
+    stored = {task.task_id for task in coordinator.state.tasks}
+    unknown = [task_id for task_id in wanted if task_id not in configured | stored]
     if unknown:
         msg = f"tasks: the entry {entry.title!r} has no tasks {unknown}"
         raise ServiceValidationError(msg)
     gone = set(wanted)
+    runtime = gone - configured
+    if runtime:
+        # First out of the stored state, so the derive below cannot keep them.
+        coordinator.state = _without_runtime_tasks(coordinator.state, runtime)
+        await coordinator.async_save(now=True)
     writer = SubentryWriter(hass, entry)
     for task_id in wanted:
-        writer.remove(TASK_SUBENTRY_TYPE, task_id)
+        if task_id in configured:
+            writer.remove(TASK_SUBENTRY_TYPE, task_id)
     rules = _forget_in_rules(writer, entry, gone)
     _forget_elsewhere(writer, entry, gone)
     await _commit(writer, entry, coordinator, "deleting the tasks")
