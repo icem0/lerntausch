@@ -452,7 +452,7 @@ export class LernTauschChildCard extends LernTauschElement {
   /** The view the card renders. */
   private _view(): ChildView {
     const { phases } = this.text;
-    return buildChildView(this._child(), phases);
+    return buildChildView(this._child(), phases, this.language());
   }
 
   override render(): TemplateResult {

@@ -43,7 +43,6 @@ and duplicate account links are rejected here rather than in the flow.
 
 from __future__ import annotations
 
-from dataclasses import replace
 from datetime import date
 from typing import TYPE_CHECKING
 
@@ -51,7 +50,7 @@ from ..const import MIN_GRADE
 from .catalog import catalog_topics
 from .json_helpers import _as_mapping, _require_unique
 from .models import Child, State
-from .models_validation import validate_child, validate_state
+from .models_validation import validate_child
 from .school import class_for_birth_year
 from .task_filters import filter_lists, parse_filter_list
 from .validation import (
@@ -134,7 +133,6 @@ __all__ = [
     "children_from_subentries",
     "child_to_subentry",
     "normalise_child_data",
-    "reconcile_children",
 ]
 
 
@@ -304,6 +302,16 @@ def child_from_subentry(
         school_type=school_type,
         lockout_count=runtime.lockout_count if runtime is not None else 0,
         streak=runtime.streak if runtime is not None else 0,
+        # **The gamification of AP86 is runtime data** -- like the privileges
+        # and the lockout: the subentry configures the *person*, the score
+        # belongs to the child. Without these six lines the score would be
+        # gone after every restart of Home Assistant.
+        points=runtime.points if runtime is not None else 0,
+        total_solved=runtime.total_solved if runtime is not None else 0,
+        total_correct=runtime.total_correct if runtime is not None else 0,
+        day_streak=runtime.day_streak if runtime is not None else 0,
+        last_active_day=runtime.last_active_day if runtime is not None else None,
+        badges=runtime.badges if runtime is not None else (),
         allowed_task_ids=resolved[ALLOWED_TASK_IDS_KEY],
         allowed_topics=resolved[ALLOWED_TOPICS_KEY],
         blocked_task_ids=resolved[BLOCKED_TASK_IDS_KEY],
@@ -359,39 +367,3 @@ def child_to_subentry(child: Child) -> dict[str, object]:
         },
         **({GENERATE_MATH_KEY: False} if not child.generate_math else {}),
     }
-
-
-def reconcile_children(state: State, children: tuple[Child, ...]) -> tuple[State, tuple[str, ...]]:
-    """
-    Replace the state's children with the configured ones, pruning orphaned runtime.
-
-    Rule 5 of ``docs/WORKINGPLAN.md`` §5: a ``State`` child without a matching
-    subentry is *dropped*, not kept alive. Its open challenges and recorded results
-    would otherwise reference an unknown child and fail ``validate_state``, so they
-    are pruned together with it and reported as a repair note -- the same named-invariant
-    summary shape ``adapter_repair.py`` returns for ``lerntausch_repair_state``.
-    """
-    keep = {child.child_id for child in children}
-    issues: list[str] = []
-    dropped = sorted(child.child_id for child in state.children if child.child_id not in keep)
-    if dropped:
-        issues.append(f"state_children_without_subentry: {dropped}")
-    challenges = tuple(
-        challenge for challenge in state.challenges if challenge.child_id in keep
-    )
-    results = tuple(result for result in state.results if result.child_id in keep)
-    lost_challenges = len(state.challenges) - len(challenges)
-    lost_results = len(state.results) - len(results)
-    if lost_challenges or lost_results:
-        issues.append(
-            f"pruned_runtime_of_dropped_children: {lost_challenges} challenges, "
-            f"{lost_results} results"
-        )
-    reconciled = replace(
-        state,
-        children=children,
-        challenges=challenges,
-        results=results,
-    )
-    validate_state(reconciled)
-    return reconciled, tuple(issues)

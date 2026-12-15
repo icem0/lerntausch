@@ -1097,6 +1097,11 @@ var LernTauschElement = class extends i4 {
   get text() {
     return this._text.text;
   }
+  /** The language of the card: the one of Home Assistant, not the des Browsers. */
+  language() {
+    var _a6;
+    return ((_a6 = this.hass) == null ? void 0 : _a6.language) || navigator.language || "en";
+  }
   /** Set by Home Assistant when the card is created or edited. */
   setConfig(config) {
     this._onConfig(config);
@@ -1135,9 +1140,9 @@ var LernTauschElement = class extends i4 {
   /** Open the subscription and read the document the first time. */
   async _start() {
     if (!this.hass) return;
-    const language2 = this.hass.language || "en";
-    if (language2 !== this._language) {
-      this._language = language2;
+    const language2 = this.language();
+    if (language2 !== this._loadedLanguage) {
+      this._loadedLanguage = language2;
       void this._text.load(this.hass, language2);
     }
     this.hassChanged();
@@ -1364,15 +1369,27 @@ var base = i`
   }
 `;
 
+// src/card-school.ts
+var SCHOOL_TYPE_LABELS = {
+  mittelschule: { de: "Mittelschule", en: "Secondary school" },
+  realschule: { de: "Realschule", en: "Realschule" },
+  gymnasium: { de: "Gymnasium", en: "Gymnasium" }
+};
+function schoolTypeLabel(key, language2) {
+  const label = SCHOOL_TYPE_LABELS[key];
+  if (label === void 0) return key;
+  return (language2 || "en").toLowerCase().startsWith("de") ? label.de : label.en;
+}
+
 // src/child-card/child-view.ts
-function buildChildView(document2, phases, now = /* @__PURE__ */ new Date()) {
+function buildChildView(document2, phases, language2, now = /* @__PURE__ */ new Date()) {
   var _a6, _b2, _c, _d, _e, _f, _g, _h, _i, _j, _k;
   const phase = phaseOf(document2);
   const exercise = document2 == null ? void 0 : document2.exercise;
   return {
     name: (document2 == null ? void 0 : document2.name) || "",
     grade: document2 == null ? void 0 : document2.grade,
-    schoolType: document2 == null ? void 0 : document2.school_type,
+    schoolType: (document2 == null ? void 0 : document2.school_type) ? schoolTypeLabel(document2.school_type, language2) : void 0,
     phase,
     phaseLabel: phases[phase] || phase,
     level: (_a6 = document2 == null ? void 0 : document2.level) != null ? _a6 : 1,
@@ -1802,7 +1819,7 @@ var LernTauschChildCard = class extends LernTauschElement {
   /** The view the card renders. */
   _view() {
     const { phases } = this.text;
-    return buildChildView(this._child(), phases);
+    return buildChildView(this._child(), phases, this.language());
   }
   render() {
     if (!this._unlocked) return this._renderPin();
@@ -2401,6 +2418,12 @@ var cardStyles2 = i`
     background: linear-gradient(180deg, var(--lt-primary), var(--lt-accent));
   }
 
+  /* Ein Tag ohne Aufgabe ist kein gruener Balken, sondern ein leerer. */
+  .day.empty {
+    height: 4px;
+    background: var(--lt-border);
+  }
+
   .decision {
     padding: 12px 16px;
     border-radius: var(--lt-radius-small);
@@ -2557,7 +2580,7 @@ var LernTauschParentCard = class extends LernTauschElement {
                 ${child.week.map(
       (count2) => b2`
                     <span
-                      class="day"
+                      class="day ${count2 ? "" : "empty"}"
                       style="--lt-day: ${Math.round(100 * count2 / max)}%"
                       title=${String(count2)}
                     ></span>
@@ -3787,18 +3810,6 @@ var PanelStringsLoader = class {
     return true;
   }
 };
-
-// src/card-school.ts
-var SCHOOL_TYPE_LABELS = {
-  mittelschule: { de: "Mittelschule", en: "Secondary school" },
-  realschule: { de: "Realschule", en: "Realschule" },
-  gymnasium: { de: "Gymnasium", en: "Gymnasium" }
-};
-function schoolTypeLabel(key, language2) {
-  const label = SCHOOL_TYPE_LABELS[key];
-  if (label === void 0) return key;
-  return (language2 || "en").toLowerCase().startsWith("de") ? label.de : label.en;
-}
 
 // src/panel-pages.ts
 var RULE_TASKS_SHOWN = 3;

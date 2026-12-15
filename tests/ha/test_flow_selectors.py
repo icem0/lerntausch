@@ -38,6 +38,8 @@ from custom_components.lerntausch.flow_accounts import (
     account_options,
 )
 from custom_components.lerntausch.flow_notify import (
+    NO_TARGET,
+    NO_TARGET_LABEL,
     UNUSABLE_NOTIFY_SERVICES,
     notify_service_options,
 )
@@ -366,8 +368,13 @@ def test_child_form_offers_the_notify_services_as_a_dropdown() -> None:
     dropdown = _selector_of(schema, "notify_service")
     expect(
         dropdown.config["options"]
-        == [{"value": "mobile_app_ada", "label": "notify.mobile_app_ada"}],
-        "the notify service is offered by its call name",
+        == [
+            {"value": "mobile_app_ada", "label": "notify.mobile_app_ada"},
+            {"value": NO_TARGET, "label": NO_TARGET_LABEL},
+        ],
+        "the notify service is offered by its call name, and the empty "
+        "choice comes last (v0.18.0: without it the form is dead on an "
+        "installation without a notify service)",
     )
     expect(
         dropdown.config.get("custom_value") is not True,
@@ -432,8 +439,12 @@ def test_child_flow_form_carries_the_notify_dropdown() -> None:
     dropdown = _selector_of(step["data_schema"], "notify_service")
     expect(
         dropdown.config["options"]
-        == [{"value": "mobile_app_ada", "label": "notify.mobile_app_ada"}],
-        "the form lists the notify service by its call name",
+        == [
+            {"value": "mobile_app_ada", "label": "notify.mobile_app_ada"},
+            {"value": NO_TARGET, "label": NO_TARGET_LABEL},
+        ],
+        "the form lists the notify service by its call name, and the empty "
+        "choice comes last",
     )
 
 

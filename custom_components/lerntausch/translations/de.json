@@ -890,6 +890,11 @@
         "wrong_pin": "Falsche PIN."
       }
     },
+    "notify_service": {
+      "options": {
+        "none": "Kein Notify-Ziel"
+      }
+    },
     "panel": {
       "options": {
         "heading": "LernTausch",

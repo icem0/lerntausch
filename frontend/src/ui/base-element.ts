@@ -143,7 +143,7 @@ export abstract class LernTauschElement extends LitElement {
   private _refreshTimer?: number;
 
   /** The language the texts were loaded for. */
-  private _language?: string;
+  private _loadedLanguage?: string;
 
   /** Whether a read is running (two reads at once are one). */
   private _refreshing = false;
@@ -154,6 +154,11 @@ export abstract class LernTauschElement extends LitElement {
   /** The texts of the card. */
   protected get text(): DashboardText {
     return this._text.text;
+  }
+
+  /** The language of the card: the one of Home Assistant, not the des Browsers. */
+  protected language(): string {
+    return this.hass?.language || navigator.language || "en";
   }
 
   /** Set by Home Assistant when the card is created or edited. */
@@ -209,9 +214,9 @@ export abstract class LernTauschElement extends LitElement {
   /** Open the subscription and read the document the first time. */
   protected async _start(): Promise<void> {
     if (!this.hass) return;
-    const language = this.hass.language || "en";
-    if (language !== this._language) {
-      this._language = language;
+    const language = this.language();
+    if (language !== this._loadedLanguage) {
+      this._loadedLanguage = language;
       void this._text.load(this.hass, language);
     }
     this.hassChanged();

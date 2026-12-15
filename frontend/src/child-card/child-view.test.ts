@@ -92,14 +92,24 @@ describe("the view model of the child card (AP90)", () => {
     const view = buildChildView(
       document({ due_at: "2026-12-15T16:30:00+01:00" }),
       phases,
+      "de",
       now,
     );
     expect(view.remainingMinutes).toBe(30);
   });
 
   it("keeps the progress between 0 and 1", () => {
-    expect(buildChildView(document({ level_progress: 2 }), phases).levelProgress).toBe(1);
-    expect(buildChildView(document({ level_progress: -1 }), phases).levelProgress).toBe(0);
+    expect(
+      buildChildView(document({ level_progress: 2 }), phases, "de").levelProgress,
+    ).toBe(1);
+    expect(
+      buildChildView(document({ level_progress: -1 }), phases, "de").levelProgress,
+    ).toBe(0);
+  });
+
+  it("names the school type in the language of the card", () => {
+    expect(buildChildView(document(), phases, "de").schoolType).toBe("Mittelschule");
+    expect(buildChildView(document(), phases, "en").schoolType).toBe("Secondary school");
   });
 
   it("reads the answer of a multiple choice task", () => {
@@ -111,7 +121,7 @@ describe("the view model of the child card (AP90)", () => {
   });
 
   it("shows nothing for a document without a child", () => {
-    const view = buildChildView(undefined, phases);
+    const view = buildChildView(undefined, phases, "de");
     expect(view.name).toBe("");
     expect(view.phase).toBe("idle");
     expect(view.challenge).toBeUndefined();

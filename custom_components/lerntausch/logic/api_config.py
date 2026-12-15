@@ -14,6 +14,7 @@ them from the package alone.
 
 from __future__ import annotations
 
+from .child_reconcile import reconcile_children
 from .children import (
     ALLOWED_TASK_IDS_KEY,
     ALLOWED_TOPICS_KEY,
@@ -38,7 +39,6 @@ from .children import (
     child_to_subentry,
     children_from_subentries,
     normalise_child_data,
-    reconcile_children,
 )
 from .notifications import (
     CHILD_ROLE,

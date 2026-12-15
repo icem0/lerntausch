@@ -205,6 +205,12 @@ const cardStyles = css`
     background: linear-gradient(180deg, var(--lt-primary), var(--lt-accent));
   }
 
+  /* Ein Tag ohne Aufgabe ist kein gruener Balken, sondern ein leerer. */
+  .day.empty {
+    height: 4px;
+    background: var(--lt-border);
+  }
+
   .decision {
     padding: 12px 16px;
     border-radius: var(--lt-radius-small);
@@ -401,7 +407,7 @@ export class LernTauschParentCard extends LernTauschElement {
                 ${child.week.map(
                   (count) => html`
                     <span
-                      class="day"
+                      class="day ${count ? "" : "empty"}"
                       style="--lt-day: ${Math.round((100 * count) / max)}%"
                       title=${String(count)}
                     ></span>

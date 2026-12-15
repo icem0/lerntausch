@@ -36,6 +36,7 @@ from typing import TYPE_CHECKING, Any
 import probatio
 
 from .const import NOTIFY_SERVICE_KEY
+from .flow_notify import NO_TARGET
 from .flow_selectors import text_selector
 from .flow_tasks import (
     task_data_from_form,
@@ -149,10 +150,16 @@ def split_notify_target(data: Mapping[str, Any]) -> tuple[dict[str, Any], str | 
     subentry: the logic layer knows the person's data only and refuses every
     other key, so the flow takes it out before it validates the data and stores
     it beside it.
+
+    The sentinel of the dropdown (``flow_notify.NO_TARGET``) means *no target*:
+    it becomes the empty string, and a child without a target gets no note
+    (the safe default).
     """
     rest = {key: value for key, value in data.items() if key != NOTIFY_SERVICE_KEY}
     target = data.get(NOTIFY_SERVICE_KEY)
-    return rest, target if isinstance(target, str) else None
+    if not isinstance(target, str) or not target.strip() or target == NO_TARGET:
+        return rest, None
+    return rest, target
 
 
 def child_form_values(data: Mapping[str, Any]) -> dict[str, object]:
@@ -161,7 +168,7 @@ def child_form_values(data: Mapping[str, Any]) -> dict[str, object]:
     values: dict[str, object] = {
         HA_USER_ID_KEY: str(data.get(HA_USER_ID_KEY) or ""),
         SCHOOL_TYPE_KEY: str(data.get(SCHOOL_TYPE_KEY) or ""),
-        NOTIFY_SERVICE_KEY: str(data.get(NOTIFY_SERVICE_KEY) or ""),
+        NOTIFY_SERVICE_KEY: str(data.get(NOTIFY_SERVICE_KEY) or "") or NO_TARGET,
     }
     # The birth year is a **number** field, so the suggestion is a number --
     # and a child without one suggests nothing at all.

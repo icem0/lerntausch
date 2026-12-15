@@ -19,6 +19,7 @@ import type {
   DashboardDocument,
   DashboardExercise,
 } from "../ui/base-element";
+import { schoolTypeLabel } from "../card-school";
 import type { PhaseStrings } from "../ui/i18n";
 
 /** The phase of the rotation, as the card knows it. */
@@ -37,6 +38,7 @@ export type CardPhase =
 export interface ChildView {
   name: string;
   grade?: number;
+  /** The **name** of the school type (not its key) -- the card shows words. */
   schoolType?: string;
   phase: CardPhase;
   /** The text of the phase in the language of the card. */
@@ -86,6 +88,7 @@ export interface ChildView {
 export function buildChildView(
   document: DashboardDocument | undefined,
   phases: PhaseStrings,
+  language?: string,
   now: Date = new Date(),
 ): ChildView {
   const phase = phaseOf(document);
@@ -93,7 +96,9 @@ export function buildChildView(
   return {
     name: document?.name || "",
     grade: document?.grade,
-    schoolType: document?.school_type,
+    schoolType: document?.school_type
+      ? schoolTypeLabel(document.school_type, language)
+      : undefined,
     phase,
     phaseLabel: phases[phase] || phase,
     level: document?.level ?? 1,
