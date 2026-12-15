@@ -66,6 +66,23 @@ So wird gewertet:
   seinen Übungen**, eine Übung nach der anderen (in der Reihenfolge der Liste).
   Ohne Übung bleibt alles wie bisher.
 
+**In der Karte** sieht dein Kind über der Aufgabe, wo es steht, z. B. „Mathe-Woche:
+5 von 7 richtig, noch 4 Aufgaben“, und nach dem Ende „Geschafft! Belohnung: Tablet“
+oder „Nicht geschafft. Neuer Anlauf ab 15:30“. Die Elternkarte zeigt dasselbe für das
+gewählte Kind.
+
+**Für Dashboards und Automationen** (seit v0.17.2):
+
+* je Kind und Übung ein Sensor, z. B. `sensor.anna_mathe_woche_fortschritt`. Zustand:
+  `not_started`, `open`, `passed`, `failed` oder `expired`; Attribute `right`, `wrong`,
+  `done`, `left`, `count`, `required`, `needed`, `reward`, `retry_at`.
+* Ereignisse `lerntausch_exercise_started`, `lerntausch_exercise_passed`,
+  `lerntausch_exercise_failed` und `lerntausch_exercise_expired` mit `child_id`,
+  `exercise_id`, `exercise` (Name), `right`, `count`, `required`, `reward` usw.
+* Benachrichtigung bei „bestanden“ und „nicht bestanden“: das Kind an sein eigenes
+  Ziel (mit Belohnung bzw. Zeit für den neuen Anlauf), die Eltern ohne Namen. Abschalten
+  unter *Konfigurieren → Optionen* („Übung beendet“).
+
 In der Liste steht je Kind der Stand, z. B. „Anna: 6 von 10 erledigt, 5 richtig,
 braucht noch 2“, darunter unter **„Verlauf“** die abgeschlossenen Runden (bestanden,
 nicht bestanden, verfallen; die letzten 30 je Kind). **„Neu starten“** verwirft eine laufende oder nicht bestandene
@@ -284,7 +301,9 @@ Zeile je Kind:
 
 „Gelöst“ heißt: die Aufgabe ist abgeschlossen, richtig oder mit allen
 Versuchen falsch. Einzelne Fehlversuche vor einer richtigen Antwort stecken in
-**Ø Versuche**.
+**Ø Versuche**. Eine abgelaufene Aufgabe ohne Antwort zählt seit v0.17.2 gar nicht
+(weder richtig noch falsch). Darunter zählt eine zweite Tabelle je **Übung** die
+Runden: bestanden, nicht bestanden, verfallen.
 
 > Den Schalter **„Statistik anzeigen"** (`show_statistics`) findest du im
 > Editor der Karte; er ist **aus** (Vorgabe). Eine Kinderkarte zeigt die

@@ -30,6 +30,7 @@
  * always *the translations of Home Assistant first, the fallback second*.
  */
 
+import { EXERCISE_CARD_NAMES } from "./card-exercise-strings";
 import { type Hass, type StringOverrides, type Strings } from "./card-model";
 
 /** The category of the integration the card strings live in. */
@@ -59,6 +60,7 @@ export function cardKey(name: string): string {
  * fields.
  */
 const STRING_NAMES: Record<keyof Omit<Strings, "phases">, string> = {
+  ...EXERCISE_CARD_NAMES,
   noChild: "no_child",
   noChallenge: "no_challenge",
   offer: "offer",

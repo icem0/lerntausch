@@ -504,6 +504,8 @@
           "notify_approval_parent": "Benachrichtigung: Bestätigung durch Eltern nötig (Elternteil)",
           "notify_lockout_child": "Benachrichtigung: Sperre greift (Kind)",
           "notify_lockout_parent": "Benachrichtigung: Sperre greift (Elternteil)",
+          "notify_exercise_child": "Benachrichtigung: Übung beendet (Kind)",
+          "notify_exercise_parent": "Benachrichtigung: Übung beendet (Elternteil)",
           "notify_expired_child": "Benachrichtigung: Aufgabe abgelaufen (Kind)",
           "notify_expired_parent": "Benachrichtigung: Aufgabe abgelaufen (Elternteil)",
           "notify_pending_child": "Benachrichtigung: Aufgabe noch nicht beantwortet (Kind)",
@@ -526,6 +528,8 @@
           "notify_approval_parent": "Ob dieses Ereignis eine Notiz an die Benachrichtigungsziele der Eltern schickt. Ohne Ziel bekommt der Elternteil keine Notiz. Geteilte Geräte bekommen nur eine Notiz ohne Namen.",
           "notify_lockout_child": "Ob dieses Ereignis eine Notiz an das Benachrichtigungsziel des Kindes schickt. Ohne Ziel bekommt das Kind keine Notiz.",
           "notify_lockout_parent": "Ob dieses Ereignis eine Notiz an die Benachrichtigungsziele der Eltern schickt. Ohne Ziel bekommt der Elternteil keine Notiz. Geteilte Geräte bekommen nur eine Notiz ohne Namen.",
+          "notify_exercise_child": "Ob das Kind eine Notiz bekommt, wenn es eine Übung bestanden oder nicht bestanden hat (mit Belohnung bzw. Zeit für den neuen Anlauf). Ohne Ziel bekommt das Kind keine Notiz.",
+          "notify_exercise_parent": "Ob die Eltern eine Notiz bekommen, wenn eine Übung bestanden oder nicht bestanden wurde. Die Notiz nennt kein Kind; Kind und Ergebnis zeigt das Panel.",
           "notify_expired_child": "Ob dieses Ereignis eine Notiz an das Benachrichtigungsziel des Kindes schickt. Ohne Ziel bekommt das Kind keine Notiz.",
           "notify_expired_parent": "Ob dieses Ereignis eine Notiz an die Benachrichtigungsziele der Eltern schickt. Ohne Ziel bekommt der Elternteil keine Notiz. Geteilte Geräte bekommen nur eine Notiz ohne Namen.",
           "notify_pending_child": "Ob dieses Ereignis eine Notiz an das Benachrichtigungsziel des Kindes schickt. Ohne Ziel bekommt das Kind keine Notiz.",
@@ -869,7 +873,17 @@
         "stat_attempts": "Ø Versuche",
         "stat_open": "Offen",
         "no_statistics": "Noch keine Ergebnisse.",
-        "stat_note": "Richtig/gelöst; Gesamt im Verlaufsfenster der Integration."
+        "stat_note": "Richtig/gelöst; Gesamt im Verlaufsfenster der Integration.",
+        "exercise_progress": "%name%: %right% von %required% richtig, noch %left% Aufgaben",
+        "exercise_passed": "%name%: Geschafft!",
+        "exercise_reward": "Belohnung: %reward%",
+        "exercise_failed": "%name%: Nicht geschafft.",
+        "exercise_retry": "Neuer Anlauf ab %time%",
+        "exercise_expired": "%name%: Zeit abgelaufen, die nächste Runde startet neu.",
+        "stat_exercise": "Übung",
+        "stat_passed": "bestanden",
+        "stat_failed": "nicht bestanden",
+        "stat_expired": "verfallen"
       }
     },
     "panel": {

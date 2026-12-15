@@ -383,7 +383,11 @@ failed). The last 30 finished runs per child and exercise are kept.
 matching tasks}`) and per child `runs` (newest first: `run_id`, `exercise_id`,
 `name`, `status` `open`/`passed`/`failed`/`expired`, `current`, `count`, `required`,
 `right`, `wrong`, `started_at`, `finished_at`, `reward`). The runs live in the
-store (`exercise_runs`). A one-time migration (`entry.data.reward_version = 2`)
+store (`exercise_runs`). Since v0.17.2 the child document's `status.exercise` and
+the parent document's `exercise_progress` (`children: {child_id: record}`,
+`exercises: {exercise_id: name}`) carry the progress record of
+`logic/exercise_progress.run_progress` (`status`, `right`, `wrong`, `done`, `left`,
+`count`, `required`, `needed`, `reward`, `retry_at` ...; no task id). A one-time migration (`entry.data.reward_version = 2`)
 turns every legacy `rule` into a `reward_def` plus an exercise with exactly its
 tasks (`count = required =` the number of tasks, `repeat: again`).
 

@@ -6,6 +6,22 @@ Alle nennenswerten Änderungen an LernTausch. Format nach
 Version stehen in `docs/RELEASE-v<version>.md` und auf der
 [Release-Seite](https://github.com/icem0/lerntausch/releases).
 
+## [0.17.2] - 2026-12-15
+
+### Neu
+
+- **Karte**: über der Aufgabe der Stand der Übung („Mathe-Woche: 5 von 7 richtig, noch 4
+  Aufgaben“), danach „Geschafft! Belohnung: …“ oder „Nicht geschafft. Neuer Anlauf ab …“.
+- **Sensor je Kind und Übung** (`sensor.<kind>_<übung>_fortschritt`) mit Zählern als
+  Attributen.
+- **Ereignisse** `lerntausch_exercise_started|passed|failed|expired`.
+- **Benachrichtigungen** bei bestanden/nicht bestanden (Kind mit Namen an sein Ziel,
+  Eltern ohne Namen), schaltbar unter Optionen („Übung beendet“).
+- **Statistik**: Runden je Übung; abgelaufene Aufgaben ohne Antwort zählen nicht mehr
+  als falsch.
+
+Details: [`docs/RELEASE-v0.17.2.md`](docs/RELEASE-v0.17.2.md).
+
 ## [0.17.1] - 2026-12-15
 
 ### Neu

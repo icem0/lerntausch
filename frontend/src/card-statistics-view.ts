@@ -47,8 +47,25 @@ export function renderStatistics(
         <thead><tr>${columns}</tr></thead>
         <tbody>${rows}</tbody>
       </table>
+      ${renderExerciseTable(statistics, strings)}
       <div class="stats-note">${escapeHtml(strings.statNote)}</div>
     </div>`;
+}
+
+/** The finished runs per exercise (v0.17.2); nothing without one. */
+function renderExerciseTable(statistics: StatisticsView, strings: Strings): string {
+  const rows = statistics.exercises ?? [];
+  if (!rows.length) return "";
+  const head = [strings.statExercise, strings.statPassed, strings.statFailed, strings.statExpired]
+    .map((label) => `<th scope="col">${escapeHtml(label)}</th>`)
+    .join("");
+  const body = rows
+    .map(
+      (row) =>
+        `<tr><th scope="row">${escapeHtml(row.name)}</th><td>${row.passed}</td><td>${row.failed}</td><td>${row.expired}</td></tr>`,
+    )
+    .join("");
+  return `<table class="stats-exercises"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
 }
 
 /** Render the row of one child. */

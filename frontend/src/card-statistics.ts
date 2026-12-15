@@ -16,6 +16,7 @@
  * the browser, the clock the parent reads the card by.
  */
 
+import { type ExerciseTally, tallyExercises } from "./card-exercise";
 import type { WireResult, WireState } from "./card-model";
 
 /** A count of solved challenges and how many of them were right. */
@@ -44,6 +45,8 @@ export interface StatisticsView {
   /** Whether the document carries the history at all (parent: yes, child: no). */
   present: boolean;
   children: ChildStatistics[];
+  /** The finished runs per exercise (v0.17.2). */
+  exercises?: ExerciseTally[];
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -69,7 +72,10 @@ export function resolveStatistics(state: WireState | undefined, now: Date): Stat
   for (const child of state.children) {
     const childId = typeof child?.child_id === "string" ? child.child_id : "";
     if (!childId) continue;
-    const results = state.results.filter((result) => result?.child_id === childId);
+    // An expired task without an answer is "not tried": it counts neither way (v0.17.2).
+    const results = state.results.filter(
+      (result) => result?.child_id === childId && !(result.correct !== true && result.attempts === 0),
+    );
     const total = tally(results);
     const today = tally(results.filter((result) => since(result, startOfToday)));
     const week = tally(results.filter((result) => since(result, startOfWeek)));
@@ -93,7 +99,8 @@ export function resolveStatistics(state: WireState | undefined, now: Date): Stat
       open,
     });
   }
-  return { present: true, children: rows };
+  const exercises = tallyExercises(state.exercise_runs, state.exercise_progress?.exercises);
+  return { present: true, children: rows, exercises };
 }
 
 /** Count the results and the correct ones among them. */

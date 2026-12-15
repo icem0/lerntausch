@@ -167,6 +167,16 @@ read it (AP35/F7).
 every account, so the note of one child would be the sibling's leak again. The
 config flow refuses it, and the delivery skips it even for an old configuration.
 
+## 3a. Exercises (v0.17.2)
+
+* `exercise_sensors.py`: one sensor per child and exercise (unique id
+  `<entry>-<child>-exercise-<exercise>`, name "<Übung> Fortschritt"), state = status of
+  the newest run, attributes = `PROGRESS_FIELDS` (counts, reward, moments; no task id).
+  Sensors of removed exercises are removed from the registry on setup.
+* `exercise_events.py`: a state listener fires `lerntausch_exercise_started|passed|failed|expired`
+  and sends, gated by the matrix event `exercise`, a named note to the child's own target
+  and a generic note to the parent targets on passed/failed.
+
 ## 4. `calendar.due_windows` — verified, not shipped
 
 `CalendarEntity` and `CalendarEvent` do exist at this tag

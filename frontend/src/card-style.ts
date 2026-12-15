@@ -37,6 +37,9 @@ export const STYLE = `
   .approval-meta { display: flex; flex-wrap: wrap; gap: 12px; color: var(--secondary-text-color); font-size: 0.9rem; }
   .approval-actions { display: flex; gap: 8px; }
   .locked, .error { color: var(--error-color); font-size: 0.95rem; }
+  .exercise { margin: 6px 0; padding: 6px 10px; border-radius: 8px; background: var(--secondary-background-color, rgba(127,127,127,0.1)); font-size: 0.95rem; }
+  .exercise.ok { color: var(--success-color, #2e7d32); font-weight: 600; }
+  .exercise.no { color: var(--error-color); }
   .muted { color: var(--secondary-text-color); }
   .stats { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--divider-color); padding-top: 12px; }
   .stats-head { font-weight: 600; }

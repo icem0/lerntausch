@@ -504,6 +504,8 @@
           "notify_approval_parent": "Notify: Approval pending (parent)",
           "notify_lockout_child": "Notify: Lockout (child)",
           "notify_lockout_parent": "Notify: Lockout (parent)",
+          "notify_exercise_child": "Notify: Exercise finished (child)",
+          "notify_exercise_parent": "Notify: Exercise finished (parent)",
           "notify_expired_child": "Notify: Task expired (child)",
           "notify_expired_parent": "Notify: Task expired (parent)",
           "notify_pending_child": "Notify: Answer missing (child)",
@@ -526,6 +528,8 @@
           "notify_approval_parent": "Whether the note about approval pending is sent to the notify targets of the parents of this entry. The note names no child and no answer -- a notify service can be a shared device.",
           "notify_lockout_child": "Whether the note about lockout is sent to the notify targets of this child. The note stays generic: it names no child and no answer, because a notify service can be a shared device.",
           "notify_lockout_parent": "Whether the note about lockout is sent to the notify targets of the parents of this entry. The note names no child and no answer -- a notify service can be a shared device.",
+          "notify_exercise_child": "Whether the child gets a note when it passed or failed an exercise (with the reward or the time of the next try). Without a target the child gets no note.",
+          "notify_exercise_parent": "Whether the parents get a note when an exercise was passed or failed. The note names no child; the panel shows the child and the result.",
           "notify_expired_child": "Whether the note about task expired is sent to the notify targets of this child. The note stays generic: it names no child and no answer, because a notify service can be a shared device.",
           "notify_expired_parent": "Whether the note about task expired is sent to the notify targets of the parents of this entry. The note names no child and no answer -- a notify service can be a shared device.",
           "notify_pending_child": "Whether the note about answer missing is sent to the notify targets of this child. The note stays generic: it names no child and no answer, because a notify service can be a shared device.",
@@ -869,7 +873,17 @@
         "stat_attempts": "Avg. attempts",
         "stat_open": "Open",
         "no_statistics": "No results yet.",
-        "stat_note": "Correct/solved; total within the history window of the integration."
+        "stat_note": "Correct/solved; total within the history window of the integration.",
+        "exercise_progress": "%name%: %right% of %required% right, %left% tasks to go",
+        "exercise_passed": "%name%: Done!",
+        "exercise_reward": "Reward: %reward%",
+        "exercise_failed": "%name%: Not passed.",
+        "exercise_retry": "New try from %time%",
+        "exercise_expired": "%name%: time is up, the next round starts anew.",
+        "stat_exercise": "Exercise",
+        "stat_passed": "passed",
+        "stat_failed": "not passed",
+        "stat_expired": "expired"
       }
     },
     "panel": {

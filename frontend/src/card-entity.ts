@@ -70,5 +70,6 @@ export function withPersonStatus(
     grade: person?.grade,
     schoolType: person?.schoolType,
     lockedUntil: person?.lockedUntil ?? null,
+    exercise: person?.exercise,
   };
 }

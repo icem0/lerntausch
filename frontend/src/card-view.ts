@@ -24,6 +24,7 @@ import { renderApprovals } from "./card-approvals-view";
 import { type StatisticsView } from "./card-statistics";
 import { renderStatistics } from "./card-statistics-view";
 import { schoolTypeLabel } from "./card-school";
+import { renderExercise } from "./card-exercise";
 
 /** Everything the card's markup needs; resolved by the element before render. */
 export interface CardViewState {
@@ -182,6 +183,7 @@ export function renderCard(view: CardViewState): string {
         </div>
         ${meta.length ? `<div class="meta">${meta.map(escapeHtml).join("")}</div>` : ""}
         ${locked}
+        ${view.unlocked ? renderExercise(status?.exercise, strings, view.language) : ""}
         ${renderBody(view)}
         ${approvals}
         ${statistics}

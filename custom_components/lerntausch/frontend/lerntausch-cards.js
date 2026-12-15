@@ -1,6 +1,6 @@
 /*! LernTausch dashboard module -- built from frontend/src by tsup.
- * Version 0.17.1: the integration registers it as
- * /lerntausch/frontend/lerntausch-cards.js?v=0.17.1, and that query is the
+ * Version 0.17.2: the integration registers it as
+ * /lerntausch/frontend/lerntausch-cards.js?v=0.17.2, and that query is the
  * cache handle, since the file is served with long-lived cache headers. */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -22,10 +22,48 @@ var __spreadValues = (a, b) => {
 };
 var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
 
+// src/card-exercise-strings.ts
+var EXERCISE_CARD_DE = {
+  exerciseProgress: "%name%: %right% von %required% richtig, noch %left% Aufgaben",
+  exercisePassed: "%name%: Geschafft!",
+  exerciseReward: "Belohnung: %reward%",
+  exerciseFailed: "%name%: Nicht geschafft.",
+  exerciseRetry: "Neuer Anlauf ab %time%",
+  exerciseExpired: "%name%: Zeit abgelaufen, die n\xE4chste Runde startet neu.",
+  statExercise: "\xDCbung",
+  statPassed: "bestanden",
+  statFailed: "nicht bestanden",
+  statExpired: "verfallen"
+};
+var EXERCISE_CARD_EN = {
+  exerciseProgress: "%name%: %right% of %required% right, %left% tasks to go",
+  exercisePassed: "%name%: Done!",
+  exerciseReward: "Reward: %reward%",
+  exerciseFailed: "%name%: Not passed.",
+  exerciseRetry: "New try from %time%",
+  exerciseExpired: "%name%: time is up, the next round starts anew.",
+  statExercise: "Exercise",
+  statPassed: "passed",
+  statFailed: "not passed",
+  statExpired: "expired"
+};
+var EXERCISE_CARD_NAMES = {
+  exerciseProgress: "exercise_progress",
+  exercisePassed: "exercise_passed",
+  exerciseReward: "exercise_reward",
+  exerciseFailed: "exercise_failed",
+  exerciseRetry: "exercise_retry",
+  exerciseExpired: "exercise_expired",
+  statExercise: "stat_exercise",
+  statPassed: "stat_passed",
+  statFailed: "stat_failed",
+  statExpired: "stat_expired"
+};
+
 // src/card-model.ts
 var CARD_TYPE = "lerntausch-cards";
 var DOMAIN = "lerntausch";
-var DE = {
+var DE = __spreadProps(__spreadValues({}, EXERCISE_CARD_DE), {
   noChild: "Kein LernTausch-Kind gefunden. Bitte die Integration einrichten.",
   noChallenge: "Keine offene Aufgabe.",
   offer: "Aufgabe stellen",
@@ -68,8 +106,8 @@ var DE = {
     locked_out: "Gesperrt",
     expired: "Aufgabe abgelaufen"
   }
-};
-var EN = {
+});
+var EN = __spreadProps(__spreadValues({}, EXERCISE_CARD_EN), {
   noChild: "No LernTausch child found. Set up the integration first.",
   noChallenge: "No open challenge.",
   offer: "Offer a challenge",
@@ -112,7 +150,7 @@ var EN = {
     locked_out: "Locked",
     expired: "Challenge expired"
   }
-};
+});
 var PICKER_DESCRIPTION = {
   de: "Status, Klasse, Schulart und die offene Aufgabe eines LernTausch-Kindes",
   en: "Status, class, school type and the open challenge of one LernTausch child"
@@ -243,7 +281,8 @@ function withPersonStatus(status4, person) {
     name: person == null ? void 0 : person.name,
     grade: person == null ? void 0 : person.grade,
     schoolType: person == null ? void 0 : person.schoolType,
-    lockedUntil: (_a = person == null ? void 0 : person.lockedUntil) != null ? _a : null
+    lockedUntil: (_a = person == null ? void 0 : person.lockedUntil) != null ? _a : null,
+    exercise: person == null ? void 0 : person.exercise
   });
 }
 
@@ -417,10 +456,61 @@ var ChildBinding = class {
   }
 };
 
+// src/card-exercise.ts
+function whole(value) {
+  return typeof value === "number" && Number.isFinite(value) ? value : 0;
+}
+function exerciseFrom(wire) {
+  if (!wire || typeof wire !== "object" || typeof wire.status !== "string") return void 0;
+  return {
+    name: typeof wire.exercise === "string" ? wire.exercise : "",
+    status: wire.status,
+    right: whole(wire.right),
+    required: whole(wire.required),
+    left: whole(wire.left),
+    count: whole(wire.count),
+    reward: typeof wire.reward === "string" ? wire.reward : "",
+    retryAt: typeof wire.retry_at === "string" ? wire.retry_at : void 0
+  };
+}
+function fill(template, values) {
+  return template.replace(/%(\w+)%/g, (whole3, key) => key in values ? String(values[key]) : whole3);
+}
+function renderExercise(progress, strings, language) {
+  if (!progress || progress.status === "not_started") return "";
+  const values = { name: progress.name, right: progress.right, required: progress.required, left: progress.left };
+  let line = fill(strings.exerciseProgress, values);
+  let tone = "";
+  if (progress.status === "passed") {
+    line = fill(strings.exercisePassed, values);
+    if (progress.reward) line += ` ${fill(strings.exerciseReward, { reward: progress.reward })}`;
+    tone = " ok";
+  } else if (progress.status === "failed") {
+    line = fill(strings.exerciseFailed, values);
+    if (progress.retryAt) line += ` ${fill(strings.exerciseRetry, { time: formatTime(progress.retryAt, language) })}`;
+    tone = " no";
+  } else if (progress.status === "expired") {
+    line = fill(strings.exerciseExpired, values);
+  }
+  return `<div class="exercise${tone}" role="status">${escapeHtml(line)}</div>`;
+}
+function tallyExercises(runs, names2 = {}) {
+  var _a;
+  const rows = /* @__PURE__ */ new Map();
+  for (const run2 of Array.isArray(runs) ? runs : []) {
+    const id = typeof (run2 == null ? void 0 : run2.exercise_id) === "string" ? run2.exercise_id : "";
+    if (!id || !["passed", "failed", "expired"].includes(String(run2.status))) continue;
+    const row = (_a = rows.get(id)) != null ? _a : { name: names2[id] || id, passed: 0, failed: 0, expired: 0 };
+    row[run2.status] += 1;
+    rows.set(id, row);
+  }
+  return [...rows.values()];
+}
+
 // src/card-statistics.ts
 var DAY_MS = 24 * 60 * 60 * 1e3;
 function resolveStatistics(state, now) {
-  var _a;
+  var _a, _b;
   if (!state || !Array.isArray(state.results) || !Array.isArray(state.children)) {
     return { present: false, children: [] };
   }
@@ -433,7 +523,9 @@ function resolveStatistics(state, now) {
   for (const child of state.children) {
     const childId = typeof (child == null ? void 0 : child.child_id) === "string" ? child.child_id : "";
     if (!childId) continue;
-    const results = state.results.filter((result) => (result == null ? void 0 : result.child_id) === childId);
+    const results = state.results.filter(
+      (result) => (result == null ? void 0 : result.child_id) === childId && !(result.correct !== true && result.attempts === 0)
+    );
     const total = tally(results);
     const today = tally(results.filter((result) => since(result, startOfToday)));
     const week = tally(results.filter((result) => since(result, startOfWeek)));
@@ -452,7 +544,8 @@ function resolveStatistics(state, now) {
       open
     });
   }
-  return { present: true, children: rows };
+  const exercises = tallyExercises(state.exercise_runs, (_b = state.exercise_progress) == null ? void 0 : _b.exercises);
+  return { present: true, children: rows, exercises };
 }
 function tally(results) {
   return {
@@ -566,7 +659,7 @@ var CARD_BLOCK = "card";
 function cardKey(name) {
   return `component.${CARD_DOMAIN}.${CARD_CATEGORY}.${CARD_BLOCK}.options.${name}`;
 }
-var STRING_NAMES = {
+var STRING_NAMES = __spreadProps(__spreadValues({}, EXERCISE_CARD_NAMES), {
   noChild: "no_child",
   noChallenge: "no_challenge",
   offer: "offer",
@@ -600,7 +693,7 @@ var STRING_NAMES = {
   statOpen: "stat_open",
   noStatistics: "no_statistics",
   statNote: "stat_note"
-};
+});
 var PHASE_NAMES = {
   idle: "phases_idle",
   offered: "phases_offered",
@@ -686,7 +779,7 @@ function resolveCardState(state, configuredChildId) {
   return { childId, role, canOffer, challenge, status: status4 };
 }
 function childStatusFrom(state, role, childId) {
-  var _a;
+  var _a, _b, _c;
   if (role === "child") {
     return statusFromChildView(state == null ? void 0 : state.status);
   }
@@ -697,7 +790,8 @@ function childStatusFrom(state, role, childId) {
     name: trimmed2(child.name),
     grade: typeof child.grade === "number" ? child.grade : void 0,
     schoolType: trimmed2(child.school_type),
-    lockedUntil: typeof child.locked_until === "string" ? child.locked_until : null
+    lockedUntil: typeof child.locked_until === "string" ? child.locked_until : null,
+    exercise: exerciseFrom((_c = (_b = state == null ? void 0 : state.exercise_progress) == null ? void 0 : _b.children) == null ? void 0 : _c[childId])
   };
 }
 function statusFromChildView(status4) {
@@ -706,7 +800,8 @@ function statusFromChildView(status4) {
     name: trimmed2(status4.child_name),
     grade: typeof status4.grade === "number" ? status4.grade : void 0,
     schoolType: trimmed2(status4.school_type),
-    lockedUntil: typeof status4.locked_until === "string" ? status4.locked_until : null
+    lockedUntil: typeof status4.locked_until === "string" ? status4.locked_until : null,
+    exercise: exerciseFrom(status4.exercise)
   };
 }
 function openChallengeFromChildView(open) {
@@ -790,6 +885,9 @@ var STYLE = `
   .approval-meta { display: flex; flex-wrap: wrap; gap: 12px; color: var(--secondary-text-color); font-size: 0.9rem; }
   .approval-actions { display: flex; gap: 8px; }
   .locked, .error { color: var(--error-color); font-size: 0.95rem; }
+  .exercise { margin: 6px 0; padding: 6px 10px; border-radius: 8px; background: var(--secondary-background-color, rgba(127,127,127,0.1)); font-size: 0.95rem; }
+  .exercise.ok { color: var(--success-color, #2e7d32); font-weight: 600; }
+  .exercise.no { color: var(--error-color); }
   .muted { color: var(--secondary-text-color); }
   .stats { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--divider-color); padding-top: 12px; }
   .stats-head { font-weight: 600; }
@@ -871,8 +969,19 @@ function renderStatistics(statistics, strings, language) {
         <thead><tr>${columns}</tr></thead>
         <tbody>${rows}</tbody>
       </table>
+      ${renderExerciseTable(statistics, strings)}
       <div class="stats-note">${escapeHtml(strings.statNote)}</div>
     </div>`;
+}
+function renderExerciseTable(statistics, strings) {
+  var _a;
+  const rows = (_a = statistics.exercises) != null ? _a : [];
+  if (!rows.length) return "";
+  const head = [strings.statExercise, strings.statPassed, strings.statFailed, strings.statExpired].map((label) => `<th scope="col">${escapeHtml(label)}</th>`).join("");
+  const body = rows.map(
+    (row) => `<tr><th scope="row">${escapeHtml(row.name)}</th><td>${row.passed}</td><td>${row.failed}</td><td>${row.expired}</td></tr>`
+  ).join("");
+  return `<table class="stats-exercises"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
 }
 function renderRow(row, language) {
   const cells = [
@@ -1002,6 +1111,7 @@ function renderCard(view) {
         </div>
         ${meta.length ? `<div class="meta">${meta.map(escapeHtml).join("")}</div>` : ""}
         ${locked}
+        ${view.unlocked ? renderExercise(status4 == null ? void 0 : status4.exercise, strings, view.language) : ""}
         ${renderBody(view)}
         ${approvals}
         ${statistics}
@@ -1030,7 +1140,7 @@ function renderInto(root, view) {
 }
 
 // src/lerntausch-cards.ts
-var MODULE_VERSION = "0.17.1";
+var MODULE_VERSION = "0.17.2";
 var LernTauschCardsCard = class extends HTMLElement {
   constructor() {
     super();
@@ -1561,7 +1671,7 @@ var SUBJECTS = {
 function lang(language) {
   return (language || "en").toLowerCase().startsWith("de") ? "de" : "en";
 }
-function fill(template, values) {
+function fill2(template, values) {
   return template.replace(
     /%(\w+)%/g,
     (match, name) => name in values ? String(values[name]) : match
@@ -1739,7 +1849,7 @@ var RewardEditor = class {
     const cost = form.cost.trim().replace(",", ".");
     if (form.choreopsReward) message.cost_override = cost === "" ? null : Number(cost);
     if (await this.call(ctx, message)) {
-      this.set({ form: void 0, message: fill(strings.rwSaved, { name: privilege }) });
+      this.set({ form: void 0, message: fill2(strings.rwSaved, { name: privilege }) });
       this.changed();
     }
   }
@@ -1765,7 +1875,7 @@ var RewardEditor = class {
     if (await this.call(ctx, message)) {
       const rest = __spreadValues({}, this.state.childForms);
       delete rest[childId];
-      this.set({ childForms: rest, message: fill(ctx.strings.rwConnected, { name: child.name }) });
+      this.set({ childForms: rest, message: fill2(ctx.strings.rwConnected, { name: child.name }) });
       this.changed();
     }
   }
@@ -2693,7 +2803,7 @@ function renderRules(rules, view) {
 function ruleTasks(tasks, view) {
   const shown = tasks.slice(0, RULE_TASKS_SHOWN).join(", ");
   const rest = tasks.length - RULE_TASKS_SHOWN;
-  return rest > 0 ? `${shown} ${fill(view.strings.more, { count: rest })}` : shown;
+  return rest > 0 ? `${shown} ${fill2(view.strings.more, { count: rest })}` : shown;
 }
 function renderRewards(rewards, view) {
   const { strings } = view;
@@ -2852,7 +2962,7 @@ function exerciseForm(item2) {
     set: ""
   };
 }
-function whole(value) {
+function whole2(value) {
   const number = Number.parseInt(value.trim(), 10);
   return Number.isFinite(number) ? number : 0;
 }
@@ -2864,20 +2974,20 @@ function exerciseFields(form) {
     source: form.source,
     task_ids: form.taskIds,
     filter_subject: form.filterSubject,
-    filter_grade: grade === "" ? null : whole(grade),
+    filter_grade: grade === "" ? null : whole2(grade),
     filter_tags: form.filterTags.split(",").map((one) => one.trim()).filter((one) => one !== ""),
     filter_set_ids: form.filterSetIds,
     filter_lang: form.filterLang,
-    count: whole(form.count),
-    required: whole(form.required),
+    count: whole2(form.count),
+    required: whole2(form.required),
     all_children: form.allChildren,
     child_ids: form.allChildren ? [] : form.childIds,
     reward: form.newReward.trim() || form.reward,
     repeat: form.repeat,
-    retry_minutes: whole(form.retryMinutes),
+    retry_minutes: whole2(form.retryMinutes),
     require_approval: form.requireApproval,
-    period_weekday: whole(form.periodWeekday),
-    period_day: whole(form.periodDay) || 1,
+    period_weekday: whole2(form.periodWeekday),
+    period_day: whole2(form.periodDay) || 1,
     period_time: form.periodTime.trim() || "00:00",
     start_date: form.startDate,
     end_date: form.endDate
@@ -2977,7 +3087,7 @@ var ExerciseEditor = class {
     const message = __spreadValues({ type: CMD_SAVE_EXERCISE }, exerciseFields(form));
     if (form.id) message.exercise_id = form.id;
     if (await this.call(ctx, message)) {
-      this.set({ form: void 0, preview: void 0, message: fill(ctx.strings.exSaved, { name: form.name.trim() }) });
+      this.set({ form: void 0, preview: void 0, message: fill2(ctx.strings.exSaved, { name: form.name.trim() }) });
       this.changed();
     }
   }
@@ -3002,7 +3112,7 @@ var ExerciseEditor = class {
     var _a;
     const child = ctx.resolution.exercisePage.children.find((one) => one.id === childId);
     if (await this.call(ctx, { type: CMD_RESET_EXERCISE_RUN, exercise_id: id, child_id: childId })) {
-      this.set({ message: fill(ctx.strings.exResetDone, { name: (_a = child == null ? void 0 : child.name) != null ? _a : childId }) });
+      this.set({ message: fill2(ctx.strings.exResetDone, { name: (_a = child == null ? void 0 : child.name) != null ? _a : childId }) });
       this.changed();
     }
   }
@@ -3030,7 +3140,7 @@ function how(strings) {
 }
 function source(item2, view) {
   const { strings, resolution } = view;
-  if (item2.source === "tasks") return fill(strings.exFixedTasks, { count: item2.taskIds.length });
+  if (item2.source === "tasks") return fill2(strings.exFixedTasks, { count: item2.taskIds.length });
   const sets = resolution.taskSets.filter((one) => item2.filterSetIds.includes(one.id)).map((one) => one.name);
   const parts = [
     item2.filterSubject ? subjectLabel(item2.filterSubject, view.language, view.labels) : "",
@@ -3051,15 +3161,15 @@ function standing(item2, child, strings, busy) {
     done: run2.right + run2.wrong,
     needed: stillNeeded(run2)
   };
-  let line = fill(strings.exNotStarted, { name: child.name });
+  let line = fill2(strings.exNotStarted, { name: child.name });
   if (run2 && values) {
     const templates = { passed: strings.exPassed, failed: strings.exFailed, expired: strings.exExpired };
     const template = (_a = templates[run2.status]) != null ? _a : strings.exProgress;
-    line = fill(template, values);
+    line = fill2(template, values);
   }
   const reset = run2 && run2.status !== "passed" ? ` <button class="plain small" data-action="x-reset" data-exercise-id="${esc(item2.id)}" data-child="${esc(child.id)}"${busy ? " disabled" : ""}>${esc(strings.exReset)}</button>` : "";
   const short = item2.enabled && ((_b = item2.available[child.id]) != null ? _b : item2.count) < item2.count ? `<div class="error small">${esc(
-    fill(strings.exShort, { name: child.name, available: (_c = item2.available[child.id]) != null ? _c : 0, count: item2.count })
+    fill2(strings.exShort, { name: child.name, available: (_c = item2.available[child.id]) != null ? _c : 0, count: item2.count })
   )}</div>` : "";
   return `<div>${esc(line)}${reset}${short}</div>`;
 }
@@ -3077,13 +3187,13 @@ function schedule(item2, view) {
   const modes = {
     once: strings.exRepeatOnce,
     again: strings.exRepeatAgain,
-    daily: fill(strings.exPeriodDaily, { time: item2.periodTime }),
-    weekly: fill(strings.exPeriodWeekly, { day, time: item2.periodTime }),
-    monthly: fill(strings.exPeriodMonthly, { day: item2.periodDay, time: item2.periodTime })
+    daily: fill2(strings.exPeriodDaily, { time: item2.periodTime }),
+    weekly: fill2(strings.exPeriodWeekly, { day, time: item2.periodTime }),
+    monthly: fill2(strings.exPeriodMonthly, { day: item2.periodDay, time: item2.periodTime })
   };
   const dates = [
-    item2.startDate ? fill(strings.exFrom, { date: when(item2.startDate, view.language, false) }) : "",
-    item2.endDate ? fill(strings.exUntil, { date: when(item2.endDate, view.language, false) }) : ""
+    item2.startDate ? fill2(strings.exFrom, { date: when(item2.startDate, view.language, false) }) : "",
+    item2.endDate ? fill2(strings.exUntil, { date: when(item2.endDate, view.language, false) }) : ""
   ].filter((one) => one !== "");
   return [modes[item2.repeat], ...dates].join(", ");
 }
@@ -3101,7 +3211,7 @@ function historyBlock(item2, children, view) {
     ({ child, run: run2 }) => {
       var _a;
       return `<li>${esc(
-        fill(strings.exHistoryLine, {
+        fill2(strings.exHistoryLine, {
           date: when(run2.finishedAt || run2.startedAt, view.language),
           name: child.name,
           status: (_a = statuses[run2.status]) != null ? _a : run2.status,
@@ -3118,11 +3228,11 @@ function itemRow(item2, page, view, state) {
   const id = ` data-exercise-id="${esc(item2.id)}"`;
   const children = page.children.filter((child) => reaches(item2, child.id));
   const confirm = state.confirmDelete === item2.id ? `<tr><td colspan="5"><div class="confirm" role="alertdialog">${esc(
-    fill(strings.exDeleteConfirm, { name: item2.name })
+    fill2(strings.exDeleteConfirm, { name: item2.name })
   )} <button class="danger" data-action="x-delete-yes"${id}${state.busy ? " disabled" : ""}>${esc(
     strings.exDelete
   )}</button> <button class="plain small" data-action="x-cancel">${esc(strings.exCancel)}</button></div></td></tr>` : "";
-  const quota = fill(strings.exQuota, {
+  const quota = fill2(strings.exQuota, {
     required: item2.required,
     count: item2.count,
     percent: percent(item2.required, item2.count)
@@ -3180,7 +3290,7 @@ function taskFields(form, view) {
   ).join("<br>");
   const sets = resolution.taskSets.length ? `<label>${esc(strings.exFromSet)}<select data-exercise="set"><option value="">\u2014</option>${resolution.taskSets.map((set) => `<option value="${esc(set.id)}"${set.id === form.set ? " selected" : ""}>${esc(set.name)}</option>`).join("")}</select></label>
       <button class="plain small" data-action="x-take-set">${esc(strings.exTakeSet)}</button>` : "";
-  return `<div class="exchange-row"><span class="muted">${esc(fill(strings.exTasksCount, { count: form.taskIds.length }))}</span></div>
+  return `<div class="exchange-row"><span class="muted">${esc(fill2(strings.exTasksCount, { count: form.taskIds.length }))}</span></div>
     <div class="toolbar">${sets}<button class="plain small" data-action="x-clear">${esc(strings.exClearTasks)}</button></div>
     <div class="task-pick">${boxes || `<span class="muted">${esc(strings.noTasks)}</span>`}</div>`;
 }
@@ -3200,7 +3310,7 @@ function previewLine(state, page, strings) {
     return child.id in ((_a = state.preview) != null ? _a : {});
   }).map((child) => {
     var _a, _b;
-    return fill(strings.exPreviewResult, { name: child.name, count: (_b = (_a = state.preview) == null ? void 0 : _a[child.id]) != null ? _b : 0 });
+    return fill2(strings.exPreviewResult, { name: child.name, count: (_b = (_a = state.preview) == null ? void 0 : _a[child.id]) != null ? _b : 0 });
   });
   return lines.length ? `<p class="hint small" role="status">${esc(lines.join(" \xB7 "))}</p>` : "";
 }
@@ -3235,7 +3345,7 @@ function editor(view, state) {
       <div class="toolbar">
         <label>${esc(strings.exCount)}<input type="text" inputmode="numeric" data-exercise="count" value="${esc(form.count)}" style="min-width:60px"></label>
         <label>${esc(strings.exRequired)}<input type="text" inputmode="numeric" data-exercise="required" value="${esc(form.required)}" style="min-width:60px"></label>
-        <span class="muted small">${esc(fill(strings.exQuota, { required, count: count2, percent: percent(required, count2) }))}</span>
+        <span class="muted small">${esc(fill2(strings.exQuota, { required, count: count2, percent: percent(required, count2) }))}</span>
       </div>
       ${childFields(form, page, strings)}
       <div class="toolbar">
@@ -3318,13 +3428,13 @@ function itemRow2(item2, view, state) {
   const id = ` data-privilege="${esc2(item2.privilege)}"`;
   const booked = item2.choreopsReward ? `${item2.choreopsReward}${item2.cost ? ` (${strings.rwCost}: ${item2.cost})` : ""}` : strings.none;
   const confirm = state.confirmDelete === item2.privilege ? `<tr><td colspan="4"><div class="confirm" role="alertdialog">${esc2(
-    fill(strings.rwDeleteConfirm, { name: item2.privilege })
+    fill2(strings.rwDeleteConfirm, { name: item2.privilege })
   )} <button class="danger" data-action="r-delete-yes"${id}${state.busy ? " disabled" : ""}>${esc2(
     strings.rwDelete
   )}</button> <button class="plain small" data-action="r-cancel">${esc2(strings.rwCancel)}</button></div></td></tr>` : "";
   return `<tr>
       <td><strong>${esc2(item2.privilege)}</strong>${item2.device ? `<div class="muted small">${esc2(strings.rwDevice)}: ${esc2(item2.device)}</div>` : ""}</td>
-      <td>${item2.exercises.length ? esc2(fill(strings.rwUsedBy, { names: item2.exercises.join(", ") })) : `<span class="error small">${esc2(strings.rwUnused)}</span>`}</td>
+      <td>${item2.exercises.length ? esc2(fill2(strings.rwUsedBy, { names: item2.exercises.join(", ") })) : `<span class="error small">${esc2(strings.rwUnused)}</span>`}</td>
       <td>${esc2(booked)}</td>
       <td class="actions"><button class="plain small" data-action="r-edit"${id}>${esc2(strings.rwEdit)}</button><button class="plain small" data-action="r-delete"${id}>${esc2(
     strings.rwDelete
@@ -3407,7 +3517,7 @@ function childrenBlock(view, state) {
 function missing(page, strings) {
   if (!page.items.some((item2) => item2.choreopsReward)) return "";
   const names2 = page.children.filter((child) => !child.user).map((child) => child.name);
-  return names2.length ? `<p class="error small">${esc2(fill(strings.rwMissingChild, { name: names2.join(", ") }))}</p>` : "";
+  return names2.length ? `<p class="error small">${esc2(fill2(strings.rwMissingChild, { name: names2.join(", ") }))}</p>` : "";
 }
 function renderRewardPage(view) {
   var _a;
@@ -3530,7 +3640,7 @@ function summaryText(summary, strings) {
     created: summary.created.length,
     updated: summary.updated.length
   };
-  return fill(summary.dry_run ? strings.exchangeChecked : strings.exchangeImported, values);
+  return fill2(summary.dry_run ? strings.exchangeChecked : strings.exchangeImported, values);
 }
 function errorText(error) {
   if (error && typeof error === "object" && "message" in error) {
@@ -3542,7 +3652,7 @@ function renderExchange(state, strings) {
   const disabled = state.busy ? " disabled" : "";
   const message = state.message ? `<p class="ok" role="status">${escapeHtml(state.message)}</p>` : "";
   const error = state.error ? `<pre class="error" role="alert">${escapeHtml(state.error)}</pre>` : "";
-  const skipped = state.skipped.length ? `<p class="muted">${escapeHtml(fill(strings.exchangeSkipped, { count: state.skipped.length }))}</p>
+  const skipped = state.skipped.length ? `<p class="muted">${escapeHtml(fill2(strings.exchangeSkipped, { count: state.skipped.length }))}</p>
        <ul class="list">${state.skipped.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>` : "";
   return `<h3>${escapeHtml(strings.exchange)}</h3>
     <p class="hint">${escapeHtml(strings.exchangeHint)}</p>
@@ -3590,7 +3700,7 @@ var TaskExchange = class {
       const file = exportFile(answer, format);
       this.save(file.name, file.content, file.mime);
       const skipped = ((_a = answer.skipped) != null ? _a : []).map((item2) => `${item2.task_id}: ${item2.reason}`);
-      this.state = __spreadProps(__spreadValues({}, this.state), { busy: false, skipped, message: fill(strings.exportDone, { name: file.name }) });
+      this.state = __spreadProps(__spreadValues({}, this.state), { busy: false, skipped, message: fill2(strings.exportDone, { name: file.name }) });
     } catch (error) {
       this.state = __spreadProps(__spreadValues({}, this.state), { busy: false, error: errorText(error) });
     }
@@ -3698,7 +3808,7 @@ function renderGenerate(state, strings, entities, language, labels) {
   ).join("");
   const grades = Array.from(
     { length: 12 },
-    (_, i) => option(String(i + 1), fill(strings.gradeN, { grade: i + 1 }), String(form.grade))
+    (_, i) => option(String(i + 1), fill2(strings.gradeN, { grade: i + 1 }), String(form.grade))
   ).join("");
   const languages = GENERATOR_LANGUAGES.map(
     (code) => option(code, languageLabel(code, language), form.language)
@@ -3732,7 +3842,7 @@ function renderPreview(state, strings) {
   var _a;
   const notes = (_a = state.document) == null ? void 0 : _a.notes;
   if (!notes) return "";
-  const problems = state.problems.length ? `<p class="muted">${escapeHtml(fill(strings.generateProblems, { count: state.problems.length }))}</p>
+  const problems = state.problems.length ? `<p class="muted">${escapeHtml(fill2(strings.generateProblems, { count: state.problems.length }))}</p>
        <ul class="list">${state.problems.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>` : "";
   if (!notes.length) return `<p class="muted">${escapeHtml(strings.generateEmpty)}</p>${problems}`;
   const rows = notes.map((note) => {
@@ -3746,7 +3856,7 @@ function renderPreview(state, strings) {
       </tr>`;
   }).join("");
   const kept = notes.filter((note) => !state.dropped.includes(note.id)).length;
-  return `<p><strong>${escapeHtml(fill(strings.generatePreview, { count: notes.length }))}</strong></p>
+  return `<p><strong>${escapeHtml(fill2(strings.generatePreview, { count: notes.length }))}</strong></p>
     <div class="scroll"><table>
       <thead><tr><th></th><th>${escapeHtml(strings.question)}</th><th>${escapeHtml(strings.solution)}</th><th>${escapeHtml(strings.kind)}</th></tr></thead>
       <tbody>${rows}</tbody>
@@ -3816,7 +3926,7 @@ var TaskGenerator = class {
         document: void 0,
         problems: [],
         dropped: [],
-        message: fill(strings.generateAccepted, { count: notes.length })
+        message: fill2(strings.generateAccepted, { count: notes.length })
       });
       this.render();
       this.imported();
@@ -4161,7 +4271,7 @@ var TaskManager = class {
     if (!answer) return;
     const removed = Array.isArray(answer.rules_removed) ? answer.rules_removed.map(String) : [];
     const gone = new Set(ids2);
-    const message = fill(ctx.strings.deleted, { count: ids2.length }) + (removed.length ? ` ${fill(ctx.strings.deletedRules, { rules: removed.join(", ") })}` : "");
+    const message = fill2(ctx.strings.deleted, { count: ids2.length }) + (removed.length ? ` ${fill2(ctx.strings.deletedRules, { rules: removed.join(", ") })}` : "");
     this.state = __spreadProps(__spreadValues({}, this.state), {
       confirmDelete: void 0,
       selected: this.state.selected.filter((id) => !gone.has(id)),
@@ -4177,7 +4287,7 @@ var TaskManager = class {
     const answer = await this._call(ctx, { type: CMD_SAVE_TASK_SET, set_id: set.id, [field]: ids2 }, "results");
     if (!answer) return;
     const text4 = add ? ctx.strings.addedToSet : ctx.strings.removedFromSet;
-    this.state = __spreadProps(__spreadValues({}, this.state), { message: fill(text4, { count: ids2.length, name: set.name }) });
+    this.state = __spreadProps(__spreadValues({}, this.state), { message: fill2(text4, { count: ids2.length, name: set.name }) });
     this.changed();
   }
   async _save(ctx, fields, closes) {
@@ -4188,7 +4298,7 @@ var TaskManager = class {
     if (!answer) return;
     this.state = __spreadProps(__spreadValues({}, this.state), {
       editor: closes ? void 0 : this.state.editor,
-      message: fill(ctx.strings.setSaved, { name: String((_b = (_a = answer.name) != null ? _a : fields.name) != null ? _b : "") })
+      message: fill2(ctx.strings.setSaved, { name: String((_b = (_a = answer.name) != null ? _a : fields.name) != null ? _b : "") })
     });
     this.changed();
   }
@@ -4199,7 +4309,7 @@ var TaskManager = class {
     const child = ctx.resolution.children.find((one) => one.id === fields.child_id);
     const name = (_b = child == null ? void 0 : child.name) != null ? _b : String((_a = fields.child_id) != null ? _a : "");
     const hidden = Array.isArray(fields.hide_task_ids) ? fields.hide_task_ids.length : 0;
-    const message = hidden ? fill(ctx.strings.hiddenFor, { count: hidden, name }) : fill(ctx.strings.shownFor, { name });
+    const message = hidden ? fill2(ctx.strings.hiddenFor, { count: hidden, name }) : fill2(ctx.strings.shownFor, { name });
     this.state = __spreadProps(__spreadValues({}, this.state), { selected: hidden ? [] : this.state.selected, message });
     this.changed();
   }
@@ -4240,7 +4350,7 @@ function setRow(set, view, state) {
   const children = view.resolution.children;
   const id = ` data-set="${escapeHtml(set.id)}"`;
   const confirm = state.confirmSet === set.id ? `<tr><td colspan="${children.length + 6}"><div class="confirm" role="alertdialog">${escapeHtml(
-    fill(strings.setDeleteConfirm, { name: set.name })
+    fill2(strings.setDeleteConfirm, { name: set.name })
   )} ${button("m-set-delete-yes", strings.delete, `${id} class="danger"`, state.busy)}
           ${button("m-set-cancel", strings.setCancel)}</div></td></tr>` : "";
   const cells = children.map(
@@ -4308,11 +4418,11 @@ function whoGets(view, state) {
   if (!resolution.children.length) return "";
   const items = resolution.children.map((child) => {
     const sets = resolution.taskSets.filter((set) => setReaches(set, child.id)).map((set) => set.name);
-    const practises = sets.length ? fill(strings.childSets, { sets: sets.join(", ") }) : strings.childNoSets;
+    const practises = sets.length ? fill2(strings.childSets, { sets: sets.join(", ") }) : strings.childNoSets;
     const count2 = child.setTaskIds.length;
-    const what = count2 ? fill(strings.childCounts, { count: count2, fit: child.taskIds.length }) : strings.childNone;
+    const what = count2 ? fill2(strings.childCounts, { count: count2, fit: child.taskIds.length }) : strings.childNone;
     const show = child.taskIds.length ? ` ${button("filter-child", strings.showTasks, ` data-child="${escapeHtml(child.id)}"`)}` : "";
-    const grade = child.grade === void 0 ? "" : ` (${fill(strings.gradeN, { grade: child.grade })})`;
+    const grade = child.grade === void 0 ? "" : ` (${fill2(strings.gradeN, { grade: child.grade })})`;
     const math = `<label class="check small">${check(
       "child-math",
       ` data-child="${escapeHtml(child.id)}"`,
@@ -4348,7 +4458,7 @@ function renderSetsBlock(view) {
   );
   const orphanRow = orphans.length ? `<tr class="inactive"><td>${escapeHtml(strings.orphanRow)}</td><td>${orphans.length}</td>
         <td colspan="${resolution.children.length + 4}" class="muted">${escapeHtml(
-    fill(strings.orphanHint, { count: orphans.length })
+    fill2(strings.orphanHint, { count: orphans.length })
   )}</td></tr>` : "";
   const table = sets.length ? `<div class="scroll"><table>
         <thead><tr><th>${escapeHtml(strings.setName)}</th><th>${escapeHtml(strings.tasks)}</th>
@@ -4373,7 +4483,7 @@ function renderSelectionBar(view, page) {
   const { strings, resolution } = view;
   const state = (_a = view.manage) != null ? _a : emptyManage();
   const count2 = state.selected.length;
-  const matches2 = page.matched > count2 || !page.matchedIds.every((id) => state.selected.includes(id)) ? button("m-select-matches", fill(strings.selectMatches, { count: page.matched })) : "";
+  const matches2 = page.matched > count2 || !page.matchedIds.every((id) => state.selected.includes(id)) ? button("m-select-matches", fill2(strings.selectMatches, { count: page.matched })) : "";
   const tools = count2 ? `<select data-manage="bulk-set" aria-label="${escapeHtml(strings.chooseSet)}">${setOptions(
     resolution.taskSets,
     state.bulkSet,
@@ -4391,7 +4501,7 @@ function renderSelectionBar(view, page) {
       ${button("m-delete", strings.delete, ' class="danger"', state.busy)}
       ${button("m-select-none", strings.selectNone)}` : "";
   return `<div class="bulk exchange-row"><span class="muted">${escapeHtml(
-    fill(strings.selected, { count: count2 })
+    fill2(strings.selected, { count: count2 })
   )}</span>${matches2}${tools}</div>${renderDeleteConfirm(view, state)}${status3(state, "results")}`;
 }
 function renderDeleteConfirm(view, state) {
@@ -4403,9 +4513,9 @@ function renderDeleteConfirm(view, state) {
   for (const task of resolution.tasks) {
     if (wanted.has(task.id)) for (const privilege of task.privileges) rules.add(privilege);
   }
-  const ruleText = rules.size ? ` ${fill(strings.deleteRules, { rules: [...rules].join(", ") })}` : "";
+  const ruleText = rules.size ? ` ${fill2(strings.deleteRules, { rules: [...rules].join(", ") })}` : "";
   return `<div class="confirm" role="alertdialog">${escapeHtml(
-    fill(strings.deleteConfirm, { count: ids2.length }) + ruleText
+    fill2(strings.deleteConfirm, { count: ids2.length }) + ruleText
   )}
     <span class="buttons">${button("m-delete-yes", strings.deleteYes, ' class="danger"', state.busy)}${button(
     "m-delete-cancel",
@@ -4447,7 +4557,7 @@ function renderTaskToolbar(view, options2) {
   const { strings } = view;
   const query = view.taskQuery;
   const subjects = option2(ALL, strings.allSubjects, query.subject) + options2.subjects.map((key) => option2(key, subjectLabel(key, view.language, view.labels), query.subject)).join("") + (options2.withoutSubject ? option2(NONE, strings.noSubject, query.subject) : "");
-  const grades = option2(ALL, strings.allGrades, query.grade) + options2.grades.map((grade) => option2(String(grade), fill(strings.gradeN, { grade }), query.grade)).join("") + (options2.withoutGrade ? option2(NONE, strings.noGrade, query.grade) : "");
+  const grades = option2(ALL, strings.allGrades, query.grade) + options2.grades.map((grade) => option2(String(grade), fill2(strings.gradeN, { grade }), query.grade)).join("") + (options2.withoutGrade ? option2(NONE, strings.noGrade, query.grade) : "");
   const kinds = option2(ALL, strings.allKinds, query.kind) + options2.kinds.map((kind) => option2(kind, kindLabel(kind, strings), query.kind)).join("");
   const topics = option2(ALL, strings.allTopics, query.topic) + options2.topics.map((tag) => option2(tag, topicLabel(tag, view.labels), query.topic)).join("");
   const langs = option2(ALL, strings.allLanguages, query.lang) + options2.langs.map((code) => option2(code, languageLabel(code, view.language), query.lang)).join("");
@@ -4484,7 +4594,7 @@ function groupHeading(group, grouping, view) {
   if (grouping === "subject") {
     label = group.key === NONE ? strings.noSubject : subjectLabel(group.key, view.language, view.labels);
   } else if (grouping === "grade") {
-    label = group.key === NONE ? strings.noGrade : fill(strings.gradeN, { grade: group.key });
+    label = group.key === NONE ? strings.noGrade : fill2(strings.gradeN, { grade: group.key });
   } else {
     label = kindLabel(group.key, strings);
   }
@@ -4496,7 +4606,7 @@ function renderTaskResults(view) {
   if (!tasks.length) return `<div class="muted">${escapeHtml(strings.noTasks)}</div>`;
   const child = view.resolution.children.find((one) => one.id === view.taskQuery.child);
   const page = queryTasks(tasks, view.taskQuery, child ? new Set(child.taskIds) : void 0);
-  const summary = page.filtered ? fill(strings.filtered, { count: page.matched, total: page.total }) : `${page.total} ${strings.tasks}`;
+  const summary = page.filtered ? fill2(strings.filtered, { count: page.matched, total: page.total }) : `${page.total} ${strings.tasks}`;
   const reset = page.filtered ? `<button class="plain" data-action="reset-filters">${escapeHtml(strings.resetFilters)}</button>` : "";
   if (!page.matched) {
     return `<p class="muted">${escapeHtml(strings.noMatch)}</p>${reset}`;
@@ -4536,10 +4646,10 @@ function renderTaskResults(view) {
       <tbody>${rows}</tbody>
     </table></div>
     <div class="pager">
-      <span class="muted">${escapeHtml(fill(strings.range, { from: page.from, to: page.to, count: page.matched }))}</span>
+      <span class="muted">${escapeHtml(fill2(strings.range, { from: page.from, to: page.to, count: page.matched }))}</span>
       <span class="buttons">
         <button class="plain" data-action="page" data-page="${page.page - 1}"${page.page <= 1 ? " disabled" : ""}>${escapeHtml(strings.previous)}</button>
-        <span>${escapeHtml(fill(strings.pageOf, { page: page.page, pages: page.pages }))}</span>
+        <span>${escapeHtml(fill2(strings.pageOf, { page: page.page, pages: page.pages }))}</span>
         <button class="plain" data-action="page" data-page="${page.page + 1}"${page.page >= page.pages ? " disabled" : ""}>${escapeHtml(strings.next)}</button>
       </span>
     </div>`;

@@ -24,6 +24,7 @@
  * view (whose document holds the challenges of every child).
  */
 
+import { exerciseFrom } from "./card-exercise";
 import type {
   ChallengeView,
   ChildStatus,
@@ -120,6 +121,7 @@ function childStatusFrom(
     grade: typeof child.grade === "number" ? child.grade : undefined,
     schoolType: trimmed(child.school_type),
     lockedUntil: typeof child.locked_until === "string" ? child.locked_until : null,
+    exercise: exerciseFrom(state?.exercise_progress?.children?.[childId]),
   };
 }
 
@@ -131,6 +133,7 @@ function statusFromChildView(status: WireChildStatus | undefined): ChildStatus |
     grade: typeof status.grade === "number" ? status.grade : undefined,
     schoolType: trimmed(status.school_type),
     lockedUntil: typeof status.locked_until === "string" ? status.locked_until : null,
+    exercise: exerciseFrom(status.exercise),
   };
 }
 

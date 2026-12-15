@@ -6,6 +6,9 @@
  * budget. Nothing here touches the DOM or the Home Assistant connection.
  */
 
+import { EXERCISE_CARD_DE, EXERCISE_CARD_EN, type ExerciseCardStrings } from "./card-exercise-strings";
+import type { ExerciseProgress, WireExerciseBlock, WireExerciseProgress, WireRun } from "./card-exercise";
+
 /**
  * The card type, which doubles as the custom element's tag name.
  *
@@ -13,6 +16,7 @@
  * configuration surface both name it -- and one name in one place is what
  * keeps the built module free of a renamed duplicate.
  */
+
 export const CARD_TYPE = "lerntausch-cards";
 
 /**
@@ -143,6 +147,7 @@ export interface StatusView {
   attempts?: number | null;
   maxAttempts?: number | null;
   dueAt?: string | null;
+  exercise?: ExerciseProgress;
 }
 
 export interface ChallengeView {
@@ -171,6 +176,8 @@ export interface ChildStatus {
   schoolType?: string;
   /** The end of the child's own lockout -- in the view since AP35. */
   lockedUntil?: string | null;
+  /** Where the child stands in its exercise (v0.17.2). */
+  exercise?: ExerciseProgress;
 }
 
 export interface WireChallenge {
@@ -204,6 +211,7 @@ export interface WireChildStatus {
   grade?: number;
   school_type?: string;
   locked_until?: string | null;
+  exercise?: WireExerciseProgress | null;
 }
 
 /**
@@ -268,6 +276,9 @@ export interface WireState {
    * waiting answer, not even their own. The list is empty when nothing waits.
    */
   pending_approvals?: WireApproval[];
+  /** The parent document: every child's exercise and the stored runs (v0.17.2). */
+  exercise_progress?: WireExerciseBlock;
+  exercise_runs?: WireRun[];
 }
 
 export interface WireEvent {
@@ -278,7 +289,7 @@ export interface WireEvent {
   correct?: boolean;
 }
 
-export interface Strings {
+export interface Strings extends ExerciseCardStrings {
   noChild: string;
   noChallenge: string;
   offer: string;
@@ -337,6 +348,7 @@ export interface StringOverrides {
 export type PlainField = Exclude<keyof Strings, "phases">;
 
 const DE: Strings = {
+  ...EXERCISE_CARD_DE,
   noChild: "Kein LernTausch-Kind gefunden. Bitte die Integration einrichten.",
   noChallenge: "Keine offene Aufgabe.",
   offer: "Aufgabe stellen",
@@ -382,6 +394,7 @@ const DE: Strings = {
 };
 
 const EN: Strings = {
+  ...EXERCISE_CARD_EN,
   noChild: "No LernTausch child found. Set up the integration first.",
   noChallenge: "No open challenge.",
   offer: "Offer a challenge",
