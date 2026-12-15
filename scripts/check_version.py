@@ -43,7 +43,7 @@ MARKERS: tuple[tuple[str, str], ...] = (
     ("custom_components/lerntausch/const.py", 'FRONTEND_VERSION = "{version}"'),
     ("pyproject.toml", 'version = "{version}"'),
     ("frontend/package.json", '"version": "{version}",'),
-    ("frontend/src/lerntausch-cards.ts", 'MODULE_VERSION = "{version}"'),
+    ("frontend/src/card-model.ts", 'MODULE_VERSION = "{version}"'),
     (
         "custom_components/lerntausch/frontend/lerntausch-cards.js",
         "Version {version}: the integration registers it as",

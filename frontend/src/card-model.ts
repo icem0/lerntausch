@@ -24,6 +24,15 @@ export const CARD_TYPE = "lerntausch-cards";
  */
 export const DOMAIN = "lerntausch";
 
+/**
+ * The version of this built module.
+ *
+ * It is the ``?v=`` cache handle the integration registers
+ * (``custom_components/lerntausch/frontend_resources.py``) and the version the
+ * picker points its documentation at.
+ */
+export const MODULE_VERSION = "0.18.0";
+
 /** The configuration one LernTausch card takes. */
 export interface CardConfig {
   /**
@@ -77,6 +86,8 @@ export interface HassRegistryEntity {
   device_id?: string | null;
   platform?: string;
   translation_key?: string | null;
+  /** The entry the entity belongs to -- the card names it in its messages. */
+  config_entry_id?: string | null;
 }
 
 export interface HassDevice {
@@ -276,199 +287,6 @@ export interface WireEvent {
   challenge_id?: string;
   child_id?: string;
   correct?: boolean;
-}
-
-export interface Strings {
-  noChild: string;
-  noChallenge: string;
-  offer: string;
-  submit: string;
-  answer: string;
-  correct: string;
-  wrong: string;
-  locked: string;
-  attempts: string;
-  due: string;
-  /** The label of the class (Jahrgangsstufe): "Klasse" / "Class". */
-  grade: string;
-  /** The label of the school type: "Schulart" / "School type". */
-  schoolType: string;
-  pin: string;
-  unlock: string;
-  wrongPin: string;
-  error: string;
-  loading: string;
-  // The strings of the parent's waiting answers (AP62): the heading of the
-  // list, the two decisions, the empty case and the two outcomes.
-  approvals: string;
-  approve: string;
-  deny: string;
-  noApprovals: string;
-  approved: string;
-  denied: string;
-  // The learning statistics of the parent card (AP20).
-  statistics: string;
-  statChild: string;
-  statToday: string;
-  statWeek: string;
-  statTotal: string;
-  statRate: string;
-  statAttempts: string;
-  statOpen: string;
-  noStatistics: string;
-  statNote: string;
-  phases: Record<string, string>;
-}
-
-/**
- * The strings of Home Assistant, as far as they were found (AP52).
- *
- * Only the strings that were really delivered are in here -- the card
- * merges them over its fallback, so a missing one keeps the built-in text.
- */
-export interface StringOverrides {
-  /** The plain strings of the card, by their field name. */
-  strings: Partial<Omit<Strings, "phases">>;
-  /** The phase names of the card, by their phase. */
-  phases: Record<string, string>;
-}
-
-/** The fields of `Strings` that are plain texts (the phases are a map). */
-export type PlainField = Exclude<keyof Strings, "phases">;
-
-const DE: Strings = {
-  noChild: "Kein LernTausch-Kind gefunden. Bitte die Integration einrichten.",
-  noChallenge: "Keine offene Aufgabe.",
-  offer: "Aufgabe stellen",
-  submit: "Antwort senden",
-  answer: "Antwort",
-  correct: "Richtig!",
-  wrong: "Leider falsch. Neuer Versuch?",
-  locked: "Gesperrt bis",
-  attempts: "Versuch",
-  due: "Fällig",
-  grade: "Klasse",
-  schoolType: "Schulart",
-  pin: "PIN (nur Anzeigeschutz)",
-  unlock: "Entsperren",
-  wrongPin: "Falsche PIN.",
-  error: "Fehler",
-  loading: "Lade …",
-  approvals: "Offene Freigaben",
-  approve: "Freigeben",
-  deny: "Ablehnen",
-  noApprovals: "Keine offenen Freigaben.",
-  approved: "Antwort freigegeben.",
-  denied: "Antwort abgelehnt.",
-  statistics: "Statistik",
-  statChild: "Kind",
-  statToday: "Heute",
-  statWeek: "7 Tage",
-  statTotal: "Gesamt",
-  statRate: "Richtig",
-  statAttempts: "Ø Versuche",
-  statOpen: "Offen",
-  noStatistics: "Noch keine Ergebnisse.",
-  statNote: "Richtig/gelöst; Gesamt im Verlaufsfenster der Integration.",
-  phases: {
-    idle: "Bereit",
-    offered: "Aufgabe offen",
-    answered: "Antwort abgegeben",
-    unlocked: "Freigeschaltet",
-    graded: "Bewertet",
-    locked_out: "Gesperrt",
-    expired: "Aufgabe abgelaufen",
-  },
-};
-
-const EN: Strings = {
-  noChild: "No LernTausch child found. Set up the integration first.",
-  noChallenge: "No open challenge.",
-  offer: "Offer a challenge",
-  submit: "Send answer",
-  answer: "Answer",
-  correct: "Correct!",
-  wrong: "Not quite. Try again?",
-  locked: "Locked until",
-  attempts: "Attempt",
-  due: "Due",
-  grade: "Class",
-  schoolType: "School type",
-  pin: "PIN (display guard only)",
-  unlock: "Unlock",
-  wrongPin: "Wrong PIN.",
-  error: "Error",
-  loading: "Loading …",
-  approvals: "Open approvals",
-  approve: "Approve",
-  deny: "Deny",
-  noApprovals: "No open approvals.",
-  approved: "Answer approved.",
-  denied: "Answer denied.",
-  statistics: "Statistics",
-  statChild: "Child",
-  statToday: "Today",
-  statWeek: "7 days",
-  statTotal: "Total",
-  statRate: "Correct",
-  statAttempts: "Avg. attempts",
-  statOpen: "Open",
-  noStatistics: "No results yet.",
-  statNote: "Correct/solved; total within the history window of the integration.",
-  phases: {
-    idle: "Ready",
-    offered: "Challenge open",
-    answered: "Answer sent",
-    unlocked: "Unlocked",
-    graded: "Graded",
-    locked_out: "Locked",
-    expired: "Challenge expired",
-  },
-};
-
-/**
- * The description of the card in the dashboard picker (AP50).
- *
- * It used to be a hard-wired English sentence, so a German dashboard offered
- * an English card. Two trees, like every other text of the card.
- */
-const PICKER_DESCRIPTION: { de: string; en: string } = {
-  de: "Status, Klasse, Schulart und die offene Aufgabe eines LernTausch-Kindes",
-  en: "Status, class, school type and the open challenge of one LernTausch child",
-};
-
-/** Return the picker description for a Home Assistant language code. */
-export function pickerDescription(language?: string): string {
-  return (language || "en").toLowerCase().startsWith("de")
-    ? PICKER_DESCRIPTION.de
-    : PICKER_DESCRIPTION.en;
-}
-
-/**
- * Return the strings for a Home Assistant language code.
- *
- * The **translations of Home Assistant win** (AP52): they are the ones the
- * HA translators maintain and they cover every language the frontend knows.
- * The built-in trees are the fallback -- they answer while the translations
- * are still loading and for every string Home Assistant does not know.
- *
- * The overrides arrive in the shape of the card: the plain strings by their
- * field name and the phases by their phase. The phases of the fallback stay
- * for the phases that were not delivered.
- */
-export function stringsFor(language?: string, overrides?: StringOverrides): Strings {
-  const base = (language || "en").toLowerCase().startsWith("de") ? DE : EN;
-  if (!overrides) return base;
-  const strings: Strings = { ...base, phases: { ...base.phases } };
-  const plain = overrides.strings as Partial<Record<PlainField, string>>;
-  for (const field of Object.keys(plain) as PlainField[]) {
-    const value = plain[field];
-    if (typeof value === "string" && value) strings[field] = value;
-  }
-  for (const [phase, value] of Object.entries(overrides.phases)) {
-    if (value) strings.phases[phase] = value;
-  }
-  return strings;
 }
 
 /** Escape a value for interpolation into the card's markup. */

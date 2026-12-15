@@ -119,6 +119,10 @@ SERVICE_IMPORT_TASKS = "lerntausch_import_tasks"
 # payload (see ``ws_payload_filter.ANSWER_FIELDS``).
 EVENT_REWARD_GRANTED = "lerntausch_reward_granted"
 EVENT_REWARD_DENIED = "lerntausch_reward_denied"
+#: The gamification events of AP87: the points a child earned and the level
+#: it reached. They carry handles and numbers only -- never an answer.
+EVENT_POINTS_EARNED = "lerntausch_points_earned"
+EVENT_LEVEL_UP = "lerntausch_level_up"
 
 # The frontend layer: one bundled JS module built out of the Lit/TS
 # sources in the repo's ``frontend/`` and shipped **inside** the integration
@@ -137,7 +141,7 @@ FRONTEND_ASSET_URL_PATHS: tuple[str, ...] = (FRONTEND_MODULE_URL_PATH,)
 # asset is served with long-lived cache headers, so a new build only reaches a
 # browser once this version changes. It is the release version ``manifest.json``
 # ``manifest.json`` carries.
-FRONTEND_VERSION = "0.17.1"
+FRONTEND_VERSION = "0.18.0"
 
 COLORS: list[str] = [
     "#e63946",

@@ -66,6 +66,7 @@ the caller's to make anyway (see "The clock").
 | `lerntausch/offer_challenge`    | parent            | `child_id` (req), `config_entry_id` (opt)                    | `{"challenge_id": "<id>"}`                          |
 | `lerntausch/submit_answer`      | parent, own-child | `challenge_id` (req), `answer` (req), `config_entry_id` (opt) | `{"ack":"submitted","challenge_id":"<id>"}`          |
 | `lerntausch/get_state`          | parent, child     | `config_entry_id` (opt)                                      | the rights-filtered state view (see below)          |
+| `lerntausch/get_dashboard`      | parent, child     | `config_entry_id` (opt)                                      | the dashboard document of the role (see below)       |
 | `lerntausch/get_config`         | parent            | `config_entry_id` (opt)                                      | the configuration document of the entry (see below)  |
 | `lerntausch/set_child_grade`    | parent            | `child_id` (req), `grade` (req), `config_entry_id` (opt)     | `{"child_id":"<id>","grade":<int>}`                 |
 | `lerntausch/reset_lockout`      | parent            | `child_id` (req), `config_entry_id` (opt)                    | `{"child_id":"<id>","locked_until":<str|null>}`     |
@@ -245,6 +246,69 @@ The **options** of a multiple-choice task are part of the child view, because
 without them the task cannot be answered at all (`logic/checkers.check_mc`
 wants an option index or an option text). The key that names the right option
 (`correct`) is not part of the view.
+
+## `get_dashboard` payload (**AP88**)
+
+The command the **two cards of the dashboard** read (`lerntausch-child-card`
+and `lerntausch-parent-card`). It answers with the document that fits the
+**role** of the caller, so the parent card no longer pulls the whole state
+over the wire.
+
+**A child** gets its own card:
+
+```json
+{ "role": "child",
+  "child_id": "anna",
+  "name": "Anna",
+  "grade": 5,
+  "school_type": "mittelschule",
+  "phase": "awaiting_approval",
+  "locked": false,
+  "locked_until": null,
+  "attempts_used": 1,
+  "max_attempts": 3,
+  "due_at": "2026-12-15T16:30:00+01:00",
+  "expired": false,
+  "challenge": { "id": "ch-…", "kind": "math", "question": "7 × 8 = ?" },
+  "points": 120,
+  "level": 3,
+  "level_into": 20,
+  "level_needed": 100,
+  "level_progress": 0.2,
+  "day_streak": 3,
+  "badges": [{ "id": "first_task", "icon": "mdi:rocket-launch" }],
+  "today": 2,
+  "goal": 3,
+  "privileges": ["garden"],
+  "exercise": { "exercise_id": "…", "name": "Mathe-Woche", "count": 10,
+                "required": 7, "right": 6, "wrong": 1, "reward": "Tablet",
+                "status": "open" } }
+```
+
+**A parent** gets the parent card:
+
+```json
+{ "role": "parent",
+  "children": [ { "…": "the child document of above" } ],
+  "pending_approvals": [ { "challenge_id": "ch-…", "child_id": "anna",
+                           "child_name": "Anna", "kind": "math",
+                           "question": "7 × 8 = ?", "given_answer": 56,
+                           "attempts": 1, "resolved_at": "2026-12-15T16:01:00+01:00",
+                           "reward": "Tablet" } ],
+  "week": { "anna": [1, 0, 2, 1, 3, 0, 2] } }
+```
+
+Three rules shape both documents:
+
+* **no answer travels** -- the payload of a task is filtered by
+  `sanitize_task_payload`, so `correct`, `target`, `expected`, `answers` and
+  `word` never come with (the options of a multiple-choice task do, without
+  the key that names the right one);
+* **no data of a sibling travels** to a child -- the child document is built
+  for one child and names nobody else;
+* **the points travel in the view, not in an entity** -- an entity attribute
+  is visible to every browser user (AP35), the score of a child does not go
+  there (WORKINGPLAN §16.2, Q25).
 
 ## `get_config` payload (**AP80**)
 

@@ -1,27 +1,20 @@
 """
-The notify-target dropdown of the child form.
+The dropdown that picks the **notify target** of a child (AP35/F8).
 
-**Q12** of ``docs/WORKINGPLAN.md`` §6 forbids typed references: a target that
-names an existing object is picked from a list. The notify target of a child
-was the last field that broke that rule -- it asked for a service name such as
-``notify.mobile_app_ada`` as free text, which is exactly the guessing game the
-rest of the forms no longer play.
+The target is a Home Assistant **service** of the domain ``notify``: the user
+picks one from the services this installation knows, never types a name. The
+shared ``persistent_notification`` and the entity service ``send_message`` are
+excluded -- a note that every account can read is not a note for one child.
 
-The dropdown offers the notify services **this Home Assistant** has registered
-(``hass.services.async_services_for_domain("notify")``, core's public discovery
-API). Two kinds of services are left out because a child note cannot be
-delivered there:
-
-* ``persistent_notification`` -- every account reads its store, so the note
-  would be the sibling leak AP35/F7/F8 is about;
-* ``send_message`` -- core registers it as an **entity** service; it demands an
-  ``entity_id`` this integration does not have, so a note sent there is
-  dropped by ``notify_helper``.
-
-The value is the bare service name (``mobile_app_ada``), matching
-:func:`custom_components.lerntausch.notify_targets.notify_service_name`. A
-stored target stays selectable even when its service vanished, so re-saving
-the form does not silently drop it.
+**The empty choice.** The dropdown always carries the entry *„kein Notify-Ziel"*
+(the sentinel :data:`NO_TARGET`): a child without a target gets no note, which
+is the safe default. Without that entry the form could not be **submitted**
+whenever this Home Assistant has no notify service at all: core validates the
+selected value against the list of the options, and an empty list refuses even
+the empty value -- the child form was simply dead on a fresh installation.
+The sentinel carries the value ``none`` (not the empty string), so the
+translation of the entry is a normal key and the empty string stays the
+*stored* value of a child without a target.
 """
 
 from __future__ import annotations
@@ -37,6 +30,8 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
 __all__ = [
+    "NO_TARGET",
+    "NO_TARGET_LABEL",
     "UNUSABLE_NOTIFY_SERVICES",
     "notify_service_options",
     "notify_service_selector",
@@ -48,6 +43,19 @@ __all__ = [
 UNUSABLE_NOTIFY_SERVICES: frozenset[str] = SHARED_NOTIFY_SERVICES | {
     "send_message",
 }
+
+#: The value of the entry *„kein Notify-Ziel"* in the dropdown. It is not a
+#: service name -- the flow maps it back to the empty string.
+NO_TARGET = "none"
+
+#: The translation key of the dropdown: the frontend reads the label of the
+#: empty entry from ``selector.notify_service.options.none``.
+TRANSLATION_KEY = "notify_service"
+
+#: The label of the empty choice. Core's schema requires a label on every
+#: option; the frontend shows the translation of the dropdown when it knows
+#: one (``selector.notify_service.options.none``).
+NO_TARGET_LABEL = "Kein Notify-Ziel"
 
 
 def _service_label(name: str, service: Any) -> str:
@@ -62,13 +70,23 @@ def _options(
     services: Sequence[tuple[str, str]],
     current: str | None = None,
 ) -> list[selector.SelectOptionDict]:
-    """Return the dropdown options, keeping a stored target selectable."""
+    """
+    Return the dropdown options, keeping a stored target selectable.
+
+    The empty entry comes **last**: the first service stays the default of the
+    dropdown, and the user can still choose *no target* on purpose.
+    """
     options: list[selector.SelectOptionDict] = [
         {"value": value, "label": label} for value, label in services
     ]
     known = {option["value"] for option in options}
     if current and current not in known:
         options.append({"value": current, "label": f"notify.{current}"})
+    # The empty choice: core's schema **requires** a label on every option
+    # (``helpers/selector.py``: ``select_option``), so the label is written
+    # here -- the frontend replaces it with the translation of the
+    # ``translation_key`` of the dropdown when it knows one.
+    options.append({"value": NO_TARGET, "label": NO_TARGET_LABEL})
     return options
 
 
@@ -106,5 +124,6 @@ def notify_service_selector(
         selector.SelectSelectorConfig(
             options=_options(services, stored),
             mode=selector.SelectSelectorMode.DROPDOWN,
+            translation_key=TRANSLATION_KEY,
         )
     )

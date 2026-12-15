@@ -21,8 +21,8 @@
  * burn the browser for nothing.
  */
 
-import { type Hass, type Strings, escapeHtml, formatTime, stringsFor } from "./card-model";
-import { CardStrings } from "./card-i18n";
+import { type Hass, escapeHtml, formatTime } from "./card-model";
+import { loadDashboardText, textFor, type TextOverrides } from "./ui/i18n";
 
 /** The tag of the feature: the type of the feature, without the ``custom:``. */
 export const FEATURE_TYPE = "lerntausch-progress";
@@ -114,8 +114,13 @@ export function progressKey(facts: StatusFacts | undefined, language?: string): 
 }
 
 /** Render the facts of the child into the markup of the feature. */
-export function renderProgress(facts: StatusFacts, strings: Strings, language?: string): string {
-  const phase = strings.phases[facts.phase] || facts.phase;
+export function renderProgress(
+  facts: StatusFacts,
+  strings: ReturnType<typeof textFor>["strings"],
+  phases: ReturnType<typeof textFor>["phases"],
+  language?: string,
+): string {
+  const phase = phases[facts.phase as keyof typeof phases] || facts.phase;
   const parts = [`<span class="phase">${escapeHtml(phase)}</span>`];
   if (typeof facts.attempts === "number" && typeof facts.maxAttempts === "number") {
     parts.push(
@@ -150,7 +155,7 @@ export class LernTauschProgressFeature extends HTMLElement {
   private _hass?: Hass;
   private _context?: FeatureContext;
   private _renderKey = "";
-  private readonly _strings = new CardStrings();
+  private _overrides?: TextOverrides;
 
   constructor() {
     super();
@@ -189,7 +194,7 @@ export class LernTauschProgressFeature extends HTMLElement {
   private async _loadStrings(): Promise<void> {
     const hass = this._hass;
     if (!hass) return;
-    if (!(await this._strings.load(hass, this._language()))) return;
+    this._overrides = await loadDashboardText(hass);
     this._renderKey = "";
     this._render();
   }
@@ -207,7 +212,7 @@ export class LernTauschProgressFeature extends HTMLElement {
       root.innerHTML = "";
       return;
     }
-    const strings = stringsFor(this._language(), this._strings.overrides);
-    root.innerHTML = renderProgress(facts, strings, this._language());
+    const text = textFor(this._language(), this._overrides);
+    root.innerHTML = renderProgress(facts, text.strings, text.phases, this._language());
   }
 }

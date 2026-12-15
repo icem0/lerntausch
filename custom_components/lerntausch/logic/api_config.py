@@ -14,6 +14,7 @@ them from the package alone.
 
 from __future__ import annotations
 
+from .child_reconcile import reconcile_children
 from .children import (
     ALLOWED_TASK_IDS_KEY,
     ALLOWED_TOPICS_KEY,
@@ -38,7 +39,6 @@ from .children import (
     child_to_subentry,
     children_from_subentries,
     normalise_child_data,
-    reconcile_children,
 )
 from .notifications import (
     CHILD_ROLE,
@@ -60,7 +60,9 @@ from .options import (
     MIN_HISTORY_DAYS,
     OPTION_KEYS,
     approver_ids_from_options,
+    badges_enabled_from_options,
     choreops_enabled_from_options,
+    daily_goal_from_options,
     entry_budgets,
     normalise_options,
     notify_allowed,
@@ -68,11 +70,20 @@ from .options import (
     options_defaults,
     options_suggestions,
     quiet_hours_from_options,
+    scoring_rules_from_options,
     validate_approvers,
     validate_history_days,
     validate_options,
     validate_palette,
     validate_quiet_hours,
+)
+from .options_knobs import (
+    BADGES_ENABLED_KEY,
+    BONUS_FIRST_TRY_KEY,
+    DAILY_GOAL_KEY,
+    POINTS_PER_CORRECT_KEY,
+    STREAK_BONUS_KEY,
+    STREAK_BONUS_MAX_KEY,
 )
 from .parents import (
     NOTIFY_ENABLED_KEY,
@@ -178,7 +189,14 @@ __all__ = [
     "TASK_REQUIRED_KEYS",
     "TASK_SUBENTRY_TYPE",
     "Parent",
+    "BADGES_ENABLED_KEY",
+    "BONUS_FIRST_TRY_KEY",
+    "DAILY_GOAL_KEY",
+    "POINTS_PER_CORRECT_KEY",
+    "STREAK_BONUS_KEY",
+    "STREAK_BONUS_MAX_KEY",
     "approver_ids_from_options",
+    "badges_enabled_from_options",
     "choreops_enabled_from_options",
     "budgets_from_options",
     "child_from_subentry",
@@ -208,7 +226,9 @@ __all__ = [
     "parent_to_subentry",
     "parents_from_subentries",
     "parents_without_child_accounts",
+    "daily_goal_from_options",
     "quiet_hours_from_options",
+    "scoring_rules_from_options",
     "quiet_window",
     "quiet_window_text",
     "reconcile_children",

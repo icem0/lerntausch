@@ -12,7 +12,7 @@ yaml = pytest.importorskip("yaml")
 
 ROOT = Path(__file__).resolve().parents[1]
 SAMPLES = sorted((ROOT / "docs" / "beispiele").glob("dashboard-*.yaml"))
-CARD_CONFIG = ROOT / "frontend" / "src" / "card-config.ts"
+CARD_CONFIG = ROOT / "frontend" / "src" / "dashboard" / "dashboard-config.ts"
 
 
 def _check(condition: object, msg: str) -> None:
@@ -36,9 +36,10 @@ def _cards(node: Any) -> list[dict[str, Any]]:
 
 
 def _card_options() -> set[str]:
-    """Return the options ``normalizeCardConfig`` reads, plus the card ``type``."""
+    """Return the options the editor form of the card offers, plus the card ``type``."""
     source = CARD_CONFIG.read_text(encoding="utf-8")
-    return set(re.findall(r"^\s+(\w+): optional\w+\(source\.", source, re.M)) | {"type"}
+    names = set(re.findall(r"name: \"(\w+)\"", source))
+    return names | {"type"}
 
 
 def test_there_are_samples() -> None:
@@ -59,9 +60,14 @@ def test_sample_uses_known_lerntausch_options(path: Path) -> None:
     ours = [card for card in cards if str(card["type"]).startswith("custom:lerntausch")]
     _check(ours, "every sample shows LernTausch")
     allowed = _card_options()
+    known = {
+        "custom:lerntausch-child-card",
+        "custom:lerntausch-parent-card",
+        "custom:lerntausch-cards",
+        "custom:lerntausch-progress",
+    }
     for card in ours:
-        known = {"custom:lerntausch-cards", "custom:lerntausch-progress"}
         _check(card["type"] in known, f"unknown card {card['type']}")
-        if card["type"] == "custom:lerntausch-cards":
+        if card["type"] == "custom:lerntausch-child-card":
             _check(set(card) <= allowed, f"unknown options {set(card) - allowed}")
             _check(str(card["child_entity"]).startswith("sensor."), "child_entity is a sensor")

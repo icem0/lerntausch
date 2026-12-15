@@ -16,9 +16,14 @@ What the form offers:
   when this Home Assistant has more than one: with a single instance there is
   nothing to choose, and the flow fills its id in. The names of the users,
   rewards and approvers follow the choice.
-* **the user**, **the reward** and **the approver** -- dropdowns of the
-  **entities of the chosen ChoreOps entry**, read from the entity registry
+* **the user** and **the reward** -- dropdowns of the **entities of the
+  chosen ChoreOps entry**, read from the entity registry
   (:mod:`custom_components.lerntausch.choreops_entities`). Never free text.
+* **the approver** -- a dropdown that also accepts a typed name: ChoreOps
+  creates no entity for an approver, so there is no list to offer. The name
+  is only the label ChoreOps writes into its log and notifications (the
+  rights check runs on the deciding parent's Home Assistant account), and
+  without one the deciding account's name is used.
 * **the cost override** -- an optional number, for a reward that should cost
   something else in ChoreOps (``0`` for a gifted reward).
 * the **bonus** -- an optional dropdown of the ChoreOps bonuses ("Lernen
@@ -78,14 +83,18 @@ MAX_COST_OVERRIDE = 100000
 def _dropdown(
     values: Sequence[tuple[str, str]],
     current: str | None = None,
+    *,
+    custom_value: bool = False,
 ) -> selector.SelectSelector:
     """
     Return a dropdown of ``values``, keeping ``current`` selectable.
 
-    ``custom_value`` is **not** set: the names are picked from the list, never
-    typed. A stored value that ChoreOps does not offer any more
-    stays selectable, so re-saving a form does not silently drop it -- the
-    coordinator reports such a mapping as broken.
+    ``custom_value`` stays off unless a caller asks for it: the names are
+    picked from the list, never typed. The approver is the one exception --
+    ChoreOps exposes no approver entities, so a typed name has to be possible.
+    A stored value that ChoreOps does not offer any more stays selectable, so
+    re-saving a form does not silently drop it -- the coordinator reports such
+    a mapping as broken.
     """
     options: list[selector.SelectOptionDict] = [
         {"value": value, "label": label} for value, label in values
@@ -97,6 +106,7 @@ def _dropdown(
         selector.SelectSelectorConfig(
             options=options,
             mode=selector.SelectSelectorMode.DROPDOWN,
+            custom_value=custom_value,
         )
     )
 
@@ -163,11 +173,13 @@ def choreops_link_schema(
         [(name, name) for name in names.rewards],
         current_reward,
     )
-    # The approver is optional: an untouched field means "the default approver
-    # of the mapping", which is what AP76 falls back to.
+    # The approver is optional and accepts a typed name: ChoreOps builds no
+    # approver entity, so the list is empty in the real integration. An
+    # untouched field falls back to the deciding parent's account name.
     schema[probatio.Optional(APPROVER_NAME_KEY)] = _dropdown(
         [(name, name) for name in names.approvers],
         current_approver,
+        custom_value=True,
     )
     schema[probatio.Optional(COST_OVERRIDE_KEY)] = number_selector(0, MAX_COST_OVERRIDE)
     # The bonus is optional too: without it "Lernen bringt Punkte" stays off.

@@ -16,7 +16,7 @@ reward that the chosen entry does not know -- with a stable error key
 
 The subentry grants no right and changes no stored state:
 it only says which ChoreOps reward a privilege stands for. The runner of AP79
-redeems and approves it, using the ChoreOps user and approver of the child's
+approves it, using the ChoreOps user and approver of the child's
 ``choreops_link`` mapping.
 """
 
@@ -61,7 +61,7 @@ class LernTauschChoreOpsRewardSubentryFlow(ConfigSubentryFlow):
 
     The subentry names a **privilege** (the ``unique_id``), the ChoreOps
     instance and one of its rewards. It grants no right and changes no rule: it
-    only says which reward is redeemed and approved when the privilege is
+    only says which reward is approved when the privilege is
     unlocked -- after the parent's approval, when the rule asks for one.
     """
 

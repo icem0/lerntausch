@@ -7,8 +7,18 @@
  * the card and the session storage -- and not a part of the lifecycle.
  */
 
-import { pinKey } from "./card-config";
 import type { CardConfig } from "./card-model";
+
+/**
+ * The key the gate is stored under.
+ *
+ * It is built from the **configured** child (AP50), so the unlock is read back
+ * under the key it was written under.
+ */
+export function pinKey(config: CardConfig | undefined): string {
+  const scope = config?.child_entity || config?.child_id || "unknown";
+  return `lerntausch-pin-${scope}`;
+}
 
 /**
  * Whether the gate is open for this configuration.

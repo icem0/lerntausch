@@ -53,6 +53,7 @@ from typing import TYPE_CHECKING
 from .choreops_report import report_choreops_decision
 from .logic import REWARD_SOURCE_CHOREOPS, Workflow
 from .reward_events import fire_reward_decision
+from .scoring_events import fire_scoring
 from .services_rights import CALLER_USER_ID_KEY
 from .services_target import resolve_coordinator
 
@@ -117,10 +118,12 @@ async def svc_approve_answer(
         challenge_id,
         coordinator.clock(),
         history_days=coordinator.history_days(),
+        scoring=coordinator.scoring_rules(),
     )
     # The decision happened: now -- and only now -- the request it answers is
     # consumed, so its reason reaches exactly one event.
     request = coordinator.reward_requests.take(challenge_id)
+    fire_scoring(hass, before, coordinator.state)
     await coordinator.async_save()
     await report_choreops_decision(
         coordinator,
@@ -130,7 +133,7 @@ async def svc_approve_answer(
         user_id=user_id,
     )
     # A challenge that came from ChoreOps has already had its reward approved
-    # by the bridge: the ChoreOps-reward path of AP79 must not redeem it a
+    # by the bridge: the ChoreOps-reward path of AP79 must not approve it a
     # second time.
     skip = (
         ((request.child_id, request.privilege),)
@@ -190,6 +193,7 @@ async def svc_deny_answer(
     # The decision happened: now -- and only now -- the request it answers is
     # consumed, so its reason reaches exactly one event.
     request = coordinator.reward_requests.take(challenge_id)
+    fire_scoring(hass, before, coordinator.state)
     await coordinator.async_save()
     await report_choreops_decision(
         coordinator,

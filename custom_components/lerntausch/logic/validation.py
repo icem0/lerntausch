@@ -115,6 +115,20 @@ def validate_streak(streak: object, label: str = "streak") -> int:
     return _as_int(streak, label)
 
 
+def validate_counter(count: object, label: str) -> int:
+    """Ensure a counter counts something and is not negative."""
+    value = _as_int(count, label)
+    if value < 0:
+        msg = f"{label}: must not be negative, got {value}"
+        raise ValueError(msg)
+    return value
+
+
+def validate_points(points: object, label: str = "points") -> int:
+    """Ensure the point counter is a whole number that is not negative."""
+    return validate_counter(points, label)
+
+
 def clamp_streak(streak: int) -> int:
     """
     Keep the streak within one step of the child's school-year class.
