@@ -44,7 +44,7 @@ function formatTime(value, language2) {
       hour: "2-digit",
       minute: "2-digit"
     });
-  } catch (e4) {
+  } catch (e6) {
     return date.toLocaleString();
   }
 }
@@ -266,7 +266,7 @@ async function loadDashboardText(hass) {
   let localize;
   try {
     localize = await load(CARD_CATEGORY, CARD_DOMAIN);
-  } catch (e4) {
+  } catch (e6) {
     return overrides;
   }
   for (const [field, name] of Object.entries(STRING_NAMES)) {
@@ -473,44 +473,44 @@ var e = t.ShadowRoot && (void 0 === t.ShadyCSS || t.ShadyCSS.nativeShadow) && "a
 var s = /* @__PURE__ */ Symbol();
 var o = /* @__PURE__ */ new WeakMap();
 var n = class {
-  constructor(t3, e4, o5) {
-    if (this._$cssResult$ = true, o5 !== s) throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");
-    this.cssText = t3, this.t = e4;
+  constructor(t4, e6, o6) {
+    if (this._$cssResult$ = true, o6 !== s) throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");
+    this.cssText = t4, this.t = e6;
   }
   get styleSheet() {
-    let t3 = this.o;
+    let t4 = this.o;
     const s4 = this.t;
-    if (e && void 0 === t3) {
-      const e4 = void 0 !== s4 && 1 === s4.length;
-      e4 && (t3 = o.get(s4)), void 0 === t3 && ((this.o = t3 = new CSSStyleSheet()).replaceSync(this.cssText), e4 && o.set(s4, t3));
+    if (e && void 0 === t4) {
+      const e6 = void 0 !== s4 && 1 === s4.length;
+      e6 && (t4 = o.get(s4)), void 0 === t4 && ((this.o = t4 = new CSSStyleSheet()).replaceSync(this.cssText), e6 && o.set(s4, t4));
     }
-    return t3;
+    return t4;
   }
   toString() {
     return this.cssText;
   }
 };
-var r = (t3) => new n("string" == typeof t3 ? t3 : t3 + "", void 0, s);
-var i = (t3, ...e4) => {
-  const o5 = 1 === t3.length ? t3[0] : e4.reduce((e5, s4, o6) => e5 + ((t4) => {
-    if (true === t4._$cssResult$) return t4.cssText;
-    if ("number" == typeof t4) return t4;
-    throw Error("Value passed to 'css' function must be a 'css' function result: " + t4 + ". Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.");
-  })(s4) + t3[o6 + 1], t3[0]);
-  return new n(o5, t3, s);
+var r = (t4) => new n("string" == typeof t4 ? t4 : t4 + "", void 0, s);
+var i = (t4, ...e6) => {
+  const o6 = 1 === t4.length ? t4[0] : e6.reduce((e7, s4, o7) => e7 + ((t5) => {
+    if (true === t5._$cssResult$) return t5.cssText;
+    if ("number" == typeof t5) return t5;
+    throw Error("Value passed to 'css' function must be a 'css' function result: " + t5 + ". Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.");
+  })(s4) + t4[o7 + 1], t4[0]);
+  return new n(o6, t4, s);
 };
-var S = (s4, o5) => {
-  if (e) s4.adoptedStyleSheets = o5.map((t3) => t3 instanceof CSSStyleSheet ? t3 : t3.styleSheet);
-  else for (const e4 of o5) {
-    const o6 = document.createElement("style"), n4 = t.litNonce;
-    void 0 !== n4 && o6.setAttribute("nonce", n4), o6.textContent = e4.cssText, s4.appendChild(o6);
+var S = (s4, o6) => {
+  if (e) s4.adoptedStyleSheets = o6.map((t4) => t4 instanceof CSSStyleSheet ? t4 : t4.styleSheet);
+  else for (const e6 of o6) {
+    const o7 = document.createElement("style"), n4 = t.litNonce;
+    void 0 !== n4 && o7.setAttribute("nonce", n4), o7.textContent = e6.cssText, s4.appendChild(o7);
   }
 };
-var c = e ? (t3) => t3 : (t3) => t3 instanceof CSSStyleSheet ? ((t4) => {
-  let e4 = "";
-  for (const s4 of t4.cssRules) e4 += s4.cssText;
-  return r(e4);
-})(t3) : t3;
+var c = e ? (t4) => t4 : (t4) => t4 instanceof CSSStyleSheet ? ((t5) => {
+  let e6 = "";
+  for (const s4 of t5.cssRules) e6 += s4.cssText;
+  return r(e6);
+})(t4) : t4;
 
 // node_modules/@lit/reactive-element/reactive-element.js
 var { is: i2, defineProperty: e2, getOwnPropertyDescriptor: h, getOwnPropertyNames: r2, getOwnPropertySymbols: o2, getPrototypeOf: n2 } = Object;
@@ -518,189 +518,189 @@ var a = globalThis;
 var c2 = a.trustedTypes;
 var l = c2 ? c2.emptyScript : "";
 var p = a.reactiveElementPolyfillSupport;
-var d = (t3, s4) => t3;
-var u = { toAttribute(t3, s4) {
+var d = (t4, s4) => t4;
+var u = { toAttribute(t4, s4) {
   switch (s4) {
     case Boolean:
-      t3 = t3 ? l : null;
+      t4 = t4 ? l : null;
       break;
     case Object:
     case Array:
-      t3 = null == t3 ? t3 : JSON.stringify(t3);
+      t4 = null == t4 ? t4 : JSON.stringify(t4);
   }
-  return t3;
-}, fromAttribute(t3, s4) {
-  let i5 = t3;
+  return t4;
+}, fromAttribute(t4, s4) {
+  let i6 = t4;
   switch (s4) {
     case Boolean:
-      i5 = null !== t3;
+      i6 = null !== t4;
       break;
     case Number:
-      i5 = null === t3 ? null : Number(t3);
+      i6 = null === t4 ? null : Number(t4);
       break;
     case Object:
     case Array:
       try {
-        i5 = JSON.parse(t3);
-      } catch (t4) {
-        i5 = null;
+        i6 = JSON.parse(t4);
+      } catch (t5) {
+        i6 = null;
       }
   }
-  return i5;
+  return i6;
 } };
-var f = (t3, s4) => !i2(t3, s4);
+var f = (t4, s4) => !i2(t4, s4);
 var b = { attribute: true, type: String, converter: u, reflect: false, useDefault: false, hasChanged: f };
 var _a, _b;
 (_a = Symbol.metadata) != null ? _a : Symbol.metadata = /* @__PURE__ */ Symbol("metadata"), (_b = a.litPropertyMetadata) != null ? _b : a.litPropertyMetadata = /* @__PURE__ */ new WeakMap();
 var y = class extends HTMLElement {
-  static addInitializer(t3) {
+  static addInitializer(t4) {
     var _a6;
-    this._$Ei(), ((_a6 = this.l) != null ? _a6 : this.l = []).push(t3);
+    this._$Ei(), ((_a6 = this.l) != null ? _a6 : this.l = []).push(t4);
   }
   static get observedAttributes() {
     return this.finalize(), this._$Eh && [...this._$Eh.keys()];
   }
-  static createProperty(t3, s4 = b) {
-    if (s4.state && (s4.attribute = false), this._$Ei(), this.prototype.hasOwnProperty(t3) && ((s4 = Object.create(s4)).wrapped = true), this.elementProperties.set(t3, s4), !s4.noAccessor) {
-      const i5 = /* @__PURE__ */ Symbol(), h3 = this.getPropertyDescriptor(t3, i5, s4);
-      void 0 !== h3 && e2(this.prototype, t3, h3);
+  static createProperty(t4, s4 = b) {
+    if (s4.state && (s4.attribute = false), this._$Ei(), this.prototype.hasOwnProperty(t4) && ((s4 = Object.create(s4)).wrapped = true), this.elementProperties.set(t4, s4), !s4.noAccessor) {
+      const i6 = /* @__PURE__ */ Symbol(), h3 = this.getPropertyDescriptor(t4, i6, s4);
+      void 0 !== h3 && e2(this.prototype, t4, h3);
     }
   }
-  static getPropertyDescriptor(t3, s4, i5) {
+  static getPropertyDescriptor(t4, s4, i6) {
     var _a6;
-    const { get: e4, set: r4 } = (_a6 = h(this.prototype, t3)) != null ? _a6 : { get() {
+    const { get: e6, set: r4 } = (_a6 = h(this.prototype, t4)) != null ? _a6 : { get() {
       return this[s4];
-    }, set(t4) {
-      this[s4] = t4;
+    }, set(t5) {
+      this[s4] = t5;
     } };
-    return { get: e4, set(s5) {
-      const h3 = e4 == null ? void 0 : e4.call(this);
-      r4 == null ? void 0 : r4.call(this, s5), this.requestUpdate(t3, h3, i5);
+    return { get: e6, set(s5) {
+      const h3 = e6 == null ? void 0 : e6.call(this);
+      r4 == null ? void 0 : r4.call(this, s5), this.requestUpdate(t4, h3, i6);
     }, configurable: true, enumerable: true };
   }
-  static getPropertyOptions(t3) {
+  static getPropertyOptions(t4) {
     var _a6;
-    return (_a6 = this.elementProperties.get(t3)) != null ? _a6 : b;
+    return (_a6 = this.elementProperties.get(t4)) != null ? _a6 : b;
   }
   static _$Ei() {
     if (this.hasOwnProperty(d("elementProperties"))) return;
-    const t3 = n2(this);
-    t3.finalize(), void 0 !== t3.l && (this.l = [...t3.l]), this.elementProperties = new Map(t3.elementProperties);
+    const t4 = n2(this);
+    t4.finalize(), void 0 !== t4.l && (this.l = [...t4.l]), this.elementProperties = new Map(t4.elementProperties);
   }
   static finalize() {
     if (this.hasOwnProperty(d("finalized"))) return;
     if (this.finalized = true, this._$Ei(), this.hasOwnProperty(d("properties"))) {
-      const t4 = this.properties, s4 = [...r2(t4), ...o2(t4)];
-      for (const i5 of s4) this.createProperty(i5, t4[i5]);
+      const t5 = this.properties, s4 = [...r2(t5), ...o2(t5)];
+      for (const i6 of s4) this.createProperty(i6, t5[i6]);
     }
-    const t3 = this[Symbol.metadata];
-    if (null !== t3) {
-      const s4 = litPropertyMetadata.get(t3);
-      if (void 0 !== s4) for (const [t4, i5] of s4) this.elementProperties.set(t4, i5);
+    const t4 = this[Symbol.metadata];
+    if (null !== t4) {
+      const s4 = litPropertyMetadata.get(t4);
+      if (void 0 !== s4) for (const [t5, i6] of s4) this.elementProperties.set(t5, i6);
     }
     this._$Eh = /* @__PURE__ */ new Map();
-    for (const [t4, s4] of this.elementProperties) {
-      const i5 = this._$Eu(t4, s4);
-      void 0 !== i5 && this._$Eh.set(i5, t4);
+    for (const [t5, s4] of this.elementProperties) {
+      const i6 = this._$Eu(t5, s4);
+      void 0 !== i6 && this._$Eh.set(i6, t5);
     }
     this.elementStyles = this.finalizeStyles(this.styles);
   }
   static finalizeStyles(s4) {
-    const i5 = [];
+    const i6 = [];
     if (Array.isArray(s4)) {
-      const e4 = new Set(s4.flat(1 / 0).reverse());
-      for (const s5 of e4) i5.unshift(c(s5));
-    } else void 0 !== s4 && i5.push(c(s4));
-    return i5;
+      const e6 = new Set(s4.flat(1 / 0).reverse());
+      for (const s5 of e6) i6.unshift(c(s5));
+    } else void 0 !== s4 && i6.push(c(s4));
+    return i6;
   }
-  static _$Eu(t3, s4) {
-    const i5 = s4.attribute;
-    return false === i5 ? void 0 : "string" == typeof i5 ? i5 : "string" == typeof t3 ? t3.toLowerCase() : void 0;
+  static _$Eu(t4, s4) {
+    const i6 = s4.attribute;
+    return false === i6 ? void 0 : "string" == typeof i6 ? i6 : "string" == typeof t4 ? t4.toLowerCase() : void 0;
   }
   constructor() {
     super(), this._$Ep = void 0, this.isUpdatePending = false, this.hasUpdated = false, this._$Em = null, this._$Ev();
   }
   _$Ev() {
     var _a6;
-    this._$ES = new Promise((t3) => this.enableUpdating = t3), this._$AL = /* @__PURE__ */ new Map(), this._$E_(), this.requestUpdate(), (_a6 = this.constructor.l) == null ? void 0 : _a6.forEach((t3) => t3(this));
+    this._$ES = new Promise((t4) => this.enableUpdating = t4), this._$AL = /* @__PURE__ */ new Map(), this._$E_(), this.requestUpdate(), (_a6 = this.constructor.l) == null ? void 0 : _a6.forEach((t4) => t4(this));
   }
-  addController(t3) {
+  addController(t4) {
     var _a6, _b2;
-    ((_a6 = this._$EO) != null ? _a6 : this._$EO = /* @__PURE__ */ new Set()).add(t3), void 0 !== this.renderRoot && this.isConnected && ((_b2 = t3.hostConnected) == null ? void 0 : _b2.call(t3));
+    ((_a6 = this._$EO) != null ? _a6 : this._$EO = /* @__PURE__ */ new Set()).add(t4), void 0 !== this.renderRoot && this.isConnected && ((_b2 = t4.hostConnected) == null ? void 0 : _b2.call(t4));
   }
-  removeController(t3) {
+  removeController(t4) {
     var _a6;
-    (_a6 = this._$EO) == null ? void 0 : _a6.delete(t3);
+    (_a6 = this._$EO) == null ? void 0 : _a6.delete(t4);
   }
   _$E_() {
-    const t3 = /* @__PURE__ */ new Map(), s4 = this.constructor.elementProperties;
-    for (const i5 of s4.keys()) this.hasOwnProperty(i5) && (t3.set(i5, this[i5]), delete this[i5]);
-    t3.size > 0 && (this._$Ep = t3);
+    const t4 = /* @__PURE__ */ new Map(), s4 = this.constructor.elementProperties;
+    for (const i6 of s4.keys()) this.hasOwnProperty(i6) && (t4.set(i6, this[i6]), delete this[i6]);
+    t4.size > 0 && (this._$Ep = t4);
   }
   createRenderRoot() {
     var _a6;
-    const t3 = (_a6 = this.shadowRoot) != null ? _a6 : this.attachShadow(this.constructor.shadowRootOptions);
-    return S(t3, this.constructor.elementStyles), t3;
+    const t4 = (_a6 = this.shadowRoot) != null ? _a6 : this.attachShadow(this.constructor.shadowRootOptions);
+    return S(t4, this.constructor.elementStyles), t4;
   }
   connectedCallback() {
     var _a6, _b2;
-    (_a6 = this.renderRoot) != null ? _a6 : this.renderRoot = this.createRenderRoot(), this.enableUpdating(true), (_b2 = this._$EO) == null ? void 0 : _b2.forEach((t3) => {
+    (_a6 = this.renderRoot) != null ? _a6 : this.renderRoot = this.createRenderRoot(), this.enableUpdating(true), (_b2 = this._$EO) == null ? void 0 : _b2.forEach((t4) => {
       var _a7;
-      return (_a7 = t3.hostConnected) == null ? void 0 : _a7.call(t3);
+      return (_a7 = t4.hostConnected) == null ? void 0 : _a7.call(t4);
     });
   }
-  enableUpdating(t3) {
+  enableUpdating(t4) {
   }
   disconnectedCallback() {
     var _a6;
-    (_a6 = this._$EO) == null ? void 0 : _a6.forEach((t3) => {
+    (_a6 = this._$EO) == null ? void 0 : _a6.forEach((t4) => {
       var _a7;
-      return (_a7 = t3.hostDisconnected) == null ? void 0 : _a7.call(t3);
+      return (_a7 = t4.hostDisconnected) == null ? void 0 : _a7.call(t4);
     });
   }
-  attributeChangedCallback(t3, s4, i5) {
-    this._$AK(t3, i5);
+  attributeChangedCallback(t4, s4, i6) {
+    this._$AK(t4, i6);
   }
-  _$ET(t3, s4) {
+  _$ET(t4, s4) {
     var _a6;
-    const i5 = this.constructor.elementProperties.get(t3), e4 = this.constructor._$Eu(t3, i5);
-    if (void 0 !== e4 && true === i5.reflect) {
-      const h3 = (void 0 !== ((_a6 = i5.converter) == null ? void 0 : _a6.toAttribute) ? i5.converter : u).toAttribute(s4, i5.type);
-      this._$Em = t3, null == h3 ? this.removeAttribute(e4) : this.setAttribute(e4, h3), this._$Em = null;
+    const i6 = this.constructor.elementProperties.get(t4), e6 = this.constructor._$Eu(t4, i6);
+    if (void 0 !== e6 && true === i6.reflect) {
+      const h3 = (void 0 !== ((_a6 = i6.converter) == null ? void 0 : _a6.toAttribute) ? i6.converter : u).toAttribute(s4, i6.type);
+      this._$Em = t4, null == h3 ? this.removeAttribute(e6) : this.setAttribute(e6, h3), this._$Em = null;
     }
   }
-  _$AK(t3, s4) {
+  _$AK(t4, s4) {
     var _a6, _b2, _c;
-    const i5 = this.constructor, e4 = i5._$Eh.get(t3);
-    if (void 0 !== e4 && this._$Em !== e4) {
-      const t4 = i5.getPropertyOptions(e4), h3 = "function" == typeof t4.converter ? { fromAttribute: t4.converter } : void 0 !== ((_a6 = t4.converter) == null ? void 0 : _a6.fromAttribute) ? t4.converter : u;
-      this._$Em = e4;
-      const r4 = h3.fromAttribute(s4, t4.type);
-      this[e4] = (_c = r4 != null ? r4 : (_b2 = this._$Ej) == null ? void 0 : _b2.get(e4)) != null ? _c : r4, this._$Em = null;
+    const i6 = this.constructor, e6 = i6._$Eh.get(t4);
+    if (void 0 !== e6 && this._$Em !== e6) {
+      const t5 = i6.getPropertyOptions(e6), h3 = "function" == typeof t5.converter ? { fromAttribute: t5.converter } : void 0 !== ((_a6 = t5.converter) == null ? void 0 : _a6.fromAttribute) ? t5.converter : u;
+      this._$Em = e6;
+      const r4 = h3.fromAttribute(s4, t5.type);
+      this[e6] = (_c = r4 != null ? r4 : (_b2 = this._$Ej) == null ? void 0 : _b2.get(e6)) != null ? _c : r4, this._$Em = null;
     }
   }
-  requestUpdate(t3, s4, i5, e4 = false, h3) {
+  requestUpdate(t4, s4, i6, e6 = false, h3) {
     var _a6, _b2;
-    if (void 0 !== t3) {
+    if (void 0 !== t4) {
       const r4 = this.constructor;
-      if (false === e4 && (h3 = this[t3]), i5 != null ? i5 : i5 = r4.getPropertyOptions(t3), !(((_a6 = i5.hasChanged) != null ? _a6 : f)(h3, s4) || i5.useDefault && i5.reflect && h3 === ((_b2 = this._$Ej) == null ? void 0 : _b2.get(t3)) && !this.hasAttribute(r4._$Eu(t3, i5)))) return;
-      this.C(t3, s4, i5);
+      if (false === e6 && (h3 = this[t4]), i6 != null ? i6 : i6 = r4.getPropertyOptions(t4), !(((_a6 = i6.hasChanged) != null ? _a6 : f)(h3, s4) || i6.useDefault && i6.reflect && h3 === ((_b2 = this._$Ej) == null ? void 0 : _b2.get(t4)) && !this.hasAttribute(r4._$Eu(t4, i6)))) return;
+      this.C(t4, s4, i6);
     }
     false === this.isUpdatePending && (this._$ES = this._$EP());
   }
-  C(t3, s4, { useDefault: i5, reflect: e4, wrapped: h3 }, r4) {
+  C(t4, s4, { useDefault: i6, reflect: e6, wrapped: h3 }, r4) {
     var _a6, _b2, _c;
-    i5 && !((_a6 = this._$Ej) != null ? _a6 : this._$Ej = /* @__PURE__ */ new Map()).has(t3) && (this._$Ej.set(t3, (_b2 = r4 != null ? r4 : s4) != null ? _b2 : this[t3]), true !== h3 || void 0 !== r4) || (this._$AL.has(t3) || (this.hasUpdated || i5 || (s4 = void 0), this._$AL.set(t3, s4)), true === e4 && this._$Em !== t3 && ((_c = this._$Eq) != null ? _c : this._$Eq = /* @__PURE__ */ new Set()).add(t3));
+    i6 && !((_a6 = this._$Ej) != null ? _a6 : this._$Ej = /* @__PURE__ */ new Map()).has(t4) && (this._$Ej.set(t4, (_b2 = r4 != null ? r4 : s4) != null ? _b2 : this[t4]), true !== h3 || void 0 !== r4) || (this._$AL.has(t4) || (this.hasUpdated || i6 || (s4 = void 0), this._$AL.set(t4, s4)), true === e6 && this._$Em !== t4 && ((_c = this._$Eq) != null ? _c : this._$Eq = /* @__PURE__ */ new Set()).add(t4));
   }
   async _$EP() {
     this.isUpdatePending = true;
     try {
       await this._$ES;
-    } catch (t4) {
-      Promise.reject(t4);
+    } catch (t5) {
+      Promise.reject(t5);
     }
-    const t3 = this.scheduleUpdate();
-    return null != t3 && await t3, !this.isUpdatePending;
+    const t4 = this.scheduleUpdate();
+    return null != t4 && await t4, !this.isUpdatePending;
   }
   scheduleUpdate() {
     return this.performUpdate();
@@ -710,35 +710,35 @@ var y = class extends HTMLElement {
     if (!this.isUpdatePending) return;
     if (!this.hasUpdated) {
       if ((_a6 = this.renderRoot) != null ? _a6 : this.renderRoot = this.createRenderRoot(), this._$Ep) {
-        for (const [t5, s5] of this._$Ep) this[t5] = s5;
+        for (const [t6, s5] of this._$Ep) this[t6] = s5;
         this._$Ep = void 0;
       }
-      const t4 = this.constructor.elementProperties;
-      if (t4.size > 0) for (const [s5, i5] of t4) {
-        const { wrapped: t5 } = i5, e4 = this[s5];
-        true !== t5 || this._$AL.has(s5) || void 0 === e4 || this.C(s5, void 0, i5, e4);
+      const t5 = this.constructor.elementProperties;
+      if (t5.size > 0) for (const [s5, i6] of t5) {
+        const { wrapped: t6 } = i6, e6 = this[s5];
+        true !== t6 || this._$AL.has(s5) || void 0 === e6 || this.C(s5, void 0, i6, e6);
       }
     }
-    let t3 = false;
+    let t4 = false;
     const s4 = this._$AL;
     try {
-      t3 = this.shouldUpdate(s4), t3 ? (this.willUpdate(s4), (_b2 = this._$EO) == null ? void 0 : _b2.forEach((t4) => {
+      t4 = this.shouldUpdate(s4), t4 ? (this.willUpdate(s4), (_b2 = this._$EO) == null ? void 0 : _b2.forEach((t5) => {
         var _a7;
-        return (_a7 = t4.hostUpdate) == null ? void 0 : _a7.call(t4);
+        return (_a7 = t5.hostUpdate) == null ? void 0 : _a7.call(t5);
       }), this.update(s4)) : this._$EM();
     } catch (s5) {
-      throw t3 = false, this._$EM(), s5;
+      throw t4 = false, this._$EM(), s5;
     }
-    t3 && this._$AE(s4);
+    t4 && this._$AE(s4);
   }
-  willUpdate(t3) {
+  willUpdate(t4) {
   }
-  _$AE(t3) {
+  _$AE(t4) {
     var _a6;
-    (_a6 = this._$EO) == null ? void 0 : _a6.forEach((t4) => {
+    (_a6 = this._$EO) == null ? void 0 : _a6.forEach((t5) => {
       var _a7;
-      return (_a7 = t4.hostUpdated) == null ? void 0 : _a7.call(t4);
-    }), this.hasUpdated || (this.hasUpdated = true, this.firstUpdated(t3)), this.updated(t3);
+      return (_a7 = t5.hostUpdated) == null ? void 0 : _a7.call(t5);
+    }), this.hasUpdated || (this.hasUpdated = true, this.firstUpdated(t4)), this.updated(t4);
   }
   _$EM() {
     this._$AL = /* @__PURE__ */ new Map(), this.isUpdatePending = false;
@@ -749,15 +749,15 @@ var y = class extends HTMLElement {
   getUpdateComplete() {
     return this._$ES;
   }
-  shouldUpdate(t3) {
+  shouldUpdate(t4) {
     return true;
   }
-  update(t3) {
-    this._$Eq && (this._$Eq = this._$Eq.forEach((t4) => this._$ET(t4, this[t4]))), this._$EM();
+  update(t4) {
+    this._$Eq && (this._$Eq = this._$Eq.forEach((t5) => this._$ET(t5, this[t5]))), this._$EM();
   }
-  updated(t3) {
+  updated(t4) {
   }
-  firstUpdated(t3) {
+  firstUpdated(t4) {
   }
 };
 var _a2;
@@ -765,18 +765,18 @@ y.elementStyles = [], y.shadowRootOptions = { mode: "open" }, y[d("elementProper
 
 // node_modules/lit-html/lit-html.js
 var t2 = globalThis;
-var i3 = (t3) => t3;
+var i3 = (t4) => t4;
 var s2 = t2.trustedTypes;
-var e3 = s2 ? s2.createPolicy("lit-html", { createHTML: (t3) => t3 }) : void 0;
+var e3 = s2 ? s2.createPolicy("lit-html", { createHTML: (t4) => t4 }) : void 0;
 var h2 = "$lit$";
 var o3 = `lit$${Math.random().toFixed(9).slice(2)}$`;
 var n3 = "?" + o3;
 var r3 = `<${n3}>`;
 var l2 = document;
 var c3 = () => l2.createComment("");
-var a2 = (t3) => null === t3 || "object" != typeof t3 && "function" != typeof t3;
+var a2 = (t4) => null === t4 || "object" != typeof t4 && "function" != typeof t4;
 var u2 = Array.isArray;
-var d2 = (t3) => u2(t3) || "function" == typeof (t3 == null ? void 0 : t3[Symbol.iterator]);
+var d2 = (t4) => u2(t4) || "function" == typeof (t4 == null ? void 0 : t4[Symbol.iterator]);
 var f2 = "[ 	\n\f\r]";
 var v = /<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g;
 var _ = /-->/g;
@@ -786,75 +786,75 @@ var p2 = RegExp(`>|${f2}(?:([^\\s"'>=/]+)(${f2}*=${f2}*(?:[^
 var g = /'/g;
 var $ = /"/g;
 var y2 = /^(?:script|style|textarea|title)$/i;
-var x = (t3) => (i5, ...s4) => ({ _$litType$: t3, strings: i5, values: s4 });
+var x = (t4) => (i6, ...s4) => ({ _$litType$: t4, strings: i6, values: s4 });
 var b2 = x(1);
 var E = /* @__PURE__ */ Symbol.for("lit-noChange");
 var A = /* @__PURE__ */ Symbol.for("lit-nothing");
 var C = /* @__PURE__ */ new WeakMap();
 var P = l2.createTreeWalker(l2, 129);
-function V(t3, i5) {
-  if (!u2(t3) || !t3.hasOwnProperty("raw")) throw Error("invalid template strings array");
-  return void 0 !== e3 ? e3.createHTML(i5) : i5;
+function V(t4, i6) {
+  if (!u2(t4) || !t4.hasOwnProperty("raw")) throw Error("invalid template strings array");
+  return void 0 !== e3 ? e3.createHTML(i6) : i6;
 }
-var N = (t3, i5) => {
-  const s4 = t3.length - 1, e4 = [];
-  let n4, l3 = 2 === i5 ? "<svg>" : 3 === i5 ? "<math>" : "", c4 = v;
-  for (let i6 = 0; i6 < s4; i6++) {
-    const s5 = t3[i6];
+var N = (t4, i6) => {
+  const s4 = t4.length - 1, e6 = [];
+  let n4, l3 = 2 === i6 ? "<svg>" : 3 === i6 ? "<math>" : "", c4 = v;
+  for (let i7 = 0; i7 < s4; i7++) {
+    const s5 = t4[i7];
     let a3, u3, d3 = -1, f3 = 0;
     for (; f3 < s5.length && (c4.lastIndex = f3, u3 = c4.exec(s5), null !== u3); ) f3 = c4.lastIndex, c4 === v ? "!--" === u3[1] ? c4 = _ : void 0 !== u3[1] ? c4 = m : void 0 !== u3[2] ? (y2.test(u3[2]) && (n4 = RegExp("</" + u3[2], "g")), c4 = p2) : void 0 !== u3[3] && (c4 = p2) : c4 === p2 ? ">" === u3[0] ? (c4 = n4 != null ? n4 : v, d3 = -1) : void 0 === u3[1] ? d3 = -2 : (d3 = c4.lastIndex - u3[2].length, a3 = u3[1], c4 = void 0 === u3[3] ? p2 : '"' === u3[3] ? $ : g) : c4 === $ || c4 === g ? c4 = p2 : c4 === _ || c4 === m ? c4 = v : (c4 = p2, n4 = void 0);
-    const x2 = c4 === p2 && t3[i6 + 1].startsWith("/>") ? " " : "";
-    l3 += c4 === v ? s5 + r3 : d3 >= 0 ? (e4.push(a3), s5.slice(0, d3) + h2 + s5.slice(d3) + o3 + x2) : s5 + o3 + (-2 === d3 ? i6 : x2);
+    const x2 = c4 === p2 && t4[i7 + 1].startsWith("/>") ? " " : "";
+    l3 += c4 === v ? s5 + r3 : d3 >= 0 ? (e6.push(a3), s5.slice(0, d3) + h2 + s5.slice(d3) + o3 + x2) : s5 + o3 + (-2 === d3 ? i7 : x2);
   }
-  return [V(t3, l3 + (t3[s4] || "<?>") + (2 === i5 ? "</svg>" : 3 === i5 ? "</math>" : "")), e4];
+  return [V(t4, l3 + (t4[s4] || "<?>") + (2 === i6 ? "</svg>" : 3 === i6 ? "</math>" : "")), e6];
 };
 var S2 = class _S {
-  constructor({ strings: t3, _$litType$: i5 }, e4) {
+  constructor({ strings: t4, _$litType$: i6 }, e6) {
     let r4;
     this.parts = [];
     let l3 = 0, a3 = 0;
-    const u3 = t3.length - 1, d3 = this.parts, [f3, v2] = N(t3, i5);
-    if (this.el = _S.createElement(f3, e4), P.currentNode = this.el.content, 2 === i5 || 3 === i5) {
-      const t4 = this.el.content.firstChild;
-      t4.replaceWith(...t4.childNodes);
+    const u3 = t4.length - 1, d3 = this.parts, [f3, v2] = N(t4, i6);
+    if (this.el = _S.createElement(f3, e6), P.currentNode = this.el.content, 2 === i6 || 3 === i6) {
+      const t5 = this.el.content.firstChild;
+      t5.replaceWith(...t5.childNodes);
     }
     for (; null !== (r4 = P.nextNode()) && d3.length < u3; ) {
       if (1 === r4.nodeType) {
-        if (r4.hasAttributes()) for (const t4 of r4.getAttributeNames()) if (t4.endsWith(h2)) {
-          const i6 = v2[a3++], s4 = r4.getAttribute(t4).split(o3), e5 = /([.?@])?(.*)/.exec(i6);
-          d3.push({ type: 1, index: l3, name: e5[2], strings: s4, ctor: "." === e5[1] ? I : "?" === e5[1] ? L : "@" === e5[1] ? z : H }), r4.removeAttribute(t4);
-        } else t4.startsWith(o3) && (d3.push({ type: 6, index: l3 }), r4.removeAttribute(t4));
+        if (r4.hasAttributes()) for (const t5 of r4.getAttributeNames()) if (t5.endsWith(h2)) {
+          const i7 = v2[a3++], s4 = r4.getAttribute(t5).split(o3), e7 = /([.?@])?(.*)/.exec(i7);
+          d3.push({ type: 1, index: l3, name: e7[2], strings: s4, ctor: "." === e7[1] ? I : "?" === e7[1] ? L : "@" === e7[1] ? z : H }), r4.removeAttribute(t5);
+        } else t5.startsWith(o3) && (d3.push({ type: 6, index: l3 }), r4.removeAttribute(t5));
         if (y2.test(r4.tagName)) {
-          const t4 = r4.textContent.split(o3), i6 = t4.length - 1;
-          if (i6 > 0) {
+          const t5 = r4.textContent.split(o3), i7 = t5.length - 1;
+          if (i7 > 0) {
             r4.textContent = s2 ? s2.emptyScript : "";
-            for (let s4 = 0; s4 < i6; s4++) r4.append(t4[s4], c3()), P.nextNode(), d3.push({ type: 2, index: ++l3 });
-            r4.append(t4[i6], c3());
+            for (let s4 = 0; s4 < i7; s4++) r4.append(t5[s4], c3()), P.nextNode(), d3.push({ type: 2, index: ++l3 });
+            r4.append(t5[i7], c3());
           }
         }
       } else if (8 === r4.nodeType) if (r4.data === n3) d3.push({ type: 2, index: l3 });
       else {
-        let t4 = -1;
-        for (; -1 !== (t4 = r4.data.indexOf(o3, t4 + 1)); ) d3.push({ type: 7, index: l3 }), t4 += o3.length - 1;
+        let t5 = -1;
+        for (; -1 !== (t5 = r4.data.indexOf(o3, t5 + 1)); ) d3.push({ type: 7, index: l3 }), t5 += o3.length - 1;
       }
       l3++;
     }
   }
-  static createElement(t3, i5) {
+  static createElement(t4, i6) {
     const s4 = l2.createElement("template");
-    return s4.innerHTML = t3, s4;
+    return s4.innerHTML = t4, s4;
   }
 };
-function M(t3, i5, s4 = t3, e4) {
+function M(t4, i6, s4 = t4, e6) {
   var _a6, _b2, _c;
-  if (i5 === E) return i5;
-  let h3 = void 0 !== e4 ? (_a6 = s4._$Co) == null ? void 0 : _a6[e4] : s4._$Cl;
-  const o5 = a2(i5) ? void 0 : i5._$litDirective$;
-  return (h3 == null ? void 0 : h3.constructor) !== o5 && ((_b2 = h3 == null ? void 0 : h3._$AO) == null ? void 0 : _b2.call(h3, false), void 0 === o5 ? h3 = void 0 : (h3 = new o5(t3), h3._$AT(t3, s4, e4)), void 0 !== e4 ? ((_c = s4._$Co) != null ? _c : s4._$Co = [])[e4] = h3 : s4._$Cl = h3), void 0 !== h3 && (i5 = M(t3, h3._$AS(t3, i5.values), h3, e4)), i5;
+  if (i6 === E) return i6;
+  let h3 = void 0 !== e6 ? (_a6 = s4._$Co) == null ? void 0 : _a6[e6] : s4._$Cl;
+  const o6 = a2(i6) ? void 0 : i6._$litDirective$;
+  return (h3 == null ? void 0 : h3.constructor) !== o6 && ((_b2 = h3 == null ? void 0 : h3._$AO) == null ? void 0 : _b2.call(h3, false), void 0 === o6 ? h3 = void 0 : (h3 = new o6(t4), h3._$AT(t4, s4, e6)), void 0 !== e6 ? ((_c = s4._$Co) != null ? _c : s4._$Co = [])[e6] = h3 : s4._$Cl = h3), void 0 !== h3 && (i6 = M(t4, h3._$AS(t4, i6.values), h3, e6)), i6;
 }
 var R = class {
-  constructor(t3, i5) {
-    this._$AV = [], this._$AN = void 0, this._$AD = t3, this._$AM = i5;
+  constructor(t4, i6) {
+    this._$AV = [], this._$AN = void 0, this._$AD = t4, this._$AM = i6;
   }
   get parentNode() {
     return this._$AM.parentNode;
@@ -862,23 +862,23 @@ var R = class {
   get _$AU() {
     return this._$AM._$AU;
   }
-  u(t3) {
+  u(t4) {
     var _a6;
-    const { el: { content: i5 }, parts: s4 } = this._$AD, e4 = ((_a6 = t3 == null ? void 0 : t3.creationScope) != null ? _a6 : l2).importNode(i5, true);
-    P.currentNode = e4;
-    let h3 = P.nextNode(), o5 = 0, n4 = 0, r4 = s4[0];
+    const { el: { content: i6 }, parts: s4 } = this._$AD, e6 = ((_a6 = t4 == null ? void 0 : t4.creationScope) != null ? _a6 : l2).importNode(i6, true);
+    P.currentNode = e6;
+    let h3 = P.nextNode(), o6 = 0, n4 = 0, r4 = s4[0];
     for (; void 0 !== r4; ) {
-      if (o5 === r4.index) {
-        let i6;
-        2 === r4.type ? i6 = new k(h3, h3.nextSibling, this, t3) : 1 === r4.type ? i6 = new r4.ctor(h3, r4.name, r4.strings, this, t3) : 6 === r4.type && (i6 = new Z(h3, this, t3)), this._$AV.push(i6), r4 = s4[++n4];
+      if (o6 === r4.index) {
+        let i7;
+        2 === r4.type ? i7 = new k(h3, h3.nextSibling, this, t4) : 1 === r4.type ? i7 = new r4.ctor(h3, r4.name, r4.strings, this, t4) : 6 === r4.type && (i7 = new Z(h3, this, t4)), this._$AV.push(i7), r4 = s4[++n4];
       }
-      o5 !== (r4 == null ? void 0 : r4.index) && (h3 = P.nextNode(), o5++);
+      o6 !== (r4 == null ? void 0 : r4.index) && (h3 = P.nextNode(), o6++);
     }
-    return P.currentNode = l2, e4;
+    return P.currentNode = l2, e6;
   }
-  p(t3) {
-    let i5 = 0;
-    for (const s4 of this._$AV) void 0 !== s4 && (void 0 !== s4.strings ? (s4._$AI(t3, s4, i5), i5 += s4.strings.length - 2) : s4._$AI(t3[i5])), i5++;
+  p(t4) {
+    let i6 = 0;
+    for (const s4 of this._$AV) void 0 !== s4 && (void 0 !== s4.strings ? (s4._$AI(t4, s4, i6), i6 += s4.strings.length - 2) : s4._$AI(t4[i6])), i6++;
   }
 };
 var k = class _k {
@@ -886,14 +886,14 @@ var k = class _k {
     var _a6, _b2;
     return (_b2 = (_a6 = this._$AM) == null ? void 0 : _a6._$AU) != null ? _b2 : this._$Cv;
   }
-  constructor(t3, i5, s4, e4) {
+  constructor(t4, i6, s4, e6) {
     var _a6;
-    this.type = 2, this._$AH = A, this._$AN = void 0, this._$AA = t3, this._$AB = i5, this._$AM = s4, this.options = e4, this._$Cv = (_a6 = e4 == null ? void 0 : e4.isConnected) != null ? _a6 : true;
+    this.type = 2, this._$AH = A, this._$AN = void 0, this._$AA = t4, this._$AB = i6, this._$AM = s4, this.options = e6, this._$Cv = (_a6 = e6 == null ? void 0 : e6.isConnected) != null ? _a6 : true;
   }
   get parentNode() {
-    let t3 = this._$AA.parentNode;
-    const i5 = this._$AM;
-    return void 0 !== i5 && 11 === (t3 == null ? void 0 : t3.nodeType) && (t3 = i5.parentNode), t3;
+    let t4 = this._$AA.parentNode;
+    const i6 = this._$AM;
+    return void 0 !== i6 && 11 === (t4 == null ? void 0 : t4.nodeType) && (t4 = i6.parentNode), t4;
   }
   get startNode() {
     return this._$AA;
@@ -901,48 +901,48 @@ var k = class _k {
   get endNode() {
     return this._$AB;
   }
-  _$AI(t3, i5 = this) {
-    t3 = M(this, t3, i5), a2(t3) ? t3 === A || null == t3 || "" === t3 ? (this._$AH !== A && this._$AR(), this._$AH = A) : t3 !== this._$AH && t3 !== E && this._(t3) : void 0 !== t3._$litType$ ? this.$(t3) : void 0 !== t3.nodeType ? this.T(t3) : d2(t3) ? this.k(t3) : this._(t3);
+  _$AI(t4, i6 = this) {
+    t4 = M(this, t4, i6), a2(t4) ? t4 === A || null == t4 || "" === t4 ? (this._$AH !== A && this._$AR(), this._$AH = A) : t4 !== this._$AH && t4 !== E && this._(t4) : void 0 !== t4._$litType$ ? this.$(t4) : void 0 !== t4.nodeType ? this.T(t4) : d2(t4) ? this.k(t4) : this._(t4);
   }
-  O(t3) {
-    return this._$AA.parentNode.insertBefore(t3, this._$AB);
+  O(t4) {
+    return this._$AA.parentNode.insertBefore(t4, this._$AB);
   }
-  T(t3) {
-    this._$AH !== t3 && (this._$AR(), this._$AH = this.O(t3));
+  T(t4) {
+    this._$AH !== t4 && (this._$AR(), this._$AH = this.O(t4));
   }
-  _(t3) {
-    this._$AH !== A && a2(this._$AH) ? this._$AA.nextSibling.data = t3 : this.T(l2.createTextNode(t3)), this._$AH = t3;
+  _(t4) {
+    this._$AH !== A && a2(this._$AH) ? this._$AA.nextSibling.data = t4 : this.T(l2.createTextNode(t4)), this._$AH = t4;
   }
-  $(t3) {
+  $(t4) {
     var _a6;
-    const { values: i5, _$litType$: s4 } = t3, e4 = "number" == typeof s4 ? this._$AC(t3) : (void 0 === s4.el && (s4.el = S2.createElement(V(s4.h, s4.h[0]), this.options)), s4);
-    if (((_a6 = this._$AH) == null ? void 0 : _a6._$AD) === e4) this._$AH.p(i5);
+    const { values: i6, _$litType$: s4 } = t4, e6 = "number" == typeof s4 ? this._$AC(t4) : (void 0 === s4.el && (s4.el = S2.createElement(V(s4.h, s4.h[0]), this.options)), s4);
+    if (((_a6 = this._$AH) == null ? void 0 : _a6._$AD) === e6) this._$AH.p(i6);
     else {
-      const t4 = new R(e4, this), s5 = t4.u(this.options);
-      t4.p(i5), this.T(s5), this._$AH = t4;
+      const t5 = new R(e6, this), s5 = t5.u(this.options);
+      t5.p(i6), this.T(s5), this._$AH = t5;
     }
   }
-  _$AC(t3) {
-    let i5 = C.get(t3.strings);
-    return void 0 === i5 && C.set(t3.strings, i5 = new S2(t3)), i5;
+  _$AC(t4) {
+    let i6 = C.get(t4.strings);
+    return void 0 === i6 && C.set(t4.strings, i6 = new S2(t4)), i6;
   }
-  k(t3) {
+  k(t4) {
     u2(this._$AH) || (this._$AH = [], this._$AR());
-    const i5 = this._$AH;
-    let s4, e4 = 0;
-    for (const h3 of t3) e4 === i5.length ? i5.push(s4 = new _k(this.O(c3()), this.O(c3()), this, this.options)) : s4 = i5[e4], s4._$AI(h3), e4++;
-    e4 < i5.length && (this._$AR(s4 && s4._$AB.nextSibling, e4), i5.length = e4);
+    const i6 = this._$AH;
+    let s4, e6 = 0;
+    for (const h3 of t4) e6 === i6.length ? i6.push(s4 = new _k(this.O(c3()), this.O(c3()), this, this.options)) : s4 = i6[e6], s4._$AI(h3), e6++;
+    e6 < i6.length && (this._$AR(s4 && s4._$AB.nextSibling, e6), i6.length = e6);
   }
-  _$AR(t3 = this._$AA.nextSibling, s4) {
+  _$AR(t4 = this._$AA.nextSibling, s4) {
     var _a6;
-    for ((_a6 = this._$AP) == null ? void 0 : _a6.call(this, false, true, s4); t3 !== this._$AB; ) {
-      const s5 = i3(t3).nextSibling;
-      i3(t3).remove(), t3 = s5;
+    for ((_a6 = this._$AP) == null ? void 0 : _a6.call(this, false, true, s4); t4 !== this._$AB; ) {
+      const s5 = i3(t4).nextSibling;
+      i3(t4).remove(), t4 = s5;
     }
   }
-  setConnected(t3) {
+  setConnected(t4) {
     var _a6;
-    void 0 === this._$AM && (this._$Cv = t3, (_a6 = this._$AP) == null ? void 0 : _a6.call(this, t3));
+    void 0 === this._$AM && (this._$Cv = t4, (_a6 = this._$AP) == null ? void 0 : _a6.call(this, t4));
   }
 };
 var H = class {
@@ -952,78 +952,78 @@ var H = class {
   get _$AU() {
     return this._$AM._$AU;
   }
-  constructor(t3, i5, s4, e4, h3) {
-    this.type = 1, this._$AH = A, this._$AN = void 0, this.element = t3, this.name = i5, this._$AM = e4, this.options = h3, s4.length > 2 || "" !== s4[0] || "" !== s4[1] ? (this._$AH = Array(s4.length - 1).fill(new String()), this.strings = s4) : this._$AH = A;
+  constructor(t4, i6, s4, e6, h3) {
+    this.type = 1, this._$AH = A, this._$AN = void 0, this.element = t4, this.name = i6, this._$AM = e6, this.options = h3, s4.length > 2 || "" !== s4[0] || "" !== s4[1] ? (this._$AH = Array(s4.length - 1).fill(new String()), this.strings = s4) : this._$AH = A;
   }
-  _$AI(t3, i5 = this, s4, e4) {
+  _$AI(t4, i6 = this, s4, e6) {
     const h3 = this.strings;
-    let o5 = false;
-    if (void 0 === h3) t3 = M(this, t3, i5, 0), o5 = !a2(t3) || t3 !== this._$AH && t3 !== E, o5 && (this._$AH = t3);
+    let o6 = false;
+    if (void 0 === h3) t4 = M(this, t4, i6, 0), o6 = !a2(t4) || t4 !== this._$AH && t4 !== E, o6 && (this._$AH = t4);
     else {
-      const e5 = t3;
+      const e7 = t4;
       let n4, r4;
-      for (t3 = h3[0], n4 = 0; n4 < h3.length - 1; n4++) r4 = M(this, e5[s4 + n4], i5, n4), r4 === E && (r4 = this._$AH[n4]), o5 || (o5 = !a2(r4) || r4 !== this._$AH[n4]), r4 === A ? t3 = A : t3 !== A && (t3 += (r4 != null ? r4 : "") + h3[n4 + 1]), this._$AH[n4] = r4;
+      for (t4 = h3[0], n4 = 0; n4 < h3.length - 1; n4++) r4 = M(this, e7[s4 + n4], i6, n4), r4 === E && (r4 = this._$AH[n4]), o6 || (o6 = !a2(r4) || r4 !== this._$AH[n4]), r4 === A ? t4 = A : t4 !== A && (t4 += (r4 != null ? r4 : "") + h3[n4 + 1]), this._$AH[n4] = r4;
     }
-    o5 && !e4 && this.j(t3);
+    o6 && !e6 && this.j(t4);
   }
-  j(t3) {
-    t3 === A ? this.element.removeAttribute(this.name) : this.element.setAttribute(this.name, t3 != null ? t3 : "");
+  j(t4) {
+    t4 === A ? this.element.removeAttribute(this.name) : this.element.setAttribute(this.name, t4 != null ? t4 : "");
   }
 };
 var I = class extends H {
   constructor() {
     super(...arguments), this.type = 3;
   }
-  j(t3) {
-    this.element[this.name] = t3 === A ? void 0 : t3;
+  j(t4) {
+    this.element[this.name] = t4 === A ? void 0 : t4;
   }
 };
 var L = class extends H {
   constructor() {
     super(...arguments), this.type = 4;
   }
-  j(t3) {
-    this.element.toggleAttribute(this.name, !!t3 && t3 !== A);
+  j(t4) {
+    this.element.toggleAttribute(this.name, !!t4 && t4 !== A);
   }
 };
 var z = class extends H {
-  constructor(t3, i5, s4, e4, h3) {
-    super(t3, i5, s4, e4, h3), this.type = 5;
+  constructor(t4, i6, s4, e6, h3) {
+    super(t4, i6, s4, e6, h3), this.type = 5;
   }
-  _$AI(t3, i5 = this) {
+  _$AI(t4, i6 = this) {
     var _a6;
-    if ((t3 = (_a6 = M(this, t3, i5, 0)) != null ? _a6 : A) === E) return;
-    const s4 = this._$AH, e4 = t3 === A && s4 !== A || t3.capture !== s4.capture || t3.once !== s4.once || t3.passive !== s4.passive, h3 = t3 !== A && (s4 === A || e4);
-    e4 && this.element.removeEventListener(this.name, this, s4), h3 && this.element.addEventListener(this.name, this, t3), this._$AH = t3;
+    if ((t4 = (_a6 = M(this, t4, i6, 0)) != null ? _a6 : A) === E) return;
+    const s4 = this._$AH, e6 = t4 === A && s4 !== A || t4.capture !== s4.capture || t4.once !== s4.once || t4.passive !== s4.passive, h3 = t4 !== A && (s4 === A || e6);
+    e6 && this.element.removeEventListener(this.name, this, s4), h3 && this.element.addEventListener(this.name, this, t4), this._$AH = t4;
   }
-  handleEvent(t3) {
+  handleEvent(t4) {
     var _a6, _b2;
-    "function" == typeof this._$AH ? this._$AH.call((_b2 = (_a6 = this.options) == null ? void 0 : _a6.host) != null ? _b2 : this.element, t3) : this._$AH.handleEvent(t3);
+    "function" == typeof this._$AH ? this._$AH.call((_b2 = (_a6 = this.options) == null ? void 0 : _a6.host) != null ? _b2 : this.element, t4) : this._$AH.handleEvent(t4);
   }
 };
 var Z = class {
-  constructor(t3, i5, s4) {
-    this.element = t3, this.type = 6, this._$AN = void 0, this._$AM = i5, this.options = s4;
+  constructor(t4, i6, s4) {
+    this.element = t4, this.type = 6, this._$AN = void 0, this._$AM = i6, this.options = s4;
   }
   get _$AU() {
     return this._$AM._$AU;
   }
-  _$AI(t3) {
-    M(this, t3);
+  _$AI(t4) {
+    M(this, t4);
   }
 };
 var B = t2.litHtmlPolyfillSupport;
 var _a3;
 B == null ? void 0 : B(S2, k), ((_a3 = t2.litHtmlVersions) != null ? _a3 : t2.litHtmlVersions = []).push("3.3.3");
-var D = (t3, i5, s4) => {
+var D = (t4, i6, s4) => {
   var _a6, _b2;
-  const e4 = (_a6 = s4 == null ? void 0 : s4.renderBefore) != null ? _a6 : i5;
-  let h3 = e4._$litPart$;
+  const e6 = (_a6 = s4 == null ? void 0 : s4.renderBefore) != null ? _a6 : i6;
+  let h3 = e6._$litPart$;
   if (void 0 === h3) {
-    const t4 = (_b2 = s4 == null ? void 0 : s4.renderBefore) != null ? _b2 : null;
-    e4._$litPart$ = h3 = new k(i5.insertBefore(c3(), t4), t4, void 0, s4 != null ? s4 : {});
+    const t5 = (_b2 = s4 == null ? void 0 : s4.renderBefore) != null ? _b2 : null;
+    e6._$litPart$ = h3 = new k(i6.insertBefore(c3(), t5), t5, void 0, s4 != null ? s4 : {});
   }
-  return h3._$AI(t3), h3;
+  return h3._$AI(t4), h3;
 };
 
 // node_modules/lit-element/lit-element.js
@@ -1034,12 +1034,12 @@ var i4 = class extends y {
   }
   createRenderRoot() {
     var _a6, _b2;
-    const t3 = super.createRenderRoot();
-    return (_b2 = (_a6 = this.renderOptions).renderBefore) != null ? _b2 : _a6.renderBefore = t3.firstChild, t3;
+    const t4 = super.createRenderRoot();
+    return (_b2 = (_a6 = this.renderOptions).renderBefore) != null ? _b2 : _a6.renderBefore = t4.firstChild, t4;
   }
-  update(t3) {
+  update(t4) {
     const r4 = this.render();
-    this.hasUpdated || (this.renderOptions.isConnected = this.isConnected), super.update(t3), this._$Do = D(r4, this.renderRoot, this.renderOptions);
+    this.hasUpdated || (this.renderOptions.isConnected = this.isConnected), super.update(t4), this._$Do = D(r4, this.renderRoot, this.renderOptions);
   }
   connectedCallback() {
     var _a6;
@@ -1069,14 +1069,14 @@ function pinUnlocked(config) {
   if (!(config == null ? void 0 : config.pin)) return true;
   try {
     return window.sessionStorage.getItem(pinKey(config)) === "1";
-  } catch (e4) {
+  } catch (e6) {
     return false;
   }
 }
 function rememberUnlock(config) {
   try {
     window.sessionStorage.setItem(pinKey(config), "1");
-  } catch (e4) {
+  } catch (e6) {
   }
 }
 
@@ -1158,7 +1158,7 @@ var LernTauschElement = class extends i4 {
       this._unsub = await hass.connection.subscribeMessage((message) => {
         this._onEvent(message);
       }, { type: "lerntausch/subscribe_state" });
-    } catch (e4) {
+    } catch (e6) {
     } finally {
       this._subscribing = false;
     }
@@ -2170,7 +2170,7 @@ function formatTime2(value) {
       day: "2-digit",
       month: "2-digit"
     });
-  } catch (e4) {
+  } catch (e6) {
     return date.toLocaleString();
   }
 }
@@ -2665,10 +2665,48 @@ function formatTime3(value) {
       day: "2-digit",
       month: "2-digit"
     });
-  } catch (e4) {
+  } catch (e6) {
     return date.toLocaleString();
   }
 }
+
+// node_modules/lit-html/directive.js
+var t3 = { CHILD: 2};
+var e4 = (t4) => (...e6) => ({ _$litDirective$: t4, values: e6 });
+var i5 = class {
+  constructor(t4) {
+  }
+  get _$AU() {
+    return this._$AM._$AU;
+  }
+  _$AT(t4, e6, i6) {
+    this._$Ct = t4, this._$AM = e6, this._$Ci = i6;
+  }
+  _$AS(t4, e6) {
+    return this.update(t4, e6);
+  }
+  update(t4, e6) {
+    return this.render(...e6);
+  }
+};
+
+// node_modules/lit-html/directives/unsafe-html.js
+var e5 = class extends i5 {
+  constructor(i6) {
+    if (super(i6), this.it = A, i6.type !== t3.CHILD) throw Error(this.constructor.directiveName + "() can only be used in child bindings");
+  }
+  render(r4) {
+    if (r4 === A || null == r4) return this._t = void 0, this.it = r4;
+    if (r4 === E) return r4;
+    if ("string" != typeof r4) throw Error(this.constructor.directiveName + "() called with a non-string value");
+    if (r4 === this.it) return this._t;
+    this.it = r4;
+    const s4 = [r4];
+    return s4.raw = s4, this._t = { _$litType$: this.constructor.resultType, strings: s4, values: [] };
+  }
+};
+e5.directiveName = "unsafeHTML", e5.resultType = 1;
+var o5 = e4(e5);
 
 // src/panel-sets-model.ts
 function ids(value) {
@@ -2749,7 +2787,7 @@ function languageLabel(code, language2) {
     const DisplayNames = Intl.DisplayNames;
     const name = DisplayNames ? new DisplayNames([language2 || "en"], { type: "language" }).of(code) : void 0;
     return name ? name.charAt(0).toUpperCase() + name.slice(1) : code;
-  } catch (e4) {
+  } catch (e6) {
     return code;
   }
 }
@@ -3769,7 +3807,7 @@ async function loadPanelTranslations(hass) {
   let localize;
   try {
     localize = await load(PANEL_CATEGORY, PANEL_DOMAIN);
-  } catch (e4) {
+  } catch (e6) {
     return { overrides };
   }
   for (const [field, name] of Object.entries(PANEL_STRING_NAMES)) {
@@ -3779,7 +3817,7 @@ async function loadPanelTranslations(hass) {
   const labels = (block, key) => {
     try {
       return localize(`component.${PANEL_DOMAIN}.${PANEL_CATEGORY}.${block}.options.${key}`) || "";
-    } catch (e4) {
+    } catch (e6) {
       return "";
     }
   };
@@ -4890,7 +4928,7 @@ function renderGenerate(state, strings, entities, language2, labels) {
   ).join("");
   const grades = Array.from(
     { length: 12 },
-    (_2, i5) => option(String(i5 + 1), fill(strings.gradeN, { grade: i5 + 1 }), String(form.grade))
+    (_2, i6) => option(String(i6 + 1), fill(strings.gradeN, { grade: i6 + 1 }), String(form.grade))
   ).join("");
   const languages = GENERATOR_LANGUAGES.map(
     (code) => option(code, languageLabel(code, language2), form.language)
@@ -5193,7 +5231,7 @@ function storedTarget() {
   var _a6, _b2;
   try {
     return (_b2 = (_a6 = globalThis.localStorage) == null ? void 0 : _a6.getItem(TARGET_KEY)) != null ? _b2 : "";
-  } catch (e4) {
+  } catch (e6) {
     return "";
   }
 }
@@ -5201,7 +5239,7 @@ function storeTarget(value) {
   var _a6;
   try {
     (_a6 = globalThis.localStorage) == null ? void 0 : _a6.setItem(TARGET_KEY, value);
-  } catch (e4) {
+  } catch (e6) {
   }
 }
 function emptyManage() {
@@ -5771,20 +5809,6 @@ function isPanelTab(value) {
   return typeof value === "string" && PANEL_TABS.includes(value);
 }
 var SETTINGS_PATH = "/config/integrations/integration/lerntausch";
-function panelRenderKey(view) {
-  return JSON.stringify({
-    resolution: view.resolution,
-    loading: view.loading,
-    error: view.error,
-    noRights: view.noRights,
-    tab: view.tab,
-    taskQuery: view.taskQuery,
-    imageError: view.imageError,
-    manage: view.manage,
-    rewards: view.rewards,
-    exercises: view.exercises
-  });
-}
 function renderPanel(view) {
   const { strings, resolution } = view;
   const error = view.error ? `<div class="error" role="alert">${escapeHtml(strings.error)}: ${escapeHtml(
@@ -6111,9 +6135,9 @@ function navigate(path) {
 // src/panel.ts
 var GET_CONFIG = "lerntausch/get_config";
 var READ_TIMEOUT_MS = 1e4;
-var LernTauschPanel = class extends HTMLElement {
+var LernTauschPanel = class extends i4 {
   constructor() {
-    super();
+    super(...arguments);
     this._resolution = resolvePanel(void 0);
     /** The viewer is not a parent: the command refused them. */
     this._noRights = false;
@@ -6124,7 +6148,6 @@ var LernTauschPanel = class extends HTMLElement {
     /** The last read did not answer: it is not repeated on every change. */
     this._failed = false;
     this._loaded = false;
-    this._renderKey = "";
     /**
      * The number of the read that is running.
      *
@@ -6169,7 +6192,17 @@ var LernTauschPanel = class extends HTMLElement {
     /** The rewards and exercises pages: a write reads again. */
     this._rewards = new RewardEditor(() => this._rerender(), () => void this._load(true));
     this._exercises = new ExerciseEditor(() => this._rerender(), () => void this._load(true));
-    const root = this.attachShadow({ mode: "open" });
+  }
+  /**
+   * The events of the panel come from the shadow root: the page renders its
+   * buttons and fields with \`data-action\`, \`data-filter\` and friends.
+   *
+   * The shadow root is created by **Lit** -- with the first update, not in the
+   * constructor -- so the listeners go there afterwards. A second
+   * \`attachShadow\` would be an error.
+   */
+  firstUpdated() {
+    const root = this.renderRoot;
     root.addEventListener("click", (event) => this._onClick(event));
     root.addEventListener("input", (event) => this._onInput(event));
     root.addEventListener("change", (event) => this._onInput(event));
@@ -6182,6 +6215,7 @@ var LernTauschPanel = class extends HTMLElement {
    * again, so the new child is there without pressing "Reload".
    */
   connectedCallback() {
+    super.connectedCallback();
     if (this._loaded) void this._load(true);
   }
   /** Home Assistant hands the panel a fresh ``hass`` on every change. */
@@ -6226,7 +6260,6 @@ var LernTauschPanel = class extends HTMLElement {
     const hass = this._hass;
     if (!hass) return;
     if (!await this._strings.load(hass, this._language())) return;
-    this._renderKey = "";
     this._render();
   }
   /**
@@ -6336,18 +6369,21 @@ var LernTauschPanel = class extends HTMLElement {
   }
   /** Render the whole panel again, whatever the key says. */
   _rerender() {
-    this._renderKey = "";
     this._render();
   }
-  /** Render the panel. */
+  /**
+   * Render the panel.
+   *
+   * Lit decides whether a render is needed -- the panel only says that the
+   * state changed. The markup comes from the page renderers (they are pure
+   * functions and their tests stay).
+   */
+  render() {
+    return b2`${o5(renderPanel(this._view()))}`;
+  }
+  /** Say that the state changed: Lit renders again. */
   _render() {
-    const root = this.shadowRoot;
-    if (!root) return;
-    const view = this._view();
-    const key = panelRenderKey(view);
-    if (key === this._renderKey) return;
-    this._renderKey = key;
-    root.innerHTML = renderPanel(view);
+    this.requestUpdate();
   }
   /**
    * Render the results of the task page only.
@@ -6356,15 +6392,15 @@ var LernTauschPanel = class extends HTMLElement {
    * while the parent types. Without the container the whole panel renders.
    */
   _renderResults() {
-    var _a6;
-    const container = (_a6 = this.shadowRoot) == null ? void 0 : _a6.querySelector(".task-results");
-    if (!container) {
-      this._render();
-      return;
-    }
-    const view = this._view();
-    this._renderKey = panelRenderKey(view);
-    container.innerHTML = renderTaskResults(view);
+    void this.updateComplete.then(() => {
+      var _a6;
+      const container = (_a6 = this.shadowRoot) == null ? void 0 : _a6.querySelector(".task-results");
+      if (!container) {
+        this._render();
+        return;
+      }
+      container.innerHTML = renderTaskResults(this._view());
+    });
   }
   /** Render the exchange block only, so the pasted text keeps its caret. */
   _renderExchange() {
@@ -6372,14 +6408,15 @@ var LernTauschPanel = class extends HTMLElement {
   }
   /** Render one block of the task page only; the whole panel when it is not there. */
   _renderBlock(selector, markup) {
-    var _a6;
-    const container = (_a6 = this.shadowRoot) == null ? void 0 : _a6.querySelector(selector);
-    if (container) {
-      container.innerHTML = markup();
-      return;
-    }
-    this._renderKey = "";
-    this._render();
+    void this.updateComplete.then(() => {
+      var _a6;
+      const container = (_a6 = this.shadowRoot) == null ? void 0 : _a6.querySelector(selector);
+      if (container) {
+        container.innerHTML = markup();
+        return;
+      }
+      this._render();
+    });
   }
   /** Store (a picked file) or remove (``null``) the picture of a task, then read again. */
   async _setImage(taskId, file) {
@@ -6421,7 +6458,6 @@ var LernTauschPanel = class extends HTMLElement {
     else if ((action == null ? void 0 : action.startsWith("x-")) && element) this._exercises.action(action, element, this._rewardContext());
     else if (action === "filter-child") {
       this._taskQuery = __spreadProps(__spreadValues({}, this._taskQuery), { child: (_a6 = element == null ? void 0 : element.dataset.child) != null ? _a6 : "", page: 1 });
-      this._renderKey = "";
       this._render();
     } else if (action === "image-remove") void this._setImage((_b2 = element == null ? void 0 : element.dataset.task) != null ? _b2 : "", null);
     else if (action === "tab" && isPanelTab(element == null ? void 0 : element.dataset.tab)) this._showTab(element.dataset.tab);
@@ -6430,7 +6466,6 @@ var LernTauschPanel = class extends HTMLElement {
       this._renderResults();
     } else if (action === "reset-filters") {
       this._taskQuery = __spreadProps(__spreadValues({}, defaultTaskQuery()), { group: this._taskQuery.group, pageSize: this._taskQuery.pageSize });
-      this._renderKey = "";
       this._render();
     } else if (action === "settings") {
       event.preventDefault();
@@ -6560,6 +6595,8 @@ customCardFeatures.push({
 @lit/reactive-element/reactive-element.js:
 lit-html/lit-html.js:
 lit-element/lit-element.js:
+lit-html/directive.js:
+lit-html/directives/unsafe-html.js:
   (**
    * @license
    * Copyright 2017 Google LLC
