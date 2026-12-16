@@ -5,6 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 
+import { errorMessage } from "./card-model";
 import { type PanelHass, resolvePanel } from "./panel-model";
 import {
   CMD_DELETE_EXERCISE,
@@ -216,5 +217,30 @@ describe("the exercises page", () => {
       { type: CMD_RESET_EXERCISE_RUN, exercise_id: "uebung-mathe", child_id: "anna" },
       { type: CMD_DELETE_EXERCISE, exercise_id: "uebung-mathe" },
     ]);
+  });
+
+  it("shows what went wrong when the save is refused", async () => {
+    const hass: PanelHass = {
+      callWS: async <T>(_message: Record<string, unknown>): Promise<T> => {
+        // Home Assistant refuses a command with an **object**, not with an Error
+        throw { code: "home_assistant_error", message: "no LernTausch entry is set up" };
+      },
+    };
+    const editor = new ExerciseEditor(() => undefined, () => undefined);
+    const ctx = { hass, strings: DE, resolution: resolution() };
+    editor.action("x-new", element({}), ctx);
+    editor.input("name", field({}, "Deutsch"), true);
+    editor.action("x-save", element({}), ctx);
+    await tick();
+    expect(editor.state.error).toBe("no LernTausch entry is set up");
+    expect(editor.state.error).not.toBe("[object Object]");
+    expect(renderExercisePage(view(editor.state))).toContain("no LernTausch entry is set up");
+  });
+
+  it("turns the refusal of the websocket into words", () => {
+    expect(errorMessage({ code: "home_assistant_error", message: "no entry" })).toBe("no entry");
+    expect(errorMessage({ code: "unknown_error" })).toBe("unknown_error");
+    expect(errorMessage(new Error("boom"))).toBe("boom");
+    expect(errorMessage("boom")).toBe("boom");
   });
 });

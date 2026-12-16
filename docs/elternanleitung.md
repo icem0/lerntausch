@@ -106,6 +106,15 @@ ChoreOps mit `approve_reward` für das ChoreOps-Konto des Kindes.
 > **Administrator** sein oder in ChoreOps als **Genehmiger dieses Kindes**
 > eingetragen sein. Ohne Bestätigung entfällt diese Prüfung.
 
+> **Mehrere Eltern?** Jeder Elternteil bestätigt in LernTausch mit seinem eigenen
+> Home Assistant-Konto. Kann mehr als ein Konto bestätigen, zeigt die Seite unter
+> dem Genehmiger deshalb **eine Zeile pro Elternkonto**: dort steht der Name, in
+> dem **dieses Konto** in ChoreOps auftritt. ChoreOps prüft nämlich das Konto und
+> schreibt nur den Namen in sein Protokoll — deshalb klappt es nicht, wenn ein
+> Elternteil den Namen des anderen einträgt und selbst in ChoreOps gar nicht
+> eingetragen ist. Bleibt eine Zeile leer (oder wird sie mit *entfernen* geleert),
+> nutzt das Konto den Genehmiger oben.
+
 ---
 
 ## 2. Kind anlegen

@@ -8,6 +8,38 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
 
 ## [Unreleased]
 
+### Neu
+
+- **Mehrere Genehmiger pro Kind.** Wer eine Antwort bestätigt, tritt bei
+  ChoreOps in einem **Namen** auf. Hat die Familie mehrere Elternkonten, zeigt
+  die Seite „Belohnungen" unter dem Genehmiger der Zuordnung jetzt **eine Zeile
+  pro Elternkonto**: jeder Elternteil trägt den ChoreOps-Namen ein, in dem er
+  selbst bestätigt. ChoreOps prüft dabei weiterhin dein Home Assistant-Konto —
+  mit dem eigenen Namen des Kontos hört die Zuordnung auf, fremde Namen als
+  Genehmiger durchzuschieben. Leer gelassen oder mit *entfernen* geleert: das
+  Konto nutzt den Genehmiger oben. Gespeichert ist das schon länger
+  (`parent_approvers` in der Zuordnung), zu sehen und zu ändern war es bisher
+  nirgends; das Formular unter *Konfigurieren* bleibt bei dem einen Genehmiger
+  der Zuordnung.
+
+### Behoben
+
+- **Die Seite „Übungen" lässt sich wieder speichern.** Beim Speichern stand dort
+  „[object Object]". Das Speichern selbst ging, aber das Dokument, das die Seite
+  danach liest, war schon wieder weg: Ein Schreibvorgang lädt den Eintrag neu
+  (der Fortschritts-Sensor einer neuen Übung braucht eine neue Entität), und in
+  der Lücke dazwischen war kein LernTausch-Eintrag mehr zu erreichen — das Lesen
+  wurde mit „no LernTausch entry is set up on this Home Assistant" abgelehnt. Der
+  Eintrag bleibt während des Neuladens erreichbar.
+- **Fehlermeldungen sind lesbar.** Home Assistant antwortet auf einen abgelehnten
+  WebSocket-Befehl mit einem Objekt (`code` und `message`), nicht mit einem
+  Fehler. Die Seite zeigte deshalb immer „[object Object]" statt dessen, was
+  wirklich passiert ist.
+- **Die Zuordnung liest ihre Genehmiger wieder.** Die Genehmiger pro Elternkonto
+  wurden als Liste von Paaren gespeichert, erwartet wird eine Zuordnung — eine
+  einmal gespeicherte Zuordnung war nach dem Neustart nicht mehr brauchbar. Sie
+  wird jetzt als Zuordnung gespeichert.
+
 ## [0.19.1] - 2026-12-16
 
 ### Behoben

@@ -156,7 +156,9 @@ export function renderLinks(links: PanelLinkRow[], view: PanelViewState): string
         <td>${escapeHtml(link.privilege)}</td>
         <td>${escapeHtml(link.user)}</td>
         <td>${escapeHtml(link.reward)}</td>
-        <td>${escapeHtml(link.approver || strings.none)}</td>
+        <td>${escapeHtml(link.approver || strings.none)}${
+          link.parentApprovers ? `<div class="muted small">${escapeHtml(link.parentApprovers)}</div>` : ""
+        }</td>
         <td>${escapeHtml(link.cost || strings.none)}</td>
         <td>${escapeHtml(link.bonus || strings.none)}</td>
       </tr>`,

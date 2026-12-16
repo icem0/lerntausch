@@ -7,6 +7,19 @@ ISSUE_KEY = "lerntausch"
 STORAGE_KEY = "lerntausch.data"
 STORAGE_VERSION = 1
 
+#: The key of ``hass.data`` under which the coordinator of an entry that is
+#: **reloading** waits. A write of the panel (a task, a set, an exercise, a
+#: reward) reloads the entry -- the progress sensor of a new exercise needs a
+#: new entity -- and the reload takes the coordinator out of the
+#: ``hass.data[DOMAIN]`` bucket for a moment. The panel reads the document
+#: right after the write, and that read landed in the gap: it was refused with
+#: "no LernTausch entry is set up on this Home Assistant". The stash keeps the
+#: coordinator of the reloading entry, so the read finds it
+#: (:func:`custom_components.lerntausch.services_target.resolve_entry`); the
+#: setup of the reloaded entry empties it again
+#: (:mod:`custom_components.lerntausch.subentry_reload`).
+RELOADING_KEY = f"{DOMAIN}.reloading"
+
 DEFAULT_CHALLENGE_EXPIRY_MIN = 30
 DEFAULT_MAX_ATTEMPTS = 2
 DEFAULT_LOCKOUT_MIN = 15

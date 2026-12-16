@@ -54,7 +54,7 @@ from typing import TYPE_CHECKING
 
 from homeassistant.helpers.config_validation import config_entry_only_config_schema
 
-from .const import DOMAIN, PLATFORMS
+from .const import DOMAIN, PLATFORMS, RELOADING_KEY
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -158,6 +158,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     entry.runtime_data = coordinator
     bucket = hass.data.setdefault(DOMAIN, {})
     bucket[entry.entry_id] = coordinator
+    # The entry is back: the stash of the reload (the coordinator of the entry
+    # that was reloading) is empty again.
+    hass.data.get(RELOADING_KEY, {}).pop(entry.entry_id, None)
     # The texts of the notifications, in the language Home Assistant is set to.
     await async_load_texts(hass)
     notifier = LernTauschNotifier(hass, entry.entry_id, coordinator)

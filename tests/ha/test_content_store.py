@@ -19,6 +19,7 @@ from homeassistant.config_entries import ConfigSubentry
 from custom_components.lerntausch import async_setup_entry
 from custom_components.lerntausch.config_flow import LernTauschConfigFlow
 from custom_components.lerntausch.config_import import SubentryWriter
+from custom_components.lerntausch.const import DOMAIN, RELOADING_KEY
 from custom_components.lerntausch.content_store import (
     CONTENT_KEY,
     CONTENT_TYPES,
@@ -35,6 +36,7 @@ from custom_components.lerntausch.logic import (
     TASK_SET_SUBENTRY_TYPE,
     TASK_SUBENTRY_TYPE,
 )
+from custom_components.lerntausch.services_target import resolve_entry
 
 
 def expect(condition: object, message: str) -> None:
@@ -130,6 +132,29 @@ def test_adding_and_removing_content_reloads_the_entry_once() -> None:
     expect(hass.config_entries.reloads() == ["eid"], "an added task reloads")
     expect(remove_item(hass, entry, TASK_SUBENTRY_TYPE, "t9"), "the task is removed")
     expect(not remove_item(hass, entry, TASK_SUBENTRY_TYPE, "t9"), "a second removal finds none")
+
+
+def test_the_reloading_entry_stays_answerable() -> None:
+    """A write reloads the entry; a read in that window finds it all the same."""
+    hass = HomeAssistant()
+    entry = _old_entry()
+    asyncio.run(async_setup_entry(hass, entry))
+    coordinator = entry.runtime_data
+    write_item(hass, entry, TASK_SUBENTRY_TYPE, "t9", _task(9), "9 + 9")
+    expect(hass.config_entries.reloads() == ["eid"], "the added task reloads")
+    expect(hass.data[RELOADING_KEY]["eid"] is coordinator, "the coordinator waits in the stash")
+    # The unload takes the entry out of the bucket: that is the gap the read of
+    # the panel landed in (it was refused with "no LernTausch entry is set up").
+    hass.data[DOMAIN].pop("eid")
+    entry_id, found = resolve_entry(hass, {}, source="websocket")
+    expect(entry_id == "eid", f"the reloading entry is found: {entry_id}")
+    expect(found is coordinator, "and it is the coordinator of the entry")
+    # The setup of the reloaded entry empties the stash again.
+    asyncio.run(async_setup_entry(hass, entry))
+    expect(
+        RELOADING_KEY not in hass.data or "eid" not in hass.data[RELOADING_KEY],
+        "the stash is empty",
+    )
 
 
 def test_a_new_title_keeps_the_content() -> None:

@@ -17,6 +17,16 @@ update listener: when the **set of subentry ids** of this entry changes -- or, s
 the set of stored tasks, task sets, exercises and rewards (``content_store.py``), the
 entry is reloaded once. A *reconfigured* subentry keeps its id, so the reload
 core's ``async_update_reload_and_abort`` already schedules is not doubled.
+
+**The reloading entry stays answerable.** The reload takes the coordinator out of
+the ``hass.data[DOMAIN]`` bucket for a moment (the unload drops it), and the
+panel reads the document right after a write -- that read landed in the gap and
+was refused with "no LernTausch entry is set up on this Home Assistant". The
+coordinator of the entry therefore waits in the **stash**
+(:data:`custom_components.lerntausch.const.RELOADING_KEY`) while the entry
+reloads; the resolution finds it there
+(:func:`custom_components.lerntausch.services_target.resolve_entry`), and the
+setup of the reloaded entry empties the stash again.
 """
 
 from __future__ import annotations
@@ -27,6 +37,7 @@ from homeassistant.config_entries import SIGNAL_CONFIG_ENTRY_CHANGED, ConfigEntr
 from homeassistant.core import callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
+from .const import DOMAIN, RELOADING_KEY
 from .content_store import content_signature
 
 if TYPE_CHECKING:
@@ -57,7 +68,18 @@ def async_reload_on_subentry_change(hass: HomeAssistant, entry: ConfigEntry) -> 
         # One reload is enough: the reloaded entry listens again with the new
         # set, so a batch of additions (the catalog import) reloads once.
         stop()
+        _stash_coordinator(hass, entry.entry_id)
         hass.config_entries.async_schedule_reload(entry.entry_id)
 
     unsubscribe = async_dispatcher_connect(hass, SIGNAL_CONFIG_ENTRY_CHANGED, changed)
     entry.async_on_unload(stop)
+
+
+def _stash_coordinator(hass: HomeAssistant, entry_id: str) -> None:
+    """Keep the coordinator of the reloading entry where the resolution finds it."""
+    bucket = hass.data.get(DOMAIN)
+    coordinator = bucket.get(entry_id) if isinstance(bucket, dict) else None
+    if coordinator is None:
+        return
+    stash = hass.data.setdefault(RELOADING_KEY, {})
+    stash[entry_id] = coordinator

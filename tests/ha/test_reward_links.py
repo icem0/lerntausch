@@ -3,9 +3,11 @@ The rewards page of the panel (December 2026): "which solved task earns what".
 
 ``lerntausch/save_reward`` writes the rule and the ChoreOps reward of one
 privilege in one step, ``lerntausch/delete_reward`` removes both, and
-``lerntausch/save_choreops_child`` names the child's ChoreOps user and
-approver. Every ChoreOps name is checked against what ChoreOps exposes, and
-``lerntausch/get_config`` hands the panel those names.
+``lerntausch/save_choreops_child`` names the child's ChoreOps user, the
+approver of the mapping and the approver of every parent account that has one
+of its own (v0.19.2). Every ChoreOps name is checked against what ChoreOps
+exposes, and ``lerntausch/get_config`` hands the panel those names, the table
+and the accounts it may name an approver for.
 """
 
 from __future__ import annotations
@@ -14,6 +16,7 @@ import asyncio
 import json
 from itertools import count
 
+import probatio
 import pytest
 from homeassistant import ConfigEntry, HomeAssistant
 from homeassistant.components.websocket_api import Connection, User
@@ -190,6 +193,73 @@ def test_a_child_is_connected_to_its_choreops_user_and_approver() -> None:
             approver_name="  ")
     _ws(hass, ADMIN, CMD_SAVE_CHOREOPS_CHILD, child_id="anna", user_name="")
     expect(not _data(entry, CHOREOPS_SUBENTRY_TYPE), "an empty user disconnects")
+
+
+def test_several_parents_each_have_their_own_approver() -> None:
+    """The mapping stores one approver per parent account (v0.19.2)."""
+    hass, entry = _setup()
+    _ws(hass, ADMIN, CMD_SAVE_CHOREOPS_CHILD, child_id="anna", user_name="Anna",
+        approver_name="Mama", parent_approvers={"u-dad": "Vater", "u-mom": "Mutter"})
+    links = _data(entry, CHOREOPS_SUBENTRY_TYPE)
+    expect(links[0]["approver_name"] == "Mama", "the approver of the mapping stays")
+    expect(
+        links[0]["parent_approvers"] == {"u-dad": "Vater", "u-mom": "Mutter"},
+        "the table is stored",
+    )
+    # The stored table reads back as a table -- the coordinator builds the link.
+    coordinator = hass.data[DOMAIN]["eid"]
+    link = coordinator.choreops_links[0]
+    expect(
+        link.parent_approvers == (("u-dad", "Vater"), ("u-mom", "Mutter")),
+        "the table reads back",
+    )
+    expect(link.approver_for("u-dad") == "Vater", "the deciding parent confirms in their own name")
+    expect(
+        link.approver_for("u-other") == "Mama",
+        "every other parent uses the approver of the mapping",
+    )
+    # The panel needs the table and the accounts it may name an approver for.
+    document = _ws(hass, ADMIN, CMD_GET_CONFIG)
+    stored = [one for one in document["choreops_links"] if one["child_id"] == "anna"][0]
+    expect(
+        stored["parent_approvers"] == {"u-dad": "Vater", "u-mom": "Mutter"},
+        "the document shows the table",
+    )
+    accounts = document["choreops"]["parent_accounts"]  # type: ignore[index]
+    expect(
+        [one["user_id"] for one in accounts] == ["u-admin"],
+        "the parent accounts come with their ids",
+    )
+    expect(accounts[0]["name"] == "Parent", "and with the name Home Assistant shows")
+    expect(ANNA.id not in [one["user_id"] for one in accounts], "a child account is never a parent")
+    # An empty name takes that one approver away; a call without the key keeps them.
+    _ws(hass, ADMIN, CMD_SAVE_CHOREOPS_CHILD, child_id="anna", user_name="Anna",
+        approver_name="Mama", parent_approvers={"u-dad": "Vater", "u-mom": ""})
+    stored = _data(entry, CHOREOPS_SUBENTRY_TYPE)[0]["parent_approvers"]
+    expect(stored == {"u-dad": "Vater"}, "the emptied account has no approver of its own again")
+    _ws(hass, ADMIN, CMD_SAVE_CHOREOPS_CHILD, child_id="anna", user_name="Anna",
+        approver_name="Opa")
+    stored = _data(entry, CHOREOPS_SUBENTRY_TYPE)[0]["parent_approvers"]
+    expect(
+        stored == {"u-dad": "Vater"},
+        "the form under Configure knows no per-parent approver and keeps the stored one",
+    )
+
+
+def test_a_childs_account_never_has_an_approver_of_its_own() -> None:
+    """A child is never a parent: its account is refused in the table."""
+    hass, entry = _setup()
+    with pytest.raises(ServiceValidationError, match="belongs to a child"):
+        _ws(hass, ADMIN, CMD_SAVE_CHOREOPS_CHILD, child_id="anna", user_name="Anna",
+            approver_name="Mama", parent_approvers={"u-anna": "Anna"})
+    expect(not _data(entry, CHOREOPS_SUBENTRY_TYPE), "nothing was written")
+    # A table that is not a mapping never reaches the write: core validates it.
+    with pytest.raises(probatio.Invalid):
+        _ws(hass, ADMIN, CMD_SAVE_CHOREOPS_CHILD, child_id="anna", user_name="Anna",
+            approver_name="Mama", parent_approvers="Mama")
+    with pytest.raises(ServiceValidationError, match="at most 80 characters"):
+        _ws(hass, ADMIN, CMD_SAVE_CHOREOPS_CHILD, child_id="anna", user_name="Anna",
+            approver_name="Mama", parent_approvers={"u-dad": "x" * 81})
 
 
 def test_a_child_may_not_write() -> None:

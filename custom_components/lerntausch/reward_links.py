@@ -12,10 +12,12 @@ is what the panel writes instead, on one page and in one step:
   it books. It writes the ``rule`` subentry and the ``choreops_reward``
   subentry of that privilege together;
 * :func:`delete_reward` -- the reward with everything that hangs on it;
-* :func:`save_choreops_child` -- who a child is in ChoreOps and which ChoreOps
-  approver confirms for it (a ``choreops_link`` without a reward pair);
 * :func:`choreops_choices` -- the real names of the ChoreOps instances, so the
   panel offers dropdowns and nothing is typed.
+
+Which ChoreOps user a child is and which approvers confirm for it is written by
+:func:`custom_components.lerntausch.reward_children.save_choreops_child`; the
+helpers below are the ones both writes share.
 
 The subentries stay the one source of truth: the forms under *Configure*
 still show and change the same objects. Every write goes through the
@@ -27,7 +29,7 @@ stored.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING
 
 from homeassistant.exceptions import ServiceValidationError
 
@@ -35,18 +37,13 @@ from .choreops_entities import choreops_catalog, choreops_entries, choreops_inst
 from .config_import import SubentryWriter
 from .content_store import all_unique_ids, subentries_of
 from .logic import (
-    APPROVER_NAME_KEY,
-    BONUS_NAME_KEY,
     CHOREOPS_ENTRY_ID_KEY,
     CHOREOPS_REWARD_SUBENTRY_TYPE,
     CHOREOPS_SUBENTRY_TYPE,
     COST_OVERRIDE_KEY,
-    PARENT_APPROVERS_KEY,
     PRIVILEGE_KEY,
     REWARD_SUBENTRY_TYPE,
     RULE_SUBENTRY_TYPE,
-    USER_NAME_KEY,
-    normalise_choreops_link_data,
     normalise_choreops_reward_data,
 )
 from .logic.choreops_link import REWARD_NAME_KEY
@@ -66,7 +63,6 @@ __all__ = [
     "reward_names",
     "write_reward_def",
     "delete_reward",
-    "save_choreops_child",
     "save_reward",
 ]
 
@@ -301,88 +297,3 @@ async def delete_reward(
             writer.write(CHOREOPS_SUBENTRY_TYPE, str(link.unique_id), data, link.title)
     await _commit(writer, entry, coordinator, "deleting the reward")
     return {"privilege": privilege}
-
-
-async def save_choreops_child(
-    hass: HomeAssistant,
-    entry: ConfigEntry,
-    coordinator: LernTauschCoordinator,
-    fields: Mapping[str, object],
-) -> dict[str, object]:
-    """
-    Say who a child is in ChoreOps and which approver confirms for it.
-
-    An empty ``user_name`` disconnects the child (its mapping is removed). A
-    mapping of the same ChoreOps instance keeps what the form under
-    *Configure* added (the bridge pair, the cost, the bonus, the approvers per
-    parent); a move to another instance drops them, since those names belong to
-    the old one.
-    """
-    child_id = _text(fields.get("child_id"))
-    child = next((one for one in coordinator.state.children if one.child_id == child_id), None)
-    if child is None:
-        msg = f"unknown child {child_id!r}"
-        raise _refuse(msg)
-    writer = SubentryWriter(hass, entry)
-    existing = _by_key(entry, CHOREOPS_SUBENTRY_TYPE, child_id)
-    user_name = _text(fields.get("user_name"))
-    if not user_name:
-        if existing is None:
-            return {"child_id": child_id, "connected": False}
-        writer.remove(CHOREOPS_SUBENTRY_TYPE, str(existing.unique_id))
-        await _commit(writer, entry, coordinator, "disconnecting the child")
-        return {"child_id": child_id, "connected": False}
-    entry_id = _text(fields.get("choreops_entry_id"))
-    if not entry_id:
-        entries = choreops_entries(hass)
-        if len(entries) != 1:
-            msg = "choose the ChoreOps instance"
-            raise _refuse(msg)
-        entry_id = entries[0].entry_id
-    stored: Mapping[str, object] = existing.data if existing is not None else {}
-    same = str(stored.get(CHOREOPS_ENTRY_ID_KEY) or "") == entry_id
-    _check_name(
-        user_name,
-        _catalog_names(hass, entry_id, "users"),
-        str(stored.get(USER_NAME_KEY) or "") if same else None,
-        "user",
-    )
-    # ChoreOps takes the approver as free text (it names no approver entity),
-    # so the name is not checked against a list -- only that one is given.
-    approver = _text(fields.get("approver_name"))
-    if not approver:
-        msg = "choose or type the approver (a parent's name in ChoreOps)"
-        raise _refuse(msg)
-    if len(approver) > 80:
-        msg = "an approver name has at most 80 characters"
-        raise _refuse(msg)
-    kept = (
-        {
-            key: stored.get(key)
-            for key in (PRIVILEGE_KEY, REWARD_NAME_KEY, COST_OVERRIDE_KEY, BONUS_NAME_KEY)
-        }
-        | {PARENT_APPROVERS_KEY: stored.get(PARENT_APPROVERS_KEY) or {}}
-        if same
-        else {}
-    )
-    try:
-        data = normalise_choreops_link_data(
-            {
-                **kept,
-                CHOREOPS_ENTRY_ID_KEY: entry_id,
-                USER_NAME_KEY: user_name,
-                APPROVER_NAME_KEY: approver,
-            },
-        )
-    except ValueError as err:
-        raise _refuse(str(err)) from err
-    pairs = cast("tuple[tuple[str, str], ...]", data[PARENT_APPROVERS_KEY])
-    data[PARENT_APPROVERS_KEY] = dict(pairs)
-    unique_id = (
-        str(existing.unique_id)
-        if existing is not None
-        else subentry_unique_id(CHOREOPS_SUBENTRY_TYPE, child_id)
-    )
-    writer.write(CHOREOPS_SUBENTRY_TYPE, unique_id, data, child.name)
-    await _commit(writer, entry, coordinator, "connecting the child")
-    return {"child_id": child_id, "connected": True, "user_name": user_name}
