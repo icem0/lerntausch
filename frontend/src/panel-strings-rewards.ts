@@ -88,7 +88,7 @@ export const REWARDS_DE: RewardPageStrings = {
   rwChildrenTitle: "Kinder mit ChoreOps verbinden",
   rwChildrenHint:
     "ChoreOps bucht eine Belohnung immer für eine Person und im Namen eines Genehmigers. Wähle deshalb " +
-    "für jedes Kind sein ChoreOps-Konto und den Genehmiger (ein Elternteil in ChoreOps).",
+    "für jedes Kind sein ChoreOps-Konto und den Genehmiger (eines deiner Elternkonten).",
   rwApproverHint:
     "Bestätigst du eine Antwort, prüft ChoreOps zusätzlich dein Home Assistant-Konto: Es muss Administrator " +
     "sein oder in ChoreOps als Genehmiger dieses Kindes eingetragen sein. Ohne Bestätigung entfällt diese Prüfung.",
@@ -143,7 +143,7 @@ export const REWARDS_EN: RewardPageStrings = {
   rwChildrenTitle: "Connect children with ChoreOps",
   rwChildrenHint:
     "ChoreOps always books a reward for one person and in the name of an approver. Pick each child's " +
-    "ChoreOps account and the approver (a parent in ChoreOps).",
+    "ChoreOps account and the approver (one of your parent accounts).",
   rwApproverHint:
     "When you confirm an answer, ChoreOps also checks your Home Assistant account: it has to be an " +
     "administrator or an approver of this child in ChoreOps. Without confirmation there is no such check.",

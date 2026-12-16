@@ -22,7 +22,9 @@ still show and change the same objects. Every write goes through the
 subentry writer of the import (one update of the coordinator, a rollback of
 every write when it fails), and every ChoreOps name is checked against what
 ChoreOps itself exposes -- a name ChoreOps does not know is refused, never
-stored.
+stored. The **approver** is the one exception: ChoreOps names none of them, so
+the family's parent accounts are accepted (and offered) as the label ChoreOps
+writes into its log.
 """
 
 from __future__ import annotations
@@ -33,6 +35,7 @@ from homeassistant.exceptions import ServiceValidationError
 
 from .choreops_entities import choreops_catalog, choreops_entries, choreops_installed
 from .config_import import SubentryWriter
+from .flow_approvers import parent_names
 from .logic import (
     APPROVER_NAME_KEY,
     BONUS_NAME_KEY,
@@ -70,18 +73,21 @@ __all__ = [
 ]
 
 
-def choreops_choices(hass: HomeAssistant) -> dict[str, object]:
+async def choreops_choices(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, object]:
     """
     Return what the panel may offer from ChoreOps: its instances and their names.
 
     ``installed`` says whether ChoreOps is there at all; every instance carries
     the names of its users, its rewards and its approvers, read from the
     entities ChoreOps exposes (the same reading the forms under *Configure*
-    use).
+    use). The approvers of the family's **parents** are added: ChoreOps creates
+    no approver entity, so without them the panel's approver dropdown stayed
+    empty although the family has parents.
     """
+    parents = await parent_names(hass, entry)
     entries: list[dict[str, object]] = []
     for one in choreops_entries(hass):
-        catalog = choreops_catalog(hass, one.entry_id)
+        catalog = choreops_catalog(hass, one.entry_id, parents)
         entries.append(
             {
                 "entry_id": one.entry_id,
@@ -348,9 +354,13 @@ async def save_choreops_child(
     )
     approver = _text(fields.get("approver_name"))
     if approver:
+        # ChoreOps creates no approver entity; the names of the family's
+        # parents are the list the form offers, and a name is only the label
+        # ChoreOps writes into its log (the rights check runs on the account).
+        offered = (*_catalog_names(hass, entry_id, "approvers"), *await parent_names(hass, entry))
         _check_name(
             approver,
-            _catalog_names(hass, entry_id, "approvers"),
+            offered,
             str(stored.get(APPROVER_NAME_KEY) or "") if same else None,
             "approver",
         )

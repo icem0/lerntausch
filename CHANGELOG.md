@@ -10,6 +10,23 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
 
 ### Behoben
 
+- **Der Genehmiger ist jetzt wählbar.** ChoreOps legt für einen Genehmiger
+  keine Entität an, deshalb blieb die Auswahl im Formular und auf der
+  Belohnungsseite des Panels leer („bitte wählen"), obwohl es Eltern gab. Die
+  Listen bieten nun die Elternkonten dieses Home Assistant an (dieselben
+  Konten, die auch der Eltern-Dialog anbietet, ohne die Konten der Kinder);
+  ein eigener Name lässt sich weiterhin eintippen. Der Name ist nur die
+  Beschriftung, die ChoreOps in sein Protokoll schreibt -- die Rechteprüfung
+  läuft über das entscheidende Home-Assistant-Konto.
+- **Die Kartenauswahl zeigt nur die Karten des aktuellen Builds.** Ein Modul
+  einer älteren Version kann zur selben Zeit im Browser sein: die Frontend-Assets
+  werden einmal pro Prozess in einen Snapshot kopiert, ein Update ohne Neustart
+  liefert also weiter den alten Stand. Der alte Kartentyp stand dann neben den
+  beiden neuen in der Auswahl, ohne zu sagen, welcher der gültige ist. Der
+  Eintrag eines alten Typs wird jetzt entfernt (die Karte selbst bleibt
+  registriert, damit handgeschriebene Dashboards weiterlaufen), ein Eintrag
+  desselben Typs wird ersetzt statt verdoppelt, und ein zweites Laden des
+  Moduls bricht nicht mehr ab.
 - Die ChoreOps-Anbindung meldet Freigaben, Ablehnungen, Abläufe und Boni jetzt auch ohne
   eingetragenen Approver. ChoreOps legt keine Approver-Entitäten an, sodass die Auswahl im
   Zuordnungsformular leer blieb und jeder Aufruf als `choreops_link_broken` abgebrochen

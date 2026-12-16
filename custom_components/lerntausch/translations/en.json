@@ -1093,7 +1093,7 @@
         "rw_deleted": "Reward deleted.",
         "rw_need_name": "Give the reward a name.",
         "rw_children_title": "Connect children with ChoreOps",
-        "rw_children_hint": "ChoreOps always books a reward for one person and in the name of an approver. Pick each child's ChoreOps account and the approver (a parent in ChoreOps).",
+        "rw_children_hint": "ChoreOps always books a reward for one person and in the name of an approver. Pick each child's ChoreOps account and the approver (one of your parent accounts).",
         "rw_approver_hint": "When you confirm an answer, ChoreOps also checks your Home Assistant account: it has to be an administrator or an approver of this child in ChoreOps. Without confirmation there is no such check.",
         "rw_user": "The child's ChoreOps account",
         "rw_not_connected": "not connected",

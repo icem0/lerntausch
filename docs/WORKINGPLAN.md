@@ -673,3 +673,62 @@ AP85 (Plan)  ->  AP86 (Punkte, Level, Abzeichen)  ->  AP87 (Punkte vergeben)
   WebSocket-Anmeldung; kein `callWS` je Render (WORKINGPLAN §5 Regel 6).
 * **Die Rechte bleiben beim Backend.** Die Karten zeigen nur, was das Dokument
   traegt; ein Kind sieht nie ein Geschwister.
+
+## 17. Arbeitsplan AP97 -- der Picker zeigt nur die aktuellen Karten (2026-12-15)
+
+### 17.1 Ausloeser
+
+Der Nutzer meldete: in der Karten-Auswahl stehen "viele veraltete Karten", und er
+weiss nicht, welche davon er nehmen soll. Der Befund ist nicht die Auswahl selbst,
+sondern das, was **in** ihr steht:
+
+| # | Befund | Fundstelle |
+|---|--------|------------|
+| P1 | Die Auswahl des Dialogs "Zum Dashboard hinzufuegen" ist nach **Entitaet** oder **Karte** getrennt. Der Reiter "Nach Entitaet" listet die **Entitaeten** der Integration (`sensor.<kind>_status`, `number.<kind>_grade`, `button.<kind>_offer_challenge`) und die Update-Entitaet des Markplatzes -- **keine** Karte. Wer dort "LernTausch" sucht, findet Bausteine, keine fertigen Karten. | HA 2026.6+ (Dialog "Add to dashboard") |
+| P2 | Ein **Modul einer aelteren Version** kann zur selben Zeit im Browser sein: die Assets werden einmal pro Prozess in einen Snapshot kopiert, ein Update ohne Neustart liefert weiter den alten Stand. Dessen Picker-Eintrag ("LernTausch", der Kartentyp von v0.17) steht dann neben den beiden neuen, ohne zu sagen, welcher der gueltige ist. | `frontend_resources.py` (`_create_asset_snapshot`), `frontend/src/index.ts` |
+| P3 | Das Modul pusht seine Picker-Eintraege **ohne Duplikat-Schutz** und definiert seine Custom Elements **ohne Guard**. Ein zweites Laden (eine zweite Modul-URL, eine Dashboard-Ressource) laesst `customElements.define` mit `NotSupportedError` werfen -- das Modul stirbt, und **keine** Karte erscheint in der Auswahl. | `frontend/src/index.ts` |
+
+### 17.2 Das Arbeitspaket
+
+| AP | Inhalt | Dateien | Groesse |
+|----|--------|---------|---------|
+| **AP97** | ✅ **Die Registrierung ist idempotent.** `frontend/src/registration.ts`: `defineOnce` (ein Element wird einmal definiert), `upsertEntry` (ein Eintrag desselben Typs wird **ersetzt**), `pruneEntries` (die Eintraege von LernTausch, die dieser Build nicht anbietet, werden **entfernt** -- die Karte selbst bleibt als Alias registriert). `index.ts` nutzt die drei Helfer und raeumt den Picker zusaetzlich beim `load` auf: ein aelteres Modul kann **nach** diesem geladen werden. Der Vertragstest pinnt das Verhalten am gebauten Modul, vitest die Helfer. | `frontend/src/registration.ts` (neu), `frontend/src/registration.test.ts` (neu), `frontend/src/index.ts`, `tests/ha/test_frontend_card.py`, `docs/STATUS.md`, `CHANGELOG.md` | S |
+
+### 17.3 Leitplanken
+
+* **Die Karten der Vergangenheit bleiben registriert.** `custom:lerntausch-cards`
+  wird nur aus der **Auswahl** entfernt (AP92) -- ein Dashboard, das von Hand
+  geschrieben wurde, laeuft weiter.
+* **Nur eigene Eintraege werden angefasst.** `pruneEntries` filtert nach dem
+  Praefix `custom:lerntausch-`; die Karten anderer Plugins bleiben unberuehrt.
+
+
+## 18. Arbeitsplan AP98 -- der Genehmiger ist waehlbar (2026-12-16)
+
+### 18.1 Ausloeser
+
+Der Nutzer meldete: auf der Belohnungsseite des Panels laesst sich fuer ein Kind
+kein Genehmiger waehlen („bitte waehlen", keine Eintraege), obwohl es Eltern in
+ChoreOps und in LernTausch gibt.
+
+| # | Befund | Fundstelle |
+|---|--------|------------|
+| P1 | ChoreOps legt fuer einen Genehmiger **keine Entitaet** an (nur Assignees bekommen Sensoren, siehe `sensor.py` der 1.6.0/HEAD-Quelle); die Entitaets-Registry kann Genehmiger-Namen daher nicht liefern. Die Liste `ChoreOpsCatalog.approvers` war im echten ChoreOps immer leer. | `choreops_entities.py` (`_named_objects`), ChoreOps `sensor.py` |
+| P2 | Das Formular unter *Konfigurieren* und die Belohnungsseite des Panels speisen die Auswahl aus genau dieser leeren Liste. Ein gespeicherter oder eingetippter Name wurde zudem von `save_choreops_child` gegen die leere Liste geprueft. | `flow_choreops_schema.py`, `reward_links.py`, `panel-rewards-view.ts` |
+
+### 18.2 Das Arbeitspaket
+
+| AP | Inhalt | Dateien | Groesse |
+|----|--------|---------|---------|
+| **AP98** | ✅ **Die Elternkonten sind die Genehmiger-Liste.** `flow_approvers.parent_names` liefert die Anzeigenamen der Konten, die nicht zu einem Kind des Eintrags gehoeren (dieselbe Liste wie der Eltern-Dialog, ohne „(Elternkonto)"-Zusatz). `choreops_catalog(..., extra_approvers=...)` haengt sie an die Namen, die ChoreOps selbst zeigt; `flow_choreops` und `reward_links.choreops_choices`/`save_choreops_child` reichen sie durch. `choreops_choices` ist dafuer `async` geworden. Der eintippbare Name bleibt. | `flow_approvers.py`, `choreops_entities.py`, `flow_choreops.py`, `reward_links.py`, `ws_config.py`, `flow_choreops_schema.py`, `frontend/src/panel-strings-rewards.ts`, `translations/*`, Tests, Doku | S |
+
+### 18.3 Leitplanken
+
+* **Der Name ist nur eine Beschriftung.** ChoreOps' `approve_reward` nimmt
+  `approver_name` fuer Protokoll und Benachrichtigung; die Rechte prueft es am
+  `context.user_id` des entscheidenden Kontos. Ein Elternname ist damit ein
+  gueltiger Wert, auch wenn ChoreOps ihn nicht als eigenes Profil kennt.
+* **Konten von Kindern bleiben draussen.** `parent_names` filtert ueber
+  `child_account_ids` dieselben Konten heraus wie der Eltern-Dialog.
+* **Nichts wird geraten.** Bleibt die Liste leer (kein Elternkonto), bleibt das
+  Feld leer und ein Name kann weiterhin eingetippt werden.

@@ -3242,7 +3242,7 @@ var REWARDS_DE = {
   rwDeleted: "Belohnung gel\xF6scht.",
   rwNeedName: "Gib der Belohnung einen Namen.",
   rwChildrenTitle: "Kinder mit ChoreOps verbinden",
-  rwChildrenHint: "ChoreOps bucht eine Belohnung immer f\xFCr eine Person und im Namen eines Genehmigers. W\xE4hle deshalb f\xFCr jedes Kind sein ChoreOps-Konto und den Genehmiger (ein Elternteil in ChoreOps).",
+  rwChildrenHint: "ChoreOps bucht eine Belohnung immer f\xFCr eine Person und im Namen eines Genehmigers. W\xE4hle deshalb f\xFCr jedes Kind sein ChoreOps-Konto und den Genehmiger (eines deiner Elternkonten).",
   rwApproverHint: "Best\xE4tigst du eine Antwort, pr\xFCft ChoreOps zus\xE4tzlich dein Home Assistant-Konto: Es muss Administrator sein oder in ChoreOps als Genehmiger dieses Kindes eingetragen sein. Ohne Best\xE4tigung entf\xE4llt diese Pr\xFCfung.",
   rwUser: "ChoreOps-Konto des Kindes",
   rwNotConnected: "nicht verbunden",
@@ -3284,7 +3284,7 @@ var REWARDS_EN = {
   rwDeleted: "Reward deleted.",
   rwNeedName: "Give the reward a name.",
   rwChildrenTitle: "Connect children with ChoreOps",
-  rwChildrenHint: "ChoreOps always books a reward for one person and in the name of an approver. Pick each child's ChoreOps account and the approver (a parent in ChoreOps).",
+  rwChildrenHint: "ChoreOps always books a reward for one person and in the name of an approver. Pick each child's ChoreOps account and the approver (one of your parent accounts).",
   rwApproverHint: "When you confirm an answer, ChoreOps also checks your Home Assistant account: it has to be an administrator or an approver of this child in ChoreOps. Without confirmation there is no such check.",
   rwUser: "The child's ChoreOps account",
   rwNotConnected: "not connected",
@@ -6541,17 +6541,64 @@ var LernTauschPanel = class extends i4 {
   }
 };
 
+// src/registration.ts
+function upsertEntry(list2, entry) {
+  const index = list2.findIndex((one) => one.type === entry.type);
+  if (index >= 0) {
+    list2[index] = entry;
+    return;
+  }
+  list2.push(entry);
+}
+function pruneEntries(list2, keep, prefix) {
+  var _a6;
+  const removed = [];
+  for (let index = list2.length - 1; index >= 0; index -= 1) {
+    const type = ((_a6 = list2[index]) == null ? void 0 : _a6.type) || "";
+    if (!type.startsWith(prefix)) continue;
+    if (keep.includes(type)) continue;
+    removed.unshift(type);
+    list2.splice(index, 1);
+  }
+  return removed;
+}
+function defineOnce(registry, tag, define) {
+  if (registry.get(tag)) return false;
+  define();
+  return true;
+}
+
 // src/index.ts
-customElements.define(CHILD_CARD_TYPE, LernTauschChildCard);
-customElements.define(PARENT_CARD_TYPE, LernTauschParentCard);
-customElements.define(CARD_TYPE, LernTauschLegacyCard);
-customElements.define(FEATURE_TYPE, LernTauschProgressFeature);
-customElements.define(PANEL_TYPE, LernTauschPanel);
+defineOnce(
+  customElements,
+  CHILD_CARD_TYPE,
+  () => customElements.define(CHILD_CARD_TYPE, LernTauschChildCard)
+);
+defineOnce(
+  customElements,
+  PARENT_CARD_TYPE,
+  () => customElements.define(PARENT_CARD_TYPE, LernTauschParentCard)
+);
+defineOnce(
+  customElements,
+  CARD_TYPE,
+  () => customElements.define(CARD_TYPE, LernTauschLegacyCard)
+);
+defineOnce(
+  customElements,
+  FEATURE_TYPE,
+  () => customElements.define(FEATURE_TYPE, LernTauschProgressFeature)
+);
+defineOnce(
+  customElements,
+  PANEL_TYPE,
+  () => customElements.define(PANEL_TYPE, LernTauschPanel)
+);
 var browserWindow = window;
 var customCards = browserWindow.customCards || [];
 browserWindow.customCards = customCards;
 var language = navigator.language;
-customCards.push({
+upsertEntry(customCards, {
   type: CHILD_CARD_TYPE,
   name: "LernTausch \u2013 Kind",
   // The description follows the language of the browser (AP50): it used to be
@@ -6563,19 +6610,28 @@ customCards.push({
   // still points a user at the docs of the build they actually got.
   documentationURL: `https://github.com/icem0/lerntausch/tree/v${MODULE_VERSION}`
 });
-customCards.push({
+upsertEntry(customCards, {
   type: PARENT_CARD_TYPE,
   name: "LernTausch \u2013 Eltern",
   description: parentDescription(language),
   preview: false,
   documentationURL: `https://github.com/icem0/lerntausch/tree/v${MODULE_VERSION}`
 });
+var CURRENT_CARD_TYPES = [CHILD_CARD_TYPE, PARENT_CARD_TYPE];
+function prunePicker() {
+  pruneEntries(customCards, CURRENT_CARD_TYPES, `custom:${DOMAIN}-`);
+}
+if (document.readyState === "complete") {
+  window.setTimeout(prunePicker, 0);
+} else {
+  window.addEventListener("load", prunePicker);
+}
 function parentDescription(language2) {
   return (language2 || "en").toLowerCase().startsWith("de") ? "Offene Freigaben und der Stand aller Kinder" : "Open approvals and the progress of every child";
 }
 var customCardFeatures = browserWindow.customCardFeatures || [];
 browserWindow.customCardFeatures = customCardFeatures;
-customCardFeatures.push({
+upsertEntry(customCardFeatures, {
   type: FEATURE_TYPE,
   name: "LernTausch",
   isSupported: isProgressSupported,
@@ -6583,6 +6639,7 @@ customCardFeatures.push({
   // card is about.
   configurable: false
 });
+pruneEntries(customCardFeatures, [FEATURE_TYPE], `custom:${DOMAIN}-`);
 /*! Bundled license information:
 
 @lit/reactive-element/css-tag.js:

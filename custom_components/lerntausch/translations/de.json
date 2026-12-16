@@ -1093,7 +1093,7 @@
         "rw_deleted": "Belohnung gelöscht.",
         "rw_need_name": "Gib der Belohnung einen Namen.",
         "rw_children_title": "Kinder mit ChoreOps verbinden",
-        "rw_children_hint": "ChoreOps bucht eine Belohnung immer für eine Person und im Namen eines Genehmigers. Wähle deshalb für jedes Kind sein ChoreOps-Konto und den Genehmiger (ein Elternteil in ChoreOps).",
+        "rw_children_hint": "ChoreOps bucht eine Belohnung immer für eine Person und im Namen eines Genehmigers. Wähle deshalb für jedes Kind sein ChoreOps-Konto und den Genehmiger (eines deiner Elternkonten).",
         "rw_approver_hint": "Bestätigst du eine Antwort, prüft ChoreOps zusätzlich dein Home Assistant-Konto: Es muss Administrator sein oder in ChoreOps als Genehmiger dieses Kindes eingetragen sein. Ohne Bestätigung entfällt diese Prüfung.",
         "rw_user": "ChoreOps-Konto des Kindes",
         "rw_not_connected": "nicht verbunden",

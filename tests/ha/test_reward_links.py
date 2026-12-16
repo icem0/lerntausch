@@ -119,7 +119,10 @@ def test_the_document_offers_the_choreops_names() -> None:
     one = choreops["entries"][0]  # type: ignore[index]
     expect(one["rewards"] == ["30 Min Tablet"], "the reward is offered")
     expect(one["users"] == ["Anna"], "the user is offered")
-    expect(one["approvers"] == ["Mama"], "the approver is offered")
+    expect(
+        one["approvers"] == ["Mama", "Parent", "Anna"],
+        "the ChoreOps approver and the accounts of the family are offered",
+    )
 
 
 def test_a_reward_writes_its_name_and_the_choreops_reward() -> None:
@@ -175,6 +178,15 @@ def test_a_child_is_connected_to_its_choreops_user_and_approver() -> None:
             approver_name="Opa")
     _ws(hass, ADMIN, CMD_SAVE_CHOREOPS_CHILD, child_id="anna", user_name="")
     expect(not _data(entry, CHOREOPS_SUBENTRY_TYPE), "an empty user disconnects")
+
+
+def test_a_parent_account_is_an_approver_choice() -> None:
+    """ChoreOps creates no approver entity, so a parent account name is accepted."""
+    hass, entry = _setup()
+    _ws(hass, ADMIN, CMD_SAVE_CHOREOPS_CHILD, child_id="anna", user_name="Anna",
+        approver_name="Parent")
+    links = _data(entry, CHOREOPS_SUBENTRY_TYPE)
+    expect(links[0]["approver_name"] == "Parent", "the parent account is stored verbatim")
 
 
 def test_a_child_may_not_write() -> None:

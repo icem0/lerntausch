@@ -22,6 +22,19 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
+- Der **Genehmiger der ChoreOps-Zuordnung ist wählbar** (AP98): ChoreOps legt
+  keine Genehmiger-Entität an, daher bietet das Formular (und die
+  Belohnungsseite des Panels) die Elternkonten dieses Home Assistant an --
+  dieselben Konten wie der Eltern-Dialog, ohne die Konten der Kinder. Der Name
+  ist nur die Beschriftung für ChoreOps' Protokoll; die Rechteprüfung läuft
+  über das entscheidende Home-Assistant-Konto. Ein eigener Name bleibt
+  eintippbar.
+- Der **Picker** zeigt nur die Karten des aktuellen Builds (AP97): ein Eintrag
+  desselben Typs wird ersetzt statt verdoppelt, der Kartentyp einer älteren
+  Version wird aus der Auswahl entfernt (die Karte selbst bleibt als Alias
+  registriert), und ein zweites Laden des Moduls bricht nicht mehr ab. Vorher
+  standen bei einem Update ohne Neustart die Karten beider Versionen in der
+  Auswahl.
 - v0.18.0: **the dashboard is new.** Two cards instead of one: `custom:lerntausch-child-card`
   and `custom:lerntausch-parent-card`; the old type stays as an alias (AP92). The
   frontend is **Lit** (`frontend/src/ui/`, `child-card/`, `parent-card/`), the

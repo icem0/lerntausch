@@ -23,6 +23,7 @@ import asyncio
 import json
 from pathlib import Path
 
+from conftest import User
 from homeassistant import ConfigEntry, HomeAssistant
 from homeassistant.config_entries import ConfigSubentry, ConfigSubentryFlow
 from homeassistant.helpers import device_registry, entity_registry, selector
@@ -362,6 +363,26 @@ def test_the_names_come_from_the_entities_of_the_entry() -> None:
                 dropdown.config.get("custom_value") is not True,
                 "every other name is picked from the list, never typed (**Q12**)",
             )
+
+
+def test_the_approver_dropdown_offers_the_parent_accounts() -> None:
+    """ChoreOps names no approver, so the parents of Home Assistant are offered."""
+    hass = HomeAssistant()
+    hass.auth.async_add_user(User("u-mama", name="Mama"))
+    hass.auth.async_add_user(User("u-lisa", name="Lisa"))
+    entry = family_entry(hass)
+    choreops = choreops_entry(hass, "choreops-1", "ChoreOps")
+    choreops_entity(hass, choreops, "choreops-1_anna", "Anna")
+    step = asyncio.run(link_flow(hass, entry).async_step_user(None))
+    dropdown = _selector_of(step["data_schema"], APPROVER_NAME_KEY)
+    expect(
+        _dropdown_values(dropdown) == ["Mama"],
+        "the parent's account is offered, the child's account is not",
+    )
+    expect(
+        dropdown.config.get("custom_value") is True,
+        "a typed name stays possible -- ChoreOps names no approver",
+    )
 
 
 def test_the_child_and_the_privilege_are_dropdowns_too() -> None:
