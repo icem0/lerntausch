@@ -8,6 +8,18 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
 
 ## [Unreleased]
 
+## [0.18.5] - 2026-12-16
+
+### Behoben
+
+- **„LernTausch Bubble Card“:** Unter „Karte hinzufügen → Nach Entität“ standen für einen
+  LernTausch-Sensor nur fremde Vorschläge, z. B. die Schaltfläche von Bubble Card (falls aus
+  dem Marketplace installiert). Die kennt LernTausch nicht und lässt sich dafür nicht
+  einstellen. Jetzt schlagen sich die eigenen Karten dort selbst vor:
+  „LernTausch – Kind - <Name>“ (schon auf das Kind eingestellt) und „LernTausch – Eltern“.
+- Elternanleitung: beide Wege („Nach Karte“ und „Nach Entität“) beschrieben, mit Hinweis,
+  dass Bubble Card keine LernTausch-Karte ist.
+
 ## [0.18.4] - 2026-12-16
 
 ### Behoben
