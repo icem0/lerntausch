@@ -732,3 +732,41 @@ ChoreOps und in LernTausch gibt.
   `child_account_ids` dieselben Konten heraus wie der Eltern-Dialog.
 * **Nichts wird geraten.** Bleibt die Liste leer (kein Elternkonto), bleibt das
   Feld leer und ein Name kann weiterhin eingetippt werden.
+
+
+## 19. Arbeitsplan AP99 -- „Jetzt verbinden" antwortet (2026-12-16)
+
+### 19.1 Ausloeser
+
+Der Nutzer meldete wörtlich: „ich klicke hier auf Jetzt verbinden .. aber es
+passiert nichts !!!". Die Warnung der Belohnungsseite (v0.18.6) sagt, ein Kind
+sei nicht mit ChoreOps verknüpft, und bietet den Knopf, der zum Formular
+*Kinder mit ChoreOps verbinden* führt.
+
+| # | Befund | Fundstelle |
+|---|--------|------------|
+| P1 | Der Knopf kann **nur scrollen**. Auf einem hohen Bildschirm (Desktop-Fenster, Tablet im Querformat) passt die ganze Seite in das Fenster: es gibt **null** Pixel zu scrollen, der Klick bleibt ohne jede Rückmeldung. Gemessen im echten Home Assistant: Viewport 1150 px -> scrollbarer Bereich 0 px, Bewegung 0 px; Viewport 760 px -> Bewegung 302 px. | `frontend/src/panel-rewards.ts` (`r-goto-children`), `frontend/src/panel-style.ts` |
+| P2 | Das Sprungziel ist **nicht fokussierbar**: ohne `tabindex` bleibt der Fokus beim Knopf, ein Screenreader sagt nichts, und die Tastatur bleibt stehen. | `frontend/src/panel-rewards-view.ts` (`childrenBlock`) |
+| P3 | Die Blockvariante „ChoreOps installiert, aber keine Instanz" hatte **keine** `id`, obwohl die Warnung auf dasselbe Formular zeigt. | `frontend/src/panel-rewards-view.ts` |
+
+Nicht bestaetigt: „der Browser zeigt eine alte Fassung" -- das gebaute Modul von
+v0.18.6 und v0.18.7 ist Byte für Byte die Quelle (bis auf die Kommentare der
+`node_modules`-Pfade), und in einem echten Home Assistant (2026.11.0, Panel unter
+`/lerntausch` und `/lerntausch?config_entry=…`) **ruft** der Klick die Funktion
+auch auf; es fehlt nur die Sichtbarkeit.
+
+### 19.2 Das Arbeitspaket
+
+| AP | Inhalt | Dateien | Groesse |
+|----|--------|---------|---------|
+| **AP99** | ✅ **Der Sprung zeigt eine Wirkung.** `mark(target)`: das Formular bekommt den Fokus (`tabindex="-1"`, `focus({ preventScroll: true })`) und für 1,6 s einen Rahmen (`@keyframes rw-jump`, `--accent-color`; `prefers-reduced-motion` laesst den Rahmen stehen). Das Ziel steht in beiden Varianten des Blocks die `id`, `scroll-margin-top` haelt Abstand zum Rand. Zwei Tests: einer an der Funktion, einer am echten Panel-Element (Klick im Shadow-Root -> Sprung + Rahmen). | `frontend/src/panel-rewards.ts`, `frontend/src/panel-rewards-view.ts`, `frontend/src/panel-style.ts`, `frontend/src/panel-rewards.test.ts`, `frontend/src/panel-element.test.ts`, `docs/STATUS.md`, `CHANGELOG.md` | S |
+
+### 19.3 Leitplanken
+
+* **Re-renderfaehig.** Das Panel schreibt seine Seite als String; die Klasse sitzt
+  auf dem Element und nicht im Markup, weil der Sprung keine Zustandsaenderung
+  ist -- der String bleibt identisch, Lit tauscht das DOM also nicht aus.
+* **Ein Klick, keine Daten.** Der Knopf aendert nichts an der Konfiguration; er
+  fuehrt nur hin. Das Speichern bleibt dem Formular vorbehalten.
+* **Zweiter Klick startet erneut.** `classList.remove` + Reflow + `add` startet die
+  Animation neu, sonst waere ein abermaliges Klicken schon wieder „nichts".

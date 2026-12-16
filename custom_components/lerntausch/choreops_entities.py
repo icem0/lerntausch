@@ -379,16 +379,15 @@ def choreops_catalog(
     """
     Return the names of the users, rewards and approvers of one ChoreOps entry.
 
-    The walk is over the **entity registry** of that entry
-    (``entity_registry.async_entries_for_config_entry(registry, entry_id)``),
-    the public way to learn what ChoreOps exposes -- its entities and states.
+    The walk is over the **entity registry** of that entry -- the public way to
+    learn what ChoreOps exposes (``async_entries_for_config_entry``).
 
     The names of the **reward-status sensors** win: they carry the exact
     display names, while an entity label is only the name of that entity.
     ``extra_approvers`` are this Home Assistant's parents
     (``flow_approvers.parent_names``): ChoreOps creates no approver entity, so
     its surface names none of them, and the name is only the label ChoreOps
-    writes into its log. A name that stays unknown is not offered.
+    writes into its log.
     """
     users, rewards, approvers = _named_objects(hass, entry_id)
     pair_users, pair_rewards = _named_pairs(hass, entry_id)

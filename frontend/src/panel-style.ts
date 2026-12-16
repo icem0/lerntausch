@@ -75,4 +75,17 @@ export const PANEL_STYLE = `
   .score { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; }
   .score .level { padding: 1px 8px; border-radius: 999px; background: var(--primary-color); color: var(--text-primary-color); font-size: 0.75rem; font-weight: 700; }
   .score .points { color: var(--secondary-text-color); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+  /* The form of the children: the "Jetzt verbinden" button leads here (v0.18.8).
+     The block is the target of the jump, so it is focusable, and a jump that
+     cannot scroll marks it instead -- a click with no answer looked broken. */
+  #rw-children { scroll-margin-top: 12px; }
+  #rw-children:focus { outline: none; }
+  #rw-children.mark { animation: rw-jump 1.6s ease-out 1; }
+  @keyframes rw-jump {
+    0%, 45% { border-color: var(--accent-color, var(--primary-color)); box-shadow: 0 0 0 3px var(--accent-color, var(--primary-color)); }
+    100% { box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #rw-children.mark { animation: none; border-color: var(--accent-color, var(--primary-color)); }
+  }
 `;

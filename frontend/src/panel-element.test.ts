@@ -352,6 +352,38 @@ describe("the config panel element (AP21, AP80, AP93b)", () => {
     expect(markupOf(panel)).toContain("Kinder (HA).");
   });
 
+  it("answers the button that leads to the children's form (v0.18.8)", async () => {
+    // The button of the note ("Jetzt verbinden") sits in the shadow root of the
+    // panel and so does its target: the click must reach the handler and the
+    // block must answer, even where the page cannot scroll.
+    const { hass } = hassWithDocument({
+      ...configDocument,
+      reward_defs: ["Tablet"],
+      exercises: [{ exercise_id: "uebung-1", name: "Mathe-Woche", reward: "Tablet", all_children: true }],
+      choreops_rewards: [{ privilege: "Tablet", choreops_entry_id: "co", reward_name: "30 Min Tablet" }],
+      choreops: {
+        installed: true,
+        entries: [{ entry_id: "co", title: "ChoreOps", users: ["Anna"], rewards: ["30 Min Tablet"], approvers: [] }],
+        approver_suggestions: ["Mama"],
+      },
+    });
+    const panel = await build(hass);
+    await clickTab(panel, "rewards");
+    const button = panel.shadowRoot?.querySelector<HTMLButtonElement>('[data-action="r-goto-children"]');
+    const section = panel.shadowRoot?.querySelector<HTMLElement>("#rw-children");
+    expect(button).toBeTruthy();
+    expect(section).toBeTruthy();
+    const jumps: unknown[] = [];
+    if (section)
+      section.scrollIntoView = (options?: boolean | ScrollIntoViewOptions): void => {
+        jumps.push(options);
+      };
+    button?.click();
+    await settle(panel);
+    expect(jumps).toEqual([{ behavior: "smooth", block: "start" }]);
+    expect(section?.classList.contains("mark")).toBe(true);
+  });
+
   it("keeps the caret of the search field while the parent types (AP93b)", async () => {
     // The partial render of the results writes **after** the render of Lit, so
     // the toolbar -- and with it the field -- is never rebuilt.
