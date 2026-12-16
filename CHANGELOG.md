@@ -8,6 +8,19 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
 
 ## [Unreleased]
 
+## [0.18.3] - 2026-12-16
+
+### Neu
+
+- **Benachrichtigungen zu Übungen.** Das Kind bekommt an sein Benachrichtigungsziel
+  „Übung hat begonnen“, „geschafft!“ (mit Belohnung), „nicht geschafft“ (mit dem
+  nächsten Anlauf) und „abgelaufen“, jeweils mit Kind, Übung und Zählern. Die Eltern
+  bekommen das Ergebnis als allgemeine Notiz ohne Namen. Neue Schalter
+  „Benachrichtigung: Übung (Kind/Elternteil)“ in den Einstellungen (Standard: an),
+  Ruhezeiten gelten. Deutsch und Englisch nach der Sprache von Home Assistant.
+
+Details: [`docs/RELEASE-v0.18.3.md`](docs/RELEASE-v0.18.3.md).
+
 ## [0.18.2] - 2026-12-15
 
 ### Behoben

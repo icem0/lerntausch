@@ -92,9 +92,9 @@ __all__ = [
 #: Which events the layer can render for which role -- the tables of
 #: :data:`custom_components.lerntausch.const`, read as sets so a caller may ask
 #: one question without naming a kind twice.
-CHILD_FACING_EVENTS: frozenset[str] = frozenset({"offer", "pending"})
+CHILD_FACING_EVENTS: frozenset[str] = frozenset({"offer", "pending", "exercise"})
 PARENT_FACING_EVENTS: frozenset[str] = frozenset(
-    {"approval", "answered", "expired", "lockout"}
+    {"approval", "answered", "expired", "lockout", "exercise"}
 )
 
 

@@ -391,7 +391,11 @@ eigenen.
 LernTausch schickt Benachrichtigungen an die `notify.*`-Dienste deines
 Home Assistant (zum Beispiel an die App deines Handys). Je nach Kind und Phase
 gibt es „du hast eine offene Aufgabe" oder — für Eltern — „gesperrt" und
-„zuletzt beantwortet".
+„zuletzt beantwortet". Zu **Übungen** bekommt das Kind Start, „geschafft“ (mit
+Belohnung), „nicht geschafft“ (mit dem nächsten Anlauf) und „abgelaufen“; die Eltern
+bekommen das Ergebnis ohne Namen. Der Schalter „Benachrichtigung: Übung“ in den
+Einstellungen schaltet das je Kind und Elternteil ab. Die Texte kommen in der Sprache,
+die in Home Assistant eingestellt ist (Deutsch oder Englisch).
 
 ---
 

@@ -50,6 +50,7 @@ from custom_components.lerntausch.const import (
     NOTIFICATION_KINDS,
     NOTIFICATION_KINDS_APPROVER,
     NOTIFICATION_KINDS_CHILD,
+    NOTIFICATION_KINDS_EXERCISE,
     NOTIFICATION_KINDS_PARENT,
     NOTIFY_DOMAIN,
     NOTIFY_TAG_PREFIX,
@@ -59,6 +60,7 @@ from custom_components.lerntausch.const import (
 )
 from custom_components.lerntausch.logic import Child, Rule, State, generate_math_task
 from custom_components.lerntausch.logic.options import notify_allowed
+from custom_components.lerntausch.notify_exercises import push_exercise_notifications
 from custom_components.lerntausch.notify_helper import (
     CHILD_FACING_KINDS,
     PN_DOMAIN,
@@ -222,8 +224,9 @@ def answer_of(coordinator: LernTauschCoordinator, challenge_id: str) -> object:
 
 
 def test_the_three_groups_of_the_kinds_are_disjoint() -> None:
-    """Every kind is rendered by exactly one of the three delivery shapes."""
+    """Every kind is rendered by exactly one of the delivery shapes."""
     approver = set(NOTIFICATION_KINDS_APPROVER)
+    exercise = set(NOTIFICATION_KINDS_EXERCISE)
     child_facing = set(CHILD_FACING_KINDS)
     parent_facing = set(NOTIFICATION_KINDS_PARENT)
     expect(
@@ -231,12 +234,13 @@ def test_the_three_groups_of_the_kinds_are_disjoint() -> None:
         "the child half is the child group of the const",
     )
     expect(
-        approver | child_facing | parent_facing == set(NOTIFICATION_KINDS),
+        approver | child_facing | parent_facing | exercise == set(NOTIFICATION_KINDS),
         "every kind is rendered",
     )
     expect(not approver & child_facing, "the approver half and the child half")
     expect(not approver & parent_facing, "the approver half and the parent half")
     expect(not child_facing & parent_facing, "and the child half and the parent half")
+    expect(not exercise & (approver | child_facing | parent_facing), "the exercise notes")
 
 
 def test_a_parent_is_told_about_the_rotation() -> None:
@@ -713,9 +717,89 @@ def test_every_note_text_exists_in_german_and_english_with_the_same_placeholders
     }
     expect(tables["de"].keys() == tables["en"].keys(), "the same keys in de and en")
     kinds = {"approver", "offer", "pending", "answered", "approval", "expired", "lockout"}
-    expected = {f"notify_{kind}_{part}" for kind in kinds for part in ("title", "message")}
+    exercise = {
+        f"exercise_{what}"
+        for what in ("started", "passed", "passed_reward", "failed", "failed_retry", "expired",
+                     "parent_passed", "parent_failed", "parent_expired")
+    }
+    expected = {
+        f"notify_{kind}_{part}" for kind in kinds | exercise for part in ("title", "message")
+    }
     expect(set(tables["en"]) == expected, "a title and a message for every kind")
     for key, english in tables["en"].items():
         names = {name for _, name, _, _ in Formatter().parse(english) if name}
         german = {name for _, name, _, _ in Formatter().parse(tables["de"][key]) if name}
         expect(names == german, f"{key}: same placeholders")
+
+
+# --- The notes of the exercise runs (v0.18.3). ---------------------------------
+
+RECORD = {
+    "exercise_id": "uebung-mathe", "exercise": "Mathe-Woche", "status": "passed",
+    "right": 7, "wrong": 3, "done": 10, "left": 0, "count": 10, "required": 7,
+    "needed": 0, "reward": "Tablet", "retry_at": None, "run_id": "r1",
+}
+
+
+def _exercise_push(language: str, what: str, record: dict[str, object]) -> dict[str, list]:
+    """Push one run change and return what the child's and the parent's targets got."""
+    hass = HomeAssistant()
+    hass.config.language = language
+    got: dict[str, list] = {"child": [], "parent": []}
+    hass.services.async_register(NOTIFY_DOMAIN, "notify_home", got["child"].append)
+    hass.services.async_register(NOTIFY_DOMAIN, "notify_mama", got["parent"].append)
+    entry = with_children("ada", notify={"ada": "notify_home"}, parents={"mama": "notify_mama"})
+    coordinator = setup(hass, entry, ONE_CHILD_STATE)
+    got["child"].clear()
+    got["parent"].clear()
+    changes = [(what, "ada", "Ada", {**record, "status": what})]
+    asyncio.run(
+        push_exercise_notifications(hass, entry.entry_id, changes, coordinator.clock())
+    )
+    return got
+
+
+def test_a_passed_exercise_is_told_in_german() -> None:
+    """The child reads its name, the exercise and the reward; the parent a generic note."""
+    got = _exercise_push("de", "passed", RECORD)
+    child = got["child"][-1]
+    expect(child["title"] == "Ada: Mathe-Woche geschafft!", f"German title: {child['title']}")
+    expect("7 von 10 richtig" in child["message"], "the counts")
+    expect("Belohnung: Tablet" in child["message"], "and the reward")
+    expect(set(child["data"]) <= NOTE_FIELDS | {"exercise_id", "status", "right", "wrong",
+                                                "done", "left", "count", "required"},
+           "counts only, no task id")
+    parent = got["parent"][-1]
+    expect(parent["title"] == "LernTausch: Übung geschafft", f"parent title: {parent['title']}")
+    expect("Ada" not in parent["message"], "the parent note names no child")
+
+
+def test_a_failed_exercise_is_told_in_english_with_the_retry() -> None:
+    """English, and the next try is named as a clock time."""
+    got = _exercise_push("en", "failed", {**RECORD, "right": 4, "retry_at": "2026-12-16T15:30:00"})
+    child = got["child"][-1]
+    expect(child["title"] == "Ada: Mathe-Woche not passed", f"English title: {child['title']}")
+    expect("Next try from 15:30" in child["message"], f"the retry: {child['message']}")
+
+
+def test_a_started_exercise_reaches_the_child_only() -> None:
+    """The parents hear of the outcome, not of every start."""
+    got = _exercise_push("de", "started", {**RECORD, "right": 0})
+    expect(got["child"] and "hat begonnen" in got["child"][-1]["title"], "the child is told")
+    expect(not got["parent"], "the parents are not")
+
+
+def test_the_exercise_switch_silences_the_child_note() -> None:
+    """The matrix row ``exercise`` decides like every other row."""
+    hass = HomeAssistant()
+    got: list = []
+    hass.services.async_register(NOTIFY_DOMAIN, "notify_home", got.append)
+    entry = with_children(
+        "ada", notify={"ada": "notify_home"}, options={"notify_exercise_child": False}
+    )
+    coordinator = setup(hass, entry, ONE_CHILD_STATE)
+    got.clear()
+    tags = asyncio.run(push_exercise_notifications(
+        hass, entry.entry_id, [("passed", "ada", "Ada", RECORD)], coordinator.clock()
+    ))
+    expect(not got and not tags, "switched off, no note")

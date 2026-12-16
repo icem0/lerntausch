@@ -509,7 +509,9 @@
           "notify_pending_child": "Benachrichtigung: Aufgabe noch nicht beantwortet (Kind)",
           "notify_pending_parent": "Benachrichtigung: Aufgabe noch nicht beantwortet (Elternteil)",
           "quiet_hours_child": "Ruhefenster (Kind)",
-          "quiet_hours_parent": "Ruhefenster (Elternteil)"
+          "quiet_hours_parent": "Ruhefenster (Elternteil)",
+          "notify_exercise_child": "Benachrichtigung: Übung (Kind)",
+          "notify_exercise_parent": "Benachrichtigung: Übung (Elternteil)"
         },
         "data_description": {
           "challenge_expiry_minutes": "Wie lange eine Aufgabe offen bleibt. Eine Regel mit eigenen Werten gewinnt.",
@@ -531,7 +533,9 @@
           "notify_pending_child": "Ob dieses Ereignis eine Notiz an das Benachrichtigungsziel des Kindes schickt. Ohne Ziel bekommt das Kind keine Notiz.",
           "notify_pending_parent": "Ob dieses Ereignis eine Notiz an die Benachrichtigungsziele der Eltern schickt. Ohne Ziel bekommt der Elternteil keine Notiz. Geteilte Geräte bekommen nur eine Notiz ohne Namen.",
           "quiet_hours_child": "Ruhefenster als zwei Uhrzeiten, z. B. 21:00-07:00. Ein Fenster stellt nur die Benachrichtigungen stumm, nie die Aufgabenrunde.",
-          "quiet_hours_parent": "Ruhefenster als zwei Uhrzeiten, z. B. 21:00-07:00. Ein Fenster stellt nur die Benachrichtigungen stumm, nie die Aufgabenrunde."
+          "quiet_hours_parent": "Ruhefenster als zwei Uhrzeiten, z. B. 21:00-07:00. Ein Fenster stellt nur die Benachrichtigungen stumm, nie die Aufgabenrunde.",
+          "notify_exercise_child": "Ob Start und Ergebnis einer Übung an das Benachrichtigungsziel des Kindes gehen. Die Notiz nennt Kind und Übung.",
+          "notify_exercise_parent": "Ob das Ergebnis einer Übung an die Benachrichtigungsziele der Eltern geht. Die Notiz nennt kein Kind, weil ein Benachrichtigungsdienst ein geteiltes Gerät sein kann."
         }
       }
     },
@@ -1341,6 +1345,60 @@
     },
     "notify_lockout_message": {
       "message": "LernTausch: Ein Kind ist vorübergehend gesperrt. Die LernTausch-Karte zeigt, bis wann."
+    },
+    "notify_exercise_started_title": {
+      "message": "{name}: {exercise} hat begonnen"
+    },
+    "notify_exercise_started_message": {
+      "message": "{name}, die Übung {exercise} hat begonnen: {count} Aufgaben, davon {required} richtig zum Bestehen."
+    },
+    "notify_exercise_passed_title": {
+      "message": "{name}: {exercise} geschafft!"
+    },
+    "notify_exercise_passed_message": {
+      "message": "{name} hat {exercise} geschafft, mit {right} von {count} richtig."
+    },
+    "notify_exercise_passed_reward_title": {
+      "message": "{name}: {exercise} geschafft!"
+    },
+    "notify_exercise_passed_reward_message": {
+      "message": "{name} hat {exercise} geschafft, mit {right} von {count} richtig. Belohnung: {reward}."
+    },
+    "notify_exercise_failed_title": {
+      "message": "{name}: {exercise} nicht geschafft"
+    },
+    "notify_exercise_failed_message": {
+      "message": "{name} hat bei {exercise} {right} von {count} richtig; nötig waren {required}."
+    },
+    "notify_exercise_failed_retry_title": {
+      "message": "{name}: {exercise} nicht geschafft"
+    },
+    "notify_exercise_failed_retry_message": {
+      "message": "{name} hat bei {exercise} {right} von {count} richtig; nötig waren {required}. Neuer Anlauf ab {retry} Uhr."
+    },
+    "notify_exercise_expired_title": {
+      "message": "{name}: {exercise} abgelaufen"
+    },
+    "notify_exercise_expired_message": {
+      "message": "Die Zeit für {exercise} ist abgelaufen ({right} von {count} richtig)."
+    },
+    "notify_exercise_parent_passed_title": {
+      "message": "LernTausch: Übung geschafft"
+    },
+    "notify_exercise_parent_passed_message": {
+      "message": "LernTausch: Ein Kind hat eine Übung geschafft. Die LernTausch-Karte zeigt, wer, und die Belohnung."
+    },
+    "notify_exercise_parent_failed_title": {
+      "message": "LernTausch: Übung nicht geschafft"
+    },
+    "notify_exercise_parent_failed_message": {
+      "message": "LernTausch: Ein Kind hat eine Übung nicht geschafft. Die LernTausch-Karte zeigt die Einzelheiten."
+    },
+    "notify_exercise_parent_expired_title": {
+      "message": "LernTausch: Übung abgelaufen"
+    },
+    "notify_exercise_parent_expired_message": {
+      "message": "LernTausch: Die Zeit einer Übung ist abgelaufen. Die LernTausch-Karte zeigt die Einzelheiten."
     }
   }
 }
