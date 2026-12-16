@@ -181,7 +181,9 @@ export function childForm(state: RewardState, page: RewardPage, child: ChildConn
   const instance = page.instances.find((one) => one.id === entry);
   const user =
     child.user || instance?.users.find((one) => one.toLowerCase() === child.name.toLowerCase()) || "";
-  const approver = child.approver || (instance?.approvers.length === 1 ? instance.approvers[0] : "");
+  // ChoreOps names no approver itself: with one parent the field is filled in.
+  const one = instance?.approvers.length === 1 ? instance.approvers[0] : "";
+  const approver = child.approver || one || (page.approverSuggestions.length === 1 ? page.approverSuggestions[0] : "");
   return { entry, user, approver };
 }
 
@@ -229,7 +231,13 @@ export class RewardEditor {
     else if (action === "r-delete") this.set({ confirmDelete: privilege });
     else if (action === "r-delete-yes") void this.remove(ctx, privilege);
     else if (action === "r-connect") void this.connect(ctx, element.dataset.child ?? "");
-    else if (action === "r-goto-children") {
+    else if (action === "r-approver") {
+      const child = page.children.find((one) => one.childId === element.dataset.child);
+      if (!child) return;
+      const current = childForm(this.state, page, child);
+      const next = { ...current, approver: element.dataset.name ?? "" };
+      this.set({ childForms: { ...this.state.childForms, [child.childId]: next }, error: undefined });
+    } else if (action === "r-goto-children") {
       const root = element.getRootNode() as ParentNode;
       root.querySelector?.("#rw-children")?.scrollIntoView({ behavior: "smooth", block: "start" });
     }

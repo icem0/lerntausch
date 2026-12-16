@@ -20,7 +20,7 @@
  * subentries are the one place where the configuration changes.
  */
 
-import { escapeHtml } from "./card-model";
+import { MODULE_VERSION, escapeHtml } from "./card-model";
 import { type PanelLabels } from "./panel-labels";
 import { type PanelResolution } from "./panel-model";
 import { renderApprovers, renderChildren, renderIssues, renderParents } from "./panel-pages";
@@ -126,7 +126,7 @@ export function renderPanel(view: PanelViewState): string {
   return `<style>${PANEL_STYLE}</style>
     <div class="panel">
       <div class="head">
-        <h1>${escapeHtml(strings.heading)}</h1>
+        <h1>${escapeHtml(strings.heading)} <span class="muted small">v${escapeHtml(MODULE_VERSION)}</span></h1>
         <button data-action="reload">${escapeHtml(strings.reload)}</button>
       </div>
       <p class="hint">${escapeHtml(strings.hint)}

@@ -8,6 +8,16 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
 
 ## [Unreleased]
 
+## [0.18.7] - 2026-12-16
+
+### Behoben
+
+- **Genehmiger wählen:** Die Eltern stehen jetzt als Knöpfe direkt neben dem Feld (antippen
+  genügt); die Vorschlagsliste eines Textfelds zeigt die Home-Assistant-App kaum an. Gibt es
+  nur ein Elternkonto, ist es schon eingetragen.
+- Die LernTausch-Seite zeigt ihre Version neben der Überschrift. So sieht man sofort, ob der
+  Browser noch eine alte Fassung zeigt.
+
 ## [0.18.6] - 2026-12-16
 
 ### Behoben
