@@ -8,6 +8,18 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-16
+
+### Geändert
+
+- **Integrationsseite aufgeräumt:** Dort stehen nur noch Kinder und Elternkonten. Aufgaben,
+  Aufgabensätze, Übungen und Belohnungen waren bisher Subentries und erschienen alle einzeln
+  auf der Seite; sie liegen jetzt in den Eintragsdaten und werden auf der LernTausch-Seite
+  verwaltet. Der Link „Aufgabe hinzufügen“ ist weg.
+- **Migration:** Beim Start werden vorhandene Aufgaben, Sätze, Übungen und Belohnungen einmalig
+  aus den Subentries in die Eintragsdaten übernommen. Nichts geht verloren, die Entitäten der
+  Kinder bleiben unberührt.
+
 ## [0.18.7] - 2026-12-16
 
 ### Behoben

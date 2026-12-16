@@ -21,6 +21,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from .config_import import SubentryWriter
+from .content_store import all_unique_ids, subentries_of
 from .logic import RULE_SUBENTRY_TYPE, TASK_SUBENTRY_TYPE
 from .logic.exercises import (
     EXERCISE_SUBENTRY_TYPE,
@@ -71,9 +72,9 @@ def migrate_rewards(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if entry.data.get(REWARD_VERSION_KEY, 1) >= REWARD_VERSION:
         return False
     writer = SubentryWriter(hass, entry)
-    tasks = {str(one.unique_id) for one in entry.get_subentries_of_type(TASK_SUBENTRY_TYPE)}
-    taken = [str(one.unique_id) for one in entry.subentries.values()]
-    for rule in list(entry.get_subentries_of_type(RULE_SUBENTRY_TYPE)):
+    tasks = {str(one.unique_id) for one in subentries_of(entry, TASK_SUBENTRY_TYPE)}
+    taken = all_unique_ids(entry)
+    for rule in list(subentries_of(entry, RULE_SUBENTRY_TYPE)):
         privilege = str(rule.data.get("privilege") or "")
         data = exercise_of_rule(rule.data, tasks)
         writer.remove(RULE_SUBENTRY_TYPE, str(rule.unique_id))

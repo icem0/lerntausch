@@ -91,8 +91,6 @@ from .flow_task_rule import (
 from .logic import (
     CHILD_SUBENTRY_TYPE,
     PARENT_SUBENTRY_TYPE,
-    REWARD_SUBENTRY_TYPE,
-    TASK_SUBENTRY_TYPE,
 )
 
 if TYPE_CHECKING:
@@ -138,27 +136,19 @@ class LernTauschConfigFlow(ConfigFlow, domain=DOMAIN):
         config_entry: ConfigEntry,
     ) -> dict[str, type[ConfigSubentryFlow]]:
         """
-        Offer core the subentry types the LernTausch panel cannot handle yet.
+        Offer core the subentry types of the integration page: children and parents.
 
-        Since v0.18.6 the integration page offers children, parents and tasks
-        written by hand -- nothing else. Rules, ChoreOps mappings and ChoreOps
-        rewards are made on the panel (its pages *Übungen* and *Belohnungen*),
-        and the cog of the entry leads there (``config_panel_domain``). Their
-        flows stay in the code: core lists a subentry of a type it is not
-        offered without its cog, and it can still be deleted from its menu.
+        Since v0.19.0 the integration page shows children and parents only.
+        Tasks, task sets, exercises and rewards are no subentries any more
+        (``content_store.py``): they are made and edited on the LernTausch
+        panel, and the cog of the entry leads there (``config_panel_domain``).
+        The flows of the other types stay in the code for their tests, but no
+        page offers them.
         """
         flows: dict[str, type[ConfigSubentryFlow]] = {
             CHILD_SUBENTRY_TYPE: LernTauschChildSubentryFlow,
             PARENT_SUBENTRY_TYPE: LernTauschParentSubentryFlow,
-            TASK_SUBENTRY_TYPE: LernTauschTaskSubentryFlow,
         }
-        # v0.18.6: the integration page offers only what the LernTausch panel
-        # cannot do yet. Rules, ChoreOps mappings and ChoreOps rewards live on
-        # the panel's pages (Übungen, Belohnungen) and are not offered here any
-        # more -- the cog of the entry leads to the panel. An old device action
-        # (``reward``) stays editable while one exists, no new one is offered.
-        if config_entry.get_subentries_of_type(REWARD_SUBENTRY_TYPE):
-            flows[REWARD_SUBENTRY_TYPE] = LernTauschRewardSubentryFlow
         return flows
 
     @staticmethod
@@ -236,8 +226,10 @@ class LernTauschConfigFlow(ConfigFlow, domain=DOMAIN):
         if title is None:
             return self._entry_form("reconfigure", user_input, {"base": "title_required"})
 
+        # Only the title changes: the entry's data also carries the stored
+        # tasks, sets, exercises and rewards and the migration markers.
         return self.async_update_reload_and_abort(
-            entry, data={"title": title}, title=title
+            entry, data={**current, "title": title}, title=title
         )
 
 

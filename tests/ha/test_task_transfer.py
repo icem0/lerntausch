@@ -24,6 +24,7 @@ from custom_components.lerntausch.const import (
     SERVICE_EXPORT_TASKS,
     SERVICE_IMPORT_TASKS,
 )
+from custom_components.lerntausch.content_store import remove_item, subentries_of
 from custom_components.lerntausch.coordinator import LernTauschCoordinator
 from custom_components.lerntausch.logic import TASK_SUBENTRY_TYPE, Child, State
 from custom_components.lerntausch.services import register_services
@@ -91,7 +92,7 @@ def _call(
 
 def _task_ids(entry: ConfigEntry) -> set[str]:
     """Return the ids of the entry's task subentries."""
-    return {str(sub.unique_id) for sub in entry.get_subentries_of_type(TASK_SUBENTRY_TYPE)}
+    return {str(sub.unique_id) for sub in subentries_of(entry, TASK_SUBENTRY_TYPE)}
 
 
 def test_the_actions_answer_with_a_response() -> None:
@@ -190,8 +191,8 @@ def test_export_and_import_round_trip_through_the_table() -> None:
     expect(len(exported["document"]["notes"]) == 3, "three notes")
     table = exported["csv"]
     expect(table.startswith("#separator:Semicolon\n#deck:Test\n"), "Anki-style headers")
-    for sub in entry.get_subentries_of_type(TASK_SUBENTRY_TYPE):
-        hass.config_entries.async_remove_subentry(entry, sub.subentry_id)
+    for sub in subentries_of(entry, TASK_SUBENTRY_TYPE):
+        remove_item(hass, entry, TASK_SUBENTRY_TYPE, sub.unique_id)
     summary = _call(hass, SERVICE_IMPORT_TASKS, {"document": table})
     expect(len(summary["created"]) == 3, "the table re-imports")
 

@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING
 from homeassistant.config_entries import ConfigSubentryFlow
 
 from .const import NOTIFY_SERVICE_KEY
+from .content_store import subentries_of
 from .flow_accounts import account_options, is_parent_account
 from .flow_errors import (
     CHILD_SCOPE,
@@ -134,7 +135,7 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
 
         configured = {
             subentry.unique_id
-            for subentry in self._get_entry().get_subentries_of_type(CHILD_SUBENTRY_TYPE)
+            for subentry in subentries_of(self._get_entry(), CHILD_SUBENTRY_TYPE)
         }
         if child_id in configured:
             return self.async_show_form(

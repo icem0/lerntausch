@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-SCENARIOS = ("scenario_entry.py", "scenario_task_tools.py")
+SCENARIOS = ("scenario_entry.py", "scenario_task_tools.py", "scenario_content.py")
 
 
 def _real_homeassistant_installed() -> bool:

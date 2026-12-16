@@ -40,6 +40,7 @@ from homeassistant.core import Context, SupportsResponse
 from homeassistant.exceptions import ServiceValidationError
 
 from custom_components.lerntausch.const import DOMAIN
+from custom_components.lerntausch.content_store import subentries_of
 from custom_components.lerntausch.coordinator import LernTauschCoordinator
 from custom_components.lerntausch.logic import (
     CHILD_SUBENTRY_TYPE,
@@ -190,7 +191,7 @@ def test_a_document_that_is_no_plain_json_is_refused() -> None:
     entry = _setup(hass)
     hass.config_entries.async_update_subentry(
         entry,
-        entry.get_subentries_of_type(TASK_SUBENTRY_TYPE)[0],
+        subentries_of(entry, TASK_SUBENTRY_TYPE)[0],
         data={"kind": "math", "payload": {"question": "7 + 4 = ?", "operands": (7, 4)}},
     )
     with pytest.raises(ServiceValidationError, match="plain JSON"):

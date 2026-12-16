@@ -48,6 +48,7 @@ from homeassistant.exceptions import ServiceValidationError
 
 from custom_components.lerntausch import const
 from custom_components.lerntausch.const import DOMAIN, MAX_GRADE, MIN_GRADE
+from custom_components.lerntausch.content_store import subentries_of
 from custom_components.lerntausch.coordinator import LernTauschCoordinator
 from custom_components.lerntausch.logic import (
     CATALOG_SUBJECTS,
@@ -98,7 +99,7 @@ class _BrokenCoordinator(LernTauschCoordinator):
 
 def _task_subentries(entry: ConfigEntry) -> list[ConfigSubentry]:
     """Return the ``task`` subentries of an entry (core's own view)."""
-    return entry.get_subentries_of_type(TASK_SUBENTRY_TYPE)
+    return subentries_of(entry, TASK_SUBENTRY_TYPE)
 
 
 def _setup(hass: HomeAssistant) -> tuple[ConfigEntry, LernTauschCoordinator]:
@@ -127,7 +128,7 @@ def _setup(hass: HomeAssistant) -> tuple[ConfigEntry, LernTauschCoordinator]:
 def _task_ids(entry: ConfigEntry) -> tuple[str, ...]:
     """Return the ``unique_id`` of every ``task`` subentry of an entry."""
     return tuple(
-        str(subentry.unique_id) for subentry in entry.get_subentries_of_type(TASK_SUBENTRY_TYPE)
+        str(subentry.unique_id) for subentry in subentries_of(entry, TASK_SUBENTRY_TYPE)
     )
 
 

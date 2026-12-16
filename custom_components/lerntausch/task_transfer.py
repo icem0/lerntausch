@@ -24,6 +24,7 @@ from typing import TYPE_CHECKING
 from homeassistant.exceptions import ServiceValidationError
 
 from .config_import import SubentryWriter
+from .content_store import subentries_of
 from .coordinator_config import configured_tasks
 from .logic.task_exchange import document_from_tasks, tasks_from_document
 from .logic.task_exchange_csv import FORMAT_CSV, document_to_table, task_document_from_text
@@ -101,7 +102,7 @@ async def import_tasks(  # noqa: PLR0913 -- the call's fields, spelled out
     except ValueError as err:
         raise ServiceValidationError(str(err)) from err
     existing = {
-        str(subentry.unique_id) for subentry in entry.get_subentries_of_type(TASK_SUBENTRY_TYPE)
+        str(subentry.unique_id) for subentry in subentries_of(entry, TASK_SUBENTRY_TYPE)
     }
     ids = [task.task_id for task in tasks]
     summary: dict[str, object] = {
@@ -145,7 +146,7 @@ async def set_task_image(
     """
     subentry = next(
         (
-            one for one in entry.get_subentries_of_type(TASK_SUBENTRY_TYPE)
+            one for one in subentries_of(entry, TASK_SUBENTRY_TYPE)
             if str(one.unique_id) == task_id
         ),
         None,

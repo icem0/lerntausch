@@ -2,10 +2,9 @@
 The config-entry derivation of the LernTausch coordinator (AP42, parents AP55).
 
 The coordinator owns the state of an entry, but **what the entry configures**
-lives in its config subentries: the children, the tasks and the rules -- and,
-since AP55, the **parents**. These helpers read them through core's public
-``ConfigSubentry`` attributes and hand the result to the logic layer, which
-knows the shapes.
+lives in its config subentries (children, since AP55 parents) and, since
+v0.19.0, in the content stored in the entry's data (tasks, sets, rules, ...).
+``content_store.subentries_of`` reads both and hands the result on.
 
 They live in their own module because ``coordinator.py`` had grown past the
 repository's 400-line budget.
@@ -29,6 +28,7 @@ from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
 from .const import MIN_GRADE, STORAGE_VERSION
+from .content_store import subentries_of
 from .flow_approvers import child_account_ids
 from .logic import (
     CHILD_SUBENTRY_TYPE,
@@ -121,7 +121,7 @@ def configured_children(
     the data reaches the logic layer: the model knows the person's data only and
     refuses every other key.
     """
-    subentries = entry.get_subentries_of_type(CHILD_SUBENTRY_TYPE)
+    subentries = subentries_of(entry, CHILD_SUBENTRY_TYPE)
     if not subentries:
         return None
     pairs = tuple(
@@ -142,7 +142,7 @@ def configured_tasks(entry: ConfigEntry) -> tuple[Task, ...] | None:
     recorded result still needs is a decision
     :func:`logic.rules.reconcile_tasks_and_rules` makes jointly with the rules.
     """
-    subentries = entry.get_subentries_of_type(TASK_SUBENTRY_TYPE)
+    subentries = subentries_of(entry, TASK_SUBENTRY_TYPE)
     if not subentries:
         return None
     pairs = tuple((subentry.unique_id, subentry.data) for subentry in subentries)
@@ -162,7 +162,7 @@ def configured_rules(
     fallback chain subentry → stored rule → entry options → ``const.py``, which
     :func:`logic.rules.rule_from_subentry` applies. Nothing here clamps a value.
     """
-    subentries = entry.get_subentries_of_type(RULE_SUBENTRY_TYPE)
+    subentries = subentries_of(entry, RULE_SUBENTRY_TYPE)
     if not subentries:
         return None
     pairs = tuple((subentry.unique_id, subentry.data) for subentry in subentries)
@@ -185,7 +185,7 @@ def configured_parents(entry: ConfigEntry) -> tuple[Parent, ...] | None:
     target and the two switches. It grants no right and reaches no stored
     ``State``, so a ``Parent`` is never a model of the document.
     """
-    subentries = entry.get_subentries_of_type(PARENT_SUBENTRY_TYPE)
+    subentries = subentries_of(entry, PARENT_SUBENTRY_TYPE)
     if not subentries:
         return None
     pairs = tuple((subentry.unique_id, subentry.data) for subentry in subentries)
@@ -204,7 +204,7 @@ def configured_rewards(entry: ConfigEntry) -> tuple[Reward, ...] | None:
     dropped rather than raising: the entry has to load, and the coordinator
     reports how many subentries it could not read.
     """
-    subentries = entry.get_subentries_of_type(REWARD_SUBENTRY_TYPE)
+    subentries = subentries_of(entry, REWARD_SUBENTRY_TYPE)
     if not subentries:
         return None
     pairs = tuple(
@@ -226,7 +226,7 @@ def configured_choreops_rewards(
     subentry the entry cannot make sense of is dropped rather than raising: the
     entry has to load, and the coordinator reports how many it could not read.
     """
-    subentries = entry.get_subentries_of_type(CHOREOPS_REWARD_SUBENTRY_TYPE)
+    subentries = subentries_of(entry, CHOREOPS_REWARD_SUBENTRY_TYPE)
     if not subentries:
         return None
     pairs = tuple(
@@ -248,7 +248,7 @@ def configured_choreops_links(entry: ConfigEntry) -> tuple[ChoreOpsLink, ...] | 
     dropped rather than raising: the entry has to load, and the coordinator
     reports how many subentries it could not read.
     """
-    subentries = entry.get_subentries_of_type(CHOREOPS_SUBENTRY_TYPE)
+    subentries = subentries_of(entry, CHOREOPS_SUBENTRY_TYPE)
     if not subentries:
         return None
     pairs = tuple(
@@ -286,7 +286,7 @@ def apply_choreops_links(
         for link in configured
         if link.privilege and link.privilege not in known_privileges
     ]
-    unreadable = len(entry.get_subentries_of_type(CHOREOPS_SUBENTRY_TYPE)) - len(configured)
+    unreadable = len(subentries_of(entry, CHOREOPS_SUBENTRY_TYPE)) - len(configured)
     if unreadable:
         issues.append(f"choreops_link_unreadable: {unreadable} subentries")
     return configured, tuple(issues)
@@ -334,7 +334,7 @@ async def apply_parents(
             admins,
         )
     )
-    unreadable = len(entry.get_subentries_of_type(PARENT_SUBENTRY_TYPE)) - len(configured)
+    unreadable = len(subentries_of(entry, PARENT_SUBENTRY_TYPE)) - len(configured)
     if unreadable:
         issues.append(f"parent_subentry_unreadable: {unreadable} subentries")
     coordinator.parents = kept

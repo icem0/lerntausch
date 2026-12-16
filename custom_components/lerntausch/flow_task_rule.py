@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 
 from homeassistant.config_entries import ConfigSubentryFlow
 
+from .content_store import subentries_of
 from .flow_errors import RULE_SCOPE, TASK_SCOPE, form_errors
 from .flow_rule_schema import rule_schema
 from .flow_schemas import (
@@ -86,7 +87,7 @@ class LernTauschTaskSubentryFlow(ConfigSubentryFlow):
 
         configured = {
             subentry.unique_id
-            for subentry in self._get_entry().get_subentries_of_type(TASK_SUBENTRY_TYPE)
+            for subentry in subentries_of(self._get_entry(), TASK_SUBENTRY_TYPE)
         }
         if task_id in configured:
             return self.async_show_form(
@@ -158,7 +159,7 @@ class LernTauschRuleSubentryFlow(ConfigSubentryFlow):
     def _privilege_options(self, entry: ConfigEntry) -> list[tuple[str, str]]:
         """Return the ``(privilege, label)`` pairs the entry's rules already use."""
         seen: list[tuple[str, str]] = []
-        for subentry in entry.get_subentries_of_type(RULE_SUBENTRY_TYPE):
+        for subentry in subentries_of(entry, RULE_SUBENTRY_TYPE):
             privilege = str(subentry.data.get(PRIVILEGE_KEY, ""))
             if privilege and privilege not in {value for value, _ in seen}:
                 seen.append((privilege, privilege))
@@ -167,7 +168,7 @@ class LernTauschRuleSubentryFlow(ConfigSubentryFlow):
     def _task_options(self, entry: ConfigEntry) -> list[tuple[str, str]]:
         """Return the ``(task id, question)`` pairs of the entry's task subentries."""
         seen: list[tuple[str, str]] = []
-        for subentry in entry.get_subentries_of_type(TASK_SUBENTRY_TYPE):
+        for subentry in subentries_of(entry, TASK_SUBENTRY_TYPE):
             task_id = str(subentry.unique_id)
             question = str(subentry.data.get(QUESTION_KEY, "") or task_id)
             seen.append((task_id, question))
@@ -199,7 +200,7 @@ class LernTauschRuleSubentryFlow(ConfigSubentryFlow):
             )
 
         configured = {
-            subentry.unique_id for subentry in entry.get_subentries_of_type(RULE_SUBENTRY_TYPE)
+            subentry.unique_id for subentry in subentries_of(entry, RULE_SUBENTRY_TYPE)
         }
         if rule_id in configured:
             return self.async_show_form(
@@ -212,7 +213,7 @@ class LernTauschRuleSubentryFlow(ConfigSubentryFlow):
             )
         privileges = {
             str(subentry.data.get(PRIVILEGE_KEY, ""))
-            for subentry in entry.get_subentries_of_type(RULE_SUBENTRY_TYPE)
+            for subentry in subentries_of(entry, RULE_SUBENTRY_TYPE)
         }
         if str(data[PRIVILEGE_KEY]) in privileges:
             return self.async_show_form(

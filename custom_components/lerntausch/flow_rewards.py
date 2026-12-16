@@ -40,6 +40,7 @@ import probatio
 from homeassistant.config_entries import ConfigSubentryFlow
 from homeassistant.helpers import selector
 
+from .content_store import subentries_of
 from .flow_errors import REWARD_SCOPE, form_errors
 from .flow_selectors import text_selector
 from .logic import (
@@ -203,7 +204,7 @@ class LernTauschRewardSubentryFlow(ConfigSubentryFlow):
     def _privilege_options(self, entry: ConfigEntry) -> list[tuple[str, str]]:
         """Return the ``(privilege, label)`` pairs the entry's rules already unlock."""
         seen: list[tuple[str, str]] = []
-        for subentry in entry.get_subentries_of_type(RULE_SUBENTRY_TYPE):
+        for subentry in subentries_of(entry, RULE_SUBENTRY_TYPE):
             privilege = str(subentry.data.get(PRIVILEGE_KEY, ""))
             if privilege and privilege not in {value for value, _ in seen}:
                 seen.append((privilege, privilege))
@@ -231,7 +232,7 @@ class LernTauschRewardSubentryFlow(ConfigSubentryFlow):
 
         configured = subentry_keys(
             REWARD_SUBENTRY_TYPE,
-            entry.get_subentries_of_type(REWARD_SUBENTRY_TYPE),
+            subentries_of(entry, REWARD_SUBENTRY_TYPE),
         )
         if privilege in configured:
             return self.async_show_form(
@@ -283,7 +284,7 @@ class LernTauschRewardSubentryFlow(ConfigSubentryFlow):
         if privilege != subentry_key(
             REWARD_SUBENTRY_TYPE, subentry.unique_id
         ) and privilege in subentry_keys(
-            REWARD_SUBENTRY_TYPE, entry.get_subentries_of_type(REWARD_SUBENTRY_TYPE)
+            REWARD_SUBENTRY_TYPE, subentries_of(entry, REWARD_SUBENTRY_TYPE)
         ):
             return self.async_show_form(
                 step_id="reconfigure",

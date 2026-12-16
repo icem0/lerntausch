@@ -19,6 +19,7 @@ from homeassistant.exceptions import ServiceValidationError
 
 from custom_components.lerntausch.assignment_migration import migrate_assignment
 from custom_components.lerntausch.const import DOMAIN
+from custom_components.lerntausch.content_store import subentries_of
 from custom_components.lerntausch.coordinator import LernTauschCoordinator
 from custom_components.lerntausch.logic import (
     CHILD_SUBENTRY_TYPE,
@@ -63,7 +64,7 @@ def _entry(hass: HomeAssistant) -> ConfigEntry:
 
 
 def _data(entry: ConfigEntry, kind: str) -> dict[str, dict[str, object]]:
-    return {str(one.unique_id): dict(one.data) for one in entry.get_subentries_of_type(kind)}
+    return {str(one.unique_id): dict(one.data) for one in subentries_of(entry, kind)}
 
 
 def test_a_rule_becomes_a_reward_and_an_exercise() -> None:

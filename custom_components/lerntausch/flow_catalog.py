@@ -33,9 +33,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from homeassistant.config_entries import ConfigSubentry
 from homeassistant.exceptions import ServiceValidationError
 
+from .content_store import subentries_of
 from .logic import (
     TASK_SUBENTRY_TYPE,
     catalog_for,
@@ -99,9 +99,13 @@ async def import_catalog_tasks(
     limit = _int_of(filters, "limit")
     configured = {
         str(subentry.unique_id)
-        for subentry in entry.get_subentries_of_type(TASK_SUBENTRY_TYPE)
+        for subentry in subentries_of(entry, TASK_SUBENTRY_TYPE)
     }
-    added: list[ConfigSubentry] = []
+    from .config_import import SubentryWriter
+    from .task_admin import add_tasks_to_set
+
+    writer = SubentryWriter(hass, entry)
+    added: list[str] = []
     for record in catalog_for(
         grade=grade,
         school_type=_text_of(filters, "school_type"),
@@ -113,49 +117,16 @@ async def import_catalog_tasks(
         if task_id in configured:
             continue
         data = normalise_task_data(task_to_subentry(task_from_catalog(record)))
-        subentry = ConfigSubentry(
-            data=data,
-            subentry_type=TASK_SUBENTRY_TYPE,
-            title=task_title(data),
-            unique_id=task_id,
-        )
-        hass.config_entries.async_add_subentry(entry, subentry)
-        added.append(subentry)
+        writer.write(TASK_SUBENTRY_TYPE, task_id, data, task_title(data))
+        added.append(task_id)
     if not added:
         return ()
     # v0.16.0: a new task always lands in a set -- here "Allgemein".
-    from .config_import import SubentryWriter
-    from .task_admin import add_tasks_to_set
-
-    add_tasks_to_set(
-        SubentryWriter(hass, entry), entry, None, None, [str(one.unique_id) for one in added]
-    )
+    add_tasks_to_set(writer, entry, None, None, added)
     try:
         await coordinator.async_update(entry)
     except Exception as err:
-        await _rollback(hass, entry, added, coordinator)
+        await writer.undo(coordinator)
         msg = f"services: importing the catalog for the entry {entry.title!r} failed: {err}"
         raise ServiceValidationError(msg) from err
-    return tuple(str(subentry.unique_id) for subentry in added)
-
-
-async def _rollback(
-    hass: HomeAssistant,
-    entry: ConfigEntry,
-    added: list[ConfigSubentry],
-    coordinator: LernTauschCoordinator,
-) -> None:
-    """
-    Remove the subentries an import added, best effort.
-
-    The reload is what makes a written subentry visible, so a failing reload
-    leaves a configuration the runtime does not know about. Removal goes back
-    through the ``subentry_id`` core assigned; a rollback that itself fails is
-    not reported -- it must not mask the reason of the first failure.
-    """
-    for subentry in reversed(added):
-        hass.config_entries.async_remove_subentry(entry, subentry.subentry_id)
-    try:
-        await coordinator.async_update(entry)
-    except Exception:
-        return
+    return tuple(added)

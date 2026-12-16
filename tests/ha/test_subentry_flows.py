@@ -35,6 +35,7 @@ from custom_components.lerntausch.config_flow import (
     LernTauschRuleSubentryFlow,
     LernTauschTaskSubentryFlow,
 )
+from custom_components.lerntausch.content_store import subentries_of
 from custom_components.lerntausch.logic import (
     EXPIRY_MINUTES_KEY,
     KIND_KEY,
@@ -121,7 +122,7 @@ def test_task_user_step_adds_one_task() -> None:
     )
     hass.config_entries.async_add_subentry(entry, subentry)
     expect(
-        entry.get_subentries_of_type(TASK_SUBENTRY_TYPE) == [subentry],
+        subentries_of(entry, TASK_SUBENTRY_TYPE) == [subentry],
         "core holds a task subentry",
     )
 
@@ -160,7 +161,7 @@ def test_task_rejects_a_duplicate_task_id() -> None:
     expect(
         step["errors"]["base"] == "already_configured", "the configured id is reported"
     )
-    expect(len(entry.get_subentries_of_type(TASK_SUBENTRY_TYPE)) == 1, "still one task")
+    expect(len(subentries_of(entry, TASK_SUBENTRY_TYPE)) == 1, "still one task")
 
 
 def test_task_rejects_a_malformed_form() -> None:
@@ -207,7 +208,7 @@ def test_task_removal_is_cores_own() -> None:
         "core drives removal of a subentry",
     )
     hass.config_entries.async_remove_subentry(entry, subentry.subentry_id)
-    expect(entry.get_subentries_of_type(TASK_SUBENTRY_TYPE) == [], "the task is gone")
+    expect(subentries_of(entry, TASK_SUBENTRY_TYPE) == [], "the task is gone")
     with pytest.raises(UnknownSubEntry):
         hass.config_entries.async_remove_subentry(entry, subentry.subentry_id)
 
@@ -298,7 +299,7 @@ def test_rule_rejects_a_second_rule_for_one_privilege() -> None:
         step["errors"]["base"] == "privilege_taken",
         "the privilege one rule already unlocks is reported",
     )
-    expect(len(entry.get_subentries_of_type(RULE_SUBENTRY_TYPE)) == 1, "still one rule")
+    expect(len(subentries_of(entry, RULE_SUBENTRY_TYPE)) == 1, "still one rule")
 
 
 def test_rule_budgets_are_not_capped() -> None:
@@ -339,6 +340,6 @@ def test_rule_removal_is_cores_own() -> None:
     hass, entry, subentry = enrolled(rule_flow, {PRIVILEGE_KEY: "bed", TASK_IDS_KEY: ["t1"]})
     expect(not hasattr(LernTauschRuleSubentryFlow, "async_step_remove"), "core drives removal")
     hass.config_entries.async_remove_subentry(entry, subentry.subentry_id)
-    expect(entry.get_subentries_of_type(RULE_SUBENTRY_TYPE) == [], "the rule is gone")
+    expect(subentries_of(entry, RULE_SUBENTRY_TYPE) == [], "the rule is gone")
     with pytest.raises(UnknownSubEntry):
         hass.config_entries.async_remove_subentry(entry, subentry.subentry_id)

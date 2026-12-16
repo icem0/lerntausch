@@ -13,6 +13,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
+from .content_store import subentries_of
 from .logic import (
     TASK_SET_SUBENTRY_TYPE,
     State,
@@ -29,7 +30,7 @@ __all__ = ["configured_task_sets", "derive_exercises", "derive_task_sets"]
 
 def configured_task_sets(entry: ConfigEntry) -> tuple[TaskSet, ...]:
     """Return the task sets an entry's ``task_set`` subentries configure."""
-    subentries = entry.get_subentries_of_type(TASK_SET_SUBENTRY_TYPE)
+    subentries = subentries_of(entry, TASK_SET_SUBENTRY_TYPE)
     pairs = tuple((subentry.unique_id, subentry.data) for subentry in subentries)
     return task_sets_from_subentries(pairs)
 
@@ -52,7 +53,7 @@ def derive_exercises(state: State, entry: ConfigEntry) -> tuple[State, tuple[str
     """Return ``state`` with the entry's exercises (v0.17.0), plus a note for an unreadable one."""
     from .logic.exercises import EXERCISE_SUBENTRY_TYPE, exercises_from_subentries
 
-    subentries = entry.get_subentries_of_type(EXERCISE_SUBENTRY_TYPE)
+    subentries = subentries_of(entry, EXERCISE_SUBENTRY_TYPE)
     try:
         exercises = exercises_from_subentries((one.unique_id, one.data) for one in subentries)
     except ValueError as err:

@@ -25,6 +25,7 @@ from typing import TYPE_CHECKING
 
 from .choreops_report import report_choreops_transition
 from .choreops_reward_runner import run_choreops_reward_actions
+from .content_store import subentries_of
 from .coordinator_config import configured_choreops_rewards, configured_rewards
 from .logic import CHOREOPS_REWARD_SUBENTRY_TYPE, REWARD_SUBENTRY_TYPE, ChoreOpsReward, Reward
 from .reward_runner import run_reward_actions
@@ -53,7 +54,7 @@ def known_privileges(state: State, entry: ConfigEntry) -> set[str]:
     neither defines is worth a note.
     """
     names = {rule.privilege for rule in state.rules}
-    for one in entry.get_subentries_of_type(_REWARD_DEF_SUBENTRY_TYPE):
+    for one in subentries_of(entry, _REWARD_DEF_SUBENTRY_TYPE):
         name = str(one.data.get("name") or "").strip()
         if name:
             names.add(name)
@@ -89,7 +90,7 @@ def apply_rewards(
     if configured is None:
         return (), ()
     issues = _unknown_privilege_notes(configured, privileges, "reward_privilege_unknown")
-    unreadable = len(entry.get_subentries_of_type(REWARD_SUBENTRY_TYPE)) - len(configured)
+    unreadable = len(subentries_of(entry, REWARD_SUBENTRY_TYPE)) - len(configured)
     if unreadable:
         issues.append(f"reward_subentry_unreadable: {unreadable} subentries")
     return configured, tuple(issues)
@@ -115,7 +116,7 @@ def apply_choreops_rewards(
         privileges,
         "choreops_reward_privilege_unknown",
     )
-    unreadable = len(entry.get_subentries_of_type(CHOREOPS_REWARD_SUBENTRY_TYPE)) - len(
+    unreadable = len(subentries_of(entry, CHOREOPS_REWARD_SUBENTRY_TYPE)) - len(
         configured,
     )
     if unreadable:

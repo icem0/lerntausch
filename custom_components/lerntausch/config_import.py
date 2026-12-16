@@ -34,11 +34,12 @@ lockouts are not in the document, so they stay what they are.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigSubentry
 from homeassistant.exceptions import ServiceValidationError
 
+from .content_store import CONTENT_TYPES, ContentItem, remove_item, subentries_of, write_item
 from .logic.children import CHILD_SUBENTRY_TYPE, HA_USER_ID_KEY, NAME_KEY
 from .logic.config_document_csv import document_from_text
 from .logic.config_document_import import ExistingConfig, plan_import
@@ -68,13 +69,13 @@ class _Writer:
         """Bind the writer to the entry it writes into."""
         self.hass = hass
         self.entry = entry
-        self.created: list[ConfigSubentry] = []
-        self.changed: list[tuple[ConfigSubentry, dict[str, object], str]] = []
-        self.removed: list[ConfigSubentry] = []
+        self.created: list[Any] = []
+        self.changed: list[tuple[Any, dict[str, object], str]] = []
+        self.removed: list[Any] = []
 
-    def _existing(self, subentry_type: str, unique_id: str) -> ConfigSubentry | None:
-        """Return the subentry of that type with that id, or ``None``."""
-        for subentry in self.entry.get_subentries_of_type(subentry_type):
+    def _existing(self, subentry_type: str, unique_id: str) -> Any:
+        """Return the record of that type with that id, or ``None``."""
+        for subentry in subentries_of(self.entry, subentry_type):
             if subentry.unique_id == unique_id:
                 return subentry
         return None
@@ -86,8 +87,16 @@ class _Writer:
         data: dict[str, object],
         title: str,
     ) -> None:
-        """Create the subentry, or update the one that is already there."""
+        """Create the record, or update the one that is already there."""
         subentry = self._existing(subentry_type, unique_id)
+        if subentry_type in CONTENT_TYPES:
+            # v0.19.0: tasks, sets, exercises and rewards are no subentries.
+            write_item(self.hass, self.entry, subentry_type, unique_id, data, title)
+            if subentry is None:
+                self.created.append(_item(subentry_type, unique_id, data, title))
+            else:
+                self.changed.append((subentry, dict(subentry.data), subentry.title))
+            return
         if subentry is None:
             subentry = ConfigSubentry(
                 data=data,
@@ -107,36 +116,71 @@ class _Writer:
         )
 
     def remove(self, subentry_type: str, unique_id: str) -> bool:
-        """Remove the subentry of that type with that id; ``False`` when there is none."""
+        """Remove the record of that type with that id; ``False`` when there is none."""
         subentry = self._existing(subentry_type, unique_id)
         if subentry is None:
             return False
-        self.hass.config_entries.async_remove_subentry(self.entry, subentry.subentry_id)
+        if subentry_type in CONTENT_TYPES:
+            remove_item(self.hass, self.entry, subentry_type, str(unique_id))
+        else:
+            self.hass.config_entries.async_remove_subentry(self.entry, subentry.subentry_id)
         self.removed.append(subentry)
         return True
 
     async def undo(self, coordinator: LernTauschCoordinator) -> None:
         """
-        Take the written subentries back off, best effort.
+        Take the written records back off, best effort.
 
         A rollback that itself fails is not reported -- it must not mask the
         reason of the first failure.
         """
         try:
             for subentry in reversed(self.created):
-                self.hass.config_entries.async_remove_subentry(self.entry, subentry.subentry_id)
+                if subentry.subentry_type in CONTENT_TYPES:
+                    remove_item(
+                        self.hass, self.entry, subentry.subentry_type, str(subentry.unique_id)
+                    )
+                else:
+                    self.hass.config_entries.async_remove_subentry(
+                        self.entry, subentry.subentry_id
+                    )
             for subentry, data, title in self.changed:
-                self.hass.config_entries.async_update_subentry(
-                    self.entry,
-                    subentry,
-                    data=data,
-                    title=title,
-                )
+                if subentry.subentry_type in CONTENT_TYPES:
+                    write_item(
+                        self.hass,
+                        self.entry,
+                        subentry.subentry_type,
+                        str(subentry.unique_id),
+                        data,
+                        title,
+                    )
+                else:
+                    self.hass.config_entries.async_update_subentry(
+                        self.entry,
+                        subentry,
+                        data=data,
+                        title=title,
+                    )
             for subentry in self.removed:
-                self.hass.config_entries.async_add_subentry(self.entry, subentry)
+                if subentry.subentry_type in CONTENT_TYPES:
+                    write_item(
+                        self.hass,
+                        self.entry,
+                        subentry.subentry_type,
+                        str(subentry.unique_id),
+                        subentry.data,
+                        subentry.title,
+                    )
+                else:
+                    self.hass.config_entries.async_add_subentry(self.entry, subentry)
             await coordinator.async_update(self.entry)
         except Exception:
             return
+
+
+def _item(kind: str, unique_id: str, data: dict[str, object], title: str) -> ContentItem:
+    """Return the record a content write created (what its undo removes)."""
+    return ContentItem(subentry_type=kind, unique_id=unique_id, title=title, data=data)
 
 
 #: The writer with its undo, shared with the task import of **AP81**.
@@ -152,16 +196,16 @@ def _existing(entry: ConfigEntry) -> ExistingConfig:
     """
     task_ids = {
         str(subentry.unique_id)
-        for subentry in entry.get_subentries_of_type(TASK_SUBENTRY_TYPE)
+        for subentry in subentries_of(entry, TASK_SUBENTRY_TYPE)
     }
     child_accounts = {
         str(subentry.unique_id): str(subentry.data[HA_USER_ID_KEY])
-        for subentry in entry.get_subentries_of_type(CHILD_SUBENTRY_TYPE)
+        for subentry in subentries_of(entry, CHILD_SUBENTRY_TYPE)
         if subentry.data.get(HA_USER_ID_KEY)
     }
     rule_privileges = {
         str(subentry.unique_id): str(subentry.data[PRIVILEGE_KEY])
-        for subentry in entry.get_subentries_of_type(RULE_SUBENTRY_TYPE)
+        for subentry in subentries_of(entry, RULE_SUBENTRY_TYPE)
         if subentry.data.get(PRIVILEGE_KEY)
     }
     return ExistingConfig(

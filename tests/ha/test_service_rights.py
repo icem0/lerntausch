@@ -35,6 +35,7 @@ from homeassistant.core import Context
 from homeassistant.exceptions import ServiceValidationError
 
 from custom_components.lerntausch.const import DOMAIN
+from custom_components.lerntausch.content_store import subentries_of
 from custom_components.lerntausch.coordinator import LernTauschCoordinator
 from custom_components.lerntausch.logic import (
     CHILD_SUBENTRY_TYPE,
@@ -369,7 +370,7 @@ def test_link_child_refuses_an_account_that_is_already_taken() -> None:
         )
     links = {
         subentry.unique_id: subentry.data.get(HA_USER_ID_KEY)
-        for subentry in entry.get_subentries_of_type(CHILD_SUBENTRY_TYPE)
+        for subentry in subentries_of(entry, CHILD_SUBENTRY_TYPE)
     }
     expect(links == {"c1": ADA.id, "c2": BO.id}, "the configuration is unchanged")
 
@@ -387,7 +388,7 @@ def test_link_child_writes_the_link_of_a_free_account() -> None:
         ADMIN.id,
     )
     subentry = next(
-        s for s in entry.get_subentries_of_type(CHILD_SUBENTRY_TYPE) if s.unique_id == "c2"
+        s for s in subentries_of(entry, CHILD_SUBENTRY_TYPE) if s.unique_id == "c2"
     )
     expect(subentry.data.get(HA_USER_ID_KEY) == "u-c3", "the link was written")
 
@@ -413,6 +414,6 @@ def test_a_failing_reload_rolls_the_link_back() -> None:
             ADMIN.id,
         )
     subentry = next(
-        s for s in entry.get_subentries_of_type(CHILD_SUBENTRY_TYPE) if s.unique_id == "c2"
+        s for s in subentries_of(entry, CHILD_SUBENTRY_TYPE) if s.unique_id == "c2"
     )
     expect(subentry.data.get(HA_USER_ID_KEY) == BO.id, "the old link is back")

@@ -25,6 +25,7 @@ from custom_components.lerntausch.assignment_migration import (
     migrate_assignment,
 )
 from custom_components.lerntausch.const import DOMAIN
+from custom_components.lerntausch.content_store import subentries_of
 from custom_components.lerntausch.coordinator import LernTauschCoordinator
 from custom_components.lerntausch.logic import (
     CHILD_SUBENTRY_TYPE,
@@ -77,11 +78,11 @@ def _entry(hass: HomeAssistant, **anna: object) -> ConfigEntry:
 
 def _sets(entry: ConfigEntry) -> dict[str, dict[str, object]]:
     return {str(one.unique_id): dict(one.data)
-            for one in entry.get_subentries_of_type(TASK_SET_SUBENTRY_TYPE)}
+            for one in subentries_of(entry, TASK_SET_SUBENTRY_TYPE)}
 
 
 def _child_data(entry: ConfigEntry, child_id: str) -> dict[str, object]:
-    for one in entry.get_subentries_of_type(CHILD_SUBENTRY_TYPE):
+    for one in subentries_of(entry, CHILD_SUBENTRY_TYPE):
         if one.unique_id == child_id:
             return dict(one.data)
     raise AssertionError(child_id)

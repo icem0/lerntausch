@@ -23,6 +23,7 @@ from homeassistant.core import SupportsResponse
 from homeassistant.exceptions import ServiceValidationError
 
 from custom_components.lerntausch.const import DOMAIN
+from custom_components.lerntausch.content_store import subentries_of
 from custom_components.lerntausch.coordinator import LernTauschCoordinator
 from custom_components.lerntausch.logic import TASK_SUBENTRY_TYPE, Child, State
 from custom_components.lerntausch.services import register_services
@@ -81,7 +82,7 @@ def _ws(hass: HomeAssistant, user: User, command: str, **fields: object) -> obje
 
 
 def _payload(entry: ConfigEntry, task_id: str) -> dict[str, object]:
-    for subentry in entry.get_subentries_of_type(TASK_SUBENTRY_TYPE):
+    for subentry in subentries_of(entry, TASK_SUBENTRY_TYPE):
         if subentry.unique_id == task_id:
             return dict(subentry.data["payload"])
     raise AssertionError(task_id)
@@ -170,7 +171,7 @@ def test_the_generator_answers_a_checked_preview(tmp_path: Path) -> None:
     expect("same question" in calls[1]["instructions"], "the problems went back")
     expect("exactly 1 tasks" in calls[1]["instructions"], "only the missing task")
     expect(len({note["id"] for note in notes}) == 2, "unique ids")
-    expect({str(s.unique_id) for s in entry.get_subentries_of_type(TASK_SUBENTRY_TYPE)}
+    expect({str(s.unique_id) for s in subentries_of(entry, TASK_SUBENTRY_TYPE)}
            == {"rechnen-7x8"}, "a preview writes nothing")
     imported = _ws(hass, ADMIN, CMD_IMPORT_TASKS, document=json.dumps(result["document"]))
     expect(imported["tasks"] == 2, f"the preview imports: {imported}")
