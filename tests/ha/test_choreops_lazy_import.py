@@ -102,10 +102,10 @@ def test_the_config_flow_loads_when_the_choreops_check_fails() -> None:
     )
 
 
-def test_the_choreops_menu_points_come_with_choreops() -> None:
-    """With a ChoreOps instance both ChoreOps menu points are offered."""
+def test_the_choreops_menu_points_stay_on_the_panel() -> None:
+    """Even with ChoreOps the integration page offers no ChoreOps menu point (v0.18.6)."""
     hass = HomeAssistant()
     entry = _entry_with_choreops(hass)
     flows = LernTauschConfigFlow.async_get_supported_subentry_types(entry)
-    expect(CHOREOPS_SUBENTRY_TYPE in flows, "the mapping is offered")
-    expect(CHOREOPS_REWARD_SUBENTRY_TYPE in flows, "the ChoreOps reward is offered")
+    expect(CHOREOPS_SUBENTRY_TYPE not in flows, "the mapping is made on the panel")
+    expect(CHOREOPS_REWARD_SUBENTRY_TYPE not in flows, "the ChoreOps reward is made on the panel")

@@ -48,6 +48,8 @@ export interface RewardPageStrings {
   rwConnected: string;
   /** %name% is replaced. */
   rwMissingChild: string;
+  rwGotoChildren: string;
+  rwNeedApprover: string;
   rwNoChoreops: string;
   rwChoreopsEmpty: string;
   rwDetails: string;
@@ -88,17 +90,24 @@ export const REWARDS_DE: RewardPageStrings = {
   rwChildrenTitle: "Kinder mit ChoreOps verbinden",
   rwChildrenHint:
     "ChoreOps bucht eine Belohnung immer für eine Person und im Namen eines Genehmigers. Wähle deshalb " +
-    "für jedes Kind sein ChoreOps-Konto und den Genehmiger (ein Elternteil in ChoreOps).",
+    "für jedes Kind sein ChoreOps-Konto und trage den Genehmiger ein: den Namen eines Elternteils, wie er in " +
+    "ChoreOps heißt. ChoreOps gibt seine Eltern nicht als Liste heraus; die Vorschläge kommen aus den " +
+    "Elternkonten von Home Assistant.",
   rwApproverHint:
     "Bestätigst du eine Antwort, prüft ChoreOps zusätzlich dein Home Assistant-Konto: Es muss Administrator " +
     "sein oder in ChoreOps als Genehmiger dieses Kindes eingetragen sein. Ohne Bestätigung entfällt diese Prüfung.",
   rwUser: "ChoreOps-Konto des Kindes",
   rwNotConnected: "nicht verbunden",
   rwApprover: "Genehmiger",
-  rwApproverNone: "bitte wählen",
+  rwApproverNone: "Name eines Elternteils",
   rwConnect: "Speichern",
   rwConnected: "%name% ist mit ChoreOps verbunden.",
-  rwMissingChild: "Noch nicht mit ChoreOps verbunden: %name%. Für diese Kinder wird nichts gebucht.",
+  rwMissingChild:
+    "Noch nicht mit ChoreOps verbunden: %name%. Diese Kinder können eine Belohnung bekommen, die in ChoreOps " +
+    "gebucht wird; bis zur Verbindung bucht LernTausch für sie dort nichts. Wähle unten unter „Kinder mit ChoreOps " +
+    "verbinden“ das ChoreOps-Konto und den Genehmiger und tippe auf Speichern.",
+  rwGotoChildren: "Jetzt verbinden",
+  rwNeedApprover: "Gib den Genehmiger an: den Namen eines Elternteils, wie er in ChoreOps heißt.",
   rwNoChoreops:
     "ChoreOps ist nicht installiert. Belohnungen funktionieren trotzdem: in der Karte und als Ereignis " +
     "für Automationen.",
@@ -143,17 +152,23 @@ export const REWARDS_EN: RewardPageStrings = {
   rwChildrenTitle: "Connect children with ChoreOps",
   rwChildrenHint:
     "ChoreOps always books a reward for one person and in the name of an approver. Pick each child's " +
-    "ChoreOps account and the approver (a parent in ChoreOps).",
+    "ChoreOps account and enter the approver: the name of a parent as it is called in ChoreOps. ChoreOps does " +
+    "not publish its parents as a list; the suggestions come from the parent accounts of Home Assistant.",
   rwApproverHint:
     "When you confirm an answer, ChoreOps also checks your Home Assistant account: it has to be an " +
     "administrator or an approver of this child in ChoreOps. Without confirmation there is no such check.",
   rwUser: "The child's ChoreOps account",
   rwNotConnected: "not connected",
   rwApprover: "Approver",
-  rwApproverNone: "please choose",
+  rwApproverNone: "a parent's name",
   rwConnect: "Save",
   rwConnected: "%name% is connected with ChoreOps.",
-  rwMissingChild: "Not connected with ChoreOps yet: %name%. Nothing is booked for these children.",
+  rwMissingChild:
+    "Not connected with ChoreOps yet: %name%. These children can earn a reward that is booked in ChoreOps; " +
+    "until they are connected LernTausch books nothing there for them. Below, under “Connect children with " +
+    "ChoreOps”, choose the ChoreOps account and the approver and tap Save.",
+  rwGotoChildren: "Connect now",
+  rwNeedApprover: "Enter the approver: the name of a parent as it is called in ChoreOps.",
   rwNoChoreops:
     "ChoreOps is not installed. Rewards still work: in the card and as an event for automations.",
   rwChoreopsEmpty:

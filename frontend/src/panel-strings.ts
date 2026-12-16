@@ -12,13 +12,15 @@
  * section brings its own headings and its own column names.
  */
 
+import { NOTES_DE, NOTES_EN, type NoteStrings } from "./panel-strings-notes";
 import { REWARDS_DE, REWARDS_EN, type RewardPageStrings } from "./panel-strings-rewards";
 import { EXERCISES_DE, EXERCISES_EN, type ExerciseStrings } from "./panel-strings-exercises";
 import { TASK_SETS_DE, TASK_SETS_EN, type TaskSetStrings } from "./panel-strings-sets";
 import { TASK_TOOLS_DE, TASK_TOOLS_EN, type TaskToolStrings } from "./panel-strings-tasks";
 
 /** Every string the panel shows. */
-export interface PanelStrings extends TaskToolStrings, TaskSetStrings, RewardPageStrings, ExerciseStrings {
+export interface PanelStrings
+  extends TaskToolStrings, TaskSetStrings, RewardPageStrings, ExerciseStrings, NoteStrings {
   /** The heading of the page. */
   heading: string;
   /** The button that reads the document again. */
@@ -192,6 +194,7 @@ const DE: PanelStrings = {
   ...TASK_TOOLS_DE,
   ...TASK_SETS_DE,
   ...REWARDS_DE,
+  ...NOTES_DE,
   ...EXERCISES_DE,
   heading: "LernTausch",
   reload: "Neu laden",
@@ -255,7 +258,7 @@ const DE: PanelStrings = {
   tabOverview: "Übersicht",
   tabChoreops: "ChoreOps",
   pages: "Bereiche",
-  openSettings: "Ändern unter „Konfigurieren“ (Kinder, Aufgaben, Regeln, Prämien, Eltern)",
+  openSettings: "Kinder, Eltern und eigene Aufgaben anlegen: auf der Integrationsseite",
   overviewHint: "Wähle einen Bereich, um alle Einträge zu sehen.",
   search: "Suchen",
   searchPlaceholder: "Frage, Id oder Thema …",
@@ -302,6 +305,7 @@ const EN: PanelStrings = {
   ...TASK_TOOLS_EN,
   ...TASK_SETS_EN,
   ...REWARDS_EN,
+  ...NOTES_EN,
   ...EXERCISES_EN,
   heading: "LernTausch",
   reload: "Reload",
@@ -363,7 +367,7 @@ const EN: PanelStrings = {
   tabOverview: "Overview",
   tabChoreops: "ChoreOps",
   pages: "Sections",
-  openSettings: "Change under “Configure” (children, tasks, rules, rewards, parents)",
+  openSettings: "Add children, parents and your own tasks: on the integration page",
   overviewHint: "Pick a section to see all of its entries.",
   search: "Search",
   searchPlaceholder: "Question, id or topic …",

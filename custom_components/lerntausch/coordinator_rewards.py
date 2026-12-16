@@ -37,7 +37,27 @@ if TYPE_CHECKING:
     from .coordinator import LernTauschCoordinator
     from .logic import State
 
-__all__ = ["apply_choreops_rewards", "apply_rewards", "run_rewards"]
+__all__ = ["apply_choreops_rewards", "apply_rewards", "known_privileges", "run_rewards"]
+
+#: The subentry type of a reward of its own (v0.17.0, see ``reward_links``).
+_REWARD_DEF_SUBENTRY_TYPE = "reward_def"
+
+
+def known_privileges(state: State, entry: ConfigEntry) -> set[str]:
+    """
+    Return every reward name the entry knows: the rules' and the rewards' own.
+
+    Since v0.17.0 a reward stands on its own (a ``reward_def`` subentry) and an
+    exercise names it; an old rule still unlocks its privilege. A device action
+    or ChoreOps reward hanging on either name is in order -- only a name that
+    neither defines is worth a note.
+    """
+    names = {rule.privilege for rule in state.rules}
+    for one in entry.get_subentries_of_type(_REWARD_DEF_SUBENTRY_TYPE):
+        name = str(one.data.get("name") or "").strip()
+        if name:
+            names.add(name)
+    return names
 
 
 def _unknown_privilege_notes(

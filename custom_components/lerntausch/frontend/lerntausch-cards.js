@@ -1,6 +1,6 @@
 /*! LernTausch dashboard module -- built from frontend/src by tsup.
- * Version 0.18.5: the integration registers it as
- * /lerntausch/frontend/lerntausch-cards.js?v=0.18.5, and that query is the
+ * Version 0.18.6: the integration registers it as
+ * /lerntausch/frontend/lerntausch-cards.js?v=0.18.6, and that query is the
  * cache handle, since the file is served with long-lived cache headers. */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -25,7 +25,7 @@ var __spreadProps = (a3, b3) => __defProps(a3, __getOwnPropDescs(b3));
 // src/card-model.ts
 var CARD_TYPE = "lerntausch-cards";
 var DOMAIN = "lerntausch";
-var MODULE_VERSION = "0.18.5";
+var MODULE_VERSION = "0.18.6";
 function escapeHtml(value) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
@@ -3075,7 +3075,15 @@ function resolveRewardPage(document2) {
       approver: text2(link == null ? void 0 : link.approver_name)
     };
   });
-  return { installed: choreops.installed === true, instances, items, children };
+  const booking = new Set(items.filter((item2) => item2.choreopsReward).map((item2) => item2.privilege));
+  const bookingChildren = children.map((child) => child.childId).filter(
+    (id) => exercises.some(
+      (one) => one.enabled !== false && booking.has(text2(one.reward)) && (one.all_children === true || names(one.child_ids).includes(id))
+    )
+  );
+  const suggested = [].concat(...instances.map((one) => one.approvers), names(choreops.approver_suggestions));
+  const approverSuggestions = suggested.filter((one, index, all) => all.indexOf(one) === index);
+  return { installed: choreops.installed === true, instances, items, children, bookingChildren, approverSuggestions };
 }
 function emptyRewards() {
   return { childForms: {}, busy: false };
@@ -3102,7 +3110,7 @@ var RewardEditor = class {
   }
   /** A button of the page. */
   action(action, element, ctx) {
-    var _a6, _b2;
+    var _a6, _b2, _c, _d;
     const page = ctx.resolution.rewardPage;
     const privilege = (_a6 = element.dataset.privilege) != null ? _a6 : "";
     if (action === "r-new") {
@@ -3123,6 +3131,10 @@ var RewardEditor = class {
     else if (action === "r-delete") this.set({ confirmDelete: privilege });
     else if (action === "r-delete-yes") void this.remove(ctx, privilege);
     else if (action === "r-connect") void this.connect(ctx, (_b2 = element.dataset.child) != null ? _b2 : "");
+    else if (action === "r-goto-children") {
+      const root = element.getRootNode();
+      (_d = (_c = root.querySelector) == null ? void 0 : _c.call(root, "#rw-children")) == null ? void 0 : _d.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   }
   /** A field of the page changed. */
   input(field, target2, ctx) {
@@ -3139,7 +3151,9 @@ var RewardEditor = class {
       const key = field.slice("child-".length);
       const current = childForm(this.state, page, child);
       const next = key === "entry" ? { entry: value, user: "", approver: "" } : __spreadProps(__spreadValues({}, current), { [key]: value });
-      this.set({ childForms: __spreadProps(__spreadValues({}, this.state.childForms), { [child.childId]: next }) });
+      const childForms = __spreadProps(__spreadValues({}, this.state.childForms), { [child.childId]: next });
+      if (key === "approver") this.state = __spreadProps(__spreadValues({}, this.state), { childForms });
+      else this.set({ childForms });
     }
   }
   async call(ctx, message) {
@@ -3187,11 +3201,12 @@ var RewardEditor = class {
     const child = page.children.find((one) => one.childId === childId);
     if (!child) return;
     const form = (_a6 = this.state.childForms[childId]) != null ? _a6 : childForm(this.state, page, child);
+    if (form.user && !form.approver.trim()) return this.set({ error: ctx.strings.rwNeedApprover });
     const message = {
       type: CMD_SAVE_CHOREOPS_CHILD,
       child_id: childId,
       user_name: form.user,
-      approver_name: form.approver
+      approver_name: form.approver.trim()
     };
     if (form.entry) message.choreops_entry_id = form.entry;
     if (await this.call(ctx, message)) {
@@ -3433,6 +3448,88 @@ function resolvePanel(document2) {
   };
 }
 
+// src/panel-strings-notes.ts
+var NOTES_DE = {
+  noteRewardPrivilegeUnknown: "Die Ger\xE4te-Aktion \u201E%detail%\u201C geh\xF6rt zu keiner Belohnung. Lege unter \u201EBelohnungen\u201C eine Belohnung mit genau diesem Namen an oder l\xF6sche die Ger\xE4te-Aktion.",
+  noteChoreopsRewardPrivilegeUnknown: "Die ChoreOps-Buchung \u201E%detail%\u201C geh\xF6rt zu keiner Belohnung mehr. Lege unter \u201EBelohnungen\u201C eine Belohnung mit diesem Namen an.",
+  noteChoreopsPrivilegeUnknown: "Eine ChoreOps-Verbindung nennt die Belohnung \u201E%detail%\u201C, die es nicht mehr gibt. Sie wird ignoriert.",
+  noteRewardSubentryUnreadable: "Gespeicherte Ger\xE4te-Aktionen sind besch\xE4digt und werden ignoriert (%detail%).",
+  noteChoreopsRewardSubentryUnreadable: "Gespeicherte ChoreOps-Buchungen sind besch\xE4digt und werden ignoriert (%detail%).",
+  noteChoreopsLinkUnreadable: "Gespeicherte ChoreOps-Verbindungen sind besch\xE4digt und werden ignoriert (%detail%). Verbinde die Kinder unter \u201EBelohnungen\u201C neu.",
+  noteParentSubentryUnreadable: "Gespeicherte Elternkonten sind besch\xE4digt und werden ignoriert (%detail%).",
+  noteRewardEntityMissing: "Eine Ger\xE4te-Aktion lief ins Leere: %detail% gibt es in Home Assistant nicht (mehr).",
+  noteRewardActionFailed: "Eine Ger\xE4te-Aktion ist fehlgeschlagen: %detail%",
+  noteKidschoresDetected: "Die alte Integration KidsChores ist noch eingerichtet. LernTausch arbeitet nur mit ChoreOps zusammen; ChoreOps \xFCbernimmt die Daten von KidsChores. Danach kannst du KidsChores entfernen.",
+  noteChoreopsVersionUnsupported: "Die installierte ChoreOps-Version passt nicht (LernTausch braucht 1.6.0 oder neuer). Aktualisiere ChoreOps und lade LernTausch neu.",
+  noteChoreopsLinkBroken: "In ChoreOps konnte nichts gebucht werden: %detail%. Pr\xFCfe unter \u201EBelohnungen\u201C das ChoreOps-Konto und den Genehmiger des Kindes.",
+  noteChoreopsRequestRefused: "ChoreOps hat eine Anfrage abgelehnt: %detail%",
+  noteChoreopsRewardNoLink: "F\xFCr %detail% wurde nichts in ChoreOps gebucht, weil das Kind noch nicht mit ChoreOps verbunden ist. Verbinde es unter \u201EBelohnungen\u201C.",
+  noteChoreopsRewardEntryMismatch: "Belohnung und Kind geh\xF6ren zu verschiedenen ChoreOps-Instanzen: %detail%. W\xE4hle unter \u201EBelohnungen\u201C dieselbe Instanz.",
+  noteChoreopsChildUnknown: "Eine ChoreOps-Verbindung geh\xF6rt zu einem Kind, das es nicht mehr gibt (%detail%).",
+  noteStateTasksWithoutSubentry: "Aufgaben ohne Eintrag wurden aus dem Speicher entfernt: %detail%",
+  noteStateRulesWithoutSubentry: "Regeln ohne Eintrag wurden aus dem Speicher entfernt: %detail%",
+  noteStateChildrenWithoutSubentry: "Kinder ohne Eintrag wurden aus dem Speicher entfernt: %detail%",
+  notePrunedRuntimeOfDroppedTasks: "Offene Aufgaben und Ergebnisse gel\xF6schter Aufgaben wurden aufger\xE4umt.",
+  notePrunedRuntimeOfDroppedChildren: "Offene Aufgaben und Ergebnisse gel\xF6schter Kinder wurden aufger\xE4umt.",
+  noteRuleTaskIdsWithoutTask: "Eine Regel nannte gel\xF6schte Aufgaben; sie wurden entfernt: %detail%",
+  noteDroppedRuleWithoutKnownTasks: "Eine Regel ohne vorhandene Aufgaben wurde entfernt: %detail%",
+  noteUnreadableTaskSets: "Die Aufgabens\xE4tze konnten nicht gelesen werden: %detail%",
+  noteUnreadableExercises: "Die \xDCbungen konnten nicht gelesen werden: %detail%",
+  noteParentWithoutParentRights: "Diese Elternkonten haben keine Elternrechte (weder Administrator noch Genehmiger): %detail%",
+  noteParentAccountIsChild: "Ein Elternkonto ist zugleich als Kind eingetragen und z\xE4hlt nicht als Elternteil: %detail%",
+  noteTechnical: "Technisch: %detail%"
+};
+var NOTES_EN = {
+  noteRewardPrivilegeUnknown: "The device action \u201C%detail%\u201D belongs to no reward. Add a reward with exactly this name under \u201CRewards\u201D or delete the device action.",
+  noteChoreopsRewardPrivilegeUnknown: "The ChoreOps booking \u201C%detail%\u201D belongs to no reward any more. Add a reward with this name under \u201CRewards\u201D.",
+  noteChoreopsPrivilegeUnknown: "A ChoreOps connection names the reward \u201C%detail%\u201D, which no longer exists. It is ignored.",
+  noteRewardSubentryUnreadable: "Stored device actions are damaged and ignored (%detail%).",
+  noteChoreopsRewardSubentryUnreadable: "Stored ChoreOps bookings are damaged and ignored (%detail%).",
+  noteChoreopsLinkUnreadable: "Stored ChoreOps connections are damaged and ignored (%detail%). Connect the children again under \u201CRewards\u201D.",
+  noteParentSubentryUnreadable: "Stored parent accounts are damaged and ignored (%detail%).",
+  noteRewardEntityMissing: "A device action went nowhere: %detail% does not exist in Home Assistant (any more).",
+  noteRewardActionFailed: "A device action failed: %detail%",
+  noteKidschoresDetected: "The old KidsChores integration is still set up. LernTausch works with ChoreOps only; ChoreOps takes over the KidsChores data. Afterwards you can remove KidsChores.",
+  noteChoreopsVersionUnsupported: "The installed ChoreOps version does not fit (LernTausch needs 1.6.0 or newer). Update ChoreOps and reload LernTausch.",
+  noteChoreopsLinkBroken: "Nothing could be booked in ChoreOps: %detail%. Check the child's ChoreOps account and approver under \u201CRewards\u201D.",
+  noteChoreopsRequestRefused: "ChoreOps refused a request: %detail%",
+  noteChoreopsRewardNoLink: "Nothing was booked in ChoreOps for %detail% because the child is not connected with ChoreOps yet. Connect it under \u201CRewards\u201D.",
+  noteChoreopsRewardEntryMismatch: "Reward and child belong to different ChoreOps instances: %detail%. Choose the same instance under \u201CRewards\u201D.",
+  noteChoreopsChildUnknown: "A ChoreOps connection belongs to a child that no longer exists (%detail%).",
+  noteStateTasksWithoutSubentry: "Tasks without an entry were removed from storage: %detail%",
+  noteStateRulesWithoutSubentry: "Rules without an entry were removed from storage: %detail%",
+  noteStateChildrenWithoutSubentry: "Children without an entry were removed from storage: %detail%",
+  notePrunedRuntimeOfDroppedTasks: "Open tasks and results of deleted tasks were cleaned up.",
+  notePrunedRuntimeOfDroppedChildren: "Open tasks and results of deleted children were cleaned up.",
+  noteRuleTaskIdsWithoutTask: "A rule named deleted tasks; they were removed: %detail%",
+  noteDroppedRuleWithoutKnownTasks: "A rule without existing tasks was removed: %detail%",
+  noteUnreadableTaskSets: "The task sets could not be read: %detail%",
+  noteUnreadableExercises: "The exercises could not be read: %detail%",
+  noteParentWithoutParentRights: "These parent accounts have no parent rights (neither administrator nor approver): %detail%",
+  noteParentAccountIsChild: "A parent account is also set up as a child and does not count as a parent: %detail%",
+  noteTechnical: "Technical: %detail%"
+};
+function snake(field) {
+  return field.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+}
+var NOTE_STRING_NAMES = Object.keys(NOTES_EN).reduce(
+  (names2, field) => __spreadProps(__spreadValues({}, names2), { [field]: snake(field) }),
+  {}
+);
+function noteField(key) {
+  const field = `note${key.replace(/(^|_)([a-z])/g, (_all, _sep, letter) => letter.toUpperCase())}`;
+  return field in NOTES_EN && field !== "noteTechnical" ? field : void 0;
+}
+function parseNote(note) {
+  var _a6;
+  const match = /^([a-z][a-z0-9_]*)(?::\s*([\s\S]*))?$/.exec(note.trim());
+  if (!match) return { key: "", detail: note.trim() };
+  let detail = ((_a6 = match[2]) != null ? _a6 : "").trim();
+  detail = detail.replace(/^(\d+) subentries$/, "$1");
+  detail = detail.replace(/^\[([\s\S]*)\]$/, (_all, inner) => inner.replace(/'/g, ""));
+  return { key: match[1], detail };
+}
+
 // src/panel-strings-rewards.ts
 var REWARDS_DE = {
   tabRewards: "Belohnungen",
@@ -3462,15 +3559,17 @@ var REWARDS_DE = {
   rwDeleted: "Belohnung gel\xF6scht.",
   rwNeedName: "Gib der Belohnung einen Namen.",
   rwChildrenTitle: "Kinder mit ChoreOps verbinden",
-  rwChildrenHint: "ChoreOps bucht eine Belohnung immer f\xFCr eine Person und im Namen eines Genehmigers. W\xE4hle deshalb f\xFCr jedes Kind sein ChoreOps-Konto und den Genehmiger (ein Elternteil in ChoreOps).",
+  rwChildrenHint: "ChoreOps bucht eine Belohnung immer f\xFCr eine Person und im Namen eines Genehmigers. W\xE4hle deshalb f\xFCr jedes Kind sein ChoreOps-Konto und trage den Genehmiger ein: den Namen eines Elternteils, wie er in ChoreOps hei\xDFt. ChoreOps gibt seine Eltern nicht als Liste heraus; die Vorschl\xE4ge kommen aus den Elternkonten von Home Assistant.",
   rwApproverHint: "Best\xE4tigst du eine Antwort, pr\xFCft ChoreOps zus\xE4tzlich dein Home Assistant-Konto: Es muss Administrator sein oder in ChoreOps als Genehmiger dieses Kindes eingetragen sein. Ohne Best\xE4tigung entf\xE4llt diese Pr\xFCfung.",
   rwUser: "ChoreOps-Konto des Kindes",
   rwNotConnected: "nicht verbunden",
   rwApprover: "Genehmiger",
-  rwApproverNone: "bitte w\xE4hlen",
+  rwApproverNone: "Name eines Elternteils",
   rwConnect: "Speichern",
   rwConnected: "%name% ist mit ChoreOps verbunden.",
-  rwMissingChild: "Noch nicht mit ChoreOps verbunden: %name%. F\xFCr diese Kinder wird nichts gebucht.",
+  rwMissingChild: "Noch nicht mit ChoreOps verbunden: %name%. Diese Kinder k\xF6nnen eine Belohnung bekommen, die in ChoreOps gebucht wird; bis zur Verbindung bucht LernTausch f\xFCr sie dort nichts. W\xE4hle unten unter \u201EKinder mit ChoreOps verbinden\u201C das ChoreOps-Konto und den Genehmiger und tippe auf Speichern.",
+  rwGotoChildren: "Jetzt verbinden",
+  rwNeedApprover: "Gib den Genehmiger an: den Namen eines Elternteils, wie er in ChoreOps hei\xDFt.",
   rwNoChoreops: "ChoreOps ist nicht installiert. Belohnungen funktionieren trotzdem: in der Karte und als Ereignis f\xFCr Automationen.",
   rwChoreopsEmpty: "ChoreOps zeigt noch keine Namen. Lege in ChoreOps Kinder, Belohnungen und Genehmiger an und lade die Seite neu.",
   rwDetails: "Technische Details",
@@ -3504,25 +3603,27 @@ var REWARDS_EN = {
   rwDeleted: "Reward deleted.",
   rwNeedName: "Give the reward a name.",
   rwChildrenTitle: "Connect children with ChoreOps",
-  rwChildrenHint: "ChoreOps always books a reward for one person and in the name of an approver. Pick each child's ChoreOps account and the approver (a parent in ChoreOps).",
+  rwChildrenHint: "ChoreOps always books a reward for one person and in the name of an approver. Pick each child's ChoreOps account and enter the approver: the name of a parent as it is called in ChoreOps. ChoreOps does not publish its parents as a list; the suggestions come from the parent accounts of Home Assistant.",
   rwApproverHint: "When you confirm an answer, ChoreOps also checks your Home Assistant account: it has to be an administrator or an approver of this child in ChoreOps. Without confirmation there is no such check.",
   rwUser: "The child's ChoreOps account",
   rwNotConnected: "not connected",
   rwApprover: "Approver",
-  rwApproverNone: "please choose",
+  rwApproverNone: "a parent's name",
   rwConnect: "Save",
   rwConnected: "%name% is connected with ChoreOps.",
-  rwMissingChild: "Not connected with ChoreOps yet: %name%. Nothing is booked for these children.",
+  rwMissingChild: "Not connected with ChoreOps yet: %name%. These children can earn a reward that is booked in ChoreOps; until they are connected LernTausch books nothing there for them. Below, under \u201CConnect children with ChoreOps\u201D, choose the ChoreOps account and the approver and tap Save.",
+  rwGotoChildren: "Connect now",
+  rwNeedApprover: "Enter the approver: the name of a parent as it is called in ChoreOps.",
   rwNoChoreops: "ChoreOps is not installed. Rewards still work: in the card and as an event for automations.",
   rwChoreopsEmpty: "ChoreOps shows no names yet. Add children, rewards and approvers in ChoreOps and reload the page.",
   rwDetails: "Technical details",
   rwDetailsHint: "This is how it is stored. Device actions, attempts and lockouts are changed under Configure."
 };
-function snake(field) {
+function snake2(field) {
   return field.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 }
 var REWARD_STRING_NAMES = Object.keys(REWARDS_EN).reduce(
-  (names2, field) => __spreadProps(__spreadValues({}, names2), { [field]: snake(field) }),
+  (names2, field) => __spreadProps(__spreadValues({}, names2), { [field]: snake2(field) }),
   {}
 );
 
@@ -3705,11 +3806,11 @@ var EXERCISES_EN = {
   exRunExpired: "expired",
   exHistoryLine: "%date% \xB7 %name%: %status% (%right% of %count% right)"
 };
-function snake2(field) {
+function snake3(field) {
   return field.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 }
 var EXERCISE_STRING_NAMES = Object.keys(EXERCISES_EN).reduce(
-  (names2, field) => __spreadProps(__spreadValues({}, names2), { [field]: snake2(field) }),
+  (names2, field) => __spreadProps(__spreadValues({}, names2), { [field]: snake3(field) }),
   {}
 );
 
@@ -3836,11 +3937,11 @@ var TASK_SETS_EN = {
   shownFor: "Saved for %name%.",
   planSaved: "Saved."
 };
-function snake3(field) {
+function snake4(field) {
   return field.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 }
 var TASK_SET_STRING_NAMES = Object.keys(TASK_SETS_EN).reduce(
-  (names2, field) => __spreadProps(__spreadValues({}, names2), { [field]: snake3(field) }),
+  (names2, field) => __spreadProps(__spreadValues({}, names2), { [field]: snake4(field) }),
   {}
 );
 
@@ -3903,11 +4004,11 @@ var TASK_TOOLS_EN = {
   solution: "Solution",
   kindCloze: "Gap text"
 };
-function snake4(field) {
+function snake5(field) {
   return field.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 }
 var TASK_TOOL_STRING_NAMES = Object.keys(TASK_TOOLS_EN).reduce(
-  (names2, field) => __spreadProps(__spreadValues({}, names2), { [field]: snake4(field) }),
+  (names2, field) => __spreadProps(__spreadValues({}, names2), { [field]: snake5(field) }),
   {}
 );
 
@@ -3918,7 +4019,7 @@ var PANEL_BLOCK = "panel";
 function panelKey(name) {
   return `component.${PANEL_DOMAIN}.${PANEL_CATEGORY}.${PANEL_BLOCK}.options.${name}`;
 }
-var PANEL_STRING_NAMES = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, TASK_TOOL_STRING_NAMES), TASK_SET_STRING_NAMES), REWARD_STRING_NAMES), EXERCISE_STRING_NAMES), {
+var PANEL_STRING_NAMES = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, TASK_TOOL_STRING_NAMES), TASK_SET_STRING_NAMES), REWARD_STRING_NAMES), EXERCISE_STRING_NAMES), NOTE_STRING_NAMES), {
   heading: "heading",
   reload: "reload",
   hint: "hint",
@@ -4247,11 +4348,24 @@ function renderApprovers(approvers, view) {
 function renderIssues(issues, view) {
   if (!issues.length) return "";
   const { strings } = view;
-  const items = issues.map((issue) => `<li>${escapeHtml(issue)}</li>`).join("");
+  const names2 = new Map(view.resolution.children.map((child) => [child.id, child.name]));
+  const items = issues.map((issue) => `<li>${noteHtml(issue, strings, names2)}</li>`).join("");
   return `<section class="block">
       <h2>${escapeHtml(strings.repairIssues)}</h2>
       <ul class="notes">${items}</ul>
     </section>`;
+}
+function noteHtml(note, strings, names2) {
+  const { key, detail } = parseNote(note);
+  const field = noteField(key);
+  if (!field) return escapeHtml(note);
+  const named = detail.replace(/^[^\s(]+/, (first) => {
+    var _a6;
+    return (_a6 = names2.get(first)) != null ? _a6 : first;
+  });
+  return `${escapeHtml(fill(strings[field], { detail: named }))}<div class="muted small">${escapeHtml(
+    fill(strings.noteTechnical, { detail: note })
+  )}</div>`;
 }
 function emptyRow(columns, text5) {
   return `<tr><td colspan="${columns}" class="muted">${escapeHtml(text5)}</td></tr>`;
@@ -4815,31 +4929,31 @@ function childrenBlock(view, state) {
     return `<section class="block"><h2>${esc2(strings.rwChildrenTitle)}</h2><p class="hint">${esc2(strings.rwChoreopsEmpty)}</p></section>`;
   }
   const rows = page.children.map((child) => {
-    var _a6, _b2;
+    var _a6;
     const form = childForm(state, page, child);
     const instance = instanceOf(page, form.entry);
     const id = ` data-child="${esc2(child.childId)}"`;
     const pickInstance = page.instances.length > 1 ? `<select data-reward="child-entry"${id}>${page.instances.map((one) => `<option value="${esc2(one.id)}"${one.id === (instance == null ? void 0 : instance.id) ? " selected" : ""}>${esc2(one.title)}</option>`).join("")}</select> ` : "";
     return `<tr>
-        <td><strong>${esc2(child.name)}</strong>${child.user ? "" : ` <span class="chip">${esc2(strings.rwNotConnected)}</span>`}</td>
+        <td><strong>${esc2(child.name)}</strong>${child.user && child.approver ? "" : ` <span class="chip">${esc2(strings.rwNotConnected)}</span>`}</td>
         <td>${pickInstance}<select data-reward="child-user"${id} aria-label="${esc2(strings.rwUser)}">${options(
       (_a6 = instance == null ? void 0 : instance.users) != null ? _a6 : [],
       form.user,
       strings.rwNotConnected
     )}</select></td>
-        <td><select data-reward="child-approver"${id} aria-label="${esc2(strings.rwApprover)}">${options(
-      (_b2 = instance == null ? void 0 : instance.approvers) != null ? _b2 : [],
-      form.approver,
-      strings.rwApproverNone
-    )}</select></td>
+        <td><input type="text" maxlength="80" list="rw-approvers" data-reward="child-approver"${id} aria-label="${esc2(
+      strings.rwApprover
+    )}" placeholder="${esc2(strings.rwApproverNone)}" value="${esc2(form.approver)}"></td>
         <td class="actions"><button class="plain small" data-action="r-connect"${id}${state.busy ? " disabled" : ""}>${esc2(
       strings.rwConnect
     )}</button></td>
       </tr>`;
   }).join("");
-  return `<section class="block">
+  const suggestions = page.approverSuggestions.map((one) => `<option value="${esc2(one)}"></option>`).join("");
+  return `<section class="block" id="rw-children">
       <h2>${esc2(strings.rwChildrenTitle)}</h2>
       <p class="hint">${esc2(strings.rwChildrenHint)}</p>
+      <datalist id="rw-approvers">${suggestions}</datalist>
       <div class="scroll"><table>
         <thead><tr><th>${esc2(strings.child)}</th><th>${esc2(strings.rwUser)}</th><th>${esc2(strings.rwApprover)}</th><th></th></tr></thead>
         <tbody>${rows}</tbody>
@@ -4848,9 +4962,11 @@ function childrenBlock(view, state) {
     </section>`;
 }
 function missing(page, strings) {
-  if (!page.items.some((item2) => item2.choreopsReward)) return "";
-  const names2 = page.children.filter((child) => !child.user).map((child) => child.name);
-  return names2.length ? `<p class="error small">${esc2(fill(strings.rwMissingChild, { name: names2.join(", ") }))}</p>` : "";
+  if (!page.installed || !page.instances.length) return "";
+  const names2 = page.children.filter((child) => page.bookingChildren.includes(child.childId) && !(child.user && child.approver)).map((child) => child.name);
+  if (!names2.length) return "";
+  return `<div class="error small" role="status">${esc2(fill(strings.rwMissingChild, { name: names2.join(", ") }))}
+      <button class="plain small" data-action="r-goto-children">${esc2(strings.rwGotoChildren)}</button></div>`;
 }
 function renderRewardPage(view) {
   var _a6;
@@ -6112,7 +6228,7 @@ function renderOverview(resolution, view, numbers) {
 }
 
 // src/panel-strings.ts
-var DE2 = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, TASK_TOOLS_DE), TASK_SETS_DE), REWARDS_DE), EXERCISES_DE), {
+var DE2 = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, TASK_TOOLS_DE), TASK_SETS_DE), REWARDS_DE), NOTES_DE), EXERCISES_DE), {
   heading: "LernTausch",
   reload: "Neu laden",
   hint: "Diese Seite zeigt, was dieser Eintrag eingerichtet hat.",
@@ -6172,7 +6288,7 @@ var DE2 = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadVal
   tabOverview: "\xDCbersicht",
   tabChoreops: "ChoreOps",
   pages: "Bereiche",
-  openSettings: "\xC4ndern unter \u201EKonfigurieren\u201C (Kinder, Aufgaben, Regeln, Pr\xE4mien, Eltern)",
+  openSettings: "Kinder, Eltern und eigene Aufgaben anlegen: auf der Integrationsseite",
   overviewHint: "W\xE4hle einen Bereich, um alle Eintr\xE4ge zu sehen.",
   search: "Suchen",
   searchPlaceholder: "Frage, Id oder Thema \u2026",
@@ -6214,7 +6330,7 @@ var DE2 = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadVal
   exchangeChecked: "Pr\xFCfung bestanden: %tasks% Aufgaben, davon %created% neu und %updated% zum Aktualisieren. Noch nichts gespeichert.",
   exchangeImported: "Importiert: %tasks% Aufgaben, davon %created% neu und %updated% aktualisiert."
 });
-var EN2 = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, TASK_TOOLS_EN), TASK_SETS_EN), REWARDS_EN), EXERCISES_EN), {
+var EN2 = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, TASK_TOOLS_EN), TASK_SETS_EN), REWARDS_EN), NOTES_EN), EXERCISES_EN), {
   heading: "LernTausch",
   reload: "Reload",
   hint: "This page shows what this entry has set up.",
@@ -6274,7 +6390,7 @@ var EN2 = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadVal
   tabOverview: "Overview",
   tabChoreops: "ChoreOps",
   pages: "Sections",
-  openSettings: "Change under \u201CConfigure\u201D (children, tasks, rules, rewards, parents)",
+  openSettings: "Add children, parents and your own tasks: on the integration page",
   overviewHint: "Pick a section to see all of its entries.",
   search: "Search",
   searchPlaceholder: "Question, id or topic \u2026",

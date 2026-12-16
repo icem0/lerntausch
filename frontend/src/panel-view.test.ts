@@ -143,7 +143,7 @@ describe("the markup of the panel (AP21, AP80)", () => {
 
   it("points at the forms that change the configuration", () => {
     const html = renderPanel(view());
-    expect(html).toContain("Configure");
+    expect(html).toContain("integration page");
   });
 
   it("shows the empty state for a document that is not one", () => {

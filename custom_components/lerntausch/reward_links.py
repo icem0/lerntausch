@@ -346,14 +346,15 @@ async def save_choreops_child(
         str(stored.get(USER_NAME_KEY) or "") if same else None,
         "user",
     )
+    # ChoreOps takes the approver as free text (it names no approver entity),
+    # so the name is not checked against a list -- only that one is given.
     approver = _text(fields.get("approver_name"))
-    if approver:
-        _check_name(
-            approver,
-            _catalog_names(hass, entry_id, "approvers"),
-            str(stored.get(APPROVER_NAME_KEY) or "") if same else None,
-            "approver",
-        )
+    if not approver:
+        msg = "choose or type the approver (a parent's name in ChoreOps)"
+        raise _refuse(msg)
+    if len(approver) > 80:
+        msg = "an approver name has at most 80 characters"
+        raise _refuse(msg)
     kept = (
         {
             key: stored.get(key)
@@ -369,7 +370,7 @@ async def save_choreops_child(
                 **kept,
                 CHOREOPS_ENTRY_ID_KEY: entry_id,
                 USER_NAME_KEY: user_name,
-                APPROVER_NAME_KEY: approver or None,
+                APPROVER_NAME_KEY: approver,
             },
         )
     except ValueError as err:

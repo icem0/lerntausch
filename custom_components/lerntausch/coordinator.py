@@ -93,7 +93,12 @@ from .coordinator_config import (
     derive_subentries,
     options_from_entry,
 )
-from .coordinator_rewards import apply_choreops_rewards, apply_rewards, run_rewards
+from .coordinator_rewards import (
+    apply_choreops_rewards,
+    apply_rewards,
+    known_privileges,
+    run_rewards,
+)
 from .logic import ChallengeExpiredError as ChallengeExpiredError
 from .logic import (
     ChoreOpsLink,
@@ -279,19 +284,10 @@ class LernTauschCoordinator:
         return await apply_choreops(self, entry)
 
     def _apply_rewards(self, entry: ConfigEntry) -> tuple[str, ...]:
-        """
-        Take the entry's ``reward`` subentries over and return the notes on them.
-
-        A reward names the entity action a **privilege**
-        causes -- *config*, like a parent, never part of the stored
-        ``State``. The reading is in ``coordinator_rewards``.
-        """
-        privileges = {rule.privilege for rule in self.state.rules}
+        """Take the entry's reward subentries over (see ``coordinator_rewards``)."""
+        privileges = known_privileges(self.state, entry)
         self.rewards, issues = apply_rewards(entry, privileges)
-        self.choreops_rewards, choreops_issues = apply_choreops_rewards(
-            entry,
-            privileges,
-        )
+        self.choreops_rewards, choreops_issues = apply_choreops_rewards(entry, privileges)
         if not choreops_enabled_from_options(entry.options):
             # The ChoreOps link is optional and switched off (v0.8.1).
             self.choreops_rewards, choreops_issues = (), ()

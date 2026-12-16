@@ -8,6 +8,31 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
 
 ## [Unreleased]
 
+## [0.18.6] - 2026-12-16
+
+### Behoben
+
+- **„Noch nicht mit ChoreOps verbunden“:** Die Warnung erscheint nur noch für Kinder, die in
+  einer aktiven Übung eine Belohnung bekommen können, die in ChoreOps gebucht wird, und nur
+  wenn ChoreOps eingerichtet ist. Sie sagt jetzt, was fehlt (ChoreOps-Konto und Genehmiger),
+  und hat einen Knopf „Jetzt verbinden“, der zum Formular springt.
+- **Genehmiger wählen:** ChoreOps gibt seine Eltern nicht als Liste heraus, deshalb blieb die
+  Auswahl leer. Der Genehmiger ist jetzt ein Textfeld mit Vorschlägen (Elternkonten von Home
+  Assistant); ChoreOps nimmt den Namen so an, wie er eingetragen wird.
+- **ChoreOps-Konto des Kindes:** Die Auswahl zeigte Gerätenamen wie „Anna (ChoreOps)“ und
+  „System (ChoreOps)“. Jetzt stehen dort nur die echten Namen der Kinder („Anna“), so wie
+  ChoreOps sie beim Buchen erwartet. Geprüft mit ChoreOps 1.6.0 in Home Assistant 2026.12.2.
+- **Hinweise im Panel:** verständliche Sätze auf Deutsch und Englisch statt technischer
+  Schlüssel wie `kidschores_detected`. Der Hinweis `choreops_reward_privilege_unknown`
+  erschien fälschlich für jede Belohnung seit v0.17.0 und ist weg.
+
+### Geändert
+
+- **Integrationsseite aufgeräumt:** „Regel hinzufügen“, „Prämie hinzufügen“,
+  „ChoreOps-Zuordnung hinzufügen“ und „ChoreOps-Prämie hinzufügen“ sind weg; das geht alles
+  auf der LernTausch-Seite. Das Zahnrad führt zur LernTausch-Seite. Kind, Elternkonto und
+  eigene Aufgabe lassen sich dort weiter anlegen, bis die LernTausch-Seite das auch kann.
+
 ## [0.18.5] - 2026-12-16
 
 ### Behoben

@@ -346,12 +346,11 @@ def test_reconfigure_edits_one_parent() -> None:
 
 
 def test_the_entry_offers_the_parent_subentry_type() -> None:
-    """Core is offered the parent next to the child, task and rule types."""
+    """Core is offered the parent next to the child and task types."""
     flows = LernTauschConfigFlow.async_get_supported_subentry_types(ConfigEntry("eid"))
     expect(
-        set(flows)
-        == {CHILD_SUBENTRY_TYPE, PARENT_SUBENTRY_TYPE, "task", "rule", "reward"},
-        "five subentry types are offered (the reward type came with AP60)",
+        set(flows) == {CHILD_SUBENTRY_TYPE, PARENT_SUBENTRY_TYPE, "task"},
+        "three subentry types are offered (v0.18.6)",
     )
     expect(
         flows[PARENT_SUBENTRY_TYPE] is LernTauschParentSubentryFlow,
