@@ -70,4 +70,17 @@ def test_sample_uses_known_lerntausch_options(path: Path) -> None:
         _check(card["type"] in known, f"unknown card {card['type']}")
         if card["type"] == "custom:lerntausch-child-card":
             _check(set(card) <= allowed, f"unknown options {set(card) - allowed}")
-            _check(str(card["child_entity"]).startswith("sensor."), "child_entity is a sensor")
+            # No child_entity = "automatic": the child that is logged in.
+            entity = card.get("child_entity")
+            _check(entity is None or str(entity).startswith("sensor."), "child_entity is a sensor")
+
+
+@pytest.mark.parametrize("path", SAMPLES, ids=lambda path: path.name)
+def test_sample_entities_carry_the_entry_name(path: Path) -> None:
+    # Home Assistant names a child's entities after the entry *and* the child
+    # (the child device hangs below the entry device): sensor.lerntausch_anna_status.
+    # The short sensor.anna_status of older samples never existed.
+    cards = _cards(yaml.safe_load(path.read_text(encoding="utf-8")))
+    entities = [str(card[key]) for card in cards for key in ("entity", "child_entity") if key in card]
+    for entity in entities:
+        _check(entity.split(".", 1)[1].startswith("lerntausch_"), f"{entity} lacks the entry name")

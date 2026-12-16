@@ -248,3 +248,38 @@ describe("the card of the child (AP90)", () => {
     expect(reads).toHaveLength(1);
   });
 });
+
+describe("the card of the child on a parent account", () => {
+  const parent = (children: DashboardDocument[]): DashboardDocument => ({
+    role: "parent",
+    children,
+  });
+
+  it("shows the only child when nothing is chosen", async () => {
+    const { markup } = await render(parent([childDocument({ role: undefined })]));
+    expect(markup).toContain("Ada");
+  });
+
+  it("asks for the child when there are several", async () => {
+    const { markup } = await render(
+      parent([childDocument({ role: undefined }), childDocument({ role: undefined, child_id: "bo", name: "Bo" })]),
+    );
+    expect(markup).toContain("Welches Kind soll diese Karte zeigen?");
+    expect(markup).not.toContain("Alles erledigt");
+  });
+
+  it("names an entity that does not exist instead of saying all done", async () => {
+    const { markup } = await render(parent([childDocument({ role: undefined })]), {
+      child_entity: "sensor.anna_status",
+    });
+    expect(markup).toContain("sensor.anna_status: Diese Entität gibt es nicht.");
+    expect(markup).not.toContain("Alles erledigt");
+  });
+
+  it("offers a list editor and starts with the only child", () => {
+    expect(LernTauschChildCard.getConfigElement().tagName.toLowerCase()).toBe(
+      "lerntausch-child-card-editor",
+    );
+    expect(LernTauschChildCard.getStubConfig(undefined)).toEqual({});
+  });
+});

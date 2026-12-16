@@ -11,7 +11,8 @@ import { describe, expect, it } from "vitest";
 
 import type { HassRegistries } from "../card-model";
 import {
-  childCardForm,
+  CHILD_CARD_FIELDS,
+  childChoices,
   configLabel,
   germanBrowser,
   parentCardForm,
@@ -38,12 +39,24 @@ function hassWith(): HassRegistries {
 }
 
 describe("the configuration of the cards (AP89/AP92)", () => {
-  it("offers the child as a dropdown of the own sensors", () => {
-    const form = childCardForm();
-    const schema = form.schema as Array<{ name: string; selector?: unknown }>;
-    const child = schema.find((one) => one.name === "child_entity");
-    expect(child).toBeTruthy();
-    expect(JSON.stringify(child?.selector)).toContain("integration");
+  it("offers the children by name, not the sensors", () => {
+    const hass = hassWith();
+    hass.entities!["sensor.anna_status"].device_id = "d-anna";
+    hass.entities!["sensor.ben_status"].device_id = "d-ben";
+    hass.entities!["sensor.anna_mathe_fortschritt"] = {
+      entity_id: "sensor.anna_mathe_fortschritt",
+      platform: "lerntausch",
+      device_id: "d-anna",
+    };
+    hass.devices = {
+      "d-anna": { name: "Anna" },
+      "d-ben": { name: "Ben", name_by_user: "Benni" },
+    };
+    expect(childChoices(hass)).toEqual([
+      { entity: "sensor.anna_status", name: "Anna" },
+      { entity: "sensor.ben_status", name: "Benni" },
+    ]);
+    expect(CHILD_CARD_FIELDS.map((one) => one.name)).toEqual(["child_entity", "pin", "title"]);
   });
 
   it("asks the parent card for nothing", () => {

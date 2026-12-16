@@ -4,14 +4,15 @@
 # Mushroom-Vorlagenkarte nimmt das Feature custom:lerntausch-progress in ihrer
 # features-Liste, genau wie die Kachelkarte von Home Assistant.
 #
-# Einfügen wie in dashboard-eltern.yaml beschrieben; "anna" ersetzen.
+# Einfügen wie in dashboard-eltern.yaml beschrieben; "lerntausch_anna" durch
+# den Namen deines Eintrags und Kindes ersetzen (siehe dort).
 title: LernTausch
 views:
   - title: Übersicht
     path: uebersicht
     cards:
       - type: custom:mushroom-template-card
-        entity: sensor.anna_status
+        entity: sensor.lerntausch_anna_status
         primary: Anna
         secondary: "{{ states(entity) }}"
         icon: mdi:account-school

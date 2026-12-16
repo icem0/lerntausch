@@ -68,7 +68,7 @@ So wird gewertet:
 
 **Für Dashboards und Automationen** (seit v0.18.1):
 
-* je Kind und Übung ein Sensor, z. B. `sensor.anna_mathe_woche_fortschritt`. Zustand:
+* je Kind und Übung ein Sensor, z. B. `sensor.lerntausch_anna_mathe_woche_fortschritt` (Eintrag „LernTausch“, Kind Anna, Übung „Mathe-Woche“). Zustand:
   `not_started`, `open`, `passed`, `failed` oder `expired`; Attribute `right`, `wrong`,
   `done`, `left`, `count`, `required`, `needed`, `reward`, `retry_at`.
 * Ereignisse `lerntausch_exercise_started`, `lerntausch_exercise_passed`,
@@ -213,12 +213,36 @@ Gegenaktion, falls du eine angegeben hast.
 
 ### Die Karten
 
-Es gibt **zwei Karten**: eine für das Kind und eine für die Eltern. Beide
-findest du im Karten-Picker unter **LernTausch**.
+Es gibt **zwei Karten**: eine für das Kind und eine für die Eltern.
+
+**So kommt eine Karte aufs Dashboard** (Home Assistant 2026.12):
+
+1. Das Dashboard öffnen, oben rechts auf den **Stift** tippen.
+2. **Karte hinzufügen** wählen.
+3. Oben auf den Reiter **„Nach Karte“** wechseln (nicht „Nach Entität“, dort
+   findet die Suche nach „LernTausch“ nichts) und **LernTausch** ins Suchfeld
+   tippen.
+4. **LernTausch – Kind** oder **LernTausch – Eltern** antippen.
+5. Bei der Kinderkarte im Feld **Kind** den Namen wählen (oder
+   **Automatisch** lassen, siehe unten), dann **Speichern** und oben **Fertig**.
+
+Entitätsnamen tippst du dabei nirgends.
 
 **Die Kinderkarte** (`LernTausch – Kind`) kommt auf das Dashboard des Kindes
-(meist ein Tablet). Im Editor wählst du das Kind aus einer **Liste** — es wird
-nichts getippt. Die Karte zeigt:
+(meist ein Tablet). Im Feld **Kind** stehen die Namen deiner Kinder:
+
+- **Automatisch (das angemeldete Kind)**, die Voreinstellung: Meldet sich ein
+  Kind mit seinem eigenen Konto an, zeigt die Karte immer dieses Kind. Für
+  das Tablet des Kindes ist das alles, was du einstellen musst. Hast du nur
+  ein Kind, zeigt die Karte es auch auf deinem Elternkonto.
+- **Ein Name**: Die Karte zeigt dieses Kind, wenn ein Elternkonto sie
+  ansieht (z. B. auf deinem Handy). Ein angemeldetes Kind sieht trotzdem
+  immer nur sich selbst.
+
+Weiß die Karte nicht, welches Kind gemeint ist, sagt sie das in einem Satz
+(„Welches Kind soll diese Karte zeigen?“), statt eine leere Karte mit
+„Alles erledigt“ zu zeigen. Das gilt auch für eine Karte, deren Entität es
+nicht gibt. Die Karte zeigt:
 
 - **Level**, **Punkte** und die **Serie** (🔥 Tage in Folge) des Kindes,
 - den **Fortschrittsbalken** zum nächsten Level,
@@ -270,16 +294,29 @@ Versuch, Serienbonus, Tagesziel und ein Schalter für die Abzeichen.
 ### Der Fortschritt in einer Kachel
 
 Statt der ganzen Karte kannst du den Fortschritt eines Kindes auch klein in
-eine **Kachelkarte** hängen, z. B. auf dem Eltern-Dashboard. Kachelkarte mit
-dem Status-Sensor des Kindes anlegen, dann unter **Features → Feature
-hinzufügen** den Eintrag **LernTausch** wählen. In YAML:
+eine **Kachelkarte** hängen, z. B. auf dem Eltern-Dashboard. Kachelkarte
+anlegen, als Entität den **Status** des Kindes wählen (in der Liste steht
+darunter „LernTausch-Eintrag ▸ Anna“), dann unter **Features → Feature
+hinzufügen** den Eintrag **LernTausch** wählen.
+
+> **Wie die Entitäten heißen:** Home Assistant setzt den Namen deines
+> LernTausch-Eintrags und den des Kindes zusammen. Heißt der Eintrag
+> „LernTausch“, ist der Status von Anna `sensor.lerntausch_anna_status`, die
+> Klasse `number.lerntausch_anna_klassenstufe` und der Knopf
+> `button.lerntausch_anna_herausforderung_anbieten`. Die genauen Namen stehen
+> unter **Einstellungen → Geräte & Dienste → LernTausch → Entitäten**. Ein
+> kurzes `sensor.anna_status`, wie es in älteren Anleitungen stand, gibt es
+> nicht.
+
+In YAML (Eintrag „LernTausch“):
 
 ```yaml
 type: tile
-entity: sensor.anna_status
+entity: sensor.lerntausch_anna_status
 features:
   - type: custom:lerntausch-progress
 ```
+
 
 Das Feature zeigt die Phase in Worten, die Versuche und bis wann die Aufgabe
 offen ist. Bei einer Kachel für eine andere Entität zeigt es nichts. Eine

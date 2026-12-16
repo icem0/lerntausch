@@ -28,11 +28,13 @@ import {
 import { type Hass } from "./card-model";
 import { pickerDescription } from "./dashboard/dashboard-config";
 import { CHILD_CARD_TYPE, LernTauschChildCard } from "./child-card/child-card";
+import { CHILD_CARD_EDITOR, LernTauschChildCardEditor } from "./dashboard/child-card-editor";
 import { LernTauschLegacyCard } from "./legacy-card";
 import { PARENT_CARD_TYPE, LernTauschParentCard } from "./parent-card/parent-card";
 import { LernTauschPanel, PANEL_TYPE } from "./panel";
 
 customElements.define(CHILD_CARD_TYPE, LernTauschChildCard);
+customElements.define(CHILD_CARD_EDITOR, LernTauschChildCardEditor);
 customElements.define(PARENT_CARD_TYPE, LernTauschParentCard);
 // The old card stays registered: a dashboard that was written by hand keeps
 // working (AP92). It is not in the picker any more.
