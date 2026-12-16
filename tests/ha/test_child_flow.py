@@ -29,6 +29,7 @@ from homeassistant.config_entries import (
 )
 
 from custom_components.lerntausch.config_flow import LernTauschChildSubentryFlow
+from custom_components.lerntausch.content_store import subentries_of
 from custom_components.lerntausch.logic import CHILD_SUBENTRY_TYPE
 
 #: The account the child form picks, and the name it carries with it.
@@ -114,7 +115,7 @@ def test_subentry_user_step_adds_one_child() -> None:
     hass.config_entries.async_add_subentry(entry, subentry)
     expect(entry.subentries == {subentry.subentry_id: subentry}, "core holds the subentry")
     expect(
-        entry.get_subentries_of_type(CHILD_SUBENTRY_TYPE) == [subentry],
+        subentries_of(entry, CHILD_SUBENTRY_TYPE) == [subentry],
         "it is a child subentry",
     )
 

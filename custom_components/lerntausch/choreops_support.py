@@ -49,6 +49,7 @@ from typing import TYPE_CHECKING
 from homeassistant.loader import IntegrationNotFound, async_get_integration
 
 from .choreops_report import CHOREOPS_DOMAIN
+from .content_store import subentries_of
 from .coordinator_config import apply_choreops_links
 from .coordinator_rewards import known_privileges
 from .logic import (
@@ -274,6 +275,6 @@ async def apply_choreops(
 def choreops_in_use(entry: ConfigEntry) -> bool:
     """Say whether the entry holds any ChoreOps subentry (mapping or reward)."""
     return any(
-        entry.get_subentries_of_type(kind)
+        subentries_of(entry, kind)
         for kind in (CHOREOPS_SUBENTRY_TYPE, CHOREOPS_REWARD_SUBENTRY_TYPE)
     )

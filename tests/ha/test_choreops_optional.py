@@ -34,6 +34,7 @@ from test_choreops_link import (
 
 from custom_components.lerntausch import flow_choreops
 from custom_components.lerntausch.config_flow import LernTauschConfigFlow
+from custom_components.lerntausch.content_store import subentries_of
 from custom_components.lerntausch.coordinator import LernTauschCoordinator
 from custom_components.lerntausch.flow_options import LernTauschOptionsFlow
 from custom_components.lerntausch.logic import (
@@ -144,7 +145,7 @@ def test_without_a_child_the_flow_says_so() -> None:
     """No child, no mapping: the abort says what to add first."""
     hass = HomeAssistant()
     entry, _ = _with_pair(hass)
-    for subentry in entry.get_subentries_of_type(CHILD_SUBENTRY_TYPE):
+    for subentry in subentries_of(entry, CHILD_SUBENTRY_TYPE):
         hass.config_entries.async_remove_subentry(entry, subentry.subentry_id)
     step = asyncio.run(link_flow(hass, entry).async_step_user(None))
     expect(step == {**step, "type": "abort", "reason": "no_children"}, f"got {step}")

@@ -33,6 +33,7 @@ from typing import TYPE_CHECKING
 from homeassistant.helpers.device_registry import async_get
 
 from .const import DOMAIN
+from .content_store import subentries_of
 from .logic import (
     CHILD_SUBENTRY_TYPE,
     NAME_KEY,
@@ -67,7 +68,7 @@ def child_subentries(entry: ConfigEntry) -> tuple[tuple[str, str], ...]:
             child_id_for(subentry.unique_id, subentry.data.get(NAME_KEY)),
             subentry.subentry_id,
         )
-        for subentry in entry.get_subentries_of_type(CHILD_SUBENTRY_TYPE)
+        for subentry in subentries_of(entry, CHILD_SUBENTRY_TYPE)
     )
 
 

@@ -33,6 +33,7 @@ from homeassistant.exceptions import ServiceValidationError
 
 from .choreops_entities import choreops_catalog, choreops_entries, choreops_installed
 from .config_import import SubentryWriter
+from .content_store import all_unique_ids, subentries_of
 from .logic import (
     APPROVER_NAME_KEY,
     BONUS_NAME_KEY,
@@ -100,7 +101,7 @@ def _refuse(text: str) -> ServiceValidationError:
 
 def _by_key(entry: ConfigEntry, subentry_type: str, key: str) -> ConfigSubentry | None:
     """Return the subentry of a type named by ``key`` (prefixed id or not)."""
-    for one in entry.get_subentries_of_type(subentry_type):
+    for one in subentries_of(entry, subentry_type):
         if subentry_key(subentry_type, one.unique_id) == key:
             return one
     return None
@@ -108,7 +109,7 @@ def _by_key(entry: ConfigEntry, subentry_type: str, key: str) -> ConfigSubentry 
 
 def _rule_of(entry: ConfigEntry, privilege: str) -> ConfigSubentry | None:
     """Return the rule subentry that unlocks ``privilege``."""
-    for one in entry.get_subentries_of_type(RULE_SUBENTRY_TYPE):
+    for one in subentries_of(entry, RULE_SUBENTRY_TYPE):
         if str(one.data.get(PRIVILEGE_KEY) or "") == privilege:
             return one
     return None
@@ -162,12 +163,12 @@ def reward_names(entry: ConfigEntry) -> list[str]:
     """Return the names of the rewards an entry defines, in order."""
     return [
         str(one.data.get("name") or "")
-        for one in entry.get_subentries_of_type(REWARD_DEF_SUBENTRY_TYPE)
+        for one in subentries_of(entry, REWARD_DEF_SUBENTRY_TYPE)
     ]
 
 
 def _reward_def_of(entry: ConfigEntry, name: str) -> ConfigSubentry | None:
-    for one in entry.get_subentries_of_type(REWARD_DEF_SUBENTRY_TYPE):
+    for one in subentries_of(entry, REWARD_DEF_SUBENTRY_TYPE):
         if str(one.data.get("name") or "") == name:
             return one
     return None
@@ -182,7 +183,7 @@ def write_reward_def(writer: SubentryWriter, entry: ConfigEntry, name: str) -> s
         msg = "a reward name has at most 80 characters"
         raise _refuse(msg)
     unique_id = REWARD_DEF_PREFIX + name
-    if unique_id in {str(one.unique_id) for one in entry.subentries.values()}:
+    if unique_id in set(all_unique_ids(entry)):
         msg = f"the name {name!r} is already used; choose another one"
         raise _refuse(msg)
     writer.write(REWARD_DEF_SUBENTRY_TYPE, unique_id, {"name": name}, name)
@@ -282,7 +283,7 @@ async def delete_reward(
     if own is not None:
         removed += writer.remove(REWARD_DEF_SUBENTRY_TYPE, str(own.unique_id))
     # An exercise that gave this reward keeps running, now without one.
-    for one in entry.get_subentries_of_type("exercise"):
+    for one in subentries_of(entry, "exercise"):
         if one.data.get("reward") == privilege:
             writer.write("exercise", str(one.unique_id), {**one.data, "reward": ""}, one.title)
     for subentry_type in (REWARD_SUBENTRY_TYPE, CHOREOPS_REWARD_SUBENTRY_TYPE):
@@ -294,7 +295,7 @@ async def delete_reward(
         raise _refuse(msg)
     # A ChoreOps mapping that named this privilege keeps the child's user and
     # approver; only the pair of the bridge goes.
-    for link in entry.get_subentries_of_type(CHOREOPS_SUBENTRY_TYPE):
+    for link in subentries_of(entry, CHOREOPS_SUBENTRY_TYPE):
         if str(link.data.get(PRIVILEGE_KEY) or "") == privilege:
             data = {**link.data, PRIVILEGE_KEY: None, REWARD_NAME_KEY: None}
             writer.write(CHOREOPS_SUBENTRY_TYPE, str(link.unique_id), data, link.title)

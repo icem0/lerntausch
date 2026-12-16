@@ -38,6 +38,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from .const import DOMAIN, NOTIFY_SERVICE_KEY
+from .content_store import subentries_of
 from .logic import CHILD_SUBENTRY_TYPE
 
 if TYPE_CHECKING:
@@ -124,7 +125,7 @@ def notify_targets(entry: ConfigEntry | None) -> dict[str, str]:
     if entry is None:
         return {}
     targets: dict[str, str] = {}
-    for subentry in entry.get_subentries_of_type(CHILD_SUBENTRY_TYPE):
+    for subentry in subentries_of(entry, CHILD_SUBENTRY_TYPE):
         name = notify_service_name(subentry.data.get(NOTIFY_SERVICE_KEY))
         if name is None or name in SHARED_NOTIFY_SERVICES:
             continue

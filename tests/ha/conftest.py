@@ -1473,6 +1473,8 @@ class _FakeConfigEntries:
             else:
                 msg = f"config entries: cannot update the {key!r} field of an entry"
                 raise KeyError(msg)
+        # Core dispatches the change like a subentry change (``_async_dispatch``).
+        self._changed(entry)
 
     def _raise_if_subentry_unique_id_exists(
         self,

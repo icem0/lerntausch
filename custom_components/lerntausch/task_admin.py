@@ -31,6 +31,7 @@ from typing import TYPE_CHECKING
 from homeassistant.exceptions import ServiceValidationError
 
 from .config_import import SubentryWriter
+from .content_store import all_unique_ids, subentries_of
 from .logic import (
     ALLOWED_TASK_IDS_KEY,
     BLOCKED_TASK_IDS_KEY,
@@ -66,12 +67,12 @@ __all__ = [
 
 def _ids(entry: ConfigEntry, subentry_type: str) -> list[str]:
     """Return the ``unique_id`` of every subentry of one type, in order."""
-    return [str(one.unique_id) for one in entry.get_subentries_of_type(subentry_type)]
+    return [str(one.unique_id) for one in subentries_of(entry, subentry_type)]
 
 
 def _all_ids(entry: ConfigEntry) -> list[str]:
     """Return the ``unique_id`` of every subentry: core keeps them unique across types."""
-    return [str(one.unique_id) for one in entry.subentries.values()]
+    return all_unique_ids(entry)
 
 
 def _without(values: object, gone: set[str]) -> list[str] | None:
@@ -103,7 +104,7 @@ def _forget_in_rules(
     """Drop the gone tasks from every rule; remove a rule left without a task."""
     updated: list[str] = []
     removed: list[str] = []
-    for rule in entry.get_subentries_of_type(RULE_SUBENTRY_TYPE):
+    for rule in subentries_of(entry, RULE_SUBENTRY_TYPE):
         kept = _without(rule.data.get(TASK_IDS_KEY), gone)
         if kept is None:
             continue
@@ -121,13 +122,13 @@ def _forget_in_rules(
 def _forget_elsewhere(writer: SubentryWriter, entry: ConfigEntry, gone: set[str]) -> int:
     """Drop the gone tasks from the task sets and the children's filters."""
     changed = 0
-    for one in entry.get_subentries_of_type(TASK_SET_SUBENTRY_TYPE):
+    for one in subentries_of(entry, TASK_SET_SUBENTRY_TYPE):
         kept = _without(one.data.get(TASK_IDS_KEY), gone)
         if kept is not None:
             data = {**one.data, TASK_IDS_KEY: kept}
             writer.write(TASK_SET_SUBENTRY_TYPE, str(one.unique_id), data, one.title)
             changed += 1
-    for child in entry.get_subentries_of_type(CHILD_SUBENTRY_TYPE):
+    for child in subentries_of(entry, CHILD_SUBENTRY_TYPE):
         data = dict(child.data)
         for key in (ALLOWED_TASK_IDS_KEY, BLOCKED_TASK_IDS_KEY):
             kept = _without(data.get(key), gone)
@@ -198,7 +199,7 @@ def orphan_task_ids(entry: ConfigEntry) -> list[str]:
     """Return the configured tasks that are in no task set."""
     members = {
         str(task_id)
-        for one in entry.get_subentries_of_type(TASK_SET_SUBENTRY_TYPE)
+        for one in subentries_of(entry, TASK_SET_SUBENTRY_TYPE)
         for task_id in one.data.get(TASK_IDS_KEY) or []
     }
     return [task_id for task_id in _ids(entry, TASK_SUBENTRY_TYPE) if task_id not in members]
@@ -207,7 +208,7 @@ def orphan_task_ids(entry: ConfigEntry) -> list[str]:
 def set_by_name(entry: ConfigEntry, name: str) -> str | None:
     """Return the id of the task set with this name (case ignored), or ``None``."""
     wanted = name.strip().casefold()
-    for one in entry.get_subentries_of_type(TASK_SET_SUBENTRY_TYPE):
+    for one in subentries_of(entry, TASK_SET_SUBENTRY_TYPE):
         if str(one.data.get("name", "")).strip().casefold() == wanted:
             return str(one.unique_id)
     return None
@@ -215,7 +216,7 @@ def set_by_name(entry: ConfigEntry, name: str) -> str | None:
 
 def _set_data(entry: ConfigEntry, set_id: str) -> dict[str, object] | None:
     """Return the stored data of one task set, or ``None``."""
-    for one in entry.get_subentries_of_type(TASK_SET_SUBENTRY_TYPE):
+    for one in subentries_of(entry, TASK_SET_SUBENTRY_TYPE):
         if str(one.unique_id) == set_id:
             return dict(one.data)
     return None

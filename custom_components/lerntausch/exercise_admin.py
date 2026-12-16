@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING
 from homeassistant.exceptions import ServiceValidationError
 
 from .config_import import SubentryWriter
+from .content_store import all_unique_ids, subentries_of
 from .logic import CHILD_SUBENTRY_TYPE, TASK_SUBENTRY_TYPE
 from .logic.exercise_runs import exercise_candidates
 from .logic.exercises import (
@@ -50,7 +51,7 @@ def _refuse(text: str) -> ServiceValidationError:
 
 
 def _stored(entry: ConfigEntry, exercise_id: str) -> dict[str, object] | None:
-    for one in entry.get_subentries_of_type(EXERCISE_SUBENTRY_TYPE):
+    for one in subentries_of(entry, EXERCISE_SUBENTRY_TYPE):
         if str(one.unique_id) == exercise_id:
             return dict(one.data)
     return None
@@ -58,8 +59,8 @@ def _stored(entry: ConfigEntry, exercise_id: str) -> dict[str, object] | None:
 
 def _check_refs(entry: ConfigEntry, data: Mapping[str, object]) -> None:
     """Refuse an exercise that names a task or a child the entry does not know."""
-    tasks = {str(one.unique_id) for one in entry.get_subentries_of_type(TASK_SUBENTRY_TYPE)}
-    children = {str(one.unique_id) for one in entry.get_subentries_of_type(CHILD_SUBENTRY_TYPE)}
+    tasks = {str(one.unique_id) for one in subentries_of(entry, TASK_SUBENTRY_TYPE)}
+    children = {str(one.unique_id) for one in subentries_of(entry, CHILD_SUBENTRY_TYPE)}
     bad_tasks = [one for one in data.get("task_ids") or [] if one not in tasks]
     bad_children = [one for one in data.get("child_ids") or [] if one not in children]
     if bad_tasks or bad_children:
@@ -89,7 +90,7 @@ async def save_exercise(
         raise _refuse(str(err)) from err
     _check_refs(entry, data)
     if not exercise_id:
-        taken = [str(one.unique_id) for one in entry.subentries.values()]
+        taken = all_unique_ids(entry)
         exercise_id = exercise_id_for_name(data["name"], taken)
     writer = SubentryWriter(hass, entry)
     try:

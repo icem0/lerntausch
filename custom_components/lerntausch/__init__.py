@@ -132,6 +132,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     # A second entry from before 0.8.3 must not rebuild -- and overwrite --
     # the shared store from its own subentries.
     ensure_store_owner(hass, entry)
+    # v0.19.0: tasks, sets, exercises and rewards leave the subentries, so
+    # the integration page lists only children and parents.
+    from .content_store import migrate_content
+
+    migrate_content(hass, entry)
     # v0.16.0: every assignment goes through task sets -- migrated once.
     from .assignment_migration import migrate_assignment
 

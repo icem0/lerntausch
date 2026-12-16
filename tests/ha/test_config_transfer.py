@@ -38,6 +38,7 @@ from homeassistant.core import Context
 from homeassistant.exceptions import ServiceValidationError
 
 from custom_components.lerntausch.const import DOMAIN
+from custom_components.lerntausch.content_store import subentries_of
 from custom_components.lerntausch.coordinator import LernTauschCoordinator
 from custom_components.lerntausch.logic import (
     CHILD_SUBENTRY_TYPE,
@@ -220,7 +221,7 @@ def test_a_child_may_neither_export_nor_import() -> None:
         with pytest.raises(ServiceValidationError, match="requires the parent"):
             _call(hass, name, payload, "u-c1", response=response)
     expect(
-        not entry.get_subentries_of_type(TASK_SUBENTRY_TYPE),
+        not subentries_of(entry, TASK_SUBENTRY_TYPE),
         "the refused import left the entry alone",
     )
 
@@ -243,8 +244,8 @@ def test_the_import_creates_real_subentries() -> None:
     text = _document_text(DOCUMENT)
     summary = _call(hass, SERVICE_IMPORT_CONFIG, {"document": text}, response=True)
     expect(isinstance(summary, dict), "the import answers with a summary")
-    tasks = entry.get_subentries_of_type(TASK_SUBENTRY_TYPE)
-    rules = entry.get_subentries_of_type(RULE_SUBENTRY_TYPE)
+    tasks = subentries_of(entry, TASK_SUBENTRY_TYPE)
+    rules = subentries_of(entry, RULE_SUBENTRY_TYPE)
     expect(len(tasks) == 1, "the task became a task subentry")
     expect(str(tasks[0].unique_id) == "math-7-4", "the subentry carries the task id")
     expect(len(rules) == 1, "the rule became a rule subentry")
@@ -289,7 +290,7 @@ def test_the_import_updates_a_subentry_that_is_already_there() -> None:
         ),
     )
     _call(hass, SERVICE_IMPORT_CONFIG, {"document": _document_text(DOCUMENT)})
-    tasks = entry.get_subentries_of_type(TASK_SUBENTRY_TYPE)
+    tasks = subentries_of(entry, TASK_SUBENTRY_TYPE)
     expect(len(tasks) == 1, "the task came in once")
     expect(dict(tasks[0].data)["payload"]["question"] == "7 + 4 = ?", "the payload was updated")
 
@@ -303,7 +304,7 @@ def test_a_document_naming_an_unknown_task_is_refused() -> None:
     with pytest.raises(ServiceValidationError, match="unknown task id"):
         _call(hass, SERVICE_IMPORT_CONFIG, {"document": _document_text(document)})
     expect(
-        not entry.get_subentries_of_type(TASK_SUBENTRY_TYPE),
+        not subentries_of(entry, TASK_SUBENTRY_TYPE),
         "nothing was written before the refusal",
     )
 
@@ -315,7 +316,7 @@ def test_a_malformed_document_is_refused() -> None:
     with pytest.raises(ServiceValidationError, match="invalid JSON"):
         _call(hass, SERVICE_IMPORT_CONFIG, {"document": "{not json"})
     expect(
-        not entry.get_subentries_of_type(TASK_SUBENTRY_TYPE),
+        not subentries_of(entry, TASK_SUBENTRY_TYPE),
         "nothing was written before the refusal",
     )
 
@@ -328,11 +329,11 @@ def test_a_failing_reload_rolls_the_import_back() -> None:
     with pytest.raises(ServiceValidationError, match="importing the configuration"):
         _call(hass, SERVICE_IMPORT_CONFIG, {"document": _document_text(DOCUMENT)})
     expect(
-        not entry.get_subentries_of_type(TASK_SUBENTRY_TYPE),
+        not subentries_of(entry, TASK_SUBENTRY_TYPE),
         "the written subentries came back off",
     )
     expect(
-        not entry.get_subentries_of_type(RULE_SUBENTRY_TYPE),
+        not subentries_of(entry, RULE_SUBENTRY_TYPE),
         "the written subentries came back off",
     )
 
@@ -378,9 +379,9 @@ def test_the_csv_form_travels_through_the_same_import() -> None:
     asyncio.run(hass.config_entries.async_add(other))
     hass.data[DOMAIN]["eid2"] = hass.data[DOMAIN]["eid"]
     _call(hass, SERVICE_IMPORT_CONFIG, {"document": exported, "config_entry_id": "eid2"})
-    expect(len(other.get_subentries_of_type(CHILD_SUBENTRY_TYPE)) == 1, "the child came in")
-    expect(len(other.get_subentries_of_type(TASK_SUBENTRY_TYPE)) == 1, "the task came in")
-    expect(len(other.get_subentries_of_type(RULE_SUBENTRY_TYPE)) == 1, "the rule came in")
+    expect(len(subentries_of(other, CHILD_SUBENTRY_TYPE)) == 1, "the child came in")
+    expect(len(subentries_of(other, TASK_SUBENTRY_TYPE)) == 1, "the task came in")
+    expect(len(subentries_of(other, RULE_SUBENTRY_TYPE)) == 1, "the rule came in")
 
 
 def test_the_notify_target_of_a_child_is_not_exported() -> None:
@@ -389,7 +390,7 @@ def test_the_notify_target_of_a_child_is_not_exported() -> None:
     entry, _coordinator = _setup(hass)
     hass.config_entries.async_update_subentry(
         entry,
-        entry.get_subentries_of_type(CHILD_SUBENTRY_TYPE)[0],
+        subentries_of(entry, CHILD_SUBENTRY_TYPE)[0],
         data={**CHILD_DATA, "notify_service": "mobile_app_ada_tablet"},
     )
     exported = _export(hass)

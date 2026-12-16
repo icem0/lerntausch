@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING
 from homeassistant.exceptions import ServiceValidationError
 
 from .config_import import SubentryWriter
+from .content_store import subentries_of
 from .logic import (
     BLOCKED_TASK_IDS_KEY,
     CHILD_SUBENTRY_TYPE,
@@ -49,14 +50,14 @@ async def save_child_plan(  # noqa: PLR0913 -- one argument per field of the com
 ) -> dict[str, object]:
     """Hide or show tasks for one child, switch its calculations; answer with the plan."""
     subentry = next(
-        (one for one in entry.get_subentries_of_type(CHILD_SUBENTRY_TYPE)
+        (one for one in subentries_of(entry, CHILD_SUBENTRY_TYPE)
          if str(one.unique_id) == child_id),
         None,
     )
     if subentry is None:
         msg = f"child plan: the entry {entry.title!r} has no child {child_id!r}"
         raise ServiceValidationError(msg)
-    tasks = {str(one.unique_id) for one in entry.get_subentries_of_type(TASK_SUBENTRY_TYPE)}
+    tasks = {str(one.unique_id) for one in subentries_of(entry, TASK_SUBENTRY_TYPE)}
     tasks |= {task.task_id for task in coordinator.state.tasks}
     hide = [str(one) for one in hide]
     unknown = [one for one in hide if one not in tasks]
