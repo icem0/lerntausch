@@ -31,6 +31,9 @@ reaches a child's browser (``docs/entities_notifications.md`` §5).
 from __future__ import annotations
 
 import asyncio
+import json
+from pathlib import Path
+from string import Formatter
 from typing import TYPE_CHECKING
 
 import probatio
@@ -68,6 +71,7 @@ from custom_components.lerntausch.notify_helper import (
     push_child_notifications,
 )
 from custom_components.lerntausch.storage import async_load_state, async_save_state
+from custom_components.lerntausch.texts import clock_time, texts_for
 from custom_components.lerntausch.ws_payload_filter import ENTITY_STATUS_FIELDS
 
 if TYPE_CHECKING:
@@ -254,7 +258,7 @@ def test_a_parent_is_told_about_the_rotation() -> None:
     )
     coordinator = setup(hass, entry, LOCKED_STATE)
     now = coordinator.clock()
-    notes = parent_facing_notes(coordinator.state, entry.entry_id, now, ())
+    notes = parent_facing_notes(coordinator.state, entry.entry_id, now, (), texts_for(hass))
     expect(
         [one["kind"] for one in notes] == ["approval", "lockout"],
         "a locked child is worth two parent notes",
@@ -268,7 +272,7 @@ def test_a_parent_is_told_about_the_rotation() -> None:
         called == {"notify_home", "parent_home"},
         "the child target and the parent target, never another one",
     )
-    child_notes = child_facing_notes(coordinator.state, entry.entry_id, now)
+    child_notes = child_facing_notes(coordinator.state, entry.entry_id, now, texts_for(hass))
     expect(
         {one["tag"] for one in child_notes} <= set(tags),
         "the seam still returns the child tags",
@@ -299,7 +303,7 @@ def test_an_entry_without_a_parent_target_keeps_the_sidebar_pointer() -> None:
         _notify_calls(hass) == [],
         "no parent target was called, so no parent note went out",
     )
-    notes = parent_facing_notes(LOCKED_STATE, entry.entry_id, T0, ())
+    notes = parent_facing_notes(LOCKED_STATE, entry.entry_id, T0, (), texts_for(hass))
     expect(
         {one["kind"] for one in notes} <= set(NOTIFICATION_KINDS_PARENT),
         "the parent half renders parent kinds only",
@@ -440,7 +444,9 @@ def test_the_approver_note_is_generic() -> None:
     hass = HomeAssistant()
     entry = with_children("ada", "bo")
     coordinator = setup(hass, entry, LOCKED_STATE)
-    note = approver_note(coordinator.state, entry.entry_id, coordinator.clock(), ())
+    note = approver_note(
+        coordinator.state, entry.entry_id, coordinator.clock(), (), texts_for(hass)
+    )
     expect(note is not None, "there is something to report")
     expect("Bo" not in note["message"], "the note names no child")
     expect("Bo" not in note["title"], "nor in the title")
@@ -507,9 +513,11 @@ def test_notification_payloads_carry_no_answer() -> None:
         )
     )
     now = coordinator.clock()
-    note = approver_note(coordinator.state, entry.entry_id, now, coordinator.repair_issues)
+    note = approver_note(
+        coordinator.state, entry.entry_id, now, coordinator.repair_issues, texts_for(hass)
+    )
     notes = (note,) if note is not None else ()
-    child_notes = child_facing_notes(coordinator.state, entry.entry_id, now)
+    child_notes = child_facing_notes(coordinator.state, entry.entry_id, now, texts_for(hass))
     expect(
         {one["kind"] for one in notes} <= set(NOTIFICATION_KINDS_APPROVER),
         "the approver half renders approver kinds only",
@@ -545,7 +553,7 @@ def test_child_facing_notes_reach_their_own_target() -> None:
     )
     coordinator = setup(hass, entry, LOCKED_STATE)
     now = coordinator.clock()
-    notes = child_facing_notes(coordinator.state, entry.entry_id, now)
+    notes = child_facing_notes(coordinator.state, entry.entry_id, now, texts_for(hass))
     expect(
         [one["kind"] for one in notes] == ["offer"],
         "the unlocked child can act, the locked one gets no note",
@@ -630,3 +638,84 @@ def test_unload_leaves_no_notifications_behind() -> None:
     expect(asyncio.run(async_load_state(hass)) == coordinator.state, "the state was saved")
     coordinator.state = LOCKED_STATE
     expect(_sidebar(hass, entry.entry_id) == {}, "and a listener no longer re-creates one")
+
+
+# --- The language of the notes (v0.18.1): de and en, fallback en. -------------
+
+TRANSLATIONS = Path(__file__).resolve().parents[2] / "custom_components/lerntausch/translations"
+
+
+def _pushed_in(language: str) -> list[dict[str, object]]:
+    """Set an entry up in ``language`` and return what the child's target received."""
+    hass = HomeAssistant()
+    hass.config.language = language
+    delivered: list[dict[str, object]] = []
+    hass.services.async_register(NOTIFY_DOMAIN, "notify_home", delivered.append)
+    entry = with_children("ada", notify={"ada": "notify_home"})
+    setup(hass, entry, ONE_CHILD_STATE)
+    expect(delivered, "the setup pushed the child's note")
+    return delivered
+
+
+def test_the_child_note_follows_the_german_setting() -> None:
+    """With Home Assistant set to German the child reads German."""
+    payload = _pushed_in("de")[-1]
+    expect(payload["title"] == "Ada: keine Aufgabe offen", f"German title: {payload['title']}")
+    expect("Herausforderung anbieten" in str(payload["message"]), "names the German button")
+    expect("press" not in str(payload["message"]), "and no English is left")
+
+
+def test_the_child_note_stays_english_for_english() -> None:
+    """English stays as it was."""
+    payload = _pushed_in("en")[-1]
+    expect(payload["title"] == "Ada: no challenge open", f"English title: {payload['title']}")
+    expect("press the offer button" in str(payload["message"]), "the English text")
+
+
+def test_a_regional_code_uses_its_language_and_an_unknown_one_english() -> None:
+    """``de-CH`` reads German, a language without a file reads English."""
+    expect(_pushed_in("de-CH")[-1]["title"] == "Ada: keine Aufgabe offen", "de-CH is German")
+    expect(_pushed_in("fr")[-1]["title"] == "Ada: no challenge open", "fr falls back to en")
+
+
+def test_parent_and_approver_notes_are_german() -> None:
+    """The generic parent notes and the sidebar pointer follow the language too."""
+    hass = HomeAssistant()
+    hass.config.language = "de"
+    entry = with_children("ada", "bo")
+    coordinator = setup(hass, entry, LOCKED_STATE)
+    notes = parent_facing_notes(LOCKED_STATE, entry.entry_id, T0, (), texts_for(hass))
+    lockout = next(one for one in notes if one["kind"] == "lockout")
+    expect(lockout["title"] == "LernTausch: Kind gesperrt", f"German title: {lockout['title']}")
+    note = approver_note(
+        coordinator.state, entry.entry_id, coordinator.clock(), (), texts_for(hass)
+    )
+    expect(note is not None and "Neuigkeiten" in note["message"], "German sidebar pointer")
+
+
+def test_the_pending_note_shows_the_local_clock_time() -> None:
+    """The due time is ``HH:MM``, not an ISO timestamp."""
+    expect(clock_time("2026-12-03T16:30:00") == "16:30", "a naive time is shown as it is")
+    expect(clock_time("not a time") == "not a time", "a foreign value stays readable")
+
+
+def test_every_note_text_exists_in_german_and_english_with_the_same_placeholders() -> None:
+    """No key is missing in one language and no placeholder differs."""
+    tables = {
+        language: {
+            key: value["message"]
+            for key, value in json.loads(
+                (TRANSLATIONS / f"{language}.json").read_text(encoding="utf-8")
+            )["exceptions"].items()
+            if key.startswith("notify_")
+        }
+        for language in ("de", "en")
+    }
+    expect(tables["de"].keys() == tables["en"].keys(), "the same keys in de and en")
+    kinds = {"approver", "offer", "pending", "answered", "approval", "expired", "lockout"}
+    expected = {f"notify_{kind}_{part}" for kind in kinds for part in ("title", "message")}
+    expect(set(tables["en"]) == expected, "a title and a message for every kind")
+    for key, english in tables["en"].items():
+        names = {name for _, name, _, _ in Formatter().parse(english) if name}
+        german = {name for _, name, _, _ in Formatter().parse(tables["de"][key]) if name}
+        expect(names == german, f"{key}: same placeholders")

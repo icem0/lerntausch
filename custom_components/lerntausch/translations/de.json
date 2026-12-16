@@ -1296,6 +1296,48 @@
   "exceptions": {
     "duplicate_entry": {
       "message": "LernTausch unterstützt nur einen Eintrag. Die Daten gehören zu „{owner}“; bitte den Eintrag „{entry}“ löschen."
+    },
+    "notify_approver_title": {
+      "message": "LernTausch"
+    },
+    "notify_approver_message": {
+      "message": "LernTausch: Es gibt Neuigkeiten beim Lernen. Die LernTausch-Karte zeigt die Einzelheiten."
+    },
+    "notify_pending_title": {
+      "message": "{name}: Aufgabe noch offen"
+    },
+    "notify_pending_message": {
+      "message": "{name} hat noch eine offene Aufgabe, fällig bis {due} Uhr ({used} von {max} Versuchen genutzt)."
+    },
+    "notify_offer_title": {
+      "message": "{name}: keine Aufgabe offen"
+    },
+    "notify_offer_message": {
+      "message": "{name} hat gerade keine offene Aufgabe; tippe auf „Herausforderung anbieten“."
+    },
+    "notify_answered_title": {
+      "message": "LernTausch: Ergebnis eingetragen"
+    },
+    "notify_answered_message": {
+      "message": "LernTausch: Ein Ergebnis wurde eingetragen. Die LernTausch-Karte zeigt Kind und Ergebnis."
+    },
+    "notify_approval_title": {
+      "message": "LernTausch: Bestätigung nötig"
+    },
+    "notify_approval_message": {
+      "message": "LernTausch: Ein Elternteil muss eine Antwort bestätigen. Die LernTausch-Karte zeigt, was wartet."
+    },
+    "notify_expired_title": {
+      "message": "LernTausch: Zeit abgelaufen"
+    },
+    "notify_expired_message": {
+      "message": "LernTausch: Eine Aufgabe ist ohne Antwort abgelaufen. Die LernTausch-Karte zeigt den Verlauf."
+    },
+    "notify_lockout_title": {
+      "message": "LernTausch: Kind gesperrt"
+    },
+    "notify_lockout_message": {
+      "message": "LernTausch: Ein Kind ist vorübergehend gesperrt. Die LernTausch-Karte zeigt, bis wann."
     }
   }
 }

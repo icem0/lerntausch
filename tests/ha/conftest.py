@@ -112,6 +112,7 @@ from __future__ import annotations
 import asyncio
 import functools
 import importlib
+import json
 import sys
 from collections.abc import Iterable, Mapping
 from copy import copy, deepcopy
@@ -162,6 +163,8 @@ class _FakeConfig:
     def __init__(self, config_dir: Path = _REPO_ROOT) -> None:
         """Bind the config directory this run reads integration folders from."""
         self.config_dir: str = str(config_dir)
+        # Core's ``hass.config.language`` (Settings > System > General).
+        self.language: str = "en"
 
     def path(self, *path: str) -> str:
         """
@@ -3162,6 +3165,41 @@ def async_dispatcher_send(hass: HomeAssistant, signal: str, *args: object) -> No
         target(*args)
 
 
+def _flatten(prefix: str, value: object, out: dict[str, str]) -> None:
+    """Flatten one translation tree into core's dotted keys."""
+    if isinstance(value, dict):
+        for key, inner in value.items():
+            _flatten(f"{prefix}.{key}", inner, out)
+    elif isinstance(value, str):
+        out[prefix] = value
+
+
+async def async_get_translations(
+    hass: HomeAssistant,
+    language: str,
+    category: str,
+    integrations: Iterable[str] | None = None,
+) -> dict[str, str]:
+    """
+    Core's ``helpers.translation.async_get_translations``, read from the files.
+
+    Core reads ``custom_components/<domain>/translations/<language>.json`` and
+    answers the flattened keys of one category
+    (``component.<domain>.<category>.<key>...``); a language without a file
+    answers nothing here, the caller merges English itself.
+    """
+    out: dict[str, str] = {}
+    for domain in integrations or ():
+        file = ("custom_components", domain, "translations", f"{language}.json")
+        path = Path(hass.config.path(*file))
+        if not path.is_file():
+            continue
+        tree = json.loads(path.read_text(encoding="utf-8"))
+        if category in tree:
+            _flatten(f"component.{domain}.{category}", tree[category], out)
+    return out
+
+
 def _install_homeassistant_shim() -> None:
     """
     Insert the fake ``homeassistant`` package tree into ``sys.modules``.
@@ -3203,6 +3241,7 @@ def _install_homeassistant_shim() -> None:
         "homeassistant.helpers.event",
         "homeassistant.helpers.selector",
         "homeassistant.helpers.storage",
+        "homeassistant.helpers.translation",
         "homeassistant.loader",
         "homeassistant.util",
         "homeassistant.util.dt",
@@ -3391,6 +3430,9 @@ def _install_homeassistant_shim() -> None:
 
     storage = modules["homeassistant.helpers.storage"]
     storage.Store = Store
+    translation = modules["homeassistant.helpers.translation"]
+    translation.async_get_translations = async_get_translations
+    helpers.translation = translation
 
     for name in names:
         sys.modules[name] = modules[name]

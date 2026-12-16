@@ -1296,6 +1296,48 @@
   "exceptions": {
     "duplicate_entry": {
       "message": "LernTausch supports one entry only. The data belongs to \"{owner}\"; please delete the entry \"{entry}\"."
+    },
+    "notify_approver_title": {
+      "message": "LernTausch"
+    },
+    "notify_approver_message": {
+      "message": "LernTausch: the learning rotation changed. The LernTausch card shows the details."
+    },
+    "notify_pending_title": {
+      "message": "{name}: challenge still open"
+    },
+    "notify_pending_message": {
+      "message": "{name} has a challenge still open, due before {due} ({used} of {max} attempts used)."
+    },
+    "notify_offer_title": {
+      "message": "{name}: no challenge open"
+    },
+    "notify_offer_message": {
+      "message": "{name} has no open challenge; press the offer button."
+    },
+    "notify_answered_title": {
+      "message": "LernTausch: an outcome was recorded"
+    },
+    "notify_answered_message": {
+      "message": "LernTausch: an outcome was recorded. The LernTausch card shows the child and the result."
+    },
+    "notify_approval_title": {
+      "message": "LernTausch: a parent has to confirm"
+    },
+    "notify_approval_message": {
+      "message": "LernTausch: a parent has to confirm an answer. The LernTausch card shows what is waiting."
+    },
+    "notify_expired_title": {
+      "message": "LernTausch: a due window closed"
+    },
+    "notify_expired_message": {
+      "message": "LernTausch: a challenge window closed without an answer. The LernTausch card shows the rotation."
+    },
+    "notify_lockout_title": {
+      "message": "LernTausch: a child is locked out"
+    },
+    "notify_lockout_message": {
+      "message": "LernTausch: a child is locked out. The LernTausch card shows until when."
     }
   }
 }
