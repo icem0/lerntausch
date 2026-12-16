@@ -198,4 +198,23 @@ describe("the rewards page", () => {
       { type: CMD_SAVE_CHOREOPS_CHILD, child_id: "ben", user_name: "Ben", approver_name: "Papa", choreops_entry_id: "co" },
     ]);
   });
+
+  it("offers the parents as buttons and fills in the only one (v0.18.7)", () => {
+    const html = renderRewardPage(view());
+    expect(html).toContain('data-action="r-approver" data-child="ben" data-name="Papa">Papa</button>');
+    const editor = new RewardEditor(() => undefined, () => undefined);
+    const ctx = { hass: fakeHass().hass, strings: DE, resolution: resolution() };
+    editor.action("r-approver", element({ child: "ben", name: "Papa" }), ctx);
+    expect(editor.state.childForms.ben.approver).toBe("Papa");
+    // ChoreOps names no approver and Home Assistant has one parent: it is filled in.
+    const page = resolvePanel({
+      children: [{ child_id: "ben", name: "Ben" }],
+      choreops: {
+        installed: true,
+        entries: [{ entry_id: "co", title: "ChoreOps", users: ["Ben"], rewards: [], approvers: [] }],
+        approver_suggestions: ["Matthias"],
+      },
+    }).rewardPage;
+    expect(childForm(emptyRewards(), page, page.children[0])).toEqual({ entry: "co", user: "Ben", approver: "Matthias" });
+  });
 });

@@ -154,7 +154,14 @@ function childrenBlock(view: PanelViewState, state: RewardState): string {
         )}</select></td>
         <td><input type="text" maxlength="80" list="rw-approvers" data-reward="child-approver"${id} aria-label="${esc(
           strings.rwApprover,
-        )}" placeholder="${esc(strings.rwApproverNone)}" value="${esc(form.approver)}"></td>
+        )}" placeholder="${esc(strings.rwApproverNone)}" value="${esc(form.approver)}">${page.approverSuggestions
+          .map(
+            (name) =>
+              `<button class="plain small${name === form.approver ? " active" : ""}" data-action="r-approver"${id} data-name="${esc(
+                name,
+              )}">${esc(name)}</button>`,
+          )
+          .join("")}</td>
         <td class="actions"><button class="plain small" data-action="r-connect"${id}${state.busy ? " disabled" : ""}>${esc(
           strings.rwConnect,
         )}</button></td>

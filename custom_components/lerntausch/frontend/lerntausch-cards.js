@@ -1,6 +1,6 @@
 /*! LernTausch dashboard module -- built from frontend/src by tsup.
- * Version 0.18.6: the integration registers it as
- * /lerntausch/frontend/lerntausch-cards.js?v=0.18.6, and that query is the
+ * Version 0.18.7: the integration registers it as
+ * /lerntausch/frontend/lerntausch-cards.js?v=0.18.7, and that query is the
  * cache handle, since the file is served with long-lived cache headers. */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -25,7 +25,7 @@ var __spreadProps = (a3, b3) => __defProps(a3, __getOwnPropDescs(b3));
 // src/card-model.ts
 var CARD_TYPE = "lerntausch-cards";
 var DOMAIN = "lerntausch";
-var MODULE_VERSION = "0.18.6";
+var MODULE_VERSION = "0.18.7";
 function escapeHtml(value) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
@@ -3093,9 +3093,10 @@ function childForm(state, page, child) {
   const open = state.childForms[child.childId];
   if (open) return open;
   const entry = child.entry || ((_a6 = page.instances[0]) == null ? void 0 : _a6.id) || "";
-  const instance = page.instances.find((one) => one.id === entry);
-  const user = child.user || (instance == null ? void 0 : instance.users.find((one) => one.toLowerCase() === child.name.toLowerCase())) || "";
-  const approver = child.approver || ((instance == null ? void 0 : instance.approvers.length) === 1 ? instance.approvers[0] : "");
+  const instance = page.instances.find((one2) => one2.id === entry);
+  const user = child.user || (instance == null ? void 0 : instance.users.find((one2) => one2.toLowerCase() === child.name.toLowerCase())) || "";
+  const one = (instance == null ? void 0 : instance.approvers.length) === 1 ? instance.approvers[0] : "";
+  const approver = child.approver || one || (page.approverSuggestions.length === 1 ? page.approverSuggestions[0] : "");
   return { entry, user, approver };
 }
 var RewardEditor = class {
@@ -3110,7 +3111,7 @@ var RewardEditor = class {
   }
   /** A button of the page. */
   action(action, element, ctx) {
-    var _a6, _b2, _c, _d;
+    var _a6, _b2, _c, _d, _e;
     const page = ctx.resolution.rewardPage;
     const privilege = (_a6 = element.dataset.privilege) != null ? _a6 : "";
     if (action === "r-new") {
@@ -3131,9 +3132,15 @@ var RewardEditor = class {
     else if (action === "r-delete") this.set({ confirmDelete: privilege });
     else if (action === "r-delete-yes") void this.remove(ctx, privilege);
     else if (action === "r-connect") void this.connect(ctx, (_b2 = element.dataset.child) != null ? _b2 : "");
-    else if (action === "r-goto-children") {
+    else if (action === "r-approver") {
+      const child = page.children.find((one) => one.childId === element.dataset.child);
+      if (!child) return;
+      const current = childForm(this.state, page, child);
+      const next = __spreadProps(__spreadValues({}, current), { approver: (_c = element.dataset.name) != null ? _c : "" });
+      this.set({ childForms: __spreadProps(__spreadValues({}, this.state.childForms), { [child.childId]: next }), error: void 0 });
+    } else if (action === "r-goto-children") {
       const root = element.getRootNode();
-      (_d = (_c = root.querySelector) == null ? void 0 : _c.call(root, "#rw-children")) == null ? void 0 : _d.scrollIntoView({ behavior: "smooth", block: "start" });
+      (_e = (_d = root.querySelector) == null ? void 0 : _d.call(root, "#rw-children")) == null ? void 0 : _e.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }
   /** A field of the page changed. */
@@ -4943,7 +4950,11 @@ function childrenBlock(view, state) {
     )}</select></td>
         <td><input type="text" maxlength="80" list="rw-approvers" data-reward="child-approver"${id} aria-label="${esc2(
       strings.rwApprover
-    )}" placeholder="${esc2(strings.rwApproverNone)}" value="${esc2(form.approver)}"></td>
+    )}" placeholder="${esc2(strings.rwApproverNone)}" value="${esc2(form.approver)}">${page.approverSuggestions.map(
+      (name) => `<button class="plain small${name === form.approver ? " active" : ""}" data-action="r-approver"${id} data-name="${esc2(
+        name
+      )}">${esc2(name)}</button>`
+    ).join("")}</td>
         <td class="actions"><button class="plain small" data-action="r-connect"${id}${state.busy ? " disabled" : ""}>${esc2(
       strings.rwConnect
     )}</button></td>
@@ -6155,7 +6166,7 @@ function renderPanel(view) {
   return `<style>${PANEL_STYLE}</style>
     <div class="panel">
       <div class="head">
-        <h1>${escapeHtml(strings.heading)}</h1>
+        <h1>${escapeHtml(strings.heading)} <span class="muted small">v${escapeHtml(MODULE_VERSION)}</span></h1>
         <button data-action="reload">${escapeHtml(strings.reload)}</button>
       </div>
       <p class="hint">${escapeHtml(strings.hint)}
