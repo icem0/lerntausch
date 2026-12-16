@@ -40,7 +40,7 @@ views:
     path: kind
     cards:
       - type: custom:lerntausch-child-card
-        child_entity: sensor.<kind>_status
+        child_entity: sensor.<eintrag>_<kind>_status
   - title: Eltern
     path: eltern
     cards:

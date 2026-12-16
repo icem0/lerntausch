@@ -29,8 +29,9 @@
 import { css, html, nothing, type TemplateResult } from "lit";
 
 import { childIdOfEntity } from "../card-child";
-import type { CardConfig } from "../card-model";
-import { childCardForm } from "../dashboard/dashboard-config";
+import type { CardConfig, Hass } from "../card-model";
+import { CHILD_CARD_EDITOR } from "../dashboard/child-card-editor";
+import { stubConfig } from "../dashboard/dashboard-config";
 import { pinUnlocked, rememberUnlock } from "../card-pin";
 import {
   LernTauschElement,
@@ -410,9 +411,14 @@ export class LernTauschChildCard extends LernTauschElement {
     return this._config;
   }
 
-  /** The card is asked for its configuration by the editor. */
-  static getConfigForm(): Record<string, unknown> {
-    return childCardForm();
+  /** The editor of the card: the children by name (``child-card-editor.ts``). */
+  static getConfigElement(): HTMLElement {
+    return document.createElement(CHILD_CARD_EDITOR);
+  }
+
+  /** A new card: the only child, or "automatic" when there are several. */
+  static getStubConfig(hass?: Hass): Record<string, unknown> {
+    return { ...stubConfig(hass) };
   }
 
   protected _onConfig(config: unknown): void {
@@ -437,8 +443,31 @@ export class LernTauschChildCard extends LernTauschElement {
     const document = this._document;
     if (!document) return undefined;
     if (document.role === "child") return document;
+    const children = document.children || [];
     const wanted = this._wantedChildId();
-    return (document.children || []).find((one) => one.child_id === wanted);
+    if (wanted) return children.find((one) => one.child_id === wanted);
+    // Nothing chosen ("automatic") and the account is a parent's: with one
+    // child there is nothing to choose; with several the card asks.
+    if (!this._config.child_entity && children.length === 1) return children[0];
+    return undefined;
+  }
+
+  /**
+   * Why the card cannot show a child, or nothing when it can.
+   *
+   * Before, a card that named no child -- or a ``sensor.anna_status`` that
+   * does not exist -- showed "no open task, all done!", which reads as if
+   * everything worked.
+   */
+  private _missingChild(): string | undefined {
+    const document = this._document;
+    if (!document || document.role === "child" || this._child()) return undefined;
+    const { strings } = this.text;
+    const entity = this._config.child_entity;
+    if (entity && !this.hass?.entities?.[entity]) {
+      return `${entity}: ${strings.unknownChild}`;
+    }
+    return (document.children || []).length ? strings.chooseChild : strings.noChildren;
   }
 
   /** The id of the child the configuration names. */
@@ -457,6 +486,10 @@ export class LernTauschChildCard extends LernTauschElement {
 
   override render(): TemplateResult {
     if (!this._unlocked) return this._renderPin();
+    const missing = this._missingChild();
+    if (missing) {
+      return html`<ha-card><div class="lt"><div class="note" role="status">${missing}</div></div></ha-card>`;
+    }
     const view = this._view();
     return html`
       <ha-card>

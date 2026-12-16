@@ -78,6 +78,9 @@ export interface DashboardStrings {
   denied_answer: string;
   approveAll: string;
   parentOnly: string;
+  chooseChild: string;
+  unknownChild: string;
+  noChildren: string;
   children: string;
   week: string;
   openTasks: string;
@@ -144,6 +147,9 @@ const DE: DashboardStrings = {
   denied_answer: "Antwort abgelehnt.",
   approveAll: "Alle freigeben",
   parentOnly: "Diese Karte ist für Elternkonten.",
+  chooseChild: "Welches Kind soll diese Karte zeigen? Bearbeite die Karte und wähle das Kind aus der Liste.",
+  unknownChild: "Diese Entität gibt es nicht. Bearbeite die Karte und wähle das Kind aus der Liste.",
+  noChildren: "Noch kein Kind angelegt: Einstellungen → Geräte & Dienste → LernTausch → Kind hinzufügen.",
   children: "Deine Kinder",
   week: "Diese Woche",
   openTasks: "Offen",
@@ -196,6 +202,9 @@ const EN: DashboardStrings = {
   denied_answer: "Answer denied.",
   approveAll: "Approve all",
   parentOnly: "This card is for parent accounts.",
+  chooseChild: "Which child should this card show? Edit the card and pick the child from the list.",
+  unknownChild: "This entity does not exist. Edit the card and pick the child from the list.",
+  noChildren: "No child yet: Settings → Devices & services → LernTausch → add a child.",
   children: "Your children",
   week: "This week",
   openTasks: "Open",
@@ -283,6 +292,9 @@ export const STRING_NAMES: Record<keyof DashboardStrings, string> = {
   denied_answer: "denied_answer",
   approveAll: "approve_all",
   parentOnly: "parent_only",
+  chooseChild: "choose_child",
+  unknownChild: "unknown_child",
+  noChildren: "no_children",
   children: "children",
   week: "week",
   openTasks: "open_tasks",

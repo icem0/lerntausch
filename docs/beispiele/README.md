@@ -12,17 +12,25 @@
 1. **Einstellungen → Dashboards → Dashboard hinzufügen → Neu beginnen**, Namen vergeben.
 2. Das neue Dashboard öffnen, oben rechts den **Stift**, dann im Drei-Punkte-Menü
    **Raw-Konfigurationseditor**.
-3. Den Inhalt der YAML-Datei einfügen, **anna**/**ben** durch die Namen deiner Kinder
-   ersetzen und speichern.
+3. Den Inhalt der YAML-Datei einfügen und speichern. Das Kinder-Dashboard und die
+   Elternkarte laufen ohne Änderung; nur Kacheln und Steuerung brauchen die Namen
+   deiner Entitäten.
 
-Die Entitäten heißen nach dem Namen des Kindes: `sensor.<name>_status`,
-`number.<name>_klassenstufe`, `button.<name>_herausforderung_anbieten` (in einer
-englischen Installation `..._grade` und `..._offer_challenge`). Die genauen Namen stehen
-unter **Einstellungen → Geräte & Dienste → LernTausch → Entitäten**.
+Die Entitäten heißen nach dem **Eintrag und dem Kind**: bei einem Eintrag „LernTausch“
+`sensor.lerntausch_anna_status`, `number.lerntausch_anna_klassenstufe` und
+`button.lerntausch_anna_herausforderung_anbieten` (in einer englischen Installation
+`..._grade` und `..._offer_challenge`). Ein kurzes `sensor.anna_status` gibt es nicht.
+Die genauen Namen stehen unter **Einstellungen → Geräte & Dienste → LernTausch →
+Entitäten**. Bequemer: nach dem Einfügen die Kachel im Karteneditor öffnen und die
+Entität aus der Liste wählen.
+
+Ohne YAML geht es auch: Dashboard → Stift → **Karte hinzufügen** → Reiter **„Nach
+Karte“** → „LernTausch“ suchen. Bei der Kinderkarte wählst du das Kind aus einer
+Namensliste oder lässt **Automatisch** stehen (das angemeldete Kind).
 
 Wer das Dashboard nur für Eltern sichtbar machen will: in den Einstellungen des
-Dashboards **„Nur für Administratoren“** einschalten. Ein Kind sieht in der Elternkarte
-ohnehin nur sich selbst, keine Freigaben und keine Statistik.
+Dashboards **„Nur für Administratoren“** einschalten. Ein Kinderkonto sieht in der
+Elternkarte ohnehin keine Daten, nur den Satz „Diese Karte ist für Elternkonten.“
 
 ## Die beiden Karten
 

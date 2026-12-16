@@ -1,6 +1,6 @@
 /*! LernTausch dashboard module -- built from frontend/src by tsup.
- * Version 0.18.3: the integration registers it as
- * /lerntausch/frontend/lerntausch-cards.js?v=0.18.3, and that query is the
+ * Version 0.18.4: the integration registers it as
+ * /lerntausch/frontend/lerntausch-cards.js?v=0.18.4, and that query is the
  * cache handle, since the file is served with long-lived cache headers. */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -25,7 +25,7 @@ var __spreadProps = (a3, b3) => __defProps(a3, __getOwnPropDescs(b3));
 // src/card-model.ts
 var CARD_TYPE = "lerntausch-cards";
 var DOMAIN = "lerntausch";
-var MODULE_VERSION = "0.18.3";
+var MODULE_VERSION = "0.18.4";
 function escapeHtml(value) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
@@ -94,6 +94,9 @@ var DE = {
   denied_answer: "Antwort abgelehnt.",
   approveAll: "Alle freigeben",
   parentOnly: "Diese Karte ist f\xFCr Elternkonten.",
+  chooseChild: "Welches Kind soll diese Karte zeigen? Bearbeite die Karte und w\xE4hle das Kind aus der Liste.",
+  unknownChild: "Diese Entit\xE4t gibt es nicht. Bearbeite die Karte und w\xE4hle das Kind aus der Liste.",
+  noChildren: "Noch kein Kind angelegt: Einstellungen \u2192 Ger\xE4te & Dienste \u2192 LernTausch \u2192 Kind hinzuf\xFCgen.",
   children: "Deine Kinder",
   week: "Diese Woche",
   openTasks: "Offen",
@@ -145,6 +148,9 @@ var EN = {
   denied_answer: "Answer denied.",
   approveAll: "Approve all",
   parentOnly: "This card is for parent accounts.",
+  chooseChild: "Which child should this card show? Edit the card and pick the child from the list.",
+  unknownChild: "This entity does not exist. Edit the card and pick the child from the list.",
+  noChildren: "No child yet: Settings \u2192 Devices & services \u2192 LernTausch \u2192 add a child.",
   children: "Your children",
   week: "This week",
   openTasks: "Open",
@@ -221,6 +227,9 @@ var STRING_NAMES = {
   denied_answer: "denied_answer",
   approveAll: "approve_all",
   parentOnly: "parent_only",
+  chooseChild: "choose_child",
+  unknownChild: "unknown_child",
+  noChildren: "no_children",
   children: "children",
   week: "week",
   openTasks: "open_tasks",
@@ -414,6 +423,15 @@ var LernTauschProgressFeature = class extends HTMLElement {
     root.innerHTML = renderProgress(facts, text5.strings, text5.phases, this._language());
   }
 };
+
+// src/card-child.ts
+var STATUS_KEY = "status";
+function statusEntities(hass) {
+  if (!hass) return [];
+  return Object.values(hass.entities || {}).filter(
+    (entity) => entity.platform === DOMAIN && entity.translation_key === STATUS_KEY
+  ).map((entity) => entity.entity_id).filter((entityId) => typeof entityId === "string");
+}
 function childIdOfEntity(hass, entityId) {
   if (!hass) return void 0;
   const entity = (hass.entities || {})[entityId];
@@ -427,9 +445,37 @@ function childIdOfEntity(hass, entityId) {
 }
 
 // src/dashboard/dashboard-config.ts
+function childChoices(hass) {
+  return statusEntities(hass).map((entity) => {
+    var _a6, _b2, _c;
+    const deviceId = (_b2 = (_a6 = hass == null ? void 0 : hass.entities) == null ? void 0 : _a6[entity]) == null ? void 0 : _b2.device_id;
+    const device = deviceId ? (_c = hass == null ? void 0 : hass.devices) == null ? void 0 : _c[deviceId] : void 0;
+    return { entity, name: (device == null ? void 0 : device.name_by_user) || (device == null ? void 0 : device.name) || entity };
+  }).sort((one, other) => one.name.localeCompare(other.name));
+}
 var FORM_LABELS = {
   child_entity: { de: "Kind", en: "Child" },
+  automatic: {
+    de: "Automatisch (das angemeldete Kind)",
+    en: "Automatic (the child that is logged in)"
+  },
+  child_help: {
+    de: "Meldet sich ein Kind mit seinem eigenen Konto an, sieht es immer seine eigene Karte. Die Auswahl gilt, wenn ein Elternkonto die Karte zeigt.",
+    en: "A child that logs in with its own account always sees its own card. The choice counts when a parent account shows the card."
+  },
+  no_children: {
+    de: "Noch kein Kind angelegt: Einstellungen \u2192 Ger\xE4te & Dienste \u2192 LernTausch \u2192 Kind hinzuf\xFCgen.",
+    en: "No child yet: Settings \u2192 Devices & services \u2192 LernTausch \u2192 add a child."
+  },
+  unknown_entity: {
+    de: "Diese Entit\xE4t gibt es nicht (mehr). Bitte das Kind neu w\xE4hlen.",
+    en: "This entity does not exist (any more). Please choose the child again."
+  },
   pin: { de: "PIN (optional)", en: "PIN (optional)" },
+  pin_help: {
+    de: "Nur ein Anzeigeschutz f\xFCr ein gemeinsames Tablet, kein Ersatz f\xFCr eigene Konten.",
+    en: "Only a display guard for a shared tablet, no replacement for own accounts."
+  },
   title: { de: "Titel (optional)", en: "Title (optional)" }
 };
 function configLabel(name, german) {
@@ -438,23 +484,6 @@ function configLabel(name, german) {
 }
 function germanBrowser() {
   return (navigator.language || "en").toLowerCase().startsWith("de");
-}
-function childCardForm() {
-  const german = germanBrowser();
-  return {
-    schema: [
-      {
-        name: "child_entity",
-        required: true,
-        selector: {
-          entity: { filter: { integration: DOMAIN, domain: "sensor" } }
-        }
-      },
-      { name: "pin", selector: { text: { type: "password" } } },
-      { name: "title", selector: { text: {} } }
-    ],
-    computeLabel: (schema) => configLabel(schema.name, german)
-  };
 }
 function parentCardForm() {
   const german = germanBrowser();
@@ -465,6 +494,13 @@ function parentCardForm() {
 }
 function pickerDescription(language2) {
   return (language2 || "en").toLowerCase().startsWith("de") ? "Level, Punkte, Serie und die offene Aufgabe eines LernTausch-Kindes" : "Level, points, streak and the open challenge of one LernTausch child";
+}
+function stubConfig(hass) {
+  const entities = statusEntities(hass);
+  return entities.length === 1 ? { child_entity: entities[0] } : {};
+}
+function isGerman(language2) {
+  return (language2 || "en").toLowerCase().startsWith("de");
 }
 
 // node_modules/@lit/reactive-element/css-tag.js
@@ -1060,6 +1096,275 @@ o4 == null ? void 0 : o4({ LitElement: i4 });
 var _a5;
 ((_a5 = s3.litElementVersions) != null ? _a5 : s3.litElementVersions = []).push("4.2.2");
 
+// src/ui/theme.ts
+var tokens = i`
+  :host {
+    /* The colours of the Home Assistant theme. */
+    --lt-primary: var(--primary-color, #03a9f4);
+    --lt-on-primary: var(--text-primary-color, #ffffff);
+    --lt-text: var(--primary-text-color, #212121);
+    --lt-text-muted: var(--secondary-text-color, #727272);
+    --lt-surface: var(--card-background-color, #ffffff);
+    --lt-surface-alt: var(--secondary-background-color, #f1f1f1);
+    --lt-border: var(--divider-color, #e0e0e0);
+    --lt-error: var(--error-color, #db4437);
+    --lt-success: var(--success-color, #43a047);
+    --lt-warning: var(--warning-color, #ffa726);
+    --lt-accent: var(--accent-color, var(--lt-primary));
+
+    /* The shape of the cards. */
+    --lt-radius: 18px;
+    --lt-radius-small: 12px;
+    --lt-gap: 12px;
+    --lt-gap-small: 8px;
+    --lt-touch: 48px;
+    --lt-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 4px 16px rgba(0, 0, 0, 0.06);
+  }
+`;
+var base = i`
+  * {
+    box-sizing: border-box;
+  }
+
+  ha-card {
+    overflow: hidden;
+    border-radius: var(--lt-radius);
+    box-shadow: var(--lt-shadow);
+  }
+
+  .lt {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lt-gap);
+    padding: 16px;
+  }
+
+  /* The buttons: a touch target of 48px (WCAG 2.5.8 asks for 44px). */
+  button {
+    min-height: var(--lt-touch);
+    min-width: var(--lt-touch);
+    padding: 12px 18px;
+    border: 1px solid var(--lt-primary);
+    border-radius: var(--lt-radius-small);
+    background: var(--lt-primary);
+    color: var(--lt-on-primary);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+      transform 120ms ease,
+      box-shadow 120ms ease,
+      opacity 120ms ease;
+  }
+
+  button:hover:not(:disabled) {
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  }
+
+  button:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  button:focus-visible {
+    outline: 2px solid var(--lt-accent);
+    outline-offset: 2px;
+  }
+
+  button:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+
+  button.secondary {
+    background: transparent;
+    color: var(--lt-primary);
+  }
+
+  button.danger {
+    border-color: var(--lt-error);
+    background: transparent;
+    color: var(--lt-error);
+  }
+
+  button.ghost {
+    border-color: transparent;
+    background: transparent;
+    color: var(--lt-text-muted);
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    min-height: var(--lt-touch);
+    padding: 12px 14px;
+    border: 1px solid var(--lt-border);
+    border-radius: var(--lt-radius-small);
+    background: var(--lt-surface);
+    color: var(--lt-text);
+    font: inherit;
+    font-size: 1.1rem;
+  }
+
+  input:focus-visible {
+    outline: 2px solid var(--lt-accent);
+    outline-offset: 1px;
+  }
+
+  .muted {
+    color: var(--lt-text-muted);
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    gap: var(--lt-gap-small);
+  }
+
+  .wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lt-gap-small);
+  }
+
+  .grow {
+    flex: 1;
+  }
+
+  .error {
+    color: var(--lt-error);
+    font-weight: 600;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      animation-duration: 0.001ms !important;
+      transition-duration: 0.001ms !important;
+    }
+  }
+`;
+
+// src/dashboard/child-card-editor.ts
+var CHILD_CARD_EDITOR = "lerntausch-child-card-editor";
+var LernTauschChildCardEditor = class extends i4 {
+  constructor() {
+    super(...arguments);
+    /** The configuration being edited. */
+    this._config = {};
+  }
+  /** Called by the card editor with the configuration of the card. */
+  setConfig(config) {
+    this._config = __spreadValues({}, config || {});
+  }
+  _german() {
+    var _a6;
+    return isGerman(((_a6 = this.hass) == null ? void 0 : _a6.language) || navigator.language);
+  }
+  /** Write one field and tell the card editor. */
+  _set(name, value) {
+    const next = __spreadValues({}, this._config);
+    if (value) next[name] = value;
+    else delete next[name];
+    this._config = next;
+    this.dispatchEvent(
+      new CustomEvent("config-changed", {
+        detail: { config: next },
+        bubbles: true,
+        composed: true
+      })
+    );
+  }
+  render() {
+    const german = this._german();
+    const label = (name) => configLabel(name, german);
+    const choices2 = childChoices(this.hass);
+    const current = typeof this._config.child_entity === "string" ? this._config.child_entity : "";
+    const unknown = current && !choices2.some((one) => one.entity === current);
+    const value = (name) => typeof this._config[name] === "string" ? this._config[name] : "";
+    return b2`
+      <div class="field">
+        <label for="child">${label("child_entity")}</label>
+        <select
+          id="child"
+          data-field="child_entity"
+          @change=${(event) => this._set("child_entity", event.target.value)}
+        >
+          <option value="" ?selected=${!current}>${label("automatic")}</option>
+          ${choices2.map(
+      (one) => b2`<option value=${one.entity} ?selected=${one.entity === current}>
+                ${one.name}
+              </option>`
+    )}
+          ${unknown ? b2`<option value=${current} selected>${current} ⚠</option>` : A}
+        </select>
+        ${choices2.length ? b2`<div class="help">${label("child_help")}</div>` : b2`<div class="warning">${label("no_children")}</div>`}
+        ${unknown ? b2`<div class="warning">${label("unknown_entity")}</div>` : A}
+      </div>
+      <div class="field">
+        <label for="pin">${label("pin")}</label>
+        <input
+          id="pin"
+          data-field="pin"
+          type="password"
+          inputmode="numeric"
+          autocomplete="off"
+          .value=${value("pin")}
+          @change=${(event) => this._set("pin", event.target.value)}
+        />
+        <div class="help">${label("pin_help")}</div>
+      </div>
+      <div class="field">
+        <label for="title">${label("title")}</label>
+        <input
+          id="title"
+          data-field="title"
+          .value=${value("title")}
+          @change=${(event) => this._set("title", event.target.value)}
+        />
+      </div>
+    `;
+  }
+};
+LernTauschChildCardEditor.properties = {
+  hass: { attribute: false },
+  _config: { state: true }
+};
+LernTauschChildCardEditor.styles = [
+  tokens,
+  i`
+      :host {
+        display: block;
+      }
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        margin-bottom: 16px;
+      }
+      label {
+        font-weight: 500;
+        color: var(--lt-text);
+      }
+      select,
+      input {
+        min-height: 48px;
+        padding: 0 12px;
+        border: 1px solid var(--lt-border);
+        border-radius: 8px;
+        background: var(--lt-surface);
+        color: var(--lt-text);
+        font: inherit;
+      }
+      .help {
+        color: var(--lt-text-muted);
+        font-size: 0.85rem;
+      }
+      .warning {
+        color: var(--lt-error);
+        font-size: 0.85rem;
+      }
+    `
+];
+
 // src/card-pin.ts
 function pinKey(config) {
   const scope = (config == null ? void 0 : config.child_entity) || (config == null ? void 0 : config.child_id) || "unknown";
@@ -1221,153 +1526,6 @@ LernTauschElement.properties = {
   _busy: { state: true },
   _note: { state: true }
 };
-
-// src/ui/theme.ts
-var tokens = i`
-  :host {
-    /* The colours of the Home Assistant theme. */
-    --lt-primary: var(--primary-color, #03a9f4);
-    --lt-on-primary: var(--text-primary-color, #ffffff);
-    --lt-text: var(--primary-text-color, #212121);
-    --lt-text-muted: var(--secondary-text-color, #727272);
-    --lt-surface: var(--card-background-color, #ffffff);
-    --lt-surface-alt: var(--secondary-background-color, #f1f1f1);
-    --lt-border: var(--divider-color, #e0e0e0);
-    --lt-error: var(--error-color, #db4437);
-    --lt-success: var(--success-color, #43a047);
-    --lt-warning: var(--warning-color, #ffa726);
-    --lt-accent: var(--accent-color, var(--lt-primary));
-
-    /* The shape of the cards. */
-    --lt-radius: 18px;
-    --lt-radius-small: 12px;
-    --lt-gap: 12px;
-    --lt-gap-small: 8px;
-    --lt-touch: 48px;
-    --lt-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 4px 16px rgba(0, 0, 0, 0.06);
-  }
-`;
-var base = i`
-  * {
-    box-sizing: border-box;
-  }
-
-  ha-card {
-    overflow: hidden;
-    border-radius: var(--lt-radius);
-    box-shadow: var(--lt-shadow);
-  }
-
-  .lt {
-    display: flex;
-    flex-direction: column;
-    gap: var(--lt-gap);
-    padding: 16px;
-  }
-
-  /* The buttons: a touch target of 48px (WCAG 2.5.8 asks for 44px). */
-  button {
-    min-height: var(--lt-touch);
-    min-width: var(--lt-touch);
-    padding: 12px 18px;
-    border: 1px solid var(--lt-primary);
-    border-radius: var(--lt-radius-small);
-    background: var(--lt-primary);
-    color: var(--lt-on-primary);
-    font: inherit;
-    font-weight: 600;
-    cursor: pointer;
-    transition:
-      transform 120ms ease,
-      box-shadow 120ms ease,
-      opacity 120ms ease;
-  }
-
-  button:hover:not(:disabled) {
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
-  }
-
-  button:active:not(:disabled) {
-    transform: scale(0.97);
-  }
-
-  button:focus-visible {
-    outline: 2px solid var(--lt-accent);
-    outline-offset: 2px;
-  }
-
-  button:disabled {
-    opacity: 0.55;
-    cursor: default;
-  }
-
-  button.secondary {
-    background: transparent;
-    color: var(--lt-primary);
-  }
-
-  button.danger {
-    border-color: var(--lt-error);
-    background: transparent;
-    color: var(--lt-error);
-  }
-
-  button.ghost {
-    border-color: transparent;
-    background: transparent;
-    color: var(--lt-text-muted);
-  }
-
-  input {
-    flex: 1;
-    min-width: 0;
-    min-height: var(--lt-touch);
-    padding: 12px 14px;
-    border: 1px solid var(--lt-border);
-    border-radius: var(--lt-radius-small);
-    background: var(--lt-surface);
-    color: var(--lt-text);
-    font: inherit;
-    font-size: 1.1rem;
-  }
-
-  input:focus-visible {
-    outline: 2px solid var(--lt-accent);
-    outline-offset: 1px;
-  }
-
-  .muted {
-    color: var(--lt-text-muted);
-  }
-
-  .row {
-    display: flex;
-    align-items: center;
-    gap: var(--lt-gap-small);
-  }
-
-  .wrap {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--lt-gap-small);
-  }
-
-  .grow {
-    flex: 1;
-  }
-
-  .error {
-    color: var(--lt-error);
-    font-weight: 600;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    * {
-      animation-duration: 0.001ms !important;
-      transition-duration: 0.001ms !important;
-    }
-  }
-`;
 
 // src/card-school.ts
 var SCHOOL_TYPE_LABELS = {
@@ -1781,9 +1939,13 @@ var LernTauschChildCard = class extends LernTauschElement {
   get config() {
     return this._config;
   }
-  /** The card is asked for its configuration by the editor. */
-  static getConfigForm() {
-    return childCardForm();
+  /** The editor of the card: the children by name (``child-card-editor.ts``). */
+  static getConfigElement() {
+    return document.createElement(CHILD_CARD_EDITOR);
+  }
+  /** A new card: the only child, or "automatic" when there are several. */
+  static getStubConfig(hass) {
+    return __spreadValues({}, stubConfig(hass));
   }
   _onConfig(config) {
     const raw = config || {};
@@ -1806,8 +1968,29 @@ var LernTauschChildCard = class extends LernTauschElement {
     const document2 = this._document;
     if (!document2) return void 0;
     if (document2.role === "child") return document2;
+    const children = document2.children || [];
     const wanted = this._wantedChildId();
-    return (document2.children || []).find((one) => one.child_id === wanted);
+    if (wanted) return children.find((one) => one.child_id === wanted);
+    if (!this._config.child_entity && children.length === 1) return children[0];
+    return void 0;
+  }
+  /**
+   * Why the card cannot show a child, or nothing when it can.
+   *
+   * Before, a card that named no child -- or a ``sensor.anna_status`` that
+   * does not exist -- showed "no open task, all done!", which reads as if
+   * everything worked.
+   */
+  _missingChild() {
+    var _a6, _b2;
+    const document2 = this._document;
+    if (!document2 || document2.role === "child" || this._child()) return void 0;
+    const { strings } = this.text;
+    const entity = this._config.child_entity;
+    if (entity && !((_b2 = (_a6 = this.hass) == null ? void 0 : _a6.entities) == null ? void 0 : _b2[entity])) {
+      return `${entity}: ${strings.unknownChild}`;
+    }
+    return (document2.children || []).length ? strings.chooseChild : strings.noChildren;
   }
   /** The id of the child the configuration names. */
   _wantedChildId() {
@@ -1823,6 +2006,10 @@ var LernTauschChildCard = class extends LernTauschElement {
   }
   render() {
     if (!this._unlocked) return this._renderPin();
+    const missing2 = this._missingChild();
+    if (missing2) {
+      return b2`<ha-card><div class="lt"><div class="note" role="status">${missing2}</div></div></ha-card>`;
+    }
     const view = this._view();
     return b2`
       <ha-card>
@@ -6543,6 +6730,7 @@ var LernTauschPanel = class extends i4 {
 
 // src/index.ts
 customElements.define(CHILD_CARD_TYPE, LernTauschChildCard);
+customElements.define(CHILD_CARD_EDITOR, LernTauschChildCardEditor);
 customElements.define(PARENT_CARD_TYPE, LernTauschParentCard);
 customElements.define(CARD_TYPE, LernTauschLegacyCard);
 customElements.define(FEATURE_TYPE, LernTauschProgressFeature);
