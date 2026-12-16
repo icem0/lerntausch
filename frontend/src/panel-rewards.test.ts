@@ -93,7 +93,7 @@ describe("the rewards page", () => {
     const html = renderRewardPage(view());
     expect(html).toContain("So hängt es zusammen");
     expect(html).toContain("30 Min Tablet");
-    expect(html).toContain("Noch nicht mit ChoreOps verbunden: Ben");
+    expect(html).toContain("In LernTausch noch nicht mit ihrem ChoreOps-Konto verknüpft: Ben");
     expect(html).toContain("Kinder mit ChoreOps verbinden");
     expect(html).toContain("Administrator");
     expect(html).toContain("Gegeben von: Mathe-Woche");
@@ -106,12 +106,12 @@ describe("the rewards page", () => {
     expect(html).toContain('id="rw-children"');
     // Only Anna does the exercise, and Anna is connected: nothing to say.
     const onlyAnna = renderRewardPage(view(emptyRewards(), true, [{ ...ALL, all_children: false, child_ids: ["anna"] }]));
-    expect(onlyAnna).not.toContain("Noch nicht mit ChoreOps verbunden");
+    expect(onlyAnna).not.toContain("noch nicht mit ihrem ChoreOps-Konto");
     // An exercise that gives a reward without ChoreOps booking needs no connection.
     const local = renderRewardPage(view(emptyRewards(), true, [{ ...ALL, reward: "Eis essen" }]));
-    expect(local).not.toContain("Noch nicht mit ChoreOps verbunden");
+    expect(local).not.toContain("noch nicht mit ihrem ChoreOps-Konto");
     // Without ChoreOps there is nothing to connect.
-    expect(renderRewardPage(view(emptyRewards(), false))).not.toContain("Noch nicht mit ChoreOps verbunden");
+    expect(renderRewardPage(view(emptyRewards(), false))).not.toContain("noch nicht mit ihrem ChoreOps-Konto");
   });
 
   it("lets the parent type the approver with suggestions (v0.18.6)", () => {

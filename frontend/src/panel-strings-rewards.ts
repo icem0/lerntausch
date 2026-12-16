@@ -103,9 +103,10 @@ export const REWARDS_DE: RewardPageStrings = {
   rwConnect: "Speichern",
   rwConnected: "%name% ist mit ChoreOps verbunden.",
   rwMissingChild:
-    "Noch nicht mit ChoreOps verbunden: %name%. Diese Kinder können eine Belohnung bekommen, die in ChoreOps " +
-    "gebucht wird; bis zur Verbindung bucht LernTausch für sie dort nichts. Wähle unten unter „Kinder mit ChoreOps " +
-    "verbinden“ das ChoreOps-Konto und den Genehmiger und tippe auf Speichern.",
+    "In LernTausch noch nicht mit ihrem ChoreOps-Konto verknüpft: %name%. In ChoreOps selbst ist dafür nichts zu " +
+    "tun: LernTausch muss nur einmal wissen, welches ChoreOps-Konto zu welchem Kind gehört. Bis dahin bucht " +
+    "LernTausch für diese Kinder nichts in ChoreOps. Wähle unten unter „Kinder mit ChoreOps verbinden“ das " +
+    "ChoreOps-Konto und den Genehmiger und tippe auf Speichern.",
   rwGotoChildren: "Jetzt verbinden",
   rwNeedApprover: "Gib den Genehmiger an: den Namen eines Elternteils, wie er in ChoreOps heißt.",
   rwNoChoreops:
@@ -164,9 +165,10 @@ export const REWARDS_EN: RewardPageStrings = {
   rwConnect: "Save",
   rwConnected: "%name% is connected with ChoreOps.",
   rwMissingChild:
-    "Not connected with ChoreOps yet: %name%. These children can earn a reward that is booked in ChoreOps; " +
-    "until they are connected LernTausch books nothing there for them. Below, under “Connect children with " +
-    "ChoreOps”, choose the ChoreOps account and the approver and tap Save.",
+    "Not linked to their ChoreOps account in LernTausch yet: %name%. Nothing needs doing in ChoreOps itself: " +
+    "LernTausch only has to know once which ChoreOps account belongs to which child. Until then LernTausch books " +
+    "nothing in ChoreOps for these children. Below, under “Connect children with ChoreOps”, choose the ChoreOps " +
+    "account and the approver and tap Save.",
   rwGotoChildren: "Connect now",
   rwNeedApprover: "Enter the approver: the name of a parent as it is called in ChoreOps.",
   rwNoChoreops:

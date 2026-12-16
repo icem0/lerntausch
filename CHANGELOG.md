@@ -21,7 +21,8 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
   Assistant); ChoreOps nimmt den Namen so an, wie er eingetragen wird.
 - **ChoreOps-Konto des Kindes:** Die Auswahl zeigte Gerätenamen wie „Anna (ChoreOps)“ und
   „System (ChoreOps)“. Jetzt stehen dort nur die echten Namen der Kinder („Anna“), so wie
-  ChoreOps sie beim Buchen erwartet. Geprüft mit ChoreOps 1.6.0 in Home Assistant 2026.12.2.
+  ChoreOps sie beim Buchen erwartet, und das Konto mit dem Namen des Kindes ist schon
+  vorausgewählt. Geprüft mit ChoreOps 1.6.0 in Home Assistant 2026.12.2.
 - **Hinweise im Panel:** verständliche Sätze auf Deutsch und Englisch statt technischer
   Schlüssel wie `kidschores_detected`. Der Hinweis `choreops_reward_privilege_unknown`
   erschien fälschlich für jede Belohnung seit v0.17.0 und ist weg.

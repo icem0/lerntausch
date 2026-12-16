@@ -1108,7 +1108,7 @@
         "rw_approver_none": "Name eines Elternteils",
         "rw_connect": "Speichern",
         "rw_connected": "%name% ist mit ChoreOps verbunden.",
-        "rw_missing_child": "Noch nicht mit ChoreOps verbunden: %name%. Diese Kinder können eine Belohnung bekommen, die in ChoreOps gebucht wird; bis zur Verbindung bucht LernTausch für sie dort nichts. Wähle unten unter „Kinder mit ChoreOps verbinden“ das ChoreOps-Konto und den Genehmiger und tippe auf Speichern.",
+        "rw_missing_child": "In LernTausch noch nicht mit ihrem ChoreOps-Konto verknüpft: %name%. In ChoreOps selbst ist dafür nichts zu tun: LernTausch muss nur einmal wissen, welches ChoreOps-Konto zu welchem Kind gehört. Bis dahin bucht LernTausch für diese Kinder nichts in ChoreOps. Wähle unten unter „Kinder mit ChoreOps verbinden“ das ChoreOps-Konto und den Genehmiger und tippe auf Speichern.",
         "rw_no_choreops": "ChoreOps ist nicht installiert. Belohnungen funktionieren trotzdem: in der Karte und als Ereignis für Automationen.",
         "rw_choreops_empty": "ChoreOps zeigt noch keine Namen. Lege in ChoreOps Kinder, Belohnungen und Genehmiger an und lade die Seite neu.",
         "rw_details": "Technische Details",

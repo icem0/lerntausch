@@ -1108,7 +1108,7 @@
         "rw_approver_none": "a parent's name",
         "rw_connect": "Save",
         "rw_connected": "%name% is connected with ChoreOps.",
-        "rw_missing_child": "Not connected with ChoreOps yet: %name%. These children can earn a reward that is booked in ChoreOps; until they are connected LernTausch books nothing there for them. Below, under “Connect children with ChoreOps”, choose the ChoreOps account and the approver and tap Save.",
+        "rw_missing_child": "Not linked to their ChoreOps account in LernTausch yet: %name%. Nothing needs doing in ChoreOps itself: LernTausch only has to know once which ChoreOps account belongs to which child. Until then LernTausch books nothing in ChoreOps for these children. Below, under “Connect children with ChoreOps”, choose the ChoreOps account and the approver and tap Save.",
         "rw_no_choreops": "ChoreOps is not installed. Rewards still work: in the card and as an event for automations.",
         "rw_choreops_empty": "ChoreOps shows no names yet. Add children, rewards and approvers in ChoreOps and reload the page.",
         "rw_details": "Technical details",
