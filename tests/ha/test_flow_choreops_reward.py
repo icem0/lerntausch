@@ -141,10 +141,13 @@ def test_the_type_is_offered_only_when_choreops_is_installed() -> None:
     choreops_entry(hass, "choreops-1", "ChoreOps")
     entry.runtime_data = LernTauschCoordinator(hass)
     flows = LernTauschConfigFlow.async_get_supported_subentry_types(entry)
-    expect(CHOREOPS_REWARD_SUBENTRY_TYPE in flows, "with ChoreOps it is offered")
     expect(
-        flows[CHOREOPS_REWARD_SUBENTRY_TYPE] is LernTauschChoreOpsRewardSubentryFlow,
-        "it is backed by the ChoreOps-reward flow",
+        CHOREOPS_REWARD_SUBENTRY_TYPE not in flows,
+        "with ChoreOps it is made on the panel (v0.18.6), not offered here",
+    )
+    expect(
+        hasattr(LernTauschChoreOpsRewardSubentryFlow, "async_step_user"),
+        "the flow itself stays in the code",
     )
 
 

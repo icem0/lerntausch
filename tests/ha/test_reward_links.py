@@ -119,10 +119,11 @@ def test_the_document_offers_the_choreops_names() -> None:
     one = choreops["entries"][0]  # type: ignore[index]
     expect(one["rewards"] == ["30 Min Tablet"], "the reward is offered")
     expect(one["users"] == ["Anna"], "the user is offered")
-    expect(
-        one["approvers"] == ["Mama", "Parent", "Anna"],
-        "the ChoreOps approver and the accounts of the family are offered",
-    )
+    expect(one["approvers"] == ["Mama"], "the approver is offered")
+    suggestions = choreops["approver_suggestions"]  # type: ignore[index]
+    expect(suggestions[0] == "Mama", "ChoreOps' own approver comes first")
+    expect(ADMIN.name in suggestions, "a parent account of Home Assistant is suggested")
+    expect(ANNA.name not in suggestions, "a child account is not")
 
 
 def test_a_reward_writes_its_name_and_the_choreops_reward() -> None:
@@ -138,6 +139,12 @@ def test_a_reward_writes_its_name_and_the_choreops_reward() -> None:
     expect(rewards[0]["reward_name"] == "30 Min Tablet", "the ChoreOps reward is stored")
     expect(rewards[0]["choreops_entry_id"] == "choreops-1", "the only instance is taken")
     expect(rewards[0]["cost_override"] == 0, "0 is a real cost")
+    # v0.18.6: a ChoreOps reward of a reward of its own is in order -- no note.
+    coordinator = hass.data[DOMAIN]["eid"]
+    expect(
+        not [one for one in coordinator.repair_issues if "privilege_unknown" in one],
+        f"no privilege_unknown note: {coordinator.repair_issues}",
+    )
     # A change keeps the reward and drops the ChoreOps reward when it is emptied.
     _ws(hass, ADMIN, CMD_SAVE_REWARD, privilege="Tablet", choreops_reward="")
     expect(_data(entry, "reward_def") == [{"name": "Tablet"}], "kept")
@@ -173,20 +180,15 @@ def test_a_child_is_connected_to_its_choreops_user_and_approver() -> None:
     expect(links[0]["privilege"] is None, "no bridge pair")
     coordinator = hass.data[DOMAIN]["eid"]
     expect(len(coordinator.choreops_links) == 1, "the coordinator uses the link")
-    with pytest.raises(ServiceValidationError, match="does not know the approver"):
+    # ChoreOps names no approver entity: the approver is free text (v0.18.6).
+    _ws(hass, ADMIN, CMD_SAVE_CHOREOPS_CHILD, child_id="anna", user_name="Anna",
+        approver_name="Opa")
+    expect(_data(entry, CHOREOPS_SUBENTRY_TYPE)[0]["approver_name"] == "Opa", "typed name kept")
+    with pytest.raises(ServiceValidationError, match="approver"):
         _ws(hass, ADMIN, CMD_SAVE_CHOREOPS_CHILD, child_id="anna", user_name="Anna",
-            approver_name="Opa")
+            approver_name="  ")
     _ws(hass, ADMIN, CMD_SAVE_CHOREOPS_CHILD, child_id="anna", user_name="")
     expect(not _data(entry, CHOREOPS_SUBENTRY_TYPE), "an empty user disconnects")
-
-
-def test_a_parent_account_is_an_approver_choice() -> None:
-    """ChoreOps creates no approver entity, so a parent account name is accepted."""
-    hass, entry = _setup()
-    _ws(hass, ADMIN, CMD_SAVE_CHOREOPS_CHILD, child_id="anna", user_name="Anna",
-        approver_name="Parent")
-    links = _data(entry, CHOREOPS_SUBENTRY_TYPE)
-    expect(links[0]["approver_name"] == "Parent", "the parent account is stored verbatim")
 
 
 def test_a_child_may_not_write() -> None:

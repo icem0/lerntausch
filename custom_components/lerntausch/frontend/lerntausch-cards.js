@@ -1,6 +1,6 @@
 /*! LernTausch dashboard module -- built from frontend/src by tsup.
- * Version 0.18.0: the integration registers it as
- * /lerntausch/frontend/lerntausch-cards.js?v=0.18.0, and that query is the
+ * Version 0.18.7: the integration registers it as
+ * /lerntausch/frontend/lerntausch-cards.js?v=0.18.7, and that query is the
  * cache handle, since the file is served with long-lived cache headers. */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -25,7 +25,7 @@ var __spreadProps = (a3, b3) => __defProps(a3, __getOwnPropDescs(b3));
 // src/card-model.ts
 var CARD_TYPE = "lerntausch-cards";
 var DOMAIN = "lerntausch";
-var MODULE_VERSION = "0.18.0";
+var MODULE_VERSION = "0.18.7";
 function escapeHtml(value) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
@@ -94,6 +94,9 @@ var DE = {
   denied_answer: "Antwort abgelehnt.",
   approveAll: "Alle freigeben",
   parentOnly: "Diese Karte ist f\xFCr Elternkonten.",
+  chooseChild: "Welches Kind soll diese Karte zeigen? Bearbeite die Karte und w\xE4hle das Kind aus der Liste.",
+  unknownChild: "Diese Entit\xE4t gibt es nicht. Bearbeite die Karte und w\xE4hle das Kind aus der Liste.",
+  noChildren: "Noch kein Kind angelegt: Einstellungen \u2192 Ger\xE4te & Dienste \u2192 LernTausch \u2192 Kind hinzuf\xFCgen.",
   children: "Deine Kinder",
   week: "Diese Woche",
   openTasks: "Offen",
@@ -145,6 +148,9 @@ var EN = {
   denied_answer: "Answer denied.",
   approveAll: "Approve all",
   parentOnly: "This card is for parent accounts.",
+  chooseChild: "Which child should this card show? Edit the card and pick the child from the list.",
+  unknownChild: "This entity does not exist. Edit the card and pick the child from the list.",
+  noChildren: "No child yet: Settings \u2192 Devices & services \u2192 LernTausch \u2192 add a child.",
   children: "Your children",
   week: "This week",
   openTasks: "Open",
@@ -221,6 +227,9 @@ var STRING_NAMES = {
   denied_answer: "denied_answer",
   approveAll: "approve_all",
   parentOnly: "parent_only",
+  chooseChild: "choose_child",
+  unknownChild: "unknown_child",
+  noChildren: "no_children",
   children: "children",
   week: "week",
   openTasks: "open_tasks",
@@ -414,6 +423,15 @@ var LernTauschProgressFeature = class extends HTMLElement {
     root.innerHTML = renderProgress(facts, text5.strings, text5.phases, this._language());
   }
 };
+
+// src/card-child.ts
+var STATUS_KEY = "status";
+function statusEntities(hass) {
+  if (!hass) return [];
+  return Object.values(hass.entities || {}).filter(
+    (entity) => entity.platform === DOMAIN && entity.translation_key === STATUS_KEY
+  ).map((entity) => entity.entity_id).filter((entityId) => typeof entityId === "string");
+}
 function childIdOfEntity(hass, entityId) {
   if (!hass) return void 0;
   const entity = (hass.entities || {})[entityId];
@@ -427,9 +445,37 @@ function childIdOfEntity(hass, entityId) {
 }
 
 // src/dashboard/dashboard-config.ts
+function childChoices(hass) {
+  return statusEntities(hass).map((entity) => {
+    var _a6, _b2, _c;
+    const deviceId = (_b2 = (_a6 = hass == null ? void 0 : hass.entities) == null ? void 0 : _a6[entity]) == null ? void 0 : _b2.device_id;
+    const device = deviceId ? (_c = hass == null ? void 0 : hass.devices) == null ? void 0 : _c[deviceId] : void 0;
+    return { entity, name: (device == null ? void 0 : device.name_by_user) || (device == null ? void 0 : device.name) || entity };
+  }).sort((one, other) => one.name.localeCompare(other.name));
+}
 var FORM_LABELS = {
   child_entity: { de: "Kind", en: "Child" },
+  automatic: {
+    de: "Automatisch (das angemeldete Kind)",
+    en: "Automatic (the child that is logged in)"
+  },
+  child_help: {
+    de: "Meldet sich ein Kind mit seinem eigenen Konto an, sieht es immer seine eigene Karte. Die Auswahl gilt, wenn ein Elternkonto die Karte zeigt.",
+    en: "A child that logs in with its own account always sees its own card. The choice counts when a parent account shows the card."
+  },
+  no_children: {
+    de: "Noch kein Kind angelegt: Einstellungen \u2192 Ger\xE4te & Dienste \u2192 LernTausch \u2192 Kind hinzuf\xFCgen.",
+    en: "No child yet: Settings \u2192 Devices & services \u2192 LernTausch \u2192 add a child."
+  },
+  unknown_entity: {
+    de: "Diese Entit\xE4t gibt es nicht (mehr). Bitte das Kind neu w\xE4hlen.",
+    en: "This entity does not exist (any more). Please choose the child again."
+  },
   pin: { de: "PIN (optional)", en: "PIN (optional)" },
+  pin_help: {
+    de: "Nur ein Anzeigeschutz f\xFCr ein gemeinsames Tablet, kein Ersatz f\xFCr eigene Konten.",
+    en: "Only a display guard for a shared tablet, no replacement for own accounts."
+  },
   title: { de: "Titel (optional)", en: "Title (optional)" }
 };
 function configLabel(name, german) {
@@ -438,23 +484,6 @@ function configLabel(name, german) {
 }
 function germanBrowser() {
   return (navigator.language || "en").toLowerCase().startsWith("de");
-}
-function childCardForm() {
-  const german = germanBrowser();
-  return {
-    schema: [
-      {
-        name: "child_entity",
-        required: true,
-        selector: {
-          entity: { filter: { integration: DOMAIN, domain: "sensor" } }
-        }
-      },
-      { name: "pin", selector: { text: { type: "password" } } },
-      { name: "title", selector: { text: {} } }
-    ],
-    computeLabel: (schema) => configLabel(schema.name, german)
-  };
 }
 function parentCardForm() {
   const german = germanBrowser();
@@ -465,6 +494,46 @@ function parentCardForm() {
 }
 function pickerDescription(language2) {
   return (language2 || "en").toLowerCase().startsWith("de") ? "Level, Punkte, Serie und die offene Aufgabe eines LernTausch-Kindes" : "Level, points, streak and the open challenge of one LernTausch child";
+}
+function stubConfig(hass) {
+  const entities = statusEntities(hass);
+  return entities.length === 1 ? { child_entity: entities[0] } : {};
+}
+function isGerman(language2) {
+  return (language2 || "en").toLowerCase().startsWith("de");
+}
+
+// src/dashboard/entity-suggestions.ts
+function isOurs(hass, entityId) {
+  var _a6, _b2;
+  return ((_b2 = (_a6 = hass == null ? void 0 : hass.entities) == null ? void 0 : _a6[entityId]) == null ? void 0 : _b2.platform) === DOMAIN;
+}
+function statusEntityOf(hass, entityId) {
+  var _a6, _b2;
+  if (!isOurs(hass, entityId)) return void 0;
+  const status4 = statusEntities(hass);
+  if (status4.includes(entityId)) return entityId;
+  const deviceId = (_b2 = (_a6 = hass == null ? void 0 : hass.entities) == null ? void 0 : _a6[entityId]) == null ? void 0 : _b2.device_id;
+  if (!deviceId) return void 0;
+  return status4.find((candidate) => {
+    var _a7, _b3;
+    return ((_b3 = (_a7 = hass == null ? void 0 : hass.entities) == null ? void 0 : _a7[candidate]) == null ? void 0 : _b3.device_id) === deviceId;
+  });
+}
+function childCardSuggestion(hass, entityId, cardType) {
+  var _a6, _b2, _c;
+  const status4 = statusEntityOf(hass, entityId);
+  if (!status4) return null;
+  const deviceId = (_b2 = (_a6 = hass == null ? void 0 : hass.entities) == null ? void 0 : _a6[status4]) == null ? void 0 : _b2.device_id;
+  const device = deviceId ? (_c = hass == null ? void 0 : hass.devices) == null ? void 0 : _c[deviceId] : void 0;
+  const name = (device == null ? void 0 : device.name_by_user) || (device == null ? void 0 : device.name) || void 0;
+  const label = name || void 0;
+  const config = { type: `custom:${cardType}`, child_entity: status4 };
+  return [label ? { label, config } : { config }];
+}
+function parentCardSuggestion(hass, entityId, cardType) {
+  if (!isOurs(hass, entityId)) return null;
+  return [{ config: { type: `custom:${cardType}` } }];
 }
 
 // node_modules/@lit/reactive-element/css-tag.js
@@ -1060,6 +1129,275 @@ o4 == null ? void 0 : o4({ LitElement: i4 });
 var _a5;
 ((_a5 = s3.litElementVersions) != null ? _a5 : s3.litElementVersions = []).push("4.2.2");
 
+// src/ui/theme.ts
+var tokens = i`
+  :host {
+    /* The colours of the Home Assistant theme. */
+    --lt-primary: var(--primary-color, #03a9f4);
+    --lt-on-primary: var(--text-primary-color, #ffffff);
+    --lt-text: var(--primary-text-color, #212121);
+    --lt-text-muted: var(--secondary-text-color, #727272);
+    --lt-surface: var(--card-background-color, #ffffff);
+    --lt-surface-alt: var(--secondary-background-color, #f1f1f1);
+    --lt-border: var(--divider-color, #e0e0e0);
+    --lt-error: var(--error-color, #db4437);
+    --lt-success: var(--success-color, #43a047);
+    --lt-warning: var(--warning-color, #ffa726);
+    --lt-accent: var(--accent-color, var(--lt-primary));
+
+    /* The shape of the cards. */
+    --lt-radius: 18px;
+    --lt-radius-small: 12px;
+    --lt-gap: 12px;
+    --lt-gap-small: 8px;
+    --lt-touch: 48px;
+    --lt-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 4px 16px rgba(0, 0, 0, 0.06);
+  }
+`;
+var base = i`
+  * {
+    box-sizing: border-box;
+  }
+
+  ha-card {
+    overflow: hidden;
+    border-radius: var(--lt-radius);
+    box-shadow: var(--lt-shadow);
+  }
+
+  .lt {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lt-gap);
+    padding: 16px;
+  }
+
+  /* The buttons: a touch target of 48px (WCAG 2.5.8 asks for 44px). */
+  button {
+    min-height: var(--lt-touch);
+    min-width: var(--lt-touch);
+    padding: 12px 18px;
+    border: 1px solid var(--lt-primary);
+    border-radius: var(--lt-radius-small);
+    background: var(--lt-primary);
+    color: var(--lt-on-primary);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+      transform 120ms ease,
+      box-shadow 120ms ease,
+      opacity 120ms ease;
+  }
+
+  button:hover:not(:disabled) {
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  }
+
+  button:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  button:focus-visible {
+    outline: 2px solid var(--lt-accent);
+    outline-offset: 2px;
+  }
+
+  button:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+
+  button.secondary {
+    background: transparent;
+    color: var(--lt-primary);
+  }
+
+  button.danger {
+    border-color: var(--lt-error);
+    background: transparent;
+    color: var(--lt-error);
+  }
+
+  button.ghost {
+    border-color: transparent;
+    background: transparent;
+    color: var(--lt-text-muted);
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    min-height: var(--lt-touch);
+    padding: 12px 14px;
+    border: 1px solid var(--lt-border);
+    border-radius: var(--lt-radius-small);
+    background: var(--lt-surface);
+    color: var(--lt-text);
+    font: inherit;
+    font-size: 1.1rem;
+  }
+
+  input:focus-visible {
+    outline: 2px solid var(--lt-accent);
+    outline-offset: 1px;
+  }
+
+  .muted {
+    color: var(--lt-text-muted);
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    gap: var(--lt-gap-small);
+  }
+
+  .wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lt-gap-small);
+  }
+
+  .grow {
+    flex: 1;
+  }
+
+  .error {
+    color: var(--lt-error);
+    font-weight: 600;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      animation-duration: 0.001ms !important;
+      transition-duration: 0.001ms !important;
+    }
+  }
+`;
+
+// src/dashboard/child-card-editor.ts
+var CHILD_CARD_EDITOR = "lerntausch-child-card-editor";
+var LernTauschChildCardEditor = class extends i4 {
+  constructor() {
+    super(...arguments);
+    /** The configuration being edited. */
+    this._config = {};
+  }
+  /** Called by the card editor with the configuration of the card. */
+  setConfig(config) {
+    this._config = __spreadValues({}, config || {});
+  }
+  _german() {
+    var _a6;
+    return isGerman(((_a6 = this.hass) == null ? void 0 : _a6.language) || navigator.language);
+  }
+  /** Write one field and tell the card editor. */
+  _set(name, value) {
+    const next = __spreadValues({}, this._config);
+    if (value) next[name] = value;
+    else delete next[name];
+    this._config = next;
+    this.dispatchEvent(
+      new CustomEvent("config-changed", {
+        detail: { config: next },
+        bubbles: true,
+        composed: true
+      })
+    );
+  }
+  render() {
+    const german = this._german();
+    const label = (name) => configLabel(name, german);
+    const choices2 = childChoices(this.hass);
+    const current = typeof this._config.child_entity === "string" ? this._config.child_entity : "";
+    const unknown = current && !choices2.some((one) => one.entity === current);
+    const value = (name) => typeof this._config[name] === "string" ? this._config[name] : "";
+    return b2`
+      <div class="field">
+        <label for="child">${label("child_entity")}</label>
+        <select
+          id="child"
+          data-field="child_entity"
+          @change=${(event) => this._set("child_entity", event.target.value)}
+        >
+          <option value="" ?selected=${!current}>${label("automatic")}</option>
+          ${choices2.map(
+      (one) => b2`<option value=${one.entity} ?selected=${one.entity === current}>
+                ${one.name}
+              </option>`
+    )}
+          ${unknown ? b2`<option value=${current} selected>${current} ⚠</option>` : A}
+        </select>
+        ${choices2.length ? b2`<div class="help">${label("child_help")}</div>` : b2`<div class="warning">${label("no_children")}</div>`}
+        ${unknown ? b2`<div class="warning">${label("unknown_entity")}</div>` : A}
+      </div>
+      <div class="field">
+        <label for="pin">${label("pin")}</label>
+        <input
+          id="pin"
+          data-field="pin"
+          type="password"
+          inputmode="numeric"
+          autocomplete="off"
+          .value=${value("pin")}
+          @change=${(event) => this._set("pin", event.target.value)}
+        />
+        <div class="help">${label("pin_help")}</div>
+      </div>
+      <div class="field">
+        <label for="title">${label("title")}</label>
+        <input
+          id="title"
+          data-field="title"
+          .value=${value("title")}
+          @change=${(event) => this._set("title", event.target.value)}
+        />
+      </div>
+    `;
+  }
+};
+LernTauschChildCardEditor.properties = {
+  hass: { attribute: false },
+  _config: { state: true }
+};
+LernTauschChildCardEditor.styles = [
+  tokens,
+  i`
+      :host {
+        display: block;
+      }
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        margin-bottom: 16px;
+      }
+      label {
+        font-weight: 500;
+        color: var(--lt-text);
+      }
+      select,
+      input {
+        min-height: 48px;
+        padding: 0 12px;
+        border: 1px solid var(--lt-border);
+        border-radius: 8px;
+        background: var(--lt-surface);
+        color: var(--lt-text);
+        font: inherit;
+      }
+      .help {
+        color: var(--lt-text-muted);
+        font-size: 0.85rem;
+      }
+      .warning {
+        color: var(--lt-error);
+        font-size: 0.85rem;
+      }
+    `
+];
+
 // src/card-pin.ts
 function pinKey(config) {
   const scope = (config == null ? void 0 : config.child_entity) || (config == null ? void 0 : config.child_id) || "unknown";
@@ -1221,153 +1559,6 @@ LernTauschElement.properties = {
   _busy: { state: true },
   _note: { state: true }
 };
-
-// src/ui/theme.ts
-var tokens = i`
-  :host {
-    /* The colours of the Home Assistant theme. */
-    --lt-primary: var(--primary-color, #03a9f4);
-    --lt-on-primary: var(--text-primary-color, #ffffff);
-    --lt-text: var(--primary-text-color, #212121);
-    --lt-text-muted: var(--secondary-text-color, #727272);
-    --lt-surface: var(--card-background-color, #ffffff);
-    --lt-surface-alt: var(--secondary-background-color, #f1f1f1);
-    --lt-border: var(--divider-color, #e0e0e0);
-    --lt-error: var(--error-color, #db4437);
-    --lt-success: var(--success-color, #43a047);
-    --lt-warning: var(--warning-color, #ffa726);
-    --lt-accent: var(--accent-color, var(--lt-primary));
-
-    /* The shape of the cards. */
-    --lt-radius: 18px;
-    --lt-radius-small: 12px;
-    --lt-gap: 12px;
-    --lt-gap-small: 8px;
-    --lt-touch: 48px;
-    --lt-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 4px 16px rgba(0, 0, 0, 0.06);
-  }
-`;
-var base = i`
-  * {
-    box-sizing: border-box;
-  }
-
-  ha-card {
-    overflow: hidden;
-    border-radius: var(--lt-radius);
-    box-shadow: var(--lt-shadow);
-  }
-
-  .lt {
-    display: flex;
-    flex-direction: column;
-    gap: var(--lt-gap);
-    padding: 16px;
-  }
-
-  /* The buttons: a touch target of 48px (WCAG 2.5.8 asks for 44px). */
-  button {
-    min-height: var(--lt-touch);
-    min-width: var(--lt-touch);
-    padding: 12px 18px;
-    border: 1px solid var(--lt-primary);
-    border-radius: var(--lt-radius-small);
-    background: var(--lt-primary);
-    color: var(--lt-on-primary);
-    font: inherit;
-    font-weight: 600;
-    cursor: pointer;
-    transition:
-      transform 120ms ease,
-      box-shadow 120ms ease,
-      opacity 120ms ease;
-  }
-
-  button:hover:not(:disabled) {
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
-  }
-
-  button:active:not(:disabled) {
-    transform: scale(0.97);
-  }
-
-  button:focus-visible {
-    outline: 2px solid var(--lt-accent);
-    outline-offset: 2px;
-  }
-
-  button:disabled {
-    opacity: 0.55;
-    cursor: default;
-  }
-
-  button.secondary {
-    background: transparent;
-    color: var(--lt-primary);
-  }
-
-  button.danger {
-    border-color: var(--lt-error);
-    background: transparent;
-    color: var(--lt-error);
-  }
-
-  button.ghost {
-    border-color: transparent;
-    background: transparent;
-    color: var(--lt-text-muted);
-  }
-
-  input {
-    flex: 1;
-    min-width: 0;
-    min-height: var(--lt-touch);
-    padding: 12px 14px;
-    border: 1px solid var(--lt-border);
-    border-radius: var(--lt-radius-small);
-    background: var(--lt-surface);
-    color: var(--lt-text);
-    font: inherit;
-    font-size: 1.1rem;
-  }
-
-  input:focus-visible {
-    outline: 2px solid var(--lt-accent);
-    outline-offset: 1px;
-  }
-
-  .muted {
-    color: var(--lt-text-muted);
-  }
-
-  .row {
-    display: flex;
-    align-items: center;
-    gap: var(--lt-gap-small);
-  }
-
-  .wrap {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--lt-gap-small);
-  }
-
-  .grow {
-    flex: 1;
-  }
-
-  .error {
-    color: var(--lt-error);
-    font-weight: 600;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    * {
-      animation-duration: 0.001ms !important;
-      transition-duration: 0.001ms !important;
-    }
-  }
-`;
 
 // src/card-school.ts
 var SCHOOL_TYPE_LABELS = {
@@ -1781,9 +1972,13 @@ var LernTauschChildCard = class extends LernTauschElement {
   get config() {
     return this._config;
   }
-  /** The card is asked for its configuration by the editor. */
-  static getConfigForm() {
-    return childCardForm();
+  /** The editor of the card: the children by name (``child-card-editor.ts``). */
+  static getConfigElement() {
+    return document.createElement(CHILD_CARD_EDITOR);
+  }
+  /** A new card: the only child, or "automatic" when there are several. */
+  static getStubConfig(hass) {
+    return __spreadValues({}, stubConfig(hass));
   }
   _onConfig(config) {
     const raw = config || {};
@@ -1806,8 +2001,29 @@ var LernTauschChildCard = class extends LernTauschElement {
     const document2 = this._document;
     if (!document2) return void 0;
     if (document2.role === "child") return document2;
+    const children = document2.children || [];
     const wanted = this._wantedChildId();
-    return (document2.children || []).find((one) => one.child_id === wanted);
+    if (wanted) return children.find((one) => one.child_id === wanted);
+    if (!this._config.child_entity && children.length === 1) return children[0];
+    return void 0;
+  }
+  /**
+   * Why the card cannot show a child, or nothing when it can.
+   *
+   * Before, a card that named no child -- or a ``sensor.anna_status`` that
+   * does not exist -- showed "no open task, all done!", which reads as if
+   * everything worked.
+   */
+  _missingChild() {
+    var _a6, _b2;
+    const document2 = this._document;
+    if (!document2 || document2.role === "child" || this._child()) return void 0;
+    const { strings } = this.text;
+    const entity = this._config.child_entity;
+    if (entity && !((_b2 = (_a6 = this.hass) == null ? void 0 : _a6.entities) == null ? void 0 : _b2[entity])) {
+      return `${entity}: ${strings.unknownChild}`;
+    }
+    return (document2.children || []).length ? strings.chooseChild : strings.noChildren;
   }
   /** The id of the child the configuration names. */
   _wantedChildId() {
@@ -1823,6 +2039,10 @@ var LernTauschChildCard = class extends LernTauschElement {
   }
   render() {
     if (!this._unlocked) return this._renderPin();
+    const missing2 = this._missingChild();
+    if (missing2) {
+      return b2`<ha-card><div class="lt"><div class="note" role="status">${missing2}</div></div></ha-card>`;
+    }
     const view = this._view();
     return b2`
       <ha-card>
@@ -2855,7 +3075,15 @@ function resolveRewardPage(document2) {
       approver: text2(link == null ? void 0 : link.approver_name)
     };
   });
-  return { installed: choreops.installed === true, instances, items, children };
+  const booking = new Set(items.filter((item2) => item2.choreopsReward).map((item2) => item2.privilege));
+  const bookingChildren = children.map((child) => child.childId).filter(
+    (id) => exercises.some(
+      (one) => one.enabled !== false && booking.has(text2(one.reward)) && (one.all_children === true || names(one.child_ids).includes(id))
+    )
+  );
+  const suggested = [].concat(...instances.map((one) => one.approvers), names(choreops.approver_suggestions));
+  const approverSuggestions = suggested.filter((one, index, all) => all.indexOf(one) === index);
+  return { installed: choreops.installed === true, instances, items, children, bookingChildren, approverSuggestions };
 }
 function emptyRewards() {
   return { childForms: {}, busy: false };
@@ -2865,9 +3093,10 @@ function childForm(state, page, child) {
   const open = state.childForms[child.childId];
   if (open) return open;
   const entry = child.entry || ((_a6 = page.instances[0]) == null ? void 0 : _a6.id) || "";
-  const instance = page.instances.find((one) => one.id === entry);
-  const user = child.user || (instance == null ? void 0 : instance.users.find((one) => one.toLowerCase() === child.name.toLowerCase())) || "";
-  const approver = child.approver || ((instance == null ? void 0 : instance.approvers.length) === 1 ? instance.approvers[0] : "");
+  const instance = page.instances.find((one2) => one2.id === entry);
+  const user = child.user || (instance == null ? void 0 : instance.users.find((one2) => one2.toLowerCase() === child.name.toLowerCase())) || "";
+  const one = (instance == null ? void 0 : instance.approvers.length) === 1 ? instance.approvers[0] : "";
+  const approver = child.approver || one || (page.approverSuggestions.length === 1 ? page.approverSuggestions[0] : "");
   return { entry, user, approver };
 }
 var RewardEditor = class {
@@ -2882,7 +3111,7 @@ var RewardEditor = class {
   }
   /** A button of the page. */
   action(action, element, ctx) {
-    var _a6, _b2;
+    var _a6, _b2, _c, _d, _e;
     const page = ctx.resolution.rewardPage;
     const privilege = (_a6 = element.dataset.privilege) != null ? _a6 : "";
     if (action === "r-new") {
@@ -2903,6 +3132,16 @@ var RewardEditor = class {
     else if (action === "r-delete") this.set({ confirmDelete: privilege });
     else if (action === "r-delete-yes") void this.remove(ctx, privilege);
     else if (action === "r-connect") void this.connect(ctx, (_b2 = element.dataset.child) != null ? _b2 : "");
+    else if (action === "r-approver") {
+      const child = page.children.find((one) => one.childId === element.dataset.child);
+      if (!child) return;
+      const current = childForm(this.state, page, child);
+      const next = __spreadProps(__spreadValues({}, current), { approver: (_c = element.dataset.name) != null ? _c : "" });
+      this.set({ childForms: __spreadProps(__spreadValues({}, this.state.childForms), { [child.childId]: next }), error: void 0 });
+    } else if (action === "r-goto-children") {
+      const root = element.getRootNode();
+      (_e = (_d = root.querySelector) == null ? void 0 : _d.call(root, "#rw-children")) == null ? void 0 : _e.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   }
   /** A field of the page changed. */
   input(field, target2, ctx) {
@@ -2919,7 +3158,9 @@ var RewardEditor = class {
       const key = field.slice("child-".length);
       const current = childForm(this.state, page, child);
       const next = key === "entry" ? { entry: value, user: "", approver: "" } : __spreadProps(__spreadValues({}, current), { [key]: value });
-      this.set({ childForms: __spreadProps(__spreadValues({}, this.state.childForms), { [child.childId]: next }) });
+      const childForms = __spreadProps(__spreadValues({}, this.state.childForms), { [child.childId]: next });
+      if (key === "approver") this.state = __spreadProps(__spreadValues({}, this.state), { childForms });
+      else this.set({ childForms });
     }
   }
   async call(ctx, message) {
@@ -2967,11 +3208,12 @@ var RewardEditor = class {
     const child = page.children.find((one) => one.childId === childId);
     if (!child) return;
     const form = (_a6 = this.state.childForms[childId]) != null ? _a6 : childForm(this.state, page, child);
+    if (form.user && !form.approver.trim()) return this.set({ error: ctx.strings.rwNeedApprover });
     const message = {
       type: CMD_SAVE_CHOREOPS_CHILD,
       child_id: childId,
       user_name: form.user,
-      approver_name: form.approver
+      approver_name: form.approver.trim()
     };
     if (form.entry) message.choreops_entry_id = form.entry;
     if (await this.call(ctx, message)) {
@@ -3213,6 +3455,88 @@ function resolvePanel(document2) {
   };
 }
 
+// src/panel-strings-notes.ts
+var NOTES_DE = {
+  noteRewardPrivilegeUnknown: "Die Ger\xE4te-Aktion \u201E%detail%\u201C geh\xF6rt zu keiner Belohnung. Lege unter \u201EBelohnungen\u201C eine Belohnung mit genau diesem Namen an oder l\xF6sche die Ger\xE4te-Aktion.",
+  noteChoreopsRewardPrivilegeUnknown: "Die ChoreOps-Buchung \u201E%detail%\u201C geh\xF6rt zu keiner Belohnung mehr. Lege unter \u201EBelohnungen\u201C eine Belohnung mit diesem Namen an.",
+  noteChoreopsPrivilegeUnknown: "Eine ChoreOps-Verbindung nennt die Belohnung \u201E%detail%\u201C, die es nicht mehr gibt. Sie wird ignoriert.",
+  noteRewardSubentryUnreadable: "Gespeicherte Ger\xE4te-Aktionen sind besch\xE4digt und werden ignoriert (%detail%).",
+  noteChoreopsRewardSubentryUnreadable: "Gespeicherte ChoreOps-Buchungen sind besch\xE4digt und werden ignoriert (%detail%).",
+  noteChoreopsLinkUnreadable: "Gespeicherte ChoreOps-Verbindungen sind besch\xE4digt und werden ignoriert (%detail%). Verbinde die Kinder unter \u201EBelohnungen\u201C neu.",
+  noteParentSubentryUnreadable: "Gespeicherte Elternkonten sind besch\xE4digt und werden ignoriert (%detail%).",
+  noteRewardEntityMissing: "Eine Ger\xE4te-Aktion lief ins Leere: %detail% gibt es in Home Assistant nicht (mehr).",
+  noteRewardActionFailed: "Eine Ger\xE4te-Aktion ist fehlgeschlagen: %detail%",
+  noteKidschoresDetected: "Die alte Integration KidsChores ist noch eingerichtet. LernTausch arbeitet nur mit ChoreOps zusammen; ChoreOps \xFCbernimmt die Daten von KidsChores. Danach kannst du KidsChores entfernen.",
+  noteChoreopsVersionUnsupported: "Die installierte ChoreOps-Version passt nicht (LernTausch braucht 1.6.0 oder neuer). Aktualisiere ChoreOps und lade LernTausch neu.",
+  noteChoreopsLinkBroken: "In ChoreOps konnte nichts gebucht werden: %detail%. Pr\xFCfe unter \u201EBelohnungen\u201C das ChoreOps-Konto und den Genehmiger des Kindes.",
+  noteChoreopsRequestRefused: "ChoreOps hat eine Anfrage abgelehnt: %detail%",
+  noteChoreopsRewardNoLink: "F\xFCr %detail% wurde nichts in ChoreOps gebucht, weil das Kind noch nicht mit ChoreOps verbunden ist. Verbinde es unter \u201EBelohnungen\u201C.",
+  noteChoreopsRewardEntryMismatch: "Belohnung und Kind geh\xF6ren zu verschiedenen ChoreOps-Instanzen: %detail%. W\xE4hle unter \u201EBelohnungen\u201C dieselbe Instanz.",
+  noteChoreopsChildUnknown: "Eine ChoreOps-Verbindung geh\xF6rt zu einem Kind, das es nicht mehr gibt (%detail%).",
+  noteStateTasksWithoutSubentry: "Aufgaben ohne Eintrag wurden aus dem Speicher entfernt: %detail%",
+  noteStateRulesWithoutSubentry: "Regeln ohne Eintrag wurden aus dem Speicher entfernt: %detail%",
+  noteStateChildrenWithoutSubentry: "Kinder ohne Eintrag wurden aus dem Speicher entfernt: %detail%",
+  notePrunedRuntimeOfDroppedTasks: "Offene Aufgaben und Ergebnisse gel\xF6schter Aufgaben wurden aufger\xE4umt.",
+  notePrunedRuntimeOfDroppedChildren: "Offene Aufgaben und Ergebnisse gel\xF6schter Kinder wurden aufger\xE4umt.",
+  noteRuleTaskIdsWithoutTask: "Eine Regel nannte gel\xF6schte Aufgaben; sie wurden entfernt: %detail%",
+  noteDroppedRuleWithoutKnownTasks: "Eine Regel ohne vorhandene Aufgaben wurde entfernt: %detail%",
+  noteUnreadableTaskSets: "Die Aufgabens\xE4tze konnten nicht gelesen werden: %detail%",
+  noteUnreadableExercises: "Die \xDCbungen konnten nicht gelesen werden: %detail%",
+  noteParentWithoutParentRights: "Diese Elternkonten haben keine Elternrechte (weder Administrator noch Genehmiger): %detail%",
+  noteParentAccountIsChild: "Ein Elternkonto ist zugleich als Kind eingetragen und z\xE4hlt nicht als Elternteil: %detail%",
+  noteTechnical: "Technisch: %detail%"
+};
+var NOTES_EN = {
+  noteRewardPrivilegeUnknown: "The device action \u201C%detail%\u201D belongs to no reward. Add a reward with exactly this name under \u201CRewards\u201D or delete the device action.",
+  noteChoreopsRewardPrivilegeUnknown: "The ChoreOps booking \u201C%detail%\u201D belongs to no reward any more. Add a reward with this name under \u201CRewards\u201D.",
+  noteChoreopsPrivilegeUnknown: "A ChoreOps connection names the reward \u201C%detail%\u201D, which no longer exists. It is ignored.",
+  noteRewardSubentryUnreadable: "Stored device actions are damaged and ignored (%detail%).",
+  noteChoreopsRewardSubentryUnreadable: "Stored ChoreOps bookings are damaged and ignored (%detail%).",
+  noteChoreopsLinkUnreadable: "Stored ChoreOps connections are damaged and ignored (%detail%). Connect the children again under \u201CRewards\u201D.",
+  noteParentSubentryUnreadable: "Stored parent accounts are damaged and ignored (%detail%).",
+  noteRewardEntityMissing: "A device action went nowhere: %detail% does not exist in Home Assistant (any more).",
+  noteRewardActionFailed: "A device action failed: %detail%",
+  noteKidschoresDetected: "The old KidsChores integration is still set up. LernTausch works with ChoreOps only; ChoreOps takes over the KidsChores data. Afterwards you can remove KidsChores.",
+  noteChoreopsVersionUnsupported: "The installed ChoreOps version does not fit (LernTausch needs 1.6.0 or newer). Update ChoreOps and reload LernTausch.",
+  noteChoreopsLinkBroken: "Nothing could be booked in ChoreOps: %detail%. Check the child's ChoreOps account and approver under \u201CRewards\u201D.",
+  noteChoreopsRequestRefused: "ChoreOps refused a request: %detail%",
+  noteChoreopsRewardNoLink: "Nothing was booked in ChoreOps for %detail% because the child is not connected with ChoreOps yet. Connect it under \u201CRewards\u201D.",
+  noteChoreopsRewardEntryMismatch: "Reward and child belong to different ChoreOps instances: %detail%. Choose the same instance under \u201CRewards\u201D.",
+  noteChoreopsChildUnknown: "A ChoreOps connection belongs to a child that no longer exists (%detail%).",
+  noteStateTasksWithoutSubentry: "Tasks without an entry were removed from storage: %detail%",
+  noteStateRulesWithoutSubentry: "Rules without an entry were removed from storage: %detail%",
+  noteStateChildrenWithoutSubentry: "Children without an entry were removed from storage: %detail%",
+  notePrunedRuntimeOfDroppedTasks: "Open tasks and results of deleted tasks were cleaned up.",
+  notePrunedRuntimeOfDroppedChildren: "Open tasks and results of deleted children were cleaned up.",
+  noteRuleTaskIdsWithoutTask: "A rule named deleted tasks; they were removed: %detail%",
+  noteDroppedRuleWithoutKnownTasks: "A rule without existing tasks was removed: %detail%",
+  noteUnreadableTaskSets: "The task sets could not be read: %detail%",
+  noteUnreadableExercises: "The exercises could not be read: %detail%",
+  noteParentWithoutParentRights: "These parent accounts have no parent rights (neither administrator nor approver): %detail%",
+  noteParentAccountIsChild: "A parent account is also set up as a child and does not count as a parent: %detail%",
+  noteTechnical: "Technical: %detail%"
+};
+function snake(field) {
+  return field.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+}
+var NOTE_STRING_NAMES = Object.keys(NOTES_EN).reduce(
+  (names2, field) => __spreadProps(__spreadValues({}, names2), { [field]: snake(field) }),
+  {}
+);
+function noteField(key) {
+  const field = `note${key.replace(/(^|_)([a-z])/g, (_all, _sep, letter) => letter.toUpperCase())}`;
+  return field in NOTES_EN && field !== "noteTechnical" ? field : void 0;
+}
+function parseNote(note) {
+  var _a6;
+  const match = /^([a-z][a-z0-9_]*)(?::\s*([\s\S]*))?$/.exec(note.trim());
+  if (!match) return { key: "", detail: note.trim() };
+  let detail = ((_a6 = match[2]) != null ? _a6 : "").trim();
+  detail = detail.replace(/^(\d+) subentries$/, "$1");
+  detail = detail.replace(/^\[([\s\S]*)\]$/, (_all, inner) => inner.replace(/'/g, ""));
+  return { key: match[1], detail };
+}
+
 // src/panel-strings-rewards.ts
 var REWARDS_DE = {
   tabRewards: "Belohnungen",
@@ -3242,15 +3566,17 @@ var REWARDS_DE = {
   rwDeleted: "Belohnung gel\xF6scht.",
   rwNeedName: "Gib der Belohnung einen Namen.",
   rwChildrenTitle: "Kinder mit ChoreOps verbinden",
-  rwChildrenHint: "ChoreOps bucht eine Belohnung immer f\xFCr eine Person und im Namen eines Genehmigers. W\xE4hle deshalb f\xFCr jedes Kind sein ChoreOps-Konto und den Genehmiger (eines deiner Elternkonten).",
+  rwChildrenHint: "ChoreOps bucht eine Belohnung immer f\xFCr eine Person und im Namen eines Genehmigers. W\xE4hle deshalb f\xFCr jedes Kind sein ChoreOps-Konto und trage den Genehmiger ein: den Namen eines Elternteils, wie er in ChoreOps hei\xDFt. ChoreOps gibt seine Eltern nicht als Liste heraus; die Vorschl\xE4ge kommen aus den Elternkonten von Home Assistant.",
   rwApproverHint: "Best\xE4tigst du eine Antwort, pr\xFCft ChoreOps zus\xE4tzlich dein Home Assistant-Konto: Es muss Administrator sein oder in ChoreOps als Genehmiger dieses Kindes eingetragen sein. Ohne Best\xE4tigung entf\xE4llt diese Pr\xFCfung.",
   rwUser: "ChoreOps-Konto des Kindes",
   rwNotConnected: "nicht verbunden",
   rwApprover: "Genehmiger",
-  rwApproverNone: "bitte w\xE4hlen",
+  rwApproverNone: "Name eines Elternteils",
   rwConnect: "Speichern",
   rwConnected: "%name% ist mit ChoreOps verbunden.",
-  rwMissingChild: "Noch nicht mit ChoreOps verbunden: %name%. F\xFCr diese Kinder wird nichts gebucht.",
+  rwMissingChild: "In LernTausch noch nicht mit ihrem ChoreOps-Konto verkn\xFCpft: %name%. In ChoreOps selbst ist daf\xFCr nichts zu tun: LernTausch muss nur einmal wissen, welches ChoreOps-Konto zu welchem Kind geh\xF6rt. Bis dahin bucht LernTausch f\xFCr diese Kinder nichts in ChoreOps. W\xE4hle unten unter \u201EKinder mit ChoreOps verbinden\u201C das ChoreOps-Konto und den Genehmiger und tippe auf Speichern.",
+  rwGotoChildren: "Jetzt verbinden",
+  rwNeedApprover: "Gib den Genehmiger an: den Namen eines Elternteils, wie er in ChoreOps hei\xDFt.",
   rwNoChoreops: "ChoreOps ist nicht installiert. Belohnungen funktionieren trotzdem: in der Karte und als Ereignis f\xFCr Automationen.",
   rwChoreopsEmpty: "ChoreOps zeigt noch keine Namen. Lege in ChoreOps Kinder, Belohnungen und Genehmiger an und lade die Seite neu.",
   rwDetails: "Technische Details",
@@ -3284,25 +3610,27 @@ var REWARDS_EN = {
   rwDeleted: "Reward deleted.",
   rwNeedName: "Give the reward a name.",
   rwChildrenTitle: "Connect children with ChoreOps",
-  rwChildrenHint: "ChoreOps always books a reward for one person and in the name of an approver. Pick each child's ChoreOps account and the approver (one of your parent accounts).",
+  rwChildrenHint: "ChoreOps always books a reward for one person and in the name of an approver. Pick each child's ChoreOps account and enter the approver: the name of a parent as it is called in ChoreOps. ChoreOps does not publish its parents as a list; the suggestions come from the parent accounts of Home Assistant.",
   rwApproverHint: "When you confirm an answer, ChoreOps also checks your Home Assistant account: it has to be an administrator or an approver of this child in ChoreOps. Without confirmation there is no such check.",
   rwUser: "The child's ChoreOps account",
   rwNotConnected: "not connected",
   rwApprover: "Approver",
-  rwApproverNone: "please choose",
+  rwApproverNone: "a parent's name",
   rwConnect: "Save",
   rwConnected: "%name% is connected with ChoreOps.",
-  rwMissingChild: "Not connected with ChoreOps yet: %name%. Nothing is booked for these children.",
+  rwMissingChild: "Not linked to their ChoreOps account in LernTausch yet: %name%. Nothing needs doing in ChoreOps itself: LernTausch only has to know once which ChoreOps account belongs to which child. Until then LernTausch books nothing in ChoreOps for these children. Below, under \u201CConnect children with ChoreOps\u201D, choose the ChoreOps account and the approver and tap Save.",
+  rwGotoChildren: "Connect now",
+  rwNeedApprover: "Enter the approver: the name of a parent as it is called in ChoreOps.",
   rwNoChoreops: "ChoreOps is not installed. Rewards still work: in the card and as an event for automations.",
   rwChoreopsEmpty: "ChoreOps shows no names yet. Add children, rewards and approvers in ChoreOps and reload the page.",
   rwDetails: "Technical details",
   rwDetailsHint: "This is how it is stored. Device actions, attempts and lockouts are changed under Configure."
 };
-function snake(field) {
+function snake2(field) {
   return field.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 }
 var REWARD_STRING_NAMES = Object.keys(REWARDS_EN).reduce(
-  (names2, field) => __spreadProps(__spreadValues({}, names2), { [field]: snake(field) }),
+  (names2, field) => __spreadProps(__spreadValues({}, names2), { [field]: snake2(field) }),
   {}
 );
 
@@ -3485,11 +3813,11 @@ var EXERCISES_EN = {
   exRunExpired: "expired",
   exHistoryLine: "%date% \xB7 %name%: %status% (%right% of %count% right)"
 };
-function snake2(field) {
+function snake3(field) {
   return field.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 }
 var EXERCISE_STRING_NAMES = Object.keys(EXERCISES_EN).reduce(
-  (names2, field) => __spreadProps(__spreadValues({}, names2), { [field]: snake2(field) }),
+  (names2, field) => __spreadProps(__spreadValues({}, names2), { [field]: snake3(field) }),
   {}
 );
 
@@ -3616,11 +3944,11 @@ var TASK_SETS_EN = {
   shownFor: "Saved for %name%.",
   planSaved: "Saved."
 };
-function snake3(field) {
+function snake4(field) {
   return field.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 }
 var TASK_SET_STRING_NAMES = Object.keys(TASK_SETS_EN).reduce(
-  (names2, field) => __spreadProps(__spreadValues({}, names2), { [field]: snake3(field) }),
+  (names2, field) => __spreadProps(__spreadValues({}, names2), { [field]: snake4(field) }),
   {}
 );
 
@@ -3683,11 +4011,11 @@ var TASK_TOOLS_EN = {
   solution: "Solution",
   kindCloze: "Gap text"
 };
-function snake4(field) {
+function snake5(field) {
   return field.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 }
 var TASK_TOOL_STRING_NAMES = Object.keys(TASK_TOOLS_EN).reduce(
-  (names2, field) => __spreadProps(__spreadValues({}, names2), { [field]: snake4(field) }),
+  (names2, field) => __spreadProps(__spreadValues({}, names2), { [field]: snake5(field) }),
   {}
 );
 
@@ -3698,7 +4026,7 @@ var PANEL_BLOCK = "panel";
 function panelKey(name) {
   return `component.${PANEL_DOMAIN}.${PANEL_CATEGORY}.${PANEL_BLOCK}.options.${name}`;
 }
-var PANEL_STRING_NAMES = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, TASK_TOOL_STRING_NAMES), TASK_SET_STRING_NAMES), REWARD_STRING_NAMES), EXERCISE_STRING_NAMES), {
+var PANEL_STRING_NAMES = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, TASK_TOOL_STRING_NAMES), TASK_SET_STRING_NAMES), REWARD_STRING_NAMES), EXERCISE_STRING_NAMES), NOTE_STRING_NAMES), {
   heading: "heading",
   reload: "reload",
   hint: "hint",
@@ -4027,11 +4355,24 @@ function renderApprovers(approvers, view) {
 function renderIssues(issues, view) {
   if (!issues.length) return "";
   const { strings } = view;
-  const items = issues.map((issue) => `<li>${escapeHtml(issue)}</li>`).join("");
+  const names2 = new Map(view.resolution.children.map((child) => [child.id, child.name]));
+  const items = issues.map((issue) => `<li>${noteHtml(issue, strings, names2)}</li>`).join("");
   return `<section class="block">
       <h2>${escapeHtml(strings.repairIssues)}</h2>
       <ul class="notes">${items}</ul>
     </section>`;
+}
+function noteHtml(note, strings, names2) {
+  const { key, detail } = parseNote(note);
+  const field = noteField(key);
+  if (!field) return escapeHtml(note);
+  const named = detail.replace(/^[^\s(]+/, (first) => {
+    var _a6;
+    return (_a6 = names2.get(first)) != null ? _a6 : first;
+  });
+  return `${escapeHtml(fill(strings[field], { detail: named }))}<div class="muted small">${escapeHtml(
+    fill(strings.noteTechnical, { detail: note })
+  )}</div>`;
 }
 function emptyRow(columns, text5) {
   return `<tr><td colspan="${columns}" class="muted">${escapeHtml(text5)}</td></tr>`;
@@ -4595,31 +4936,35 @@ function childrenBlock(view, state) {
     return `<section class="block"><h2>${esc2(strings.rwChildrenTitle)}</h2><p class="hint">${esc2(strings.rwChoreopsEmpty)}</p></section>`;
   }
   const rows = page.children.map((child) => {
-    var _a6, _b2;
+    var _a6;
     const form = childForm(state, page, child);
     const instance = instanceOf(page, form.entry);
     const id = ` data-child="${esc2(child.childId)}"`;
     const pickInstance = page.instances.length > 1 ? `<select data-reward="child-entry"${id}>${page.instances.map((one) => `<option value="${esc2(one.id)}"${one.id === (instance == null ? void 0 : instance.id) ? " selected" : ""}>${esc2(one.title)}</option>`).join("")}</select> ` : "";
     return `<tr>
-        <td><strong>${esc2(child.name)}</strong>${child.user ? "" : ` <span class="chip">${esc2(strings.rwNotConnected)}</span>`}</td>
+        <td><strong>${esc2(child.name)}</strong>${child.user && child.approver ? "" : ` <span class="chip">${esc2(strings.rwNotConnected)}</span>`}</td>
         <td>${pickInstance}<select data-reward="child-user"${id} aria-label="${esc2(strings.rwUser)}">${options(
       (_a6 = instance == null ? void 0 : instance.users) != null ? _a6 : [],
       form.user,
       strings.rwNotConnected
     )}</select></td>
-        <td><select data-reward="child-approver"${id} aria-label="${esc2(strings.rwApprover)}">${options(
-      (_b2 = instance == null ? void 0 : instance.approvers) != null ? _b2 : [],
-      form.approver,
-      strings.rwApproverNone
-    )}</select></td>
+        <td><input type="text" maxlength="80" list="rw-approvers" data-reward="child-approver"${id} aria-label="${esc2(
+      strings.rwApprover
+    )}" placeholder="${esc2(strings.rwApproverNone)}" value="${esc2(form.approver)}">${page.approverSuggestions.map(
+      (name) => `<button class="plain small${name === form.approver ? " active" : ""}" data-action="r-approver"${id} data-name="${esc2(
+        name
+      )}">${esc2(name)}</button>`
+    ).join("")}</td>
         <td class="actions"><button class="plain small" data-action="r-connect"${id}${state.busy ? " disabled" : ""}>${esc2(
       strings.rwConnect
     )}</button></td>
       </tr>`;
   }).join("");
-  return `<section class="block">
+  const suggestions = page.approverSuggestions.map((one) => `<option value="${esc2(one)}"></option>`).join("");
+  return `<section class="block" id="rw-children">
       <h2>${esc2(strings.rwChildrenTitle)}</h2>
       <p class="hint">${esc2(strings.rwChildrenHint)}</p>
+      <datalist id="rw-approvers">${suggestions}</datalist>
       <div class="scroll"><table>
         <thead><tr><th>${esc2(strings.child)}</th><th>${esc2(strings.rwUser)}</th><th>${esc2(strings.rwApprover)}</th><th></th></tr></thead>
         <tbody>${rows}</tbody>
@@ -4628,9 +4973,11 @@ function childrenBlock(view, state) {
     </section>`;
 }
 function missing(page, strings) {
-  if (!page.items.some((item2) => item2.choreopsReward)) return "";
-  const names2 = page.children.filter((child) => !child.user).map((child) => child.name);
-  return names2.length ? `<p class="error small">${esc2(fill(strings.rwMissingChild, { name: names2.join(", ") }))}</p>` : "";
+  if (!page.installed || !page.instances.length) return "";
+  const names2 = page.children.filter((child) => page.bookingChildren.includes(child.childId) && !(child.user && child.approver)).map((child) => child.name);
+  if (!names2.length) return "";
+  return `<div class="error small" role="status">${esc2(fill(strings.rwMissingChild, { name: names2.join(", ") }))}
+      <button class="plain small" data-action="r-goto-children">${esc2(strings.rwGotoChildren)}</button></div>`;
 }
 function renderRewardPage(view) {
   var _a6;
@@ -5819,7 +6166,7 @@ function renderPanel(view) {
   return `<style>${PANEL_STYLE}</style>
     <div class="panel">
       <div class="head">
-        <h1>${escapeHtml(strings.heading)}</h1>
+        <h1>${escapeHtml(strings.heading)} <span class="muted small">v${escapeHtml(MODULE_VERSION)}</span></h1>
         <button data-action="reload">${escapeHtml(strings.reload)}</button>
       </div>
       <p class="hint">${escapeHtml(strings.hint)}
@@ -5892,7 +6239,7 @@ function renderOverview(resolution, view, numbers) {
 }
 
 // src/panel-strings.ts
-var DE2 = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, TASK_TOOLS_DE), TASK_SETS_DE), REWARDS_DE), EXERCISES_DE), {
+var DE2 = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, TASK_TOOLS_DE), TASK_SETS_DE), REWARDS_DE), NOTES_DE), EXERCISES_DE), {
   heading: "LernTausch",
   reload: "Neu laden",
   hint: "Diese Seite zeigt, was dieser Eintrag eingerichtet hat.",
@@ -5952,7 +6299,7 @@ var DE2 = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadVal
   tabOverview: "\xDCbersicht",
   tabChoreops: "ChoreOps",
   pages: "Bereiche",
-  openSettings: "\xC4ndern unter \u201EKonfigurieren\u201C (Kinder, Aufgaben, Regeln, Pr\xE4mien, Eltern)",
+  openSettings: "Kinder, Eltern und eigene Aufgaben anlegen: auf der Integrationsseite",
   overviewHint: "W\xE4hle einen Bereich, um alle Eintr\xE4ge zu sehen.",
   search: "Suchen",
   searchPlaceholder: "Frage, Id oder Thema \u2026",
@@ -5994,7 +6341,7 @@ var DE2 = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadVal
   exchangeChecked: "Pr\xFCfung bestanden: %tasks% Aufgaben, davon %created% neu und %updated% zum Aktualisieren. Noch nichts gespeichert.",
   exchangeImported: "Importiert: %tasks% Aufgaben, davon %created% neu und %updated% aktualisiert."
 });
-var EN2 = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, TASK_TOOLS_EN), TASK_SETS_EN), REWARDS_EN), EXERCISES_EN), {
+var EN2 = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, TASK_TOOLS_EN), TASK_SETS_EN), REWARDS_EN), NOTES_EN), EXERCISES_EN), {
   heading: "LernTausch",
   reload: "Reload",
   hint: "This page shows what this entry has set up.",
@@ -6054,7 +6401,7 @@ var EN2 = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadVal
   tabOverview: "Overview",
   tabChoreops: "ChoreOps",
   pages: "Sections",
-  openSettings: "Change under \u201CConfigure\u201D (children, tasks, rules, rewards, parents)",
+  openSettings: "Add children, parents and your own tasks: on the integration page",
   overviewHint: "Pick a section to see all of its entries.",
   search: "Search",
   searchPlaceholder: "Question, id or topic \u2026",
@@ -6541,64 +6888,18 @@ var LernTauschPanel = class extends i4 {
   }
 };
 
-// src/registration.ts
-function upsertEntry(list2, entry) {
-  const index = list2.findIndex((one) => one.type === entry.type);
-  if (index >= 0) {
-    list2[index] = entry;
-    return;
-  }
-  list2.push(entry);
-}
-function pruneEntries(list2, keep, prefix) {
-  var _a6;
-  const removed = [];
-  for (let index = list2.length - 1; index >= 0; index -= 1) {
-    const type = ((_a6 = list2[index]) == null ? void 0 : _a6.type) || "";
-    if (!type.startsWith(prefix)) continue;
-    if (keep.includes(type)) continue;
-    removed.unshift(type);
-    list2.splice(index, 1);
-  }
-  return removed;
-}
-function defineOnce(registry, tag, define) {
-  if (registry.get(tag)) return false;
-  define();
-  return true;
-}
-
 // src/index.ts
-defineOnce(
-  customElements,
-  CHILD_CARD_TYPE,
-  () => customElements.define(CHILD_CARD_TYPE, LernTauschChildCard)
-);
-defineOnce(
-  customElements,
-  PARENT_CARD_TYPE,
-  () => customElements.define(PARENT_CARD_TYPE, LernTauschParentCard)
-);
-defineOnce(
-  customElements,
-  CARD_TYPE,
-  () => customElements.define(CARD_TYPE, LernTauschLegacyCard)
-);
-defineOnce(
-  customElements,
-  FEATURE_TYPE,
-  () => customElements.define(FEATURE_TYPE, LernTauschProgressFeature)
-);
-defineOnce(
-  customElements,
-  PANEL_TYPE,
-  () => customElements.define(PANEL_TYPE, LernTauschPanel)
-);
+customElements.define(CHILD_CARD_TYPE, LernTauschChildCard);
+customElements.define(CHILD_CARD_EDITOR, LernTauschChildCardEditor);
+customElements.define(PARENT_CARD_TYPE, LernTauschParentCard);
+customElements.define(CARD_TYPE, LernTauschLegacyCard);
+customElements.define(FEATURE_TYPE, LernTauschProgressFeature);
+customElements.define(PANEL_TYPE, LernTauschPanel);
 var browserWindow = window;
 var customCards = browserWindow.customCards || [];
 browserWindow.customCards = customCards;
 var language = navigator.language;
-upsertEntry(customCards, {
+customCards.push({
   type: CHILD_CARD_TYPE,
   name: "LernTausch \u2013 Kind",
   // The description follows the language of the browser (AP50): it used to be
@@ -6608,30 +6909,25 @@ upsertEntry(customCards, {
   preview: false,
   // The version is in the URL, so a card that is loaded out of a stale module
   // still points a user at the docs of the build they actually got.
-  documentationURL: `https://github.com/icem0/lerntausch/tree/v${MODULE_VERSION}`
+  documentationURL: `https://github.com/icem0/lerntausch/tree/v${MODULE_VERSION}`,
+  // "Add card → by entity" with a LernTausch sensor offers this card, set
+  // to the child of that sensor -- before, only foreign cards showed up.
+  getEntitySuggestion: (hass, entityId) => childCardSuggestion(hass, entityId, CHILD_CARD_TYPE)
 });
-upsertEntry(customCards, {
+customCards.push({
   type: PARENT_CARD_TYPE,
   name: "LernTausch \u2013 Eltern",
   description: parentDescription(language),
   preview: false,
-  documentationURL: `https://github.com/icem0/lerntausch/tree/v${MODULE_VERSION}`
+  documentationURL: `https://github.com/icem0/lerntausch/tree/v${MODULE_VERSION}`,
+  getEntitySuggestion: (hass, entityId) => parentCardSuggestion(hass, entityId, PARENT_CARD_TYPE)
 });
-var CURRENT_CARD_TYPES = [CHILD_CARD_TYPE, PARENT_CARD_TYPE];
-function prunePicker() {
-  pruneEntries(customCards, CURRENT_CARD_TYPES, `custom:${DOMAIN}-`);
-}
-if (document.readyState === "complete") {
-  window.setTimeout(prunePicker, 0);
-} else {
-  window.addEventListener("load", prunePicker);
-}
 function parentDescription(language2) {
   return (language2 || "en").toLowerCase().startsWith("de") ? "Offene Freigaben und der Stand aller Kinder" : "Open approvals and the progress of every child";
 }
 var customCardFeatures = browserWindow.customCardFeatures || [];
 browserWindow.customCardFeatures = customCardFeatures;
-upsertEntry(customCardFeatures, {
+customCardFeatures.push({
   type: FEATURE_TYPE,
   name: "LernTausch",
   isSupported: isProgressSupported,
@@ -6639,7 +6935,6 @@ upsertEntry(customCardFeatures, {
   // card is about.
   configurable: false
 });
-pruneEntries(customCardFeatures, [FEATURE_TYPE], `custom:${DOMAIN}-`);
 /*! Bundled license information:
 
 @lit/reactive-element/css-tag.js:

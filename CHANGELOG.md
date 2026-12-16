@@ -8,25 +8,93 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
 
 ## [Unreleased]
 
+## [0.18.7] - 2026-12-16
+
 ### Behoben
 
-- **Der Genehmiger ist jetzt wählbar.** ChoreOps legt für einen Genehmiger
-  keine Entität an, deshalb blieb die Auswahl im Formular und auf der
-  Belohnungsseite des Panels leer („bitte wählen"), obwohl es Eltern gab. Die
-  Listen bieten nun die Elternkonten dieses Home Assistant an (dieselben
-  Konten, die auch der Eltern-Dialog anbietet, ohne die Konten der Kinder);
-  ein eigener Name lässt sich weiterhin eintippen. Der Name ist nur die
-  Beschriftung, die ChoreOps in sein Protokoll schreibt -- die Rechteprüfung
-  läuft über das entscheidende Home-Assistant-Konto.
-- **Die Kartenauswahl zeigt nur die Karten des aktuellen Builds.** Ein Modul
-  einer älteren Version kann zur selben Zeit im Browser sein: die Frontend-Assets
-  werden einmal pro Prozess in einen Snapshot kopiert, ein Update ohne Neustart
-  liefert also weiter den alten Stand. Der alte Kartentyp stand dann neben den
-  beiden neuen in der Auswahl, ohne zu sagen, welcher der gültige ist. Der
-  Eintrag eines alten Typs wird jetzt entfernt (die Karte selbst bleibt
-  registriert, damit handgeschriebene Dashboards weiterlaufen), ein Eintrag
-  desselben Typs wird ersetzt statt verdoppelt, und ein zweites Laden des
-  Moduls bricht nicht mehr ab.
+- **Genehmiger wählen:** Die Eltern stehen jetzt als Knöpfe direkt neben dem Feld (antippen
+  genügt); die Vorschlagsliste eines Textfelds zeigt die Home-Assistant-App kaum an. Gibt es
+  nur ein Elternkonto, ist es schon eingetragen.
+- Die LernTausch-Seite zeigt ihre Version neben der Überschrift. So sieht man sofort, ob der
+  Browser noch eine alte Fassung zeigt.
+
+## [0.18.6] - 2026-12-16
+
+### Behoben
+
+- **„Noch nicht mit ChoreOps verbunden“:** Die Warnung erscheint nur noch für Kinder, die in
+  einer aktiven Übung eine Belohnung bekommen können, die in ChoreOps gebucht wird, und nur
+  wenn ChoreOps eingerichtet ist. Sie sagt jetzt, was fehlt (ChoreOps-Konto und Genehmiger),
+  und hat einen Knopf „Jetzt verbinden“, der zum Formular springt.
+- **Genehmiger wählen:** ChoreOps gibt seine Eltern nicht als Liste heraus, deshalb blieb die
+  Auswahl leer. Der Genehmiger ist jetzt ein Textfeld mit Vorschlägen (Elternkonten von Home
+  Assistant); ChoreOps nimmt den Namen so an, wie er eingetragen wird.
+- **ChoreOps-Konto des Kindes:** Die Auswahl zeigte Gerätenamen wie „Anna (ChoreOps)“ und
+  „System (ChoreOps)“. Jetzt stehen dort nur die echten Namen der Kinder („Anna“), so wie
+  ChoreOps sie beim Buchen erwartet, und das Konto mit dem Namen des Kindes ist schon
+  vorausgewählt. Geprüft mit ChoreOps 1.6.0 in Home Assistant 2026.12.2.
+- **Hinweise im Panel:** verständliche Sätze auf Deutsch und Englisch statt technischer
+  Schlüssel wie `kidschores_detected`. Der Hinweis `choreops_reward_privilege_unknown`
+  erschien fälschlich für jede Belohnung seit v0.17.0 und ist weg.
+
+### Geändert
+
+- **Integrationsseite aufgeräumt:** „Regel hinzufügen“, „Prämie hinzufügen“,
+  „ChoreOps-Zuordnung hinzufügen“ und „ChoreOps-Prämie hinzufügen“ sind weg; das geht alles
+  auf der LernTausch-Seite. Das Zahnrad führt zur LernTausch-Seite. Kind, Elternkonto und
+  eigene Aufgabe lassen sich dort weiter anlegen, bis die LernTausch-Seite das auch kann.
+
+## [0.18.5] - 2026-12-16
+
+### Behoben
+
+- **„LernTausch Bubble Card“:** Unter „Karte hinzufügen → Nach Entität“ standen für einen
+  LernTausch-Sensor nur fremde Vorschläge, z. B. die Schaltfläche von Bubble Card (falls aus
+  dem Marketplace installiert). Die kennt LernTausch nicht und lässt sich dafür nicht
+  einstellen. Jetzt schlagen sich die eigenen Karten dort selbst vor:
+  „LernTausch – Kind - <Name>“ (schon auf das Kind eingestellt) und „LernTausch – Eltern“.
+- Elternanleitung: beide Wege („Nach Karte“ und „Nach Entität“) beschrieben, mit Hinweis,
+  dass Bubble Card keine LernTausch-Karte ist.
+
+## [0.18.4] - 2026-12-16
+
+### Behoben
+
+- **Kinderkarte einrichten:** Der Editor listet die Kinder mit Namen statt Home Assistants
+  Entitätsauswahl („Status“ für jeden Sensor). Voreinstellung ist „Automatisch“: ein Kind
+  mit eigenem Konto sieht immer seine eigene Karte, mit nur einem Kind auch das
+  Elternkonto. `getStubConfig` war nie an der Karte, die Voreinstellung wirkte nicht.
+- Ohne gewähltes Kind oder mit einer Entität, die es nicht gibt, zeigte die Karte
+  „Alles erledigt – stark!“. Jetzt sagt sie, was fehlt.
+- Anleitung, README und Beispiel-Dashboards nannten `sensor.anna_status`. Die Entitäten
+  heißen nach Eintrag und Kind, z. B. `sensor.lerntausch_anna_status`. Korrigiert, mit
+  Schritt-für-Schritt „Karte hinzufügen → Nach Karte → LernTausch“ und einem Test für die
+  Beispiele.
+
+## [0.18.3] - 2026-12-16
+
+### Neu
+
+- **Benachrichtigungen zu Übungen.** Das Kind bekommt an sein Benachrichtigungsziel
+  „Übung hat begonnen“, „geschafft!“ (mit Belohnung), „nicht geschafft“ (mit dem
+  nächsten Anlauf) und „abgelaufen“, jeweils mit Kind, Übung und Zählern. Die Eltern
+  bekommen das Ergebnis als allgemeine Notiz ohne Namen. Neue Schalter
+  „Benachrichtigung: Übung (Kind/Elternteil)“ in den Einstellungen (Standard: an),
+  Ruhezeiten gelten. Deutsch und Englisch nach der Sprache von Home Assistant.
+
+Details: [`docs/RELEASE-v0.18.3.md`](docs/RELEASE-v0.18.3.md).
+
+## [0.18.2] - 2026-12-15
+
+### Behoben
+
+- **Benachrichtigungen kommen in der Sprache von Home Assistant.** Die Hinweise an
+  Kinder („Aufgabe noch offen“, „keine Aufgabe offen“), an die Eltern (Ergebnis,
+  Bestätigung, Ablauf, Sperre) und der Hinweis in der Seitenleiste kamen immer auf
+  Englisch. Die Texte stehen jetzt in den Übersetzungsdateien und folgen
+  `Einstellungen > System > Allgemein > Sprache` (Deutsch und Englisch; `de-CH` &
+  Co. nutzen Deutsch, andere Sprachen Englisch). Die Fälligkeit steht als Uhrzeit
+  (`16:30`) statt als Zeitstempel im Text.
 - Die ChoreOps-Anbindung meldet Freigaben, Ablehnungen, Abläufe und Boni jetzt auch ohne
   eingetragenen Approver. ChoreOps legt keine Approver-Entitäten an, sodass die Auswahl im
   Zuordnungsformular leer blieb und jeder Aufruf als `choreops_link_broken` abgebrochen
@@ -37,6 +105,19 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
   `cost_override` bekannt ist — eine geschenkte Belohnung (`0`) scheiterte deshalb bei einem
   Kind ohne Punkte. Die direkte Genehmigung prüft den eingetragenen Preis und bucht die
   Belohnung in einem Schritt.
+
+Details: [`docs/RELEASE-v0.18.2.md`](docs/RELEASE-v0.18.2.md).
+
+## [0.18.1] - 2026-12-15
+
+### Neu
+
+- **Sensor je Kind und Übung** (`sensor.<kind>_<übung>_fortschritt`): Zustand
+  `not_started`/`open`/`passed`/`failed`/`expired`, Zähler als Attribute.
+- **Ereignisse** `lerntausch_exercise_started`, `lerntausch_exercise_passed`,
+  `lerntausch_exercise_failed`, `lerntausch_exercise_expired` für Automationen.
+
+Details: [`docs/RELEASE-v0.18.1.md`](docs/RELEASE-v0.18.1.md).
 
 ## [0.18.0] - 2026-12-15
 

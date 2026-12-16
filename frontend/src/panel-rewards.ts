@@ -57,12 +57,21 @@ export interface RewardPage {
   instances: ChoreOpsInstance[];
   items: RewardItem[];
   children: ChildConnection[];
+  /**
+   * The ids of the children who can earn a reward that books in ChoreOps: the
+   * children of the active exercises that give such a reward (v0.18.6). Only
+   * they need a ChoreOps connection.
+   */
+  bookingChildren: string[];
+  /** The names the approver field suggests (ChoreOps names no approver itself). */
+  approverSuggestions: string[];
 }
 
 /** The ChoreOps part of the document (``choreops``). */
 export interface PanelChoreOps {
   installed?: boolean;
   entries?: { entry_id?: string; title?: string; users?: string[]; rewards?: string[]; approvers?: string[] }[];
+  approver_suggestions?: string[];
 }
 
 function text(value: unknown): string {
@@ -118,7 +127,20 @@ export function resolveRewardPage(document?: PanelDocument): RewardPage {
       approver: text(link?.approver_name),
     };
   });
-  return { installed: choreops.installed === true, instances, items, children };
+  const booking = new Set(items.filter((item) => item.choreopsReward).map((item) => item.privilege));
+  const bookingChildren = children
+    .map((child) => child.childId)
+    .filter((id) =>
+      exercises.some(
+        (one) =>
+          one.enabled !== false &&
+          booking.has(text(one.reward)) &&
+          (one.all_children === true || names(one.child_ids).includes(id)),
+      ),
+    );
+  const suggested = ([] as string[]).concat(...instances.map((one) => one.approvers), names(choreops.approver_suggestions));
+  const approverSuggestions = suggested.filter((one, index, all) => all.indexOf(one) === index);
+  return { installed: choreops.installed === true, instances, items, children, bookingChildren, approverSuggestions };
 }
 
 /** The form of a new or a changed reward. */
@@ -159,7 +181,9 @@ export function childForm(state: RewardState, page: RewardPage, child: ChildConn
   const instance = page.instances.find((one) => one.id === entry);
   const user =
     child.user || instance?.users.find((one) => one.toLowerCase() === child.name.toLowerCase()) || "";
-  const approver = child.approver || (instance?.approvers.length === 1 ? instance.approvers[0] : "");
+  // ChoreOps names no approver itself: with one parent the field is filled in.
+  const one = instance?.approvers.length === 1 ? instance.approvers[0] : "";
+  const approver = child.approver || one || (page.approverSuggestions.length === 1 ? page.approverSuggestions[0] : "");
   return { entry, user, approver };
 }
 
@@ -207,6 +231,16 @@ export class RewardEditor {
     else if (action === "r-delete") this.set({ confirmDelete: privilege });
     else if (action === "r-delete-yes") void this.remove(ctx, privilege);
     else if (action === "r-connect") void this.connect(ctx, element.dataset.child ?? "");
+    else if (action === "r-approver") {
+      const child = page.children.find((one) => one.childId === element.dataset.child);
+      if (!child) return;
+      const current = childForm(this.state, page, child);
+      const next = { ...current, approver: element.dataset.name ?? "" };
+      this.set({ childForms: { ...this.state.childForms, [child.childId]: next }, error: undefined });
+    } else if (action === "r-goto-children") {
+      const root = element.getRootNode() as ParentNode;
+      root.querySelector?.("#rw-children")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   }
 
   /** A field of the page changed. */
@@ -224,7 +258,10 @@ export class RewardEditor {
       const key = field.slice("child-".length) as keyof ChildForm;
       const current = childForm(this.state, page, child);
       const next = key === "entry" ? { entry: value, user: "", approver: "" } : { ...current, [key]: value };
-      this.set({ childForms: { ...this.state.childForms, [child.childId]: next } });
+      const childForms = { ...this.state.childForms, [child.childId]: next };
+      // Typing the approver keeps the focus of its field: only the state changes.
+      if (key === "approver") this.state = { ...this.state, childForms };
+      else this.set({ childForms });
     }
   }
 
@@ -275,11 +312,12 @@ export class RewardEditor {
     const child = page.children.find((one) => one.childId === childId);
     if (!child) return;
     const form = this.state.childForms[childId] ?? childForm(this.state, page, child);
+    if (form.user && !form.approver.trim()) return this.set({ error: ctx.strings.rwNeedApprover });
     const message: Record<string, unknown> = {
       type: CMD_SAVE_CHOREOPS_CHILD,
       child_id: childId,
       user_name: form.user,
-      approver_name: form.approver,
+      approver_name: form.approver.trim(),
     };
     if (form.entry) message.choreops_entry_id = form.entry;
     if (await this.call(ctx, message)) {

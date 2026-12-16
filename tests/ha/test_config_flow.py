@@ -349,22 +349,32 @@ def test_the_options_flow_refuses_a_child_account_as_approver() -> None:
     expect(step["errors"]["base"] == "child_is_approver", "the reason is named")
 
 
-def test_entry_supports_four_subentry_types() -> None:
-    """The flow offers child, task, rule, parent and reward types (AP55/AP60)."""
+def test_entry_supports_three_subentry_types() -> None:
+    """The integration page offers child, task and parent only (v0.18.6)."""
     flows = LernTauschConfigFlow.async_get_supported_subentry_types(ConfigEntry("eid"))
     expect(
-        set(flows)
-        == {
-            CHILD_SUBENTRY_TYPE,
-            TASK_SUBENTRY_TYPE,
-            RULE_SUBENTRY_TYPE,
-            PARENT_SUBENTRY_TYPE,
-            REWARD_SUBENTRY_TYPE,
-        },
-        "five subentry types are offered: child, task, rule, parent, reward",
+        set(flows) == {CHILD_SUBENTRY_TYPE, TASK_SUBENTRY_TYPE, PARENT_SUBENTRY_TYPE},
+        "three subentry types are offered: child, task, parent",
     )
+    expect(RULE_SUBENTRY_TYPE not in flows, "rules are made on the panel as exercises")
+    expect(REWARD_SUBENTRY_TYPE not in flows, "no new device action is offered")
     expect(flows[CHILD_SUBENTRY_TYPE] is LernTauschChildSubentryFlow, "it is the child flow")
     expect(
         all(hasattr(flow, "async_step_reconfigure") for flow in flows.values()),
         "core derives supports_reconfigure from that step",
     )
+
+
+def test_an_existing_device_action_stays_editable() -> None:
+    """An old device action keeps its cog on the integration page (v0.18.6)."""
+    entry = ConfigEntry("eid")
+    entry.subentries = {
+        "s1": ConfigSubentry(
+            data={"privilege": "TV", "entity_id": "switch.tv", "action": "turn_on"},
+            subentry_type=REWARD_SUBENTRY_TYPE,
+            title="TV",
+            unique_id="TV",
+        ),
+    }
+    flows = LernTauschConfigFlow.async_get_supported_subentry_types(entry)
+    expect(REWARD_SUBENTRY_TYPE in flows, "the stored device action can still be edited")

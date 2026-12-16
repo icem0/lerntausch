@@ -509,7 +509,9 @@
           "notify_pending_child": "Notify: Answer missing (child)",
           "notify_pending_parent": "Notify: Answer missing (parent)",
           "quiet_hours_child": "Quiet hours (child)",
-          "quiet_hours_parent": "Quiet hours (parent)"
+          "quiet_hours_parent": "Quiet hours (parent)",
+          "notify_exercise_child": "Notify: Exercise (child)",
+          "notify_exercise_parent": "Notify: Exercise (parent)"
         },
         "data_description": {
           "challenge_expiry_minutes": "How long a task stays open. A rule with its own value wins.",
@@ -531,7 +533,9 @@
           "notify_pending_child": "Whether the note about answer missing is sent to the notify targets of this child. The note stays generic: it names no child and no answer, because a notify service can be a shared device.",
           "notify_pending_parent": "Whether the note about answer missing is sent to the notify targets of the parents of this entry. The note names no child and no answer -- a notify service can be a shared device.",
           "quiet_hours_child": "Quiet hours as two times, for example 21:00-07:00. The window wraps over midnight, and empty means no window. A window silences the notes only, never the rotation.",
-          "quiet_hours_parent": "Quiet hours as two times, for example 21:00-07:00. The window wraps over midnight, and empty means no window. A window silences the notes only, never the rotation."
+          "quiet_hours_parent": "Quiet hours as two times, for example 21:00-07:00. The window wraps over midnight, and empty means no window. A window silences the notes only, never the rotation.",
+          "notify_exercise_child": "Whether the start and the outcome of an exercise are sent to the notify target of this child. The note names the child and the exercise.",
+          "notify_exercise_parent": "Whether the outcome of an exercise is sent to the notify targets of the parents of this entry. The note names no child -- a notify service can be a shared device."
         }
       }
     },
@@ -841,6 +845,7 @@
         "awaiting_approval_hint": "Mum or dad decides – you will hear soon.",
         "badges": "Badges",
         "children": "Your children",
+        "choose_child": "Which child should this card show? Edit the card and pick the child from the list.",
         "class": "Class",
         "correct": "Correct!",
         "denied": "The answer was denied.",
@@ -860,6 +865,7 @@
         "no_approvals": "Everything approved – nothing waits for you.",
         "no_badges": "No badge yet – the first task brings one.",
         "no_challenge": "No open challenge.",
+        "no_children": "No child yet: Settings → Devices & services → LernTausch → add a child.",
         "offer": "Offer a challenge",
         "open_tasks": "Open",
         "parent_only": "This card is for parent accounts.",
@@ -882,6 +888,7 @@
         "submit": "Send answer",
         "today": "Today",
         "try_again": "Try again",
+        "unknown_child": "This entity does not exist. Edit the card and pick the child from the list.",
         "unlock": "Unlock",
         "unlock_reward": "Unlocks",
         "unlocked": "Unlocked!",
@@ -956,7 +963,7 @@
         "tab_overview": "Overview",
         "tab_choreops": "ChoreOps",
         "pages": "Sections",
-        "open_settings": "Change under “Configure” (children, tasks, rules, rewards, parents)",
+        "open_settings": "Add children, parents and your own tasks: on the integration page",
         "overview_hint": "Pick a section to see all of its entries.",
         "search": "Search",
         "search_placeholder": "Question, id or topic …",
@@ -1093,15 +1100,15 @@
         "rw_deleted": "Reward deleted.",
         "rw_need_name": "Give the reward a name.",
         "rw_children_title": "Connect children with ChoreOps",
-        "rw_children_hint": "ChoreOps always books a reward for one person and in the name of an approver. Pick each child's ChoreOps account and the approver (one of your parent accounts).",
+        "rw_children_hint": "ChoreOps always books a reward for one person and in the name of an approver. Pick each child's ChoreOps account and enter the approver: the name of a parent as it is called in ChoreOps. ChoreOps does not publish its parents as a list; the suggestions come from the parent accounts of Home Assistant.",
         "rw_approver_hint": "When you confirm an answer, ChoreOps also checks your Home Assistant account: it has to be an administrator or an approver of this child in ChoreOps. Without confirmation there is no such check.",
         "rw_user": "The child's ChoreOps account",
         "rw_not_connected": "not connected",
         "rw_approver": "Approver",
-        "rw_approver_none": "please choose",
+        "rw_approver_none": "a parent's name",
         "rw_connect": "Save",
         "rw_connected": "%name% is connected with ChoreOps.",
-        "rw_missing_child": "Not connected with ChoreOps yet: %name%. Nothing is booked for these children.",
+        "rw_missing_child": "Not linked to their ChoreOps account in LernTausch yet: %name%. Nothing needs doing in ChoreOps itself: LernTausch only has to know once which ChoreOps account belongs to which child. Until then LernTausch books nothing in ChoreOps for these children. Below, under “Connect children with ChoreOps”, choose the ChoreOps account and the approver and tap Save.",
         "rw_no_choreops": "ChoreOps is not installed. Rewards still work: in the card and as an event for automations.",
         "rw_choreops_empty": "ChoreOps shows no names yet. Add children, rewards and approvers in ChoreOps and reload the page.",
         "rw_details": "Technical details",
@@ -1209,7 +1216,37 @@
         "ex_run_passed": "passed",
         "ex_run_failed": "not passed",
         "ex_run_expired": "expired",
-        "ex_history_line": "%date% · %name%: %status% (%right% of %count% right)"
+        "ex_history_line": "%date% · %name%: %status% (%right% of %count% right)",
+        "rw_goto_children": "Connect now",
+        "rw_need_approver": "Enter the approver: the name of a parent as it is called in ChoreOps.",
+        "note_reward_privilege_unknown": "The device action “%detail%” belongs to no reward. Add a reward with exactly this name under “Rewards” or delete the device action.",
+        "note_choreops_reward_privilege_unknown": "The ChoreOps booking “%detail%” belongs to no reward any more. Add a reward with this name under “Rewards”.",
+        "note_choreops_privilege_unknown": "A ChoreOps connection names the reward “%detail%”, which no longer exists. It is ignored.",
+        "note_reward_subentry_unreadable": "Stored device actions are damaged and ignored (%detail%).",
+        "note_choreops_reward_subentry_unreadable": "Stored ChoreOps bookings are damaged and ignored (%detail%).",
+        "note_choreops_link_unreadable": "Stored ChoreOps connections are damaged and ignored (%detail%). Connect the children again under “Rewards”.",
+        "note_parent_subentry_unreadable": "Stored parent accounts are damaged and ignored (%detail%).",
+        "note_reward_entity_missing": "A device action went nowhere: %detail% does not exist in Home Assistant (any more).",
+        "note_reward_action_failed": "A device action failed: %detail%",
+        "note_kidschores_detected": "The old KidsChores integration is still set up. LernTausch works with ChoreOps only; ChoreOps takes over the KidsChores data. Afterwards you can remove KidsChores.",
+        "note_choreops_version_unsupported": "The installed ChoreOps version does not fit (LernTausch needs 1.6.0 or newer). Update ChoreOps and reload LernTausch.",
+        "note_choreops_link_broken": "Nothing could be booked in ChoreOps: %detail%. Check the child's ChoreOps account and approver under “Rewards”.",
+        "note_choreops_request_refused": "ChoreOps refused a request: %detail%",
+        "note_choreops_reward_no_link": "Nothing was booked in ChoreOps for %detail% because the child is not connected with ChoreOps yet. Connect it under “Rewards”.",
+        "note_choreops_reward_entry_mismatch": "Reward and child belong to different ChoreOps instances: %detail%. Choose the same instance under “Rewards”.",
+        "note_choreops_child_unknown": "A ChoreOps connection belongs to a child that no longer exists (%detail%).",
+        "note_state_tasks_without_subentry": "Tasks without an entry were removed from storage: %detail%",
+        "note_state_rules_without_subentry": "Rules without an entry were removed from storage: %detail%",
+        "note_state_children_without_subentry": "Children without an entry were removed from storage: %detail%",
+        "note_pruned_runtime_of_dropped_tasks": "Open tasks and results of deleted tasks were cleaned up.",
+        "note_pruned_runtime_of_dropped_children": "Open tasks and results of deleted children were cleaned up.",
+        "note_rule_task_ids_without_task": "A rule named deleted tasks; they were removed: %detail%",
+        "note_dropped_rule_without_known_tasks": "A rule without existing tasks was removed: %detail%",
+        "note_unreadable_task_sets": "The task sets could not be read: %detail%",
+        "note_unreadable_exercises": "The exercises could not be read: %detail%",
+        "note_parent_without_parent_rights": "These parent accounts have no parent rights (neither administrator nor approver): %detail%",
+        "note_parent_account_is_child": "A parent account is also set up as a child and does not count as a parent: %detail%",
+        "note_technical": "Technical: %detail%"
       }
     },
     "catalog_subject": {
@@ -1296,6 +1333,102 @@
   "exceptions": {
     "duplicate_entry": {
       "message": "LernTausch supports one entry only. The data belongs to \"{owner}\"; please delete the entry \"{entry}\"."
+    },
+    "notify_approver_title": {
+      "message": "LernTausch"
+    },
+    "notify_approver_message": {
+      "message": "LernTausch: the learning rotation changed. The LernTausch card shows the details."
+    },
+    "notify_pending_title": {
+      "message": "{name}: challenge still open"
+    },
+    "notify_pending_message": {
+      "message": "{name} has a challenge still open, due before {due} ({used} of {max} attempts used)."
+    },
+    "notify_offer_title": {
+      "message": "{name}: no challenge open"
+    },
+    "notify_offer_message": {
+      "message": "{name} has no open challenge; press the offer button."
+    },
+    "notify_answered_title": {
+      "message": "LernTausch: an outcome was recorded"
+    },
+    "notify_answered_message": {
+      "message": "LernTausch: an outcome was recorded. The LernTausch card shows the child and the result."
+    },
+    "notify_approval_title": {
+      "message": "LernTausch: a parent has to confirm"
+    },
+    "notify_approval_message": {
+      "message": "LernTausch: a parent has to confirm an answer. The LernTausch card shows what is waiting."
+    },
+    "notify_expired_title": {
+      "message": "LernTausch: a due window closed"
+    },
+    "notify_expired_message": {
+      "message": "LernTausch: a challenge window closed without an answer. The LernTausch card shows the rotation."
+    },
+    "notify_lockout_title": {
+      "message": "LernTausch: a child is locked out"
+    },
+    "notify_lockout_message": {
+      "message": "LernTausch: a child is locked out. The LernTausch card shows until when."
+    },
+    "notify_exercise_started_title": {
+      "message": "{name}: {exercise} started"
+    },
+    "notify_exercise_started_message": {
+      "message": "{name}, the exercise {exercise} has started: {count} tasks, {required} of them right to pass."
+    },
+    "notify_exercise_passed_title": {
+      "message": "{name}: {exercise} passed!"
+    },
+    "notify_exercise_passed_message": {
+      "message": "{name} passed {exercise} with {right} of {count} right."
+    },
+    "notify_exercise_passed_reward_title": {
+      "message": "{name}: {exercise} passed!"
+    },
+    "notify_exercise_passed_reward_message": {
+      "message": "{name} passed {exercise} with {right} of {count} right. Reward: {reward}."
+    },
+    "notify_exercise_failed_title": {
+      "message": "{name}: {exercise} not passed"
+    },
+    "notify_exercise_failed_message": {
+      "message": "{name} got {right} of {count} right in {exercise}; {required} were needed."
+    },
+    "notify_exercise_failed_retry_title": {
+      "message": "{name}: {exercise} not passed"
+    },
+    "notify_exercise_failed_retry_message": {
+      "message": "{name} got {right} of {count} right in {exercise}; {required} were needed. Next try from {retry}."
+    },
+    "notify_exercise_expired_title": {
+      "message": "{name}: {exercise} expired"
+    },
+    "notify_exercise_expired_message": {
+      "message": "The time for {exercise} ran out ({right} of {count} right)."
+    },
+    "notify_exercise_parent_passed_title": {
+      "message": "LernTausch: an exercise was passed"
+    },
+    "notify_exercise_parent_passed_message": {
+      "message": "LernTausch: a child passed an exercise. The LernTausch card shows who and the reward."
+    },
+    "notify_exercise_parent_failed_title": {
+      "message": "LernTausch: an exercise was not passed"
+    },
+    "notify_exercise_parent_failed_message": {
+      "message": "LernTausch: a child did not pass an exercise. The LernTausch card shows the details."
+    },
+    "notify_exercise_parent_expired_title": {
+      "message": "LernTausch: an exercise expired"
+    },
+    "notify_exercise_parent_expired_message": {
+      "message": "LernTausch: the time of an exercise ran out. The LernTausch card shows the details."
     }
   }
 }

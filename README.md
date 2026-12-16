@@ -12,7 +12,7 @@ unlock privileges -- and collect points, levels and badges while they do.
 
 ![The card of the parents](docs/bilder/karte-eltern.png)
 
-> **Status:** v0.18.0. The dashboard has **two cards** -- the card of the
+> **Status:** v0.18.7. The dashboard has **two cards** -- the card of the
 > child (level, points, streak, badges and the open task) and the card of the
 > parent (the open approvals and the state of every child). Setup, options,
 > child/task/rule/parent/reward subentries, per-child entities, the task
@@ -42,6 +42,11 @@ once the integration is set up:
 | `custom:lerntausch-child-card` | the child | level, points, streak, badges, the open task and what the rotation waits for |
 | `custom:lerntausch-parent-card` | the parents | the answers that wait for a confirmation (with the reward they would unlock) and the state of every child |
 
+Add them with **Edit dashboard > Add card > "By card" tab > search "LernTausch"**.
+The child card's editor lists the children **by name**; "Automatic" (the
+default) shows the child that is logged in with its own account, so a child's
+tablet needs no setting at all.
+
 The old type `custom:lerntausch-cards` still works -- it is the card of the
 child now.
 
@@ -51,10 +56,13 @@ too:
 
 ```yaml
 type: tile
-entity: sensor.anna_status
+entity: sensor.lerntausch_anna_status   # entry "LernTausch", child "Anna"
 features:
   - type: custom:lerntausch-progress
 ```
+
+Entity ids combine the **entry and the child** (`sensor.<entry>_<child>_status`);
+there is no short `sensor.anna_status`.
 
 The feature shows the phase of the child in words, the attempts and the due
 window -- and nothing at all for an entity that is not a LernTausch status

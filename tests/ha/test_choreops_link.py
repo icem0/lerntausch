@@ -180,17 +180,17 @@ def test_the_mapping_type_is_offered_only_when_choreops_is_installed() -> None:
     )
 
 
-def test_the_mapping_type_is_offered_with_choreops() -> None:
-    """With a ChoreOps config entry the mapping becomes part of the menu."""
+def test_the_mapping_type_is_not_offered_with_choreops() -> None:
+    """Since v0.18.6 the mapping is made on the panel, never on the integration page."""
     hass = HomeAssistant()
     entry = family_entry(hass)
     choreops_entry(hass, "choreops-1", "ChoreOps")
     entry.runtime_data = LernTauschCoordinator(hass)
     flows = LernTauschConfigFlow.async_get_supported_subentry_types(entry)
-    expect(CHOREOPS_SUBENTRY_TYPE in flows, "with ChoreOps the mapping is offered")
+    expect(CHOREOPS_SUBENTRY_TYPE not in flows, "with ChoreOps the mapping is not offered")
     expect(
-        flows[CHOREOPS_SUBENTRY_TYPE] is LernTauschChoreOpsSubentryFlow,
-        "it is backed by the mapping flow",
+        hasattr(LernTauschChoreOpsSubentryFlow, "async_step_user"),
+        "the flow itself stays in the code",
     )
 
 
@@ -328,6 +328,43 @@ def test_the_user_name_comes_from_the_device_of_its_entities() -> None:
         _dropdown_values(_selector_of(schema, USER_NAME_KEY)) == ["Anna"],
         "the user is the name of the device of its entities",
     )
+
+
+def test_the_real_device_names_of_choreops_1_6_are_cut_to_the_user() -> None:
+    """
+    ChoreOps 1.6 names a device "Anna (ChoreOps)" and has a "System" device (v0.18.6).
+
+    Seen in a real Home Assistant 2026.12.2 with ChoreOps 1.6.0: the dropdown
+    offered "Anna (ChoreOps)" and "System (ChoreOps)" -- names no service takes.
+    """
+    from custom_components.lerntausch.choreops_entities import choreops_catalog
+
+    hass = HomeAssistant()
+    choreops = choreops_entry(hass, "choreops-1", "ChoreOps")
+    devices = device_registry.async_get(hass)
+    anna = devices.async_get_or_create(
+        config_entry_id="choreops-1",
+        identifiers={("choreops", "choreops-1_assignee_u1")},
+        name="Anna (ChoreOps)",
+    )
+    system = devices.async_get_or_create(
+        config_entry_id="choreops-1",
+        identifiers={("choreops", "choreops-1_system")},
+        name="System (ChoreOps)",
+    )
+    registry = entity_registry.async_get(hass)
+    for unique_id, device in (
+        ("choreops-1_u1_assignee_chores_summary", anna),
+        ("choreops-1_system_dashboard_helper", system),
+        ("choreops-1_en_dashboard_lang", system),
+    ):
+        registry.async_get_or_create(
+            "sensor", "choreops", unique_id, config_entry=choreops, device_id=device.id,
+            original_name="Chores",
+        )
+    catalog = choreops_catalog(hass, "choreops-1")
+    expect(catalog.users == ("Anna",), f"only the user, by name: {catalog.users}")
+    expect(catalog.approvers == (), "ChoreOps names no approver")
 
 
 def test_the_names_come_from_the_entities_of_the_entry() -> None:

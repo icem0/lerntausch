@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `0.18.0`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `0.18.7`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,19 +22,21 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
-- Der **Genehmiger der ChoreOps-Zuordnung ist wählbar** (AP98): ChoreOps legt
-  keine Genehmiger-Entität an, daher bietet das Formular (und die
-  Belohnungsseite des Panels) die Elternkonten dieses Home Assistant an --
-  dieselben Konten wie der Eltern-Dialog, ohne die Konten der Kinder. Der Name
-  ist nur die Beschriftung für ChoreOps' Protokoll; die Rechteprüfung läuft
-  über das entscheidende Home-Assistant-Konto. Ein eigener Name bleibt
-  eintippbar.
-- Der **Picker** zeigt nur die Karten des aktuellen Builds (AP97): ein Eintrag
-  desselben Typs wird ersetzt statt verdoppelt, der Kartentyp einer älteren
-  Version wird aus der Auswahl entfernt (die Karte selbst bleibt als Alias
-  registriert), und ein zweites Laden des Moduls bricht nicht mehr ab. Vorher
-  standen bei einem Update ohne Neustart die Karten beider Versionen in der
-  Auswahl.
+- v0.18.5: both cards answer `getEntitySuggestion` (`dashboard/entity-suggestions.ts`), so "Add card → by entity" offers them under "Community" next to foreign suggestions such as Bubble Card.
+- v0.18.6: the integration page offers only child, parent and task subentries (rules, ChoreOps mappings/rewards live on the panel; an existing device action stays editable). The ChoreOps approver is free text with suggestions (`choreops_approvers.py`; ChoreOps publishes no approver entity). Repair notes read as sentences (`panel-strings-notes.ts`). `known_privileges` counts reward_def names, so `choreops_reward_privilege_unknown` no longer fires for v0.17 rewards.
+- v0.18.7: the parents the approver field suggests are also buttons next to it (a datalist is hardly visible in the HA app), the only suggestion is filled in, and the panel heading shows its version (cache check).
+- v0.18.4: child card editor (`dashboard/child-card-editor.ts`) lists the children by
+  name, empty `child_entity` = automatic (logged-in child, or the only child); the card
+  says what is missing instead of "all done"; docs use entity ids with the entry name.
+- v0.18.3: exercise notifications (`notify_exercises.py`, matrix row `exercise`; child
+  note with name and counts, parent note generic).
+- v0.18.2: notifications follow `hass.config.language` (`texts.py`, texts in
+  `translations/*.json` under `exceptions.notify_*`; de/en, fallback en).
+- v0.18.1: a progress sensor per child and exercise (`exercise_sensors.py`, state = status
+  of the newest run, attributes `PROGRESS_FIELDS` of `logic/exercise_progress.py`) and bus
+  events `lerntausch_exercise_started|passed|failed|expired` (`exercise_events.py`).
+  Own exercise notifications were left out on purpose: the notification texts are being
+  localised in another thread; automations use the events meanwhile.
 - v0.18.0: **the dashboard is new.** Two cards instead of one: `custom:lerntausch-child-card`
   and `custom:lerntausch-parent-card`; the old type stays as an alias (AP92). The
   frontend is **Lit** (`frontend/src/ui/`, `child-card/`, `parent-card/`), the

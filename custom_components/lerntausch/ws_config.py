@@ -27,6 +27,7 @@ from typing import TYPE_CHECKING, Any
 import probatio
 from homeassistant.components import websocket_api
 
+from .choreops_approvers import approver_suggestions
 from .reward_links import choreops_choices, reward_names
 from .services_target import resolve_entry
 from .ws_commands import call_data as message_data
@@ -77,11 +78,13 @@ async def handle_get_config(
         repair_issues=coordinator.repair_issues,
         approver_ids=approver_ids(hass),
     )
-    entry = hass.config_entries.async_get_entry(_entry_id)
-    if entry is not None:
-        # The real ChoreOps names, so the rewards page offers dropdowns -- with
-        # the family's parents as approvers (ChoreOps names none of them).
-        document["choreops"] = await choreops_choices(hass, entry)
+    # The real ChoreOps names, so the rewards page offers dropdowns.
+    document["choreops"] = choreops_choices(hass)
+    parents = [parent.ha_user_id for parent in coordinator.parents]
+    document["choreops"]["approver_suggestions"] = await approver_suggestions(
+        hass, [*parents, *approver_ids(hass)]
+    )
     # The rewards of v0.17.0: names of their own, an exercise earns them.
+    entry = hass.config_entries.async_get_entry(_entry_id)
     document["reward_defs"] = reward_names(entry) if entry is not None else []
     return document

@@ -94,8 +94,11 @@ def test_the_cards_expose_picker_and_editor_hooks() -> None:
     """The dashboard can suggest a child and render a visual editor."""
     text = module_text()
     expect("static getConfigForm()" in text, "getConfigForm is part of the card")
-    expect("childCardForm" in text, "the child card has its own form")
     expect("parentCardForm" in text, "the parent card has its own form")
+    # The child card lists the children by name, which a static form cannot do.
+    expect("static getConfigElement()" in text, "the child card has its own editor")
+    expect("lerntausch-child-card-editor" in text, "the editor element is registered")
+    expect("static getStubConfig(" in text, "a new child card starts with the only child")
 
 
 def test_the_cards_subscribe_once_and_use_the_ws_commands() -> None:
@@ -191,13 +194,10 @@ def test_the_card_never_shows_a_vocabulary_answer() -> None:
 
 
 def test_the_card_offers_a_dropdown_of_the_own_sensors() -> None:
-    """The child is chosen from the integration's own sensors (AP48)."""
+    """The child is chosen by name from the integration's status sensors (AP48)."""
     text = module_text()
-    expect(
-        'entity: { filter: { integration: DOMAIN, domain: "sensor" } }' in text,
-        "the editor offers an entity dropdown on the own sensors",
-    )
-    expect('name: "child_entity"' in text, "the dropdown is the child field")
+    expect("function childChoices(" in text, "the editor lists the children by name")
+    expect('data-field="child_entity"' in text, "the list writes child_entity")
     expect(
         'name: "child_id", required: true, selector: { text: {} }' not in text,
         "no typed child id any more",

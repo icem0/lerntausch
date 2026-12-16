@@ -71,6 +71,7 @@ import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from .choreops_names import choreops_user_name
 from .logic.choreops_ids import (
     CHOREOPS_APPROVER,
     CHOREOPS_REWARD,
@@ -322,7 +323,7 @@ def _named_objects(
             continue
         label = entity_label(hass, entry)
         if entity.kind == CHOREOPS_USER:
-            name = device_name(hass, entry) or label
+            name = choreops_user_name(hass, entry, entry_id, label)
             if name:
                 users.setdefault(entity.object_id, name)
         elif entity.kind == CHOREOPS_REWARD and label:
@@ -360,7 +361,7 @@ def _named_pairs(
         user_id = entity.user_id or ""
         reward_id = entity.reward_id or ""
         if user_id:
-            name = attribute_text(attributes, ATTR_USER_NAME) or device_name(hass, entry)
+            name = choreops_user_name(hass, entry, entry_id)
             if name:
                 users.setdefault(user_id, name)
         if reward_id:

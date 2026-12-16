@@ -13,6 +13,7 @@ only -- never an answer and never a task payload.
 from __future__ import annotations
 
 import asyncio
+from datetime import UTC, datetime, timedelta
 
 from homeassistant import HomeAssistant
 from homeassistant.components.websocket_api import Connection, User
@@ -35,8 +36,11 @@ from custom_components.lerntausch.websocket_api import (
     register_commands,
 )
 
-T0 = "2026-12-15T16:00:00+01:00"
-T1 = "2026-12-15T16:01:00+01:00"
+# The websocket path grades with the coordinator's real clock, so the task is
+# offered a minute ago -- a fixed moment would close its window as the day goes on.
+_START = datetime.now(UTC).replace(microsecond=0) - timedelta(minutes=1)
+T0 = _START.isoformat()
+T1 = (_START + timedelta(seconds=30)).isoformat()
 
 TASK = Task(
     task_id="math-1",
