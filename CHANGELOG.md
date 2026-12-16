@@ -8,6 +8,21 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
 
 ## [Unreleased]
 
+## [0.18.4] - 2026-12-16
+
+### Behoben
+
+- **Kinderkarte einrichten:** Der Editor listet die Kinder mit Namen statt Home Assistants
+  Entitätsauswahl („Status“ für jeden Sensor). Voreinstellung ist „Automatisch“: ein Kind
+  mit eigenem Konto sieht immer seine eigene Karte, mit nur einem Kind auch das
+  Elternkonto. `getStubConfig` war nie an der Karte, die Voreinstellung wirkte nicht.
+- Ohne gewähltes Kind oder mit einer Entität, die es nicht gibt, zeigte die Karte
+  „Alles erledigt – stark!“. Jetzt sagt sie, was fehlt.
+- Anleitung, README und Beispiel-Dashboards nannten `sensor.anna_status`. Die Entitäten
+  heißen nach Eintrag und Kind, z. B. `sensor.lerntausch_anna_status`. Korrigiert, mit
+  Schritt-für-Schritt „Karte hinzufügen → Nach Karte → LernTausch“ und einem Test für die
+  Beispiele.
+
 ## [0.18.3] - 2026-12-16
 
 ### Neu

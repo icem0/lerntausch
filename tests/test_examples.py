@@ -81,6 +81,7 @@ def test_sample_entities_carry_the_entry_name(path: Path) -> None:
     # (the child device hangs below the entry device): sensor.lerntausch_anna_status.
     # The short sensor.anna_status of older samples never existed.
     cards = _cards(yaml.safe_load(path.read_text(encoding="utf-8")))
-    entities = [str(card[key]) for card in cards for key in ("entity", "child_entity") if key in card]
+    keys = ("entity", "child_entity")
+    entities = [str(card[key]) for card in cards for key in keys if key in card]
     for entity in entities:
         _check(entity.split(".", 1)[1].startswith("lerntausch_"), f"{entity} lacks the entry name")

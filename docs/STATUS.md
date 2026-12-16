@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `0.18.3`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `0.18.4`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,6 +22,9 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
+- v0.18.4: child card editor (`dashboard/child-card-editor.ts`) lists the children by
+  name, empty `child_entity` = automatic (logged-in child, or the only child); the card
+  says what is missing instead of "all done"; docs use entity ids with the entry name.
 - v0.18.3: exercise notifications (`notify_exercises.py`, matrix row `exercise`; child
   note with name and counts, parent note generic).
 - v0.18.2: notifications follow `hass.config.language` (`texts.py`, texts in
