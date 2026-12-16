@@ -25,7 +25,16 @@ type Exercise = { exercise_id: string; name: string; reward: string; all_childre
 
 const ALL: Exercise = { exercise_id: "uebung-mathe", name: "Mathe-Woche", reward: "Tablet", all_children: true };
 
-function resolution(withChoreOps = true, exercises: Exercise[] = [ALL]) {
+const TWO_PARENTS = [
+  { user_id: "user-mom", name: "Mutti" },
+  { user_id: "user-dad", name: "Vati" },
+];
+
+function resolution(
+  withChoreOps = true,
+  exercises: Exercise[] = [ALL],
+  parentAccounts: { user_id: string; name: string }[] = [],
+) {
   return resolvePanel({
     children: [
       { child_id: "anna", name: "Anna" },
@@ -38,22 +47,36 @@ function resolution(withChoreOps = true, exercises: Exercise[] = [ALL]) {
     reward_defs: ["Tablet", "Eis essen"],
     exercises,
     choreops_rewards: [{ privilege: "Tablet", choreops_entry_id: "co", reward_name: "30 Min Tablet", cost_override: 0 }],
-    choreops_links: [{ child_id: "anna", choreops_entry_id: "co", user_name: "Anna", approver_name: "Mama" }],
+    choreops_links: [
+      {
+        child_id: "anna",
+        choreops_entry_id: "co",
+        user_name: "Anna",
+        approver_name: "Mama",
+        parent_approvers: { "user-mom": "Mama" },
+      },
+    ],
     task_sets: [{ set_id: "mathe", name: "Mathe", enabled: true, child_ids: [], task_ids: ["t1", "t2"] }],
     choreops: withChoreOps
       ? {
           installed: true,
           entries: [{ entry_id: "co", title: "ChoreOps", users: ["Anna", "Ben"], rewards: ["30 Min Tablet", "Eis"], approvers: ["Mama"] }],
           approver_suggestions: ["Papa", "Mama"],
+          parent_accounts: parentAccounts,
         }
       : { installed: false, entries: [] },
   });
 }
 
-function view(rewards = emptyRewards(), withChoreOps = true, exercises: Exercise[] = [ALL]): PanelViewState {
+function view(
+  rewards = emptyRewards(),
+  withChoreOps = true,
+  exercises: Exercise[] = [ALL],
+  parentAccounts: { user_id: string; name: string }[] = [],
+): PanelViewState {
   return {
     strings: DE,
-    resolution: resolution(withChoreOps, exercises),
+    resolution: resolution(withChoreOps, exercises, parentAccounts),
     loading: false,
     tab: "rewards",
     taskQuery: defaultTaskQuery(),
@@ -130,7 +153,12 @@ describe("the rewards page", () => {
 
   it("suggests the ChoreOps account of the same name and the only approver", () => {
     const page = resolution().rewardPage;
-    expect(childForm(emptyRewards(), page, page.children[1])).toEqual({ entry: "co", user: "Ben", approver: "Mama" });
+    expect(childForm(emptyRewards(), page, page.children[1])).toEqual({
+      entry: "co",
+      user: "Ben",
+      approver: "Mama",
+      parentApprovers: {},
+    });
   });
 
   it("jumps to the form of the children and marks it (v0.18.8)", () => {
@@ -243,6 +271,64 @@ describe("the rewards page", () => {
         approver_suggestions: ["Matthias"],
       },
     }).rewardPage;
-    expect(childForm(emptyRewards(), page, page.children[0])).toEqual({ entry: "co", user: "Ben", approver: "Matthias" });
+    expect(childForm(emptyRewards(), page, page.children[0])).toEqual({
+      entry: "co",
+      user: "Ben",
+      approver: "Matthias",
+      parentApprovers: {},
+    });
+  });
+
+  it("names one approver per parent account when several parents confirm (v0.19.2)", () => {
+    const page = resolution(true, [ALL], TWO_PARENTS).rewardPage;
+    expect(page.parentAccounts).toEqual([
+      { id: "user-mom", name: "Mutti" },
+      { id: "user-dad", name: "Vati" },
+    ]);
+    const html = renderRewardPage(view(emptyRewards(), true, [ALL], TWO_PARENTS));
+    expect(html).toContain("Genehmiger für Vati");
+    expect(html).toContain('data-reward="child-parent" data-child="anna" data-account="user-mom" value="Mama"');
+    expect(html).toContain("Mehrere Elternkonten");
+    // The stored table also shows in the technical details.
+    expect(html).toContain("user-mom: Mama");
+    // One parent account: the approver field above says everything.
+    const single = renderRewardPage(view(emptyRewards(), true, [ALL], [TWO_PARENTS[0]]));
+    expect(single).not.toContain('data-reward="child-parent"');
+    expect(single).not.toContain("Mehrere Elternkonten");
+  });
+
+  it("sends the approver of every parent account and drops an emptied one (v0.19.2)", async () => {
+    const { hass, messages } = fakeHass();
+    const editor = new RewardEditor(() => undefined, () => undefined);
+    const ctx = { hass, strings: DE, resolution: resolution(true, [ALL], TWO_PARENTS) };
+    editor.input("child-parent", field({ child: "ben", account: "user-dad" }, " Vati "), ctx);
+    expect(editor.state.childForms.ben.parentApprovers).toEqual({ "user-dad": " Vati " });
+    editor.action("r-connect", element({ child: "ben" }), ctx);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(messages[0]).toEqual({
+      type: CMD_SAVE_CHOREOPS_CHILD,
+      child_id: "ben",
+      user_name: "Ben",
+      approver_name: "Mama",
+      choreops_entry_id: "co",
+      parent_approvers: { "user-dad": "Vati" },
+    });
+    // The remove button of a stored row takes that parent's approver away.
+    editor.action("r-parent-remove", element({ child: "anna", account: "user-mom" }), ctx);
+    expect(editor.state.childForms.anna.parentApprovers["user-mom"]).toBe("");
+    editor.action("r-connect", element({ child: "anna" }), ctx);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(messages[1]?.parent_approvers).toEqual({});
+    // Without several parent accounts the call leaves the table alone.
+    const alone = fakeHass();
+    editor.action("r-connect", element({ child: "ben" }), { hass: alone.hass, strings: DE, resolution: resolution() });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(alone.messages[0]).toEqual({
+      type: CMD_SAVE_CHOREOPS_CHILD,
+      child_id: "ben",
+      user_name: "Ben",
+      approver_name: "Mama",
+      choreops_entry_id: "co",
+    });
   });
 });

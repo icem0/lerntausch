@@ -228,7 +228,9 @@ def _parent_approvers(value: object) -> tuple[tuple[str, str], ...]:
 
     The table is optional and may be empty: a mapping without one uses its
     own ``approver_name`` for every parent. An account without a
-    name is skipped -- an empty approver is no approver.
+    name is skipped -- an empty approver is no approver. Several parents are
+    the normal case: every one of them may name the ChoreOps approver that
+    stands in its name.
     """
     if not value:
         return ()
@@ -279,7 +281,9 @@ def _link_config(value: object) -> dict[str, object]:
         APPROVER_NAME_KEY: _optional_name(mapping.get(APPROVER_NAME_KEY), APPROVER_NAME_KEY),
         COST_OVERRIDE_KEY: _cost(mapping.get(COST_OVERRIDE_KEY)),
         BONUS_NAME_KEY: _optional_name(mapping.get(BONUS_NAME_KEY), BONUS_NAME_KEY),
-        PARENT_APPROVERS_KEY: _parent_approvers(mapping.get(PARENT_APPROVERS_KEY)),
+        # A **mapping**, not a list of pairs: the subentry data goes to storage as
+        # it is, and a stored list could never be read back as a mapping.
+        PARENT_APPROVERS_KEY: dict(_parent_approvers(mapping.get(PARENT_APPROVERS_KEY))),
     }
 
 
@@ -304,6 +308,7 @@ def choreops_link_from_subentry(link_id: object, data: object) -> ChoreOpsLink:
     """
     child_id = validate_text(link_id, "choreops_link subentry unique_id").strip()
     config = _link_config(data)
+    approvers: dict[str, str] = cast("dict[str, str]", config[PARENT_APPROVERS_KEY])
     return ChoreOpsLink(
         child_id=child_id,
         choreops_entry_id=str(config[CHOREOPS_ENTRY_ID_KEY]),
@@ -313,7 +318,7 @@ def choreops_link_from_subentry(link_id: object, data: object) -> ChoreOpsLink:
         approver_name=cast("str | None", config[APPROVER_NAME_KEY]),
         cost_override=cast("float | None", config[COST_OVERRIDE_KEY]),
         bonus_name=cast("str | None", config[BONUS_NAME_KEY]),
-        parent_approvers=cast("tuple[tuple[str, str], ...]", config[PARENT_APPROVERS_KEY]),
+        parent_approvers=tuple(sorted(approvers.items())),
     )
 
 

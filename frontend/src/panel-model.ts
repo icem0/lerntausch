@@ -150,6 +150,8 @@ export interface PanelLink {
   user_name?: string;
   reward_name?: string;
   approver_name?: string | null;
+  /** The approver of every parent account that has one of its own (v0.19.2). */
+  parent_approvers?: Record<string, string | null>;
   cost_override?: number | null;
   bonus_name?: string | null;
 }
@@ -298,6 +300,11 @@ export interface PanelLinkRow {
   user: string;
   reward: string;
   approver: string;
+  /**
+   * The approvers that stand for one parent account each (v0.19.2), as
+   * ``account: name`` -- the technical table shows the account, not a label.
+   */
+  parentApprovers: string;
   /** The price override -- empty when the reward costs what ChoreOps says. */
   cost: string;
   bonus: string;
@@ -434,12 +441,18 @@ function rewardRow(reward: PanelReward): PanelRewardRow {
 /** One ChoreOps mapping of the document, ready to be shown. */
 function linkRow(link: PanelLink): PanelLinkRow {
   const cost = optionalNumber(link.cost_override);
+  const parents = Object.entries(link.parent_approvers ?? {})
+    .map(([account, name]) => [account.trim(), text(name)] as const)
+    .filter(([account, name]) => account !== "" && name !== "")
+    .map(([account, name]) => `${account}: ${name}`)
+    .join("; ");
   return {
     child: text(link.child_id),
     privilege: text(link.privilege),
     user: text(link.user_name),
     reward: text(link.reward_name),
     approver: text(link.approver_name),
+    parentApprovers: parents,
     cost: cost === undefined ? "" : String(cost),
     bonus: text(link.bonus_name),
   };
