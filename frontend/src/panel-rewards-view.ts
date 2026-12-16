@@ -144,26 +144,28 @@ function childrenBlock(view: PanelViewState, state: RewardState): string {
               .join("")}</select> `
           : "";
       return `<tr>
-        <td><strong>${esc(child.name)}</strong>${child.user ? "" : ` <span class="chip">${esc(strings.rwNotConnected)}</span>`}</td>
+        <td><strong>${esc(child.name)}</strong>${
+          child.user && child.approver ? "" : ` <span class="chip">${esc(strings.rwNotConnected)}</span>`
+        }</td>
         <td>${pickInstance}<select data-reward="child-user"${id} aria-label="${esc(strings.rwUser)}">${options(
           instance?.users ?? [],
           form.user,
           strings.rwNotConnected,
         )}</select></td>
-        <td><select data-reward="child-approver"${id} aria-label="${esc(strings.rwApprover)}">${options(
-          instance?.approvers ?? [],
-          form.approver,
-          strings.rwApproverNone,
-        )}</select></td>
+        <td><input type="text" maxlength="80" list="rw-approvers" data-reward="child-approver"${id} aria-label="${esc(
+          strings.rwApprover,
+        )}" placeholder="${esc(strings.rwApproverNone)}" value="${esc(form.approver)}"></td>
         <td class="actions"><button class="plain small" data-action="r-connect"${id}${state.busy ? " disabled" : ""}>${esc(
           strings.rwConnect,
         )}</button></td>
       </tr>`;
     })
     .join("");
-  return `<section class="block">
+  const suggestions = page.approverSuggestions.map((one) => `<option value="${esc(one)}"></option>`).join("");
+  return `<section class="block" id="rw-children">
       <h2>${esc(strings.rwChildrenTitle)}</h2>
       <p class="hint">${esc(strings.rwChildrenHint)}</p>
+      <datalist id="rw-approvers">${suggestions}</datalist>
       <div class="scroll"><table>
         <thead><tr><th>${esc(strings.child)}</th><th>${esc(strings.rwUser)}</th><th>${esc(strings.rwApprover)}</th><th></th></tr></thead>
         <tbody>${rows}</tbody>
@@ -172,11 +174,21 @@ function childrenBlock(view: PanelViewState, state: RewardState): string {
     </section>`;
 }
 
-/** The note about children without a connection while rewards book in ChoreOps. */
+/**
+ * The note about children who can earn a ChoreOps reward but are not connected.
+ *
+ * Only a child of an active exercise whose reward books in ChoreOps needs the
+ * connection (v0.18.6); without ChoreOps, or without such a reward, there is
+ * nothing to say. The note names what is missing and leads to the form.
+ */
 function missing(page: RewardPage, strings: PanelStrings): string {
-  if (!page.items.some((item) => item.choreopsReward)) return "";
-  const names = page.children.filter((child) => !child.user).map((child) => child.name);
-  return names.length ? `<p class="error small">${esc(fill(strings.rwMissingChild, { name: names.join(", ") }))}</p>` : "";
+  if (!page.installed || !page.instances.length) return "";
+  const names = page.children
+    .filter((child) => page.bookingChildren.includes(child.childId) && !(child.user && child.approver))
+    .map((child) => child.name);
+  if (!names.length) return "";
+  return `<div class="error small" role="status">${esc(fill(strings.rwMissingChild, { name: names.join(", ") }))}
+      <button class="plain small" data-action="r-goto-children">${esc(strings.rwGotoChildren)}</button></div>`;
 }
 
 /** The whole rewards page. */

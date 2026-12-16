@@ -50,6 +50,7 @@ from homeassistant.loader import IntegrationNotFound, async_get_integration
 
 from .choreops_report import CHOREOPS_DOMAIN
 from .coordinator_config import apply_choreops_links
+from .coordinator_rewards import known_privileges
 from .logic import (
     CHOREOPS_REWARD_SUBENTRY_TYPE,
     CHOREOPS_SUBENTRY_TYPE,
@@ -262,7 +263,7 @@ async def apply_choreops(
     links, issues = apply_choreops_links(
         entry,
         [child.child_id for child in coordinator.state.children],
-        [rule.privilege for rule in coordinator.state.rules],
+        sorted(known_privileges(coordinator.state, entry)),
     )
     coordinator.choreops_links = links
     if not choreops_in_use(entry):

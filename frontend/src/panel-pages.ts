@@ -16,6 +16,8 @@ import type {
   PanelRewardRow,
   PanelRuleRow,
 } from "./panel-model";
+import type { PanelStrings } from "./panel-strings";
+import { noteField, parseNote } from "./panel-strings-notes";
 import type { PanelViewState } from "./panel-view";
 
 /** How many task questions a rule shows before it says "… and N more". */
@@ -248,11 +250,27 @@ export function renderApprovers(approvers: string[], view: PanelViewState): stri
 export function renderIssues(issues: string[], view: PanelViewState): string {
   if (!issues.length) return "";
   const { strings } = view;
-  const items = issues.map((issue) => `<li>${escapeHtml(issue)}</li>`).join("");
+  const names = new Map(view.resolution.children.map((child) => [child.id, child.name]));
+  const items = issues.map((issue) => `<li>${noteHtml(issue, strings, names)}</li>`).join("");
   return `<section class="block">
       <h2>${escapeHtml(strings.repairIssues)}</h2>
       <ul class="notes">${items}</ul>
     </section>`;
+}
+
+/**
+ * One repair note as a sentence (v0.18.6): the readable text of its key in
+ * the language of Home Assistant, the technical text in small print below.
+ * A child id at the start of the detail becomes the child's name.
+ */
+export function noteHtml(note: string, strings: PanelStrings, names: Map<string, string>): string {
+  const { key, detail } = parseNote(note);
+  const field = noteField(key);
+  if (!field) return escapeHtml(note);
+  const named = detail.replace(/^[^\s(]+/, (first) => names.get(first) ?? first);
+  return `${escapeHtml(fill(strings[field], { detail: named }))}<div class="muted small">${escapeHtml(
+    fill(strings.noteTechnical, { detail: note }),
+  )}</div>`;
 }
 
 /** One row that says that a list is empty. */

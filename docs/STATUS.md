@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `0.18.5`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `0.18.6`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -23,6 +23,7 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 ## Where things stand
 
 - v0.18.5: both cards answer `getEntitySuggestion` (`dashboard/entity-suggestions.ts`), so "Add card → by entity" offers them under "Community" next to foreign suggestions such as Bubble Card.
+- v0.18.6: the integration page offers only child, parent and task subentries (rules, ChoreOps mappings/rewards live on the panel; an existing device action stays editable). The ChoreOps approver is free text with suggestions (`choreops_approvers.py`; ChoreOps publishes no approver entity). Repair notes read as sentences (`panel-strings-notes.ts`). `known_privileges` counts reward_def names, so `choreops_reward_privilege_unknown` no longer fires for v0.17 rewards.
 - v0.18.4: child card editor (`dashboard/child-card-editor.ts`) lists the children by
   name, empty `child_entity` = automatic (logged-in child, or the only child); the card
   says what is missing instead of "all done"; docs use entity ids with the entry name.

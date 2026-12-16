@@ -21,7 +21,11 @@ import type { PanelViewState } from "./panel-view";
 
 const DE = panelStringsFor("de");
 
-function resolution(withChoreOps = true) {
+type Exercise = { exercise_id: string; name: string; reward: string; all_children?: boolean; child_ids?: string[] };
+
+const ALL: Exercise = { exercise_id: "uebung-mathe", name: "Mathe-Woche", reward: "Tablet", all_children: true };
+
+function resolution(withChoreOps = true, exercises: Exercise[] = [ALL]) {
   return resolvePanel({
     children: [
       { child_id: "anna", name: "Anna" },
@@ -32,7 +36,7 @@ function resolution(withChoreOps = true) {
       { task_id: "t2", question: "Zwei?" },
     ],
     reward_defs: ["Tablet", "Eis essen"],
-    exercises: [{ exercise_id: "uebung-mathe", name: "Mathe-Woche", reward: "Tablet" }],
+    exercises,
     choreops_rewards: [{ privilege: "Tablet", choreops_entry_id: "co", reward_name: "30 Min Tablet", cost_override: 0 }],
     choreops_links: [{ child_id: "anna", choreops_entry_id: "co", user_name: "Anna", approver_name: "Mama" }],
     task_sets: [{ set_id: "mathe", name: "Mathe", enabled: true, child_ids: [], task_ids: ["t1", "t2"] }],
@@ -40,15 +44,16 @@ function resolution(withChoreOps = true) {
       ? {
           installed: true,
           entries: [{ entry_id: "co", title: "ChoreOps", users: ["Anna", "Ben"], rewards: ["30 Min Tablet", "Eis"], approvers: ["Mama"] }],
+          approver_suggestions: ["Papa", "Mama"],
         }
       : { installed: false, entries: [] },
   });
 }
 
-function view(rewards = emptyRewards(), withChoreOps = true): PanelViewState {
+function view(rewards = emptyRewards(), withChoreOps = true, exercises: Exercise[] = [ALL]): PanelViewState {
   return {
     strings: DE,
-    resolution: resolution(withChoreOps),
+    resolution: resolution(withChoreOps, exercises),
     loading: false,
     tab: "rewards",
     taskQuery: defaultTaskQuery(),
@@ -88,11 +93,33 @@ describe("the rewards page", () => {
     const html = renderRewardPage(view());
     expect(html).toContain("So hängt es zusammen");
     expect(html).toContain("30 Min Tablet");
-    expect(html).toContain("Noch nicht mit ChoreOps verbunden: Ben");
+    expect(html).toContain("In LernTausch noch nicht mit ihrem ChoreOps-Konto verknüpft: Ben");
     expect(html).toContain("Kinder mit ChoreOps verbinden");
     expect(html).toContain("Administrator");
     expect(html).toContain("Gegeben von: Mathe-Woche");
     expect(html).toContain("Noch in keiner Übung");
+  });
+
+  it("names only the children who can earn a ChoreOps reward (v0.18.6)", () => {
+    const html = renderRewardPage(view());
+    expect(html).toContain('data-action="r-goto-children"');
+    expect(html).toContain('id="rw-children"');
+    // Only Anna does the exercise, and Anna is connected: nothing to say.
+    const onlyAnna = renderRewardPage(view(emptyRewards(), true, [{ ...ALL, all_children: false, child_ids: ["anna"] }]));
+    expect(onlyAnna).not.toContain("noch nicht mit ihrem ChoreOps-Konto");
+    // An exercise that gives a reward without ChoreOps booking needs no connection.
+    const local = renderRewardPage(view(emptyRewards(), true, [{ ...ALL, reward: "Eis essen" }]));
+    expect(local).not.toContain("noch nicht mit ihrem ChoreOps-Konto");
+    // Without ChoreOps there is nothing to connect.
+    expect(renderRewardPage(view(emptyRewards(), false))).not.toContain("noch nicht mit ihrem ChoreOps-Konto");
+  });
+
+  it("lets the parent type the approver with suggestions (v0.18.6)", () => {
+    const page = resolution().rewardPage;
+    expect(page.approverSuggestions).toEqual(["Mama", "Papa"]);
+    const html = renderRewardPage(view());
+    expect(html).toContain('<datalist id="rw-approvers"><option value="Mama"></option><option value="Papa"></option></datalist>');
+    expect(html).toContain('list="rw-approvers" data-reward="child-approver" data-child="ben"');
   });
 
   it("works without ChoreOps and says so", () => {
@@ -152,6 +179,23 @@ describe("the rewards page", () => {
     expect(messages).toEqual([
       { type: CMD_DELETE_REWARD, privilege: "Tablet" },
       { type: CMD_SAVE_CHOREOPS_CHILD, child_id: "ben", user_name: "Ben", approver_name: "Mama", choreops_entry_id: "co" },
+    ]);
+  });
+
+  it("takes a typed approver and refuses a connection without one (v0.18.6)", async () => {
+    const { hass, messages } = fakeHass();
+    const editor = new RewardEditor(() => undefined, () => undefined);
+    const ctx = { hass, strings: DE, resolution: resolution() };
+    editor.input("child-approver", field({ child: "ben" }, ""), ctx);
+    editor.action("r-connect", element({ child: "ben" }), ctx);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(messages).toEqual([]);
+    expect(editor.state.error).toBe(DE.rwNeedApprover);
+    editor.input("child-approver", field({ child: "ben" }, "  Papa "), ctx);
+    editor.action("r-connect", element({ child: "ben" }), ctx);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(messages).toEqual([
+      { type: CMD_SAVE_CHOREOPS_CHILD, child_id: "ben", user_name: "Ben", approver_name: "Papa", choreops_entry_id: "co" },
     ]);
   });
 });
