@@ -42,6 +42,9 @@ NOTIFICATION_EVENTS: tuple[str, ...] = (
     "approval",
     "expired",
     "lockout",
+    # v0.18.3: a run of an exercise started, passed, failed or expired
+    # (``notify_exercises.py``).
+    "exercise",
 )
 # The events the layer renders for the **child's own** target today: the
 # two things a child can act on. The outcome, the expired window and the lockout
@@ -64,6 +67,9 @@ NOTIFICATION_KINDS: tuple[str, ...] = (*NOTIFICATION_EVENTS, "approver")
 # in the sidebar without any external notify integration (ChoreOps does the same,
 # see docs/choreops_api.md §2 "Notifications (outgoing)").
 NOTIFICATION_KINDS_APPROVER: frozenset[str] = frozenset({"approver"})
+# v0.18.3: the notes of an exercise run go to the child and to the parents, built
+# from the transition rather than from the state (``notify_exercises.py``).
+NOTIFICATION_KINDS_EXERCISE: frozenset[str] = frozenset({"exercise"})
 # ChoreOps also stores a per-user importance (min|low|default|high|max plus a
 # stored-only ``none``); LernTausch has no such config key (``logic/children.py``
 # CHILD_DATA_KEYS), so no importance is shipped here.
@@ -143,7 +149,7 @@ FRONTEND_ASSET_URL_PATHS: tuple[str, ...] = (FRONTEND_MODULE_URL_PATH,)
 # asset is served with long-lived cache headers, so a new build only reaches a
 # browser once this version changes. It is the release version ``manifest.json``
 # ``manifest.json`` carries.
-FRONTEND_VERSION = "0.18.2"
+FRONTEND_VERSION = "0.18.3"
 
 COLORS: list[str] = [
     "#e63946",
