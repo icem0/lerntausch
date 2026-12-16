@@ -219,12 +219,23 @@ Es gibt **zwei Karten**: eine für das Kind und eine für die Eltern.
 
 1. Das Dashboard öffnen, oben rechts auf den **Stift** tippen.
 2. **Karte hinzufügen** wählen.
-3. Oben auf den Reiter **„Nach Karte“** wechseln (nicht „Nach Entität“, dort
-   findet die Suche nach „LernTausch“ nichts) und **LernTausch** ins Suchfeld
-   tippen.
-4. **LernTausch – Kind** oder **LernTausch – Eltern** antippen.
+3. Entweder Reiter **„Nach Karte“**: **LernTausch** ins Suchfeld tippen und
+   **LernTausch – Kind** oder **LernTausch – Eltern** antippen.
+4. Oder Reiter **„Nach Entität“**: den Namen des Kindes suchen (z. B.
+   „Anna Status“) und antippen. Unter **Community** stehen dann
+   **LernTausch – Kind - Anna** (schon auf Anna eingestellt) und
+   **LernTausch – Eltern**. Antippen, fertig.
 5. Bei der Kinderkarte im Feld **Kind** den Namen wählen (oder
    **Automatisch** lassen, siehe unten), dann **Speichern** und oben **Fertig**.
+
+> **„Bubble Card“ ist keine LernTausch-Karte.** Hast du Bubble Card aus dem
+> Marketplace installiert, schlägt sie unter „Nach Entität“ für *jeden*
+> Sensor eine eigene Schaltfläche vor, also auch für „Familie Anna Status“.
+> Diese Karte zeigt nur den Rohwert des Sensors (z. B. `idle`) und kennt
+> keine Kinder, Aufgaben oder Freigaben; deshalb gibt es dort auch nichts
+> LernTausch-Eigenes einzustellen. Nimm stattdessen **LernTausch – Kind**
+> oder **LernTausch – Eltern**. Eine schon angelegte Bubble Card kannst du
+> einfach löschen.
 
 Entitätsnamen tippst du dabei nirgends.
 

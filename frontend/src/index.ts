@@ -27,6 +27,11 @@ import {
 } from "./card-feature";
 import { type Hass } from "./card-model";
 import { pickerDescription } from "./dashboard/dashboard-config";
+import {
+  type CardSuggestion,
+  childCardSuggestion,
+  parentCardSuggestion,
+} from "./dashboard/entity-suggestions";
 import { CHILD_CARD_TYPE, LernTauschChildCard } from "./child-card/child-card";
 import { CHILD_CARD_EDITOR, LernTauschChildCardEditor } from "./dashboard/child-card-editor";
 import { LernTauschLegacyCard } from "./legacy-card";
@@ -53,6 +58,8 @@ interface PickerEntry {
   description: string;
   preview: boolean;
   documentationURL: string;
+  /** The suggestion of the entity picker (Home Assistant 2026.6+). */
+  getEntitySuggestion?: (hass: Hass, entityId: string) => CardSuggestion[] | null;
 }
 
 /** One entry of `window.customCardFeatures`: this is what a feature picker reads. */
@@ -83,6 +90,9 @@ customCards.push({
   // The version is in the URL, so a card that is loaded out of a stale module
   // still points a user at the docs of the build they actually got.
   documentationURL: `https://github.com/icem0/lerntausch/tree/v${MODULE_VERSION}`,
+  // "Add card → by entity" with a LernTausch sensor offers this card, set
+  // to the child of that sensor -- before, only foreign cards showed up.
+  getEntitySuggestion: (hass, entityId) => childCardSuggestion(hass, entityId, CHILD_CARD_TYPE),
 });
 customCards.push({
   type: PARENT_CARD_TYPE,
@@ -90,6 +100,7 @@ customCards.push({
   description: parentDescription(language),
   preview: false,
   documentationURL: `https://github.com/icem0/lerntausch/tree/v${MODULE_VERSION}`,
+  getEntitySuggestion: (hass, entityId) => parentCardSuggestion(hass, entityId, PARENT_CARD_TYPE),
 });
 
 /** The description of the parent card in the picker. */

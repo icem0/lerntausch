@@ -1,6 +1,6 @@
 /*! LernTausch dashboard module -- built from frontend/src by tsup.
- * Version 0.18.4: the integration registers it as
- * /lerntausch/frontend/lerntausch-cards.js?v=0.18.4, and that query is the
+ * Version 0.18.5: the integration registers it as
+ * /lerntausch/frontend/lerntausch-cards.js?v=0.18.5, and that query is the
  * cache handle, since the file is served with long-lived cache headers. */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -25,7 +25,7 @@ var __spreadProps = (a3, b3) => __defProps(a3, __getOwnPropDescs(b3));
 // src/card-model.ts
 var CARD_TYPE = "lerntausch-cards";
 var DOMAIN = "lerntausch";
-var MODULE_VERSION = "0.18.4";
+var MODULE_VERSION = "0.18.5";
 function escapeHtml(value) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
@@ -501,6 +501,39 @@ function stubConfig(hass) {
 }
 function isGerman(language2) {
   return (language2 || "en").toLowerCase().startsWith("de");
+}
+
+// src/dashboard/entity-suggestions.ts
+function isOurs(hass, entityId) {
+  var _a6, _b2;
+  return ((_b2 = (_a6 = hass == null ? void 0 : hass.entities) == null ? void 0 : _a6[entityId]) == null ? void 0 : _b2.platform) === DOMAIN;
+}
+function statusEntityOf(hass, entityId) {
+  var _a6, _b2;
+  if (!isOurs(hass, entityId)) return void 0;
+  const status4 = statusEntities(hass);
+  if (status4.includes(entityId)) return entityId;
+  const deviceId = (_b2 = (_a6 = hass == null ? void 0 : hass.entities) == null ? void 0 : _a6[entityId]) == null ? void 0 : _b2.device_id;
+  if (!deviceId) return void 0;
+  return status4.find((candidate) => {
+    var _a7, _b3;
+    return ((_b3 = (_a7 = hass == null ? void 0 : hass.entities) == null ? void 0 : _a7[candidate]) == null ? void 0 : _b3.device_id) === deviceId;
+  });
+}
+function childCardSuggestion(hass, entityId, cardType) {
+  var _a6, _b2, _c;
+  const status4 = statusEntityOf(hass, entityId);
+  if (!status4) return null;
+  const deviceId = (_b2 = (_a6 = hass == null ? void 0 : hass.entities) == null ? void 0 : _a6[status4]) == null ? void 0 : _b2.device_id;
+  const device = deviceId ? (_c = hass == null ? void 0 : hass.devices) == null ? void 0 : _c[deviceId] : void 0;
+  const name = (device == null ? void 0 : device.name_by_user) || (device == null ? void 0 : device.name) || void 0;
+  const label = name || void 0;
+  const config = { type: `custom:${cardType}`, child_entity: status4 };
+  return [label ? { label, config } : { config }];
+}
+function parentCardSuggestion(hass, entityId, cardType) {
+  if (!isOurs(hass, entityId)) return null;
+  return [{ config: { type: `custom:${cardType}` } }];
 }
 
 // node_modules/@lit/reactive-element/css-tag.js
@@ -6749,14 +6782,18 @@ customCards.push({
   preview: false,
   // The version is in the URL, so a card that is loaded out of a stale module
   // still points a user at the docs of the build they actually got.
-  documentationURL: `https://github.com/icem0/lerntausch/tree/v${MODULE_VERSION}`
+  documentationURL: `https://github.com/icem0/lerntausch/tree/v${MODULE_VERSION}`,
+  // "Add card → by entity" with a LernTausch sensor offers this card, set
+  // to the child of that sensor -- before, only foreign cards showed up.
+  getEntitySuggestion: (hass, entityId) => childCardSuggestion(hass, entityId, CHILD_CARD_TYPE)
 });
 customCards.push({
   type: PARENT_CARD_TYPE,
   name: "LernTausch \u2013 Eltern",
   description: parentDescription(language),
   preview: false,
-  documentationURL: `https://github.com/icem0/lerntausch/tree/v${MODULE_VERSION}`
+  documentationURL: `https://github.com/icem0/lerntausch/tree/v${MODULE_VERSION}`,
+  getEntitySuggestion: (hass, entityId) => parentCardSuggestion(hass, entityId, PARENT_CARD_TYPE)
 });
 function parentDescription(language2) {
   return (language2 || "en").toLowerCase().startsWith("de") ? "Offene Freigaben und der Stand aller Kinder" : "Open approvals and the progress of every child";
