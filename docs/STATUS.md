@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `0.18.2`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `0.18.3`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,6 +22,8 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
+- v0.18.3: exercise notifications (`notify_exercises.py`, matrix row `exercise`; child
+  note with name and counts, parent note generic).
 - v0.18.2: notifications follow `hass.config.language` (`texts.py`, texts in
   `translations/*.json` under `exceptions.notify_*`; de/en, fallback en).
 - v0.18.1: a progress sensor per child and exercise (`exercise_sensors.py`, state = status
