@@ -8,6 +8,8 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
 
 ## [Unreleased]
 
+## [0.19.2] - 2026-12-16
+
 ### Neu
 
 - **Mehrere Genehmiger pro Kind.** Wer eine Antwort bestätigt, tritt bei

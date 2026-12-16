@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `0.19.1`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `0.19.2`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,7 +22,7 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
-- unreleased: **Die Seite „Übungen" speichert wieder.** Ein Schreibvorgang des
+- v0.19.2: **Die Seite „Übungen" speichert wieder.** Ein Schreibvorgang des
   Panels lädt den Config-Eintrag neu (der Fortschritts-Sensor einer neuen Übung
   braucht eine neue Entität) — und in der Lücke, die das Neuladen lässt, war der
   Eintrag nicht mehr erreichbar: Das Panel liest das Dokument direkt nach dem
@@ -35,7 +35,7 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
   antwortet auf einen abgelehnten Befehl mit einem Objekt (`{code, message}`),
   das `card-model.errorMessage` vorher als „[object Object]" darstellte. Echtes
   Home Assistant: `tests/realha/scenario_content.py`.
-- unreleased: **AP100** - several approvers per child: the rewards page shows one approver row per parent account (`choreops_approvers.parent_account_choices` hands out the accounts **with their ids**, `ws_config_view._link_view` shows `parent_approvers`), and `lerntausch/save_choreops_child` writes them (`reward_children.py`, split off `reward_links.py` for the 400-line budget). `normalise_choreops_link_data` keeps the table as a **mapping** - as a tuple of pairs it was stored as a JSON list and could not be read back. The *Configure* form still writes only the mapping's own approver; a call without the key keeps the stored table.
+- v0.19.2: **AP100** - several approvers per child: the rewards page shows one approver row per parent account (`choreops_approvers.parent_account_choices` hands out the accounts **with their ids**, `ws_config_view._link_view` shows `parent_approvers`), and `lerntausch/save_choreops_child` writes them (`reward_children.py`, split off `reward_links.py` for the 400-line budget). `normalise_choreops_link_data` keeps the table as a **mapping** - as a tuple of pairs it was stored as a JSON list and could not be read back. The *Configure* form still writes only the mapping's own approver; a call without the key keeps the stored table.
 - v0.19.1: **AP99** - the "Jetzt verbinden" button of the rewards page focuses the children's form and rings it for a moment, because scrolling alone was invisible on a tall screen (`panel-rewards.ts` `mark()`, `#rw-children` is `tabindex="-1"`, `panel-style.ts` `rw-jump`); **AP97** - the module registers idempotently (`frontend/src/registration.ts`: `defineOnce`, `upsertEntry`, `pruneEntries`), so an older module's copy cannot break the element registration or litter the card picker; **AP98** - the approver lists of the *Configure* form come from this Home Assistant's parent accounts (`flow_approvers.parent_names` into `choreops_catalog(..., extra_approvers=...)`), which is the same answer v0.18.6/v0.18.7 shipped for the panel's rewards page.
 - v0.18.5: both cards answer `getEntitySuggestion` (`dashboard/entity-suggestions.ts`), so "Add card → by entity" offers them under "Community" next to foreign suggestions such as Bubble Card.
 - v0.18.6: the integration page offers only child, parent and task subentries (rules, ChoreOps mappings/rewards live on the panel; an existing device action stays editable). The ChoreOps approver is free text with suggestions (`choreops_approvers.py`; ChoreOps publishes no approver entity). Repair notes read as sentences (`panel-strings-notes.ts`). `known_privileges` counts reward_def names, so `choreops_reward_privilege_unknown` no longer fires for v0.17 rewards.
