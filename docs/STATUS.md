@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `0.19.0`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `0.19.1`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,6 +22,7 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
+- v0.19.1: **AP99** - the "Jetzt verbinden" button of the rewards page focuses the children's form and rings it for a moment, because scrolling alone was invisible on a tall screen (`panel-rewards.ts` `mark()`, `#rw-children` is `tabindex="-1"`, `panel-style.ts` `rw-jump`); **AP97** - the module registers idempotently (`frontend/src/registration.ts`: `defineOnce`, `upsertEntry`, `pruneEntries`), so an older module's copy cannot break the element registration or litter the card picker; **AP98** - the approver lists of the *Configure* form come from this Home Assistant's parent accounts (`flow_approvers.parent_names` into `choreops_catalog(..., extra_approvers=...)`), which is the same answer v0.18.6/v0.18.7 shipped for the panel's rewards page.
 - v0.18.5: both cards answer `getEntitySuggestion` (`dashboard/entity-suggestions.ts`), so "Add card → by entity" offers them under "Community" next to foreign suggestions such as Bubble Card.
 - v0.18.6: the integration page offers only child, parent and task subentries (rules, ChoreOps mappings/rewards live on the panel; an existing device action stays editable). The ChoreOps approver is free text with suggestions (`choreops_approvers.py`; ChoreOps publishes no approver entity). Repair notes read as sentences (`panel-strings-notes.ts`). `known_privileges` counts reward_def names, so `choreops_reward_privilege_unknown` no longer fires for v0.17 rewards.
 - v0.19.0: the integration page lists children and parents only. Tasks, task sets, exercises and rewards are no subentries any more: they are stored in the entry's data under `content` (`content_store.py`, migrated on setup). `subentries_of()` reads both, `SubentryWriter` writes both with the same rollback. Real-HA scenario `tests/realha/scenario_content.py`.

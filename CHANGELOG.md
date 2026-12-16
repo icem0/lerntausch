@@ -8,6 +8,27 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
 
 ## [Unreleased]
 
+## [0.19.1] - 2026-12-16
+
+### Behoben
+
+- **„Jetzt verbinden" antwortet jetzt:** Der Knopf der Warnung hat nur gescrollt.
+  Auf einem hohen Bildschirm passt die ganze Seite ins Fenster -- es gab nichts zu
+  scrollen, und der Klick blieb ohne jede Rückmeldung. Das Formular „Kinder mit
+  ChoreOps verbinden" bekommt nun den Fokus und für einen Moment einen Rahmen,
+  der Sprung ist also immer zu sehen; ein zweiter Klick startet ihn neu.
+- **Die Kartenauswahl zeigt nur die Karten des aktuellen Builds.** Das Modul
+  definiert seine Elemente einmal und ersetzt seine Einträge in der Auswahl, statt
+  sie zu häufen: ein Modul einer älteren Version (Asset-Snapshot ohne Neustart)
+  kann nicht mehr danebenstehen. Die Karte von v0.17 bleibt als Alias registriert,
+  nur ihre Auswahl verschwindet.
+- **Der Genehmiger im Formular unter Konfigurieren:** Die Auswahl bot nichts an,
+  weil ChoreOps für einen Genehmiger keine Entität anlegt. Jetzt stehen die
+  Elternkonten dieses Home Assistant zur Wahl (derselbe Kreis, den auch der
+  Eltern-Dialog bietet, ohne die Konten der Kinder); ein eigener Name lässt sich
+  weiterhin eintippen, denn ChoreOps prüft die Rechte am Konto und der Name ist
+  nur die Beschriftung seines Protokolls.
+
 ## [0.19.0] - 2026-12-16
 
 ### Geändert

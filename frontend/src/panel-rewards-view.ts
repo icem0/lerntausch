@@ -130,7 +130,7 @@ function childrenBlock(view: PanelViewState, state: RewardState): string {
   const page = view.resolution.rewardPage;
   if (!page.installed || !page.children.length) return "";
   if (!page.instances.length) {
-    return `<section class="block"><h2>${esc(strings.rwChildrenTitle)}</h2><p class="hint">${esc(strings.rwChoreopsEmpty)}</p></section>`;
+    return `<section class="block" id="rw-children" tabindex="-1"><h2>${esc(strings.rwChildrenTitle)}</h2><p class="hint">${esc(strings.rwChoreopsEmpty)}</p></section>`;
   }
   const rows = page.children
     .map((child) => {
@@ -169,7 +169,7 @@ function childrenBlock(view: PanelViewState, state: RewardState): string {
     })
     .join("");
   const suggestions = page.approverSuggestions.map((one) => `<option value="${esc(one)}"></option>`).join("");
-  return `<section class="block" id="rw-children">
+  return `<section class="block" id="rw-children" tabindex="-1">
       <h2>${esc(strings.rwChildrenTitle)}</h2>
       <p class="hint">${esc(strings.rwChildrenHint)}</p>
       <datalist id="rw-approvers">${suggestions}</datalist>

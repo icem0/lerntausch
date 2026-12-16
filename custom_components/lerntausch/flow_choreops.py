@@ -29,6 +29,7 @@ from homeassistant.config_entries import ConfigSubentryFlow
 from .choreops_entities import ChoreOpsCatalog, choreops_catalog, choreops_entries
 from .choreops_pairs import choreops_bonus_names
 from .content_store import subentries_of
+from .flow_approvers import parent_names
 from .flow_choreops_guard import ABORT_NOT_INSTALLED, choreops_guarded, choreops_precheck
 from .flow_choreops_schema import (
     child_options,
@@ -188,7 +189,8 @@ class LernTauschChoreOpsSubentryFlow(ConfigSubentryFlow):
             return self.async_abort(reason=ABORT_NOT_INSTALLED)
         known = {str(item.entry_id) for item in entries}
         chosen = self._chosen_entry(entries, self.context)
-        catalog = choreops_catalog(self.hass, chosen)
+        parents = await parent_names(self.hass, entry)
+        catalog = choreops_catalog(self.hass, chosen, parents)
         bonuses = choreops_bonus_names(self.hass, chosen)
         reason = choreops_precheck(
             self.hass,
@@ -219,7 +221,7 @@ class LernTauschChoreOpsSubentryFlow(ConfigSubentryFlow):
             # the instance that was left is refused right away: it would be a
             # mapping that could never work.
             self.context[CHOREOPS_ENTRY_ID_KEY] = picked
-            other_catalog = choreops_catalog(self.hass, picked)
+            other_catalog = choreops_catalog(self.hass, picked, parents)
             other_bonuses = choreops_bonus_names(self.hass, picked)
             other = self._schema(entry, entries, other_catalog, other_bonuses)
             try:
@@ -289,7 +291,8 @@ class LernTauschChoreOpsSubentryFlow(ConfigSubentryFlow):
             entries,
             self.context,
         )
-        catalog = choreops_catalog(self.hass, chosen)
+        parents = await parent_names(self.hass, entry)
+        catalog = choreops_catalog(self.hass, chosen, parents)
         bonuses = choreops_bonus_names(self.hass, chosen)
         current_child = subentry_key(CHOREOPS_SUBENTRY_TYPE, subentry.unique_id) or None
         current = {
@@ -320,7 +323,7 @@ class LernTauschChoreOpsSubentryFlow(ConfigSubentryFlow):
             )
         if picked and picked != chosen:
             self.context[CHOREOPS_ENTRY_ID_KEY] = picked
-            other_catalog = choreops_catalog(self.hass, picked)
+            other_catalog = choreops_catalog(self.hass, picked, parents)
             other_bonuses = choreops_bonus_names(self.hass, picked)
             other = self._schema(
                 entry,

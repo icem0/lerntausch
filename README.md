@@ -12,7 +12,7 @@ unlock privileges -- and collect points, levels and badges while they do.
 
 ![The card of the parents](docs/bilder/karte-eltern.png)
 
-> **Status:** v0.19.0. The dashboard has **two cards** -- the card of the
+> **Status:** v0.19.1. The dashboard has **two cards** -- the card of the
 > child (level, points, streak, badges and the open task) and the card of the
 > parent (the open approvals and the state of every child). Setup, options,
 > child/task/rule/parent/reward subentries, per-child entities, the task

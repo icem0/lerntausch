@@ -19,10 +19,11 @@ What the form offers:
 * **the user** and **the reward** -- dropdowns of the **entities of the
   chosen ChoreOps entry**, read from the entity registry
   (:mod:`custom_components.lerntausch.choreops_entities`). Never free text.
-* **the approver** -- a dropdown that also accepts a typed name: ChoreOps
-  creates no entity for an approver, so there is no list to offer. The name
-  is only the label ChoreOps writes into its log and notifications (the
-  rights check runs on the deciding parent's Home Assistant account), and
+* **the approver** -- a dropdown of the family's parents (the accounts of
+  this Home Assistant that are not children) that also accepts a typed name:
+  ChoreOps creates no entity for an approver, so its own surface names none.
+  The name is only the label ChoreOps writes into its log and notifications
+  (the rights check runs on the deciding parent's Home Assistant account), and
   without one the deciding account's name is used.
 * **the cost override** -- an optional number, for a reward that should cost
   something else in ChoreOps (``0`` for a gifted reward).
@@ -92,7 +93,8 @@ def _dropdown(
 
     ``custom_value`` stays off unless a caller asks for it: the names are
     picked from the list, never typed. The approver is the one exception --
-    ChoreOps exposes no approver entities, so a typed name has to be possible.
+    ChoreOps exposes no approver entities, so the list holds the family's
+    parent accounts and a typed name has to be possible.
     A stored value that ChoreOps does not offer any more stays selectable, so
     re-saving a form does not silently drop it -- the coordinator reports such
     a mapping as broken.

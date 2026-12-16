@@ -364,6 +364,27 @@ def test_the_card_reads_nothing_while_the_pin_gate_is_closed() -> None:
     expect("pinUnlocked" in text, "the card asks the gate before it reads")
 
 
+def test_the_module_keeps_the_picker_clean() -> None:
+    """
+    The picker shows only the cards of the current build (AP97).
+
+    A module of an older release can be in the browser at the same time: the
+    assets are copied into a snapshot once per process
+    (``custom_components/lerntausch/frontend_resources.py``), so an update
+    without a restart keeps serving the old build. Its card of the past would
+    then sit in the picker next to the two current ones -- and the user cannot
+    tell which of the many entries to use.
+    """
+    text = module_text()
+    expect("upsertEntry(" in text, "an entry of the same type is replaced")
+    expect("pruneEntries(" in text, "the entries of the past are removed")
+    expect("defineOnce(" in text, "an element is defined only once")
+    expect(
+        "customElements.define(CHILD_CARD_TYPE, LernTauschChildCard)" in text,
+        "the child card is still defined",
+    )
+
+
 def test_module_registers_the_card_feature() -> None:
     """The built module offers the card feature of AP21."""
     text = module_text()

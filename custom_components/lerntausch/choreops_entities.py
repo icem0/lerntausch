@@ -373,21 +373,21 @@ def _named_pairs(
     return users, rewards
 
 
-def choreops_catalog(hass: HomeAssistant, entry_id: str) -> ChoreOpsCatalog:
+def choreops_catalog(
+    hass: HomeAssistant, entry_id: str, extra_approvers: tuple[str, ...] = ()
+) -> ChoreOpsCatalog:
     """
     Return the names of the users, rewards and approvers of one ChoreOps entry.
 
-    The walk is over the **entity registry** of that entry
-    (``entity_registry.async_entries_for_config_entry(registry, entry_id)``), which
-    is the public way to learn what ChoreOps exposes -- its services, its
-    entities and their states.
+    The walk is over the **entity registry** of that entry -- the public way to
+    learn what ChoreOps exposes (``async_entries_for_config_entry``).
 
     The names of the **reward-status sensors** win: they carry the exact
-    display names in their state attributes, while the label of an entity is
-    only the name of that entity.
-
-    A name that stays unknown is not offered: a name ChoreOps would not
-    accept is worse than no option.
+    display names, while an entity label is only the name of that entity.
+    ``extra_approvers`` are this Home Assistant's parents
+    (``flow_approvers.parent_names``): ChoreOps creates no approver entity, so
+    its surface names none of them, and the name is only the label ChoreOps
+    writes into its log.
     """
     users, rewards, approvers = _named_objects(hass, entry_id)
     pair_users, pair_rewards = _named_pairs(hass, entry_id)
@@ -396,5 +396,5 @@ def choreops_catalog(hass: HomeAssistant, entry_id: str) -> ChoreOpsCatalog:
     return ChoreOpsCatalog(
         users=tuple(dict.fromkeys(users.values())),
         rewards=tuple(dict.fromkeys(rewards.values())),
-        approvers=tuple(dict.fromkeys(approvers.values())),
+        approvers=tuple(dict.fromkeys((*approvers.values(), *extra_approvers))),
     )

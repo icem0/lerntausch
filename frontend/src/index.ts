@@ -18,7 +18,7 @@
  * real CSS.
  */
 
-import { CARD_TYPE, MODULE_VERSION } from "./card-model";
+import { CARD_TYPE, DOMAIN, MODULE_VERSION } from "./card-model";
 import {
   FEATURE_TYPE,
   type FeatureContext,
@@ -37,19 +37,36 @@ import { CHILD_CARD_EDITOR, LernTauschChildCardEditor } from "./dashboard/child-
 import { LernTauschLegacyCard } from "./legacy-card";
 import { PARENT_CARD_TYPE, LernTauschParentCard } from "./parent-card/parent-card";
 import { LernTauschPanel, PANEL_TYPE } from "./panel";
+import { defineOnce, pruneEntries, upsertEntry } from "./registration";
 
-customElements.define(CHILD_CARD_TYPE, LernTauschChildCard);
-customElements.define(CHILD_CARD_EDITOR, LernTauschChildCardEditor);
-customElements.define(PARENT_CARD_TYPE, LernTauschParentCard);
+// Every element is defined **once**: the module can be in the browser twice
+// (a second module URL or a dashboard resource), and a second
+// ``customElements.define`` would throw and kill the whole module
+// (``frontend/src/registration.ts``).
+defineOnce(customElements, CHILD_CARD_TYPE, () =>
+  customElements.define(CHILD_CARD_TYPE, LernTauschChildCard),
+);
+defineOnce(customElements, CHILD_CARD_EDITOR, () =>
+  customElements.define(CHILD_CARD_EDITOR, LernTauschChildCardEditor),
+);
+defineOnce(customElements, PARENT_CARD_TYPE, () =>
+  customElements.define(PARENT_CARD_TYPE, LernTauschParentCard),
+);
 // The old card stays registered: a dashboard that was written by hand keeps
 // working (AP92). It is not in the picker any more.
-customElements.define(CARD_TYPE, LernTauschLegacyCard);
+defineOnce(customElements, CARD_TYPE, () =>
+  customElements.define(CARD_TYPE, LernTauschLegacyCard),
+);
 // The card feature of AP21: the progress of the child in the tile card of
 // Home Assistant (and in a Mushroom card, whose ``features:`` take it too).
-customElements.define(FEATURE_TYPE, LernTauschProgressFeature);
+defineOnce(customElements, FEATURE_TYPE, () =>
+  customElements.define(FEATURE_TYPE, LernTauschProgressFeature),
+);
 // The config panel of AP21: the web component core's frontend creates for the
 // panel the integration registers (``webcomponent_name``).
-customElements.define(PANEL_TYPE, LernTauschPanel);
+defineOnce(customElements, PANEL_TYPE, () =>
+  customElements.define(PANEL_TYPE, LernTauschPanel),
+);
 
 /** One entry of `window.customCards`: this is what puts a card in the picker. */
 interface PickerEntry {
@@ -79,7 +96,7 @@ const customCards: PickerEntry[] = browserWindow.customCards || [];
 
 browserWindow.customCards = customCards;
 const language = navigator.language;
-customCards.push({
+upsertEntry(customCards, {
   type: CHILD_CARD_TYPE,
   name: "LernTausch – Kind",
   // The description follows the language of the browser (AP50): it used to be
@@ -94,7 +111,7 @@ customCards.push({
   // to the child of that sensor -- before, only foreign cards showed up.
   getEntitySuggestion: (hass, entityId) => childCardSuggestion(hass, entityId, CHILD_CARD_TYPE),
 });
-customCards.push({
+upsertEntry(customCards, {
   type: PARENT_CARD_TYPE,
   name: "LernTausch – Eltern",
   description: parentDescription(language),
@@ -102,6 +119,38 @@ customCards.push({
   documentationURL: `https://github.com/icem0/lerntausch/tree/v${MODULE_VERSION}`,
   getEntitySuggestion: (hass, entityId) => parentCardSuggestion(hass, entityId, PARENT_CARD_TYPE),
 });
+
+/**
+ * The **card types this build offers** in the picker.
+ *
+ * The old card (``custom:lerntausch-cards``) is not one of them: it stays
+ * registered as an alias of the child card, so a dashboard that was written
+ * by hand keeps working (AP92) -- but adding it today would give the user a
+ * third entry that cannot show the approvals of the parents.
+ */
+const CURRENT_CARD_TYPES: readonly string[] = [CHILD_CARD_TYPE, PARENT_CARD_TYPE];
+
+/**
+ * Remove the LernTausch entries of the picker that this build does not offer.
+ *
+ * A module of an **older release** can be in the browser at the same time
+ * (the assets are snapshotted once per process, so an update without a
+ * restart keeps the old build). Its card of the past would then sit in the
+ * picker next to the two current ones -- and the user cannot tell which of
+ * the many entries to use.
+ */
+function prunePicker(): void {
+  pruneEntries(customCards, CURRENT_CARD_TYPES, `custom:${DOMAIN}-`);
+}
+
+// The cleanup runs again when the page is loaded: a module of an older
+// release can be loaded **after** this one (the frontend loads the module
+// URLs in the order of the list), and it would put its old entry back.
+if (document.readyState === "complete") {
+  window.setTimeout(prunePicker, 0);
+} else {
+  window.addEventListener("load", prunePicker);
+}
 
 /** The description of the parent card in the picker. */
 function parentDescription(language: string): string {
@@ -116,7 +165,7 @@ function parentDescription(language: string): string {
 const customCardFeatures: FeatureEntry[] = browserWindow.customCardFeatures || [];
 
 browserWindow.customCardFeatures = customCardFeatures;
-customCardFeatures.push({
+upsertEntry(customCardFeatures, {
   type: FEATURE_TYPE,
   name: "LernTausch",
   isSupported: isProgressSupported,
@@ -124,3 +173,6 @@ customCardFeatures.push({
   // card is about.
   configurable: false,
 });
+
+// The same for the feature picker: only the feature of this build stays.
+pruneEntries(customCardFeatures, [FEATURE_TYPE], `custom:${DOMAIN}-`);

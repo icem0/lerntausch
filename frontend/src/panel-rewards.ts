@@ -187,6 +187,22 @@ export function childForm(state: RewardState, page: RewardPage, child: ChildConn
   return { entry, user, approver };
 }
 
+/**
+ * Marks the block a button has just jumped to (v0.18.8).
+ *
+ * A tall screen shows the form of the children already, so the scroll moved
+ * nothing and the click of *Jetzt verbinden* looked broken. The block is the
+ * target of the jump: it gets the focus, and a short ring shows where the jump
+ * meant to go. The mark is put on the element, not into the markup -- the page
+ * itself does not change, and the next jump starts the ring again.
+ */
+function mark(target: HTMLElement): void {
+  target.focus({ preventScroll: true });
+  target.classList.remove("mark");
+  void target.offsetWidth; // the reflow is what restarts the animation
+  target.classList.add("mark");
+}
+
 /** What an action needs from the panel at its moment. */
 export interface RewardContext {
   hass?: PanelHass;
@@ -239,7 +255,10 @@ export class RewardEditor {
       this.set({ childForms: { ...this.state.childForms, [child.childId]: next }, error: undefined });
     } else if (action === "r-goto-children") {
       const root = element.getRootNode() as ParentNode;
-      root.querySelector?.("#rw-children")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      const target = root.querySelector<HTMLElement>("#rw-children");
+      if (!target) return;
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
+      mark(target);
     }
   }
 

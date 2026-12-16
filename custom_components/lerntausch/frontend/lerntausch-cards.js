@@ -1,6 +1,6 @@
 /*! LernTausch dashboard module -- built from frontend/src by tsup.
- * Version 0.19.0: the integration registers it as
- * /lerntausch/frontend/lerntausch-cards.js?v=0.19.0, and that query is the
+ * Version 0.19.1: the integration registers it as
+ * /lerntausch/frontend/lerntausch-cards.js?v=0.19.1, and that query is the
  * cache handle, since the file is served with long-lived cache headers. */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -25,7 +25,7 @@ var __spreadProps = (a3, b3) => __defProps(a3, __getOwnPropDescs(b3));
 // src/card-model.ts
 var CARD_TYPE = "lerntausch-cards";
 var DOMAIN = "lerntausch";
-var MODULE_VERSION = "0.19.0";
+var MODULE_VERSION = "0.19.1";
 function escapeHtml(value) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
@@ -3099,6 +3099,12 @@ function childForm(state, page, child) {
   const approver = child.approver || one || (page.approverSuggestions.length === 1 ? page.approverSuggestions[0] : "");
   return { entry, user, approver };
 }
+function mark(target2) {
+  target2.focus({ preventScroll: true });
+  target2.classList.remove("mark");
+  void target2.offsetWidth;
+  target2.classList.add("mark");
+}
 var RewardEditor = class {
   constructor(render, changed) {
     this.render = render;
@@ -3111,7 +3117,7 @@ var RewardEditor = class {
   }
   /** A button of the page. */
   action(action, element, ctx) {
-    var _a6, _b2, _c, _d, _e;
+    var _a6, _b2, _c;
     const page = ctx.resolution.rewardPage;
     const privilege = (_a6 = element.dataset.privilege) != null ? _a6 : "";
     if (action === "r-new") {
@@ -3140,7 +3146,10 @@ var RewardEditor = class {
       this.set({ childForms: __spreadProps(__spreadValues({}, this.state.childForms), { [child.childId]: next }), error: void 0 });
     } else if (action === "r-goto-children") {
       const root = element.getRootNode();
-      (_e = (_d = root.querySelector) == null ? void 0 : _d.call(root, "#rw-children")) == null ? void 0 : _e.scrollIntoView({ behavior: "smooth", block: "start" });
+      const target2 = root.querySelector("#rw-children");
+      if (!target2) return;
+      target2.scrollIntoView({ behavior: "smooth", block: "start" });
+      mark(target2);
     }
   }
   /** A field of the page changed. */
@@ -4933,7 +4942,7 @@ function childrenBlock(view, state) {
   const page = view.resolution.rewardPage;
   if (!page.installed || !page.children.length) return "";
   if (!page.instances.length) {
-    return `<section class="block"><h2>${esc2(strings.rwChildrenTitle)}</h2><p class="hint">${esc2(strings.rwChoreopsEmpty)}</p></section>`;
+    return `<section class="block" id="rw-children" tabindex="-1"><h2>${esc2(strings.rwChildrenTitle)}</h2><p class="hint">${esc2(strings.rwChoreopsEmpty)}</p></section>`;
   }
   const rows = page.children.map((child) => {
     var _a6;
@@ -4961,7 +4970,7 @@ function childrenBlock(view, state) {
       </tr>`;
   }).join("");
   const suggestions = page.approverSuggestions.map((one) => `<option value="${esc2(one)}"></option>`).join("");
-  return `<section class="block" id="rw-children">
+  return `<section class="block" id="rw-children" tabindex="-1">
       <h2>${esc2(strings.rwChildrenTitle)}</h2>
       <p class="hint">${esc2(strings.rwChildrenHint)}</p>
       <datalist id="rw-approvers">${suggestions}</datalist>
@@ -5071,6 +5080,19 @@ var PANEL_STYLE = `
   .score { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; }
   .score .level { padding: 1px 8px; border-radius: 999px; background: var(--primary-color); color: var(--text-primary-color); font-size: 0.75rem; font-weight: 700; }
   .score .points { color: var(--secondary-text-color); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+  /* The form of the children: the "Jetzt verbinden" button leads here (v0.18.8).
+     The block is the target of the jump, so it is focusable, and a jump that
+     cannot scroll marks it instead -- a click with no answer looked broken. */
+  #rw-children { scroll-margin-top: 12px; }
+  #rw-children:focus { outline: none; }
+  #rw-children.mark { animation: rw-jump 1.6s ease-out 1; }
+  @keyframes rw-jump {
+    0%, 45% { border-color: var(--accent-color, var(--primary-color)); box-shadow: 0 0 0 3px var(--accent-color, var(--primary-color)); }
+    100% { box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #rw-children.mark { animation: none; border-color: var(--accent-color, var(--primary-color)); }
+  }
 `;
 
 // src/panel-exchange.ts
@@ -6014,8 +6036,8 @@ function renderSetChips(view, task) {
 
 // src/panel-tasks-view.ts
 function option2(value, label, selected) {
-  const mark = value === selected ? " selected" : "";
-  return `<option value="${escapeHtml(value)}"${mark}>${escapeHtml(label)}</option>`;
+  const mark2 = value === selected ? " selected" : "";
+  return `<option value="${escapeHtml(value)}"${mark2}>${escapeHtml(label)}</option>`;
 }
 function select(name, label, options2) {
   return `<label>${escapeHtml(label)}<select data-filter="${name}">${options2}</select></label>`;
@@ -6888,18 +6910,69 @@ var LernTauschPanel = class extends i4 {
   }
 };
 
+// src/registration.ts
+function upsertEntry(list2, entry) {
+  const index = list2.findIndex((one) => one.type === entry.type);
+  if (index >= 0) {
+    list2[index] = entry;
+    return;
+  }
+  list2.push(entry);
+}
+function pruneEntries(list2, keep, prefix) {
+  var _a6;
+  const removed = [];
+  for (let index = list2.length - 1; index >= 0; index -= 1) {
+    const type = ((_a6 = list2[index]) == null ? void 0 : _a6.type) || "";
+    if (!type.startsWith(prefix)) continue;
+    if (keep.includes(type)) continue;
+    removed.unshift(type);
+    list2.splice(index, 1);
+  }
+  return removed;
+}
+function defineOnce(registry, tag, define) {
+  if (registry.get(tag)) return false;
+  define();
+  return true;
+}
+
 // src/index.ts
-customElements.define(CHILD_CARD_TYPE, LernTauschChildCard);
-customElements.define(CHILD_CARD_EDITOR, LernTauschChildCardEditor);
-customElements.define(PARENT_CARD_TYPE, LernTauschParentCard);
-customElements.define(CARD_TYPE, LernTauschLegacyCard);
-customElements.define(FEATURE_TYPE, LernTauschProgressFeature);
-customElements.define(PANEL_TYPE, LernTauschPanel);
+defineOnce(
+  customElements,
+  CHILD_CARD_TYPE,
+  () => customElements.define(CHILD_CARD_TYPE, LernTauschChildCard)
+);
+defineOnce(
+  customElements,
+  CHILD_CARD_EDITOR,
+  () => customElements.define(CHILD_CARD_EDITOR, LernTauschChildCardEditor)
+);
+defineOnce(
+  customElements,
+  PARENT_CARD_TYPE,
+  () => customElements.define(PARENT_CARD_TYPE, LernTauschParentCard)
+);
+defineOnce(
+  customElements,
+  CARD_TYPE,
+  () => customElements.define(CARD_TYPE, LernTauschLegacyCard)
+);
+defineOnce(
+  customElements,
+  FEATURE_TYPE,
+  () => customElements.define(FEATURE_TYPE, LernTauschProgressFeature)
+);
+defineOnce(
+  customElements,
+  PANEL_TYPE,
+  () => customElements.define(PANEL_TYPE, LernTauschPanel)
+);
 var browserWindow = window;
 var customCards = browserWindow.customCards || [];
 browserWindow.customCards = customCards;
 var language = navigator.language;
-customCards.push({
+upsertEntry(customCards, {
   type: CHILD_CARD_TYPE,
   name: "LernTausch \u2013 Kind",
   // The description follows the language of the browser (AP50): it used to be
@@ -6914,7 +6987,7 @@ customCards.push({
   // to the child of that sensor -- before, only foreign cards showed up.
   getEntitySuggestion: (hass, entityId) => childCardSuggestion(hass, entityId, CHILD_CARD_TYPE)
 });
-customCards.push({
+upsertEntry(customCards, {
   type: PARENT_CARD_TYPE,
   name: "LernTausch \u2013 Eltern",
   description: parentDescription(language),
@@ -6922,12 +6995,21 @@ customCards.push({
   documentationURL: `https://github.com/icem0/lerntausch/tree/v${MODULE_VERSION}`,
   getEntitySuggestion: (hass, entityId) => parentCardSuggestion(hass, entityId, PARENT_CARD_TYPE)
 });
+var CURRENT_CARD_TYPES = [CHILD_CARD_TYPE, PARENT_CARD_TYPE];
+function prunePicker() {
+  pruneEntries(customCards, CURRENT_CARD_TYPES, `custom:${DOMAIN}-`);
+}
+if (document.readyState === "complete") {
+  window.setTimeout(prunePicker, 0);
+} else {
+  window.addEventListener("load", prunePicker);
+}
 function parentDescription(language2) {
   return (language2 || "en").toLowerCase().startsWith("de") ? "Offene Freigaben und der Stand aller Kinder" : "Open approvals and the progress of every child";
 }
 var customCardFeatures = browserWindow.customCardFeatures || [];
 browserWindow.customCardFeatures = customCardFeatures;
-customCardFeatures.push({
+upsertEntry(customCardFeatures, {
   type: FEATURE_TYPE,
   name: "LernTausch",
   isSupported: isProgressSupported,
@@ -6935,6 +7017,7 @@ customCardFeatures.push({
   // card is about.
   configurable: false
 });
+pruneEntries(customCardFeatures, [FEATURE_TYPE], `custom:${DOMAIN}-`);
 /*! Bundled license information:
 
 @lit/reactive-element/css-tag.js:

@@ -832,9 +832,12 @@ The services take **names**, so the bridge sends the names of the mapping --
 
 When neither is known the bridge calls **nothing** and reports
 `choreops_link_broken`: a name is never guessed, and never taken from the list
-of users. (ChoreOps creates no entity for an approver at all -- the approver
-dropdown of the mapping form is therefore empty in the real ChoreOps; the
-mapping's own `approver_name` is the name that is there.)
+of users. ChoreOps creates no entity for an approver at all, so its public
+surface names none of them; the approver dropdown of the mapping form
+therefore offers the **parents of this Home Assistant** (the same non-child
+accounts the parent dialog offers), and the typed name stays possible. The
+name is only the label ChoreOps writes into its log and notifications -- the
+rights check runs on the deciding Home Assistant account.
 
 #### 8.4.4 The rights
 
@@ -866,8 +869,9 @@ The **bonus** ("Lernen bringt Punkte") reads the bonus names from the
 **dashboard-helper sensor** of an instance (the attribute `bonuses`), which
 only lists them when ChoreOps' gamification is on -- an instance without that
 sensor offers no bonus. The **approver per parent** is read from the data of
-the mapping, but the form does not offer it yet (ChoreOps exposes no approver
-names at all). Both are documented in `docs/STATUS.md` (AP76).
+the mapping, but the form does not offer it yet: the one approver dropdown
+offers the Home Assistant parents (ChoreOps exposes no approver names at all).
+Both are documented in `docs/STATUS.md` (AP76, AP98).
 
 ## 9. Live-Anbindung (AP76, AP77)
 
@@ -946,9 +950,12 @@ mapping verbatim -- `user_name` and `reward_name` -- and the **approver**:
 
 When neither is known the bridge calls **nothing** and reports
 `choreops_link_broken`: a name is never guessed, and never taken from the list
-of users. (ChoreOps creates no entity for an approver at all -- the approver
-dropdown of the mapping form is therefore empty in the real ChoreOps; the
-mapping's own `approver_name` is the name that is there.)
+of users. ChoreOps creates no entity for an approver at all, so its public
+surface names none of them; the approver dropdown of the mapping form
+therefore offers the **parents of this Home Assistant** (the same non-child
+accounts the parent dialog offers), and the typed name stays possible. The
+name is only the label ChoreOps writes into its log and notifications -- the
+rights check runs on the deciding Home Assistant account.
 
 ### 9.4 The rights
 

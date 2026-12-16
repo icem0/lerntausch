@@ -45,6 +45,7 @@ __all__ = [
     "approver_options",
     "approvers_selector",
     "child_account_ids",
+    "parent_names",
 ]
 
 
@@ -98,6 +99,34 @@ async def approver_options(hass: Any, entry: Any) -> list[tuple[str, str]]:
         for user in users
         if user.id not in child_ids
     ]
+
+
+async def parent_names(hass: Any, entry: Any) -> tuple[str, ...]:
+    """
+    Return the display names of the accounts that may hold the parent role.
+
+    It is the same list :func:`approver_options` offers, but as the bare name
+    the ChoreOps services write into their log and notifications -- no
+    "(Elternkonto)" suffix, because the value is stored verbatim.
+
+    The ChoreOps mapping needs this list: ChoreOps creates **no entity for an
+    approver**, so its public surface cannot enumerate the approvers. The
+    parents of this Home Assistant are the accounts that may confirm anyway
+    (ChoreOps checks the deciding Home Assistant account, not the name), and
+    their names are the best list the form can offer. Without them the
+    approver dropdown of the panel stayed empty although the family has
+    parents.
+    """
+    child_ids = set(child_account_ids(entry))
+    users = await hass.auth.async_get_users()
+    names: list[str] = []
+    for user in users:
+        if user.id in child_ids:
+            continue
+        name = str(getattr(user, "name", "") or user.id).strip()
+        if name and name not in names:
+            names.append(name)
+    return tuple(names)
 
 
 def _options(

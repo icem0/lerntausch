@@ -133,6 +133,34 @@ describe("the rewards page", () => {
     expect(childForm(emptyRewards(), page, page.children[1])).toEqual({ entry: "co", user: "Ben", approver: "Mama" });
   });
 
+  it("jumps to the form of the children and marks it (v0.18.8)", () => {
+    // The report of a family: "ich klicke auf Jetzt verbinden, aber es passiert
+    // nichts". On a tall screen the page cannot scroll at all, so the scroll
+    // alone is no answer -- the block gets the focus and a short ring.
+    const host = document.createElement("div");
+    host.innerHTML = renderRewardPage(view());
+    document.body.appendChild(host);
+    const button = host.querySelector<HTMLElement>('[data-action="r-goto-children"]');
+    const target = host.querySelector<HTMLElement>("#rw-children");
+    expect(button).toBeTruthy();
+    expect(target).toBeTruthy();
+    const jumps: unknown[] = [];
+    if (target)
+      target.scrollIntoView = (options?: boolean | ScrollIntoViewOptions): void => {
+        jumps.push(options);
+      };
+    const { hass } = fakeHass();
+    const editor = new RewardEditor(() => undefined, () => undefined);
+    editor.action("r-goto-children", button as HTMLElement, { hass, strings: DE, resolution: resolution() });
+    expect(jumps).toEqual([{ behavior: "smooth", block: "start" }]);
+    expect(target?.classList.contains("mark")).toBe(true);
+    // The second click of the same button starts the ring again.
+    editor.action("r-goto-children", button as HTMLElement, { hass, strings: DE, resolution: resolution() });
+    expect(target?.classList.contains("mark")).toBe(true);
+    expect(target?.getAttribute("tabindex")).toBe("-1");
+    document.body.innerHTML = "";
+  });
+
   it("saves a new reward with a ChoreOps reward and without tasks", async () => {
     const { hass, messages } = fakeHass();
     let reloaded = 0;
