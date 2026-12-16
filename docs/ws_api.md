@@ -81,6 +81,14 @@ workflow rejection such as an unknown child still surfaces the logic layer's
 and a rights violation, raise `PermissionsRequired`, a local subclass of core
 `homeassistant.exceptions.Unauthorized`, so core reports `code: unauthorized`.
 
+An entry that is **reloading** is answerable all the same. A write of the panel
+reloads the entry (the progress sensor of a new exercise needs a new entity),
+and the reload takes the entry out of `hass.data` for a moment: the coordinator
+of the reloading entry waits in a stash (`const.RELOADING_KEY`) instead, and the
+resolution finds it there (`services_target.resolve_entry`). The panel reads the
+document right after a write -- that read landed in the gap and was refused with
+"no LernTausch entry is set up on this Home Assistant".
+
 ### Example: child submits an answer
 
 Send (over a connection whose `user.id` equals a child's `ha_user_id`):

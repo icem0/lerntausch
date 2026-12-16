@@ -22,7 +22,7 @@ from typing import TYPE_CHECKING
 
 from homeassistant.exceptions import ServiceValidationError
 
-from .const import DOMAIN
+from .const import DOMAIN, RELOADING_KEY
 from .coordinator import LernTauschCoordinator
 from .entities_lookup import child_id_of_entity
 
@@ -59,6 +59,27 @@ def _target_choices(hass: HomeAssistant, bucket: Mapping[str, object]) -> str:
     return ", ".join(entry_label(hass, str(entry_id)) for entry_id in sorted(bucket))
 
 
+def _known_entries(hass: HomeAssistant) -> dict[str, object]:
+    """
+    Return the entries a call may address: the loaded ones and the reloading.
+
+    An entry that **reloads** is not in the bucket for a moment (the unload
+    drops its coordinator, the setup puts the new one there): the coordinator
+    of such an entry waits in the stash
+    (:data:`custom_components.lerntausch.const.RELOADING_KEY`), so a read in
+    that window -- the panel reads the document right after a write -- still
+    finds the entry. The loaded entry wins: it is the newer one.
+    """
+    known: dict[str, object] = {}
+    stash = hass.data.get(RELOADING_KEY)
+    if isinstance(stash, dict):
+        known.update(stash)
+    bucket = hass.data.get(DOMAIN)
+    if isinstance(bucket, dict):
+        known.update(bucket)
+    return known
+
+
 def resolve_entry(
     hass: HomeAssistant,
     call_data: Mapping[str, object],
@@ -70,7 +91,8 @@ def resolve_entry(
 
     A missing entry, an ambiguous singleton, an unknown ``config_entry_id`` or an
     entry without a coordinator raises :exc:`ServiceValidationError`, the
-    user-facing core error the actions UI reports.
+    user-facing core error the actions UI reports. An entry that **reloads** is
+    answerable all the same (see :func:`_known_entries`).
 
     ``source`` names the surface the call came from (``"services"`` or
     ``"websocket"``); it is only the prefix of the message, so a WebSocket
@@ -78,23 +100,23 @@ def resolve_entry(
     to choose from: a message that only says "several entries are set
     up" leaves the caller without a way to pick one.
     """
-    bucket = hass.data.get(DOMAIN)
-    if not isinstance(bucket, dict) or not bucket:
+    known = _known_entries(hass)
+    if not known:
         msg = f"{source}: no LernTausch entry is set up on this Home Assistant"
         raise ServiceValidationError(msg)
     entry_id_raw = call_data.get("config_entry_id")
     if isinstance(entry_id_raw, str) and entry_id_raw.strip():
         entry_id = entry_id_raw.strip()
-    elif len(bucket) == 1:
-        entry_id = next(iter(bucket))
+    elif len(known) == 1:
+        entry_id = next(iter(known))
     else:
         msg = (
             f"{source}: multiple LernTausch entries are set up; "
             "a config_entry_id target is required "
-            f"(choose one of: {_target_choices(hass, bucket)})"
+            f"(choose one of: {_target_choices(hass, known)})"
         )
         raise ServiceValidationError(msg)
-    coordinator = bucket.get(entry_id)
+    coordinator = known.get(entry_id)
     if coordinator is None:
         msg = f"{source}: unknown config_entry_id {entry_id!r}"
         raise ServiceValidationError(msg)

@@ -22,6 +22,19 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
+- unreleased: **Die Seite „Übungen" speichert wieder.** Ein Schreibvorgang des
+  Panels lädt den Config-Eintrag neu (der Fortschritts-Sensor einer neuen Übung
+  braucht eine neue Entität) — und in der Lücke, die das Neuladen lässt, war der
+  Eintrag nicht mehr erreichbar: Das Panel liest das Dokument direkt nach dem
+  Schreiben, und genau dieses Lesen wurde mit „no LernTausch entry is set up on
+  this Home Assistant" abgelehnt (auf der Seite stand davon nur „[object
+  Object]"). Der Coordinator des neu ladenden Eintrags wartet jetzt in einer
+  Ablage (`const.RELOADING_KEY`), die Auflösung findet ihn dort
+  (`services_target.resolve_entry`), und das Setup des neu geladenen Eintrags
+  leert die Ablage. Dazu zeigt die Seite Fehler jetzt im Klartext: Home Assistant
+  antwortet auf einen abgelehnten Befehl mit einem Objekt (`{code, message}`),
+  das `card-model.errorMessage` vorher als „[object Object]" darstellte. Echtes
+  Home Assistant: `tests/realha/scenario_content.py`.
 - unreleased: **AP100** - several approvers per child: the rewards page shows one approver row per parent account (`choreops_approvers.parent_account_choices` hands out the accounts **with their ids**, `ws_config_view._link_view` shows `parent_approvers`), and `lerntausch/save_choreops_child` writes them (`reward_children.py`, split off `reward_links.py` for the 400-line budget). `normalise_choreops_link_data` keeps the table as a **mapping** - as a tuple of pairs it was stored as a JSON list and could not be read back. The *Configure* form still writes only the mapping's own approver; a call without the key keeps the stored table.
 - v0.19.1: **AP99** - the "Jetzt verbinden" button of the rewards page focuses the children's form and rings it for a moment, because scrolling alone was invisible on a tall screen (`panel-rewards.ts` `mark()`, `#rw-children` is `tabindex="-1"`, `panel-style.ts` `rw-jump`); **AP97** - the module registers idempotently (`frontend/src/registration.ts`: `defineOnce`, `upsertEntry`, `pruneEntries`), so an older module's copy cannot break the element registration or litter the card picker; **AP98** - the approver lists of the *Configure* form come from this Home Assistant's parent accounts (`flow_approvers.parent_names` into `choreops_catalog(..., extra_approvers=...)`), which is the same answer v0.18.6/v0.18.7 shipped for the panel's rewards page.
 - v0.18.5: both cards answer `getEntitySuggestion` (`dashboard/entity-suggestions.ts`), so "Add card → by entity" offers them under "Community" next to foreign suggestions such as Bubble Card.

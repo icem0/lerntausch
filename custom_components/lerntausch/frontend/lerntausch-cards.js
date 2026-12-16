@@ -31,6 +31,11 @@ function escapeHtml(value) {
 }
 function errorMessage(error) {
   if (error instanceof Error) return error.message;
+  if (error && typeof error === "object") {
+    const record = error;
+    if (typeof record.message === "string" && record.message !== "") return record.message;
+    if (typeof record.code === "string" && record.code !== "") return record.code;
+  }
   return String(error);
 }
 function formatTime(value, language2) {

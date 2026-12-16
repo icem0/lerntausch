@@ -299,9 +299,21 @@ export function escapeHtml(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
-/** Turn an unknown thrown value into a displayable message. */
+/**
+ * Turn an unknown thrown value into a displayable message.
+ *
+ * Home Assistant answers a refused websocket command with an **object**
+ * (``{code, message}``), not with an `Error`: without unwrapping it the page
+ * showed "[object Object]" instead of what went wrong. The code is the
+ * fallback for an error that carries no message.
+ */
 export function errorMessage(error: unknown): string {
   if (error instanceof Error) return error.message;
+  if (error && typeof error === "object") {
+    const record = error as { message?: unknown; code?: unknown };
+    if (typeof record.message === "string" && record.message !== "") return record.message;
+    if (typeof record.code === "string" && record.code !== "") return record.code;
+  }
   return String(error);
 }
 

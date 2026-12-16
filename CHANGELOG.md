@@ -24,6 +24,17 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
 
 ### Behoben
 
+- **Die Seite „Übungen" lässt sich wieder speichern.** Beim Speichern stand dort
+  „[object Object]". Das Speichern selbst ging, aber das Dokument, das die Seite
+  danach liest, war schon wieder weg: Ein Schreibvorgang lädt den Eintrag neu
+  (der Fortschritts-Sensor einer neuen Übung braucht eine neue Entität), und in
+  der Lücke dazwischen war kein LernTausch-Eintrag mehr zu erreichen — das Lesen
+  wurde mit „no LernTausch entry is set up on this Home Assistant" abgelehnt. Der
+  Eintrag bleibt während des Neuladens erreichbar.
+- **Fehlermeldungen sind lesbar.** Home Assistant antwortet auf einen abgelehnten
+  WebSocket-Befehl mit einem Objekt (`code` und `message`), nicht mit einem
+  Fehler. Die Seite zeigte deshalb immer „[object Object]" statt dessen, was
+  wirklich passiert ist.
 - **Die Zuordnung liest ihre Genehmiger wieder.** Die Genehmiger pro Elternkonto
   wurden als Liste von Paaren gespeichert, erwartet wird eine Zuordnung — eine
   einmal gespeicherte Zuordnung war nach dem Neustart nicht mehr brauchbar. Sie

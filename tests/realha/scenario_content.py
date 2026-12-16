@@ -11,14 +11,20 @@ v0.18 wrote them and checks on real core:
 * the coordinator still offers the tasks, the child keeps its entities;
 * the integration page offers children and parents only (no "Aufgabe hinzufügen");
 * a task written afterwards lands in the data, not in a subentry, and reloads;
+* an exercise saved over the websocket is answered, and the document the panel
+  reads right afterwards is answered too (the reload of the write must not make
+  the entry unanswerable for a moment);
 * the content survives an unload and a fresh setup.
 """
 
 from __future__ import annotations
 
 import asyncio
+import json
 import sys
+from itertools import count
 from types import MappingProxyType
+from typing import TYPE_CHECKING
 
 from homeassistant.config_entries import SOURCE_USER, ConfigEntryState, ConfigSubentry
 from homeassistant.helpers import entity_registry as er
@@ -27,6 +33,10 @@ from scenario_entry import _hass, check
 
 from custom_components.lerntausch.config_flow import LernTauschConfigFlow
 from custom_components.lerntausch.config_import import SubentryWriter
+
+if TYPE_CHECKING:
+    from homeassistant.auth.models import User
+    from homeassistant.core import HomeAssistant
 
 
 def _subentry(kind: str, uid: str, data: dict[str, object]) -> ConfigSubentry:
@@ -37,6 +47,81 @@ def _subentry(kind: str, uid: str, data: dict[str, object]) -> ConfigSubentry:
 
 def _task(n: int) -> dict[str, object]:
     return {"kind": "math", "payload": {"question": f"{n} + {n} = ?", "target": n + n}}
+
+
+class _Logger:
+    """The logger of a websocket connection (core logs the errors of a command)."""
+
+    def error(self, *args: object, **kwargs: object) -> None:
+        """Report an error."""
+
+    def exception(self, *args: object, **kwargs: object) -> None:
+        """Report an exception."""
+
+    def info(self, *args: object, **kwargs: object) -> None:
+        """Report an information."""
+
+    def debug(self, *args: object, **kwargs: object) -> None:
+        """Report a debug message."""
+
+    def warning(self, *args: object, **kwargs: object) -> None:
+        """Report a warning."""
+
+
+class _Connection:
+    """A websocket connection that keeps the answers of the commands."""
+
+    def __init__(self, hass: HomeAssistant, user: User) -> None:
+        """Open the connection for ``user``."""
+        from homeassistant.components.websocket_api.connection import ActiveConnection
+
+        self.answers: dict[int, dict[str, object]] = {}
+        self._ids = count(1)
+        self._follow_up: dict[str, object] | None = None
+        self._connection = ActiveConnection(
+            _Logger(), hass, self._send, user, None, None
+        )
+
+    def _send(self, message: object) -> None:
+        """Keep one answer and send the follow-up that waits for it."""
+        data = json.loads(message) if isinstance(message, (bytes, str)) else message
+        answer = dict(data)  # type: ignore[arg-type]
+        self.answers[int(answer["id"])] = answer
+        if self._follow_up is not None and int(answer["id"]) != self._follow_up["id"]:
+            follow_up, self._follow_up = self._follow_up, None
+            self._connection.async_handle(follow_up)
+
+    async def call(self, message: dict[str, object]) -> dict[str, object]:
+        """Send one command and wait for its answer."""
+        ident = next(self._ids)
+        self._connection.async_handle({"id": ident, **message})
+        for _ in range(300):
+            await asyncio.sleep(0.01)
+            if ident in self.answers:
+                break
+        return self.answers.get(ident, {})
+
+    async def call_then(
+        self,
+        message: dict[str, object],
+        follow_up: dict[str, object],
+    ) -> tuple[dict[str, object], dict[str, object]]:
+        """
+        Send a command and, the moment it is answered, another one.
+
+        That is what the browser does: the panel reads the document again as
+        soon as the save answered -- and that read landed in the gap the
+        reload of the write leaves.
+        """
+        first = next(self._ids)
+        second = next(self._ids)
+        self._follow_up = {"id": second, **follow_up}
+        self._connection.async_handle({"id": first, **message})
+        for _ in range(300):
+            await asyncio.sleep(0.01)
+            if second in self.answers:
+                break
+        return self.answers.get(first, {}), self.answers.get(second, {})
 
 
 async def main(config_dir: str) -> None:
@@ -84,6 +169,48 @@ async def main(config_dir: str) -> None:
     check(len(entry.subentries) == 1, "the new task is no subentry")
     tasks = {task.task_id for task in entry.runtime_data.state.tasks}
     check("t3" in tasks, f"the new task is offered: {tasks}")
+
+    # The panel writes an exercise and reads the document right afterwards. The
+    # write reloads the entry (the progress sensor of a new exercise needs a new
+    # entity) and the reload must not make the entry unanswerable for a moment:
+    # the read landed in that gap and was refused with "no LernTausch entry is
+    # set up on this Home Assistant".
+    parent = await hass.auth.async_create_user("Parent", group_ids=["system-admin"])
+    connection = _Connection(hass, parent)
+    saved, document = await connection.call_then(
+        {
+            "type": "lerntausch/save_exercise",
+            "config_entry_id": entry.entry_id,
+            "name": "Mathe-Woche",
+            "enabled": True,
+            "source": "filter",
+            "task_ids": [],
+            "filter_subject": "math",
+            "filter_grade": None,
+            "filter_tags": [],
+            "filter_set_ids": [],
+            "filter_lang": "",
+            "count": 2,
+            "required": 1,
+            "all_children": True,
+            "child_ids": [],
+            "reward": "",
+            "repeat": "once",
+            "retry_minutes": 0,
+            "require_approval": False,
+            "period_weekday": 0,
+            "period_day": 1,
+            "period_time": "00:00",
+            "start_date": "",
+            "end_date": "",
+        },
+        {"type": "lerntausch/get_config", "config_entry_id": entry.entry_id},
+    )
+    check(saved.get("success") is True, f"the exercise is saved: {saved}")
+    check(document.get("success") is True, f"the document is answered: {document}")
+    exercises = document.get("result", {}).get("exercises", [])  # type: ignore[union-attr]
+    names = [one.get("name") for one in exercises]
+    check("Mathe-Woche" in names, f"the document shows the exercise: {names}")
 
     check(await hass.config_entries.async_unload(entry.entry_id), "unloaded")
     check(await hass.config_entries.async_setup(entry.entry_id), "set up again")
