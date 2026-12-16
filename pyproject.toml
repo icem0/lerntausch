@@ -1,6 +1,6 @@
 [project]
 name = "lerntausch"
-version = "0.18.7"
+version = "0.18.8"
 description = "LernTausch - Home Assistant integration for kids' learning challenges"
 license = { text = "MIT" }
 requires-python = ">=3.13"

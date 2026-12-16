@@ -8,6 +8,8 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
 
 ## [Unreleased]
 
+## [0.18.8] - 2026-12-16
+
 ### Behoben
 
 - **„Jetzt verbinden" antwortet jetzt:** Der Knopf der Warnung hat nur gescrollt.

@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `0.18.7`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `0.18.8`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,7 +22,7 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
-- unreleased (on `main`, merged with the released v0.18.1-v0.18.7): **AP99** - the "Jetzt verbinden" button of the rewards page focuses the children's form and rings it for a moment, because scrolling alone was invisible on a tall screen (`panel-rewards.ts` `mark()`, `#rw-children` is `tabindex="-1"`, `panel-style.ts` `rw-jump`); **AP97** - the module registers idempotently (`frontend/src/registration.ts`: `defineOnce`, `upsertEntry`, `pruneEntries`), so an older module's copy cannot break the element registration or litter the card picker; **AP98** - the approver lists of the *Configure* form come from this Home Assistant's parent accounts (`flow_approvers.parent_names` into `choreops_catalog(..., extra_approvers=...)`), which is the same answer v0.18.6/v0.18.7 shipped for the panel's rewards page.
+- v0.18.8: **AP99** - the "Jetzt verbinden" button of the rewards page focuses the children's form and rings it for a moment, because scrolling alone was invisible on a tall screen (`panel-rewards.ts` `mark()`, `#rw-children` is `tabindex="-1"`, `panel-style.ts` `rw-jump`); **AP97** - the module registers idempotently (`frontend/src/registration.ts`: `defineOnce`, `upsertEntry`, `pruneEntries`), so an older module's copy cannot break the element registration or litter the card picker; **AP98** - the approver lists of the *Configure* form come from this Home Assistant's parent accounts (`flow_approvers.parent_names` into `choreops_catalog(..., extra_approvers=...)`), which is the same answer v0.18.6/v0.18.7 shipped for the panel's rewards page.
 - v0.18.5: both cards answer `getEntitySuggestion` (`dashboard/entity-suggestions.ts`), so "Add card → by entity" offers them under "Community" next to foreign suggestions such as Bubble Card.
 - v0.18.6: the integration page offers only child, parent and task subentries (rules, ChoreOps mappings/rewards live on the panel; an existing device action stays editable). The ChoreOps approver is free text with suggestions (`choreops_approvers.py`; ChoreOps publishes no approver entity). Repair notes read as sentences (`panel-strings-notes.ts`). `known_privileges` counts reward_def names, so `choreops_reward_privilege_unknown` no longer fires for v0.17 rewards.
 - v0.18.7: the parents the approver field suggests are also buttons next to it (a datalist is hardly visible in the HA app), the only suggestion is filled in, and the panel heading shows its version (cache check).
