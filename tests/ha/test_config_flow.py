@@ -349,13 +349,14 @@ def test_the_options_flow_refuses_a_child_account_as_approver() -> None:
     expect(step["errors"]["base"] == "child_is_approver", "the reason is named")
 
 
-def test_entry_supports_three_subentry_types() -> None:
-    """The integration page offers child, task and parent only (v0.18.6)."""
+def test_entry_supports_two_subentry_types() -> None:
+    """The integration page offers children and parents only (v0.19.0)."""
     flows = LernTauschConfigFlow.async_get_supported_subentry_types(ConfigEntry("eid"))
     expect(
-        set(flows) == {CHILD_SUBENTRY_TYPE, TASK_SUBENTRY_TYPE, PARENT_SUBENTRY_TYPE},
-        "three subentry types are offered: child, task, parent",
+        set(flows) == {CHILD_SUBENTRY_TYPE, PARENT_SUBENTRY_TYPE},
+        "two subentry types are offered: child, parent",
     )
+    expect(TASK_SUBENTRY_TYPE not in flows, "tasks are made on the panel")
     expect(RULE_SUBENTRY_TYPE not in flows, "rules are made on the panel as exercises")
     expect(REWARD_SUBENTRY_TYPE not in flows, "no new device action is offered")
     expect(flows[CHILD_SUBENTRY_TYPE] is LernTauschChildSubentryFlow, "it is the child flow")
@@ -365,8 +366,8 @@ def test_entry_supports_three_subentry_types() -> None:
     )
 
 
-def test_an_existing_device_action_stays_editable() -> None:
-    """An old device action keeps its cog on the integration page (v0.18.6)."""
+def test_an_old_device_action_is_not_offered_any_more() -> None:
+    """An old device action is stored content, not a subentry of the page (v0.19.0)."""
     entry = ConfigEntry("eid")
     entry.subentries = {
         "s1": ConfigSubentry(
@@ -377,4 +378,4 @@ def test_an_existing_device_action_stays_editable() -> None:
         ),
     }
     flows = LernTauschConfigFlow.async_get_supported_subentry_types(entry)
-    expect(REWARD_SUBENTRY_TYPE in flows, "the stored device action can still be edited")
+    expect(REWARD_SUBENTRY_TYPE not in flows, "the page offers no device action")

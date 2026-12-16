@@ -8,7 +8,7 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
 
 ## [Unreleased]
 
-## [0.18.8] - 2026-12-16
+## [0.19.1] - 2026-12-16
 
 ### Behoben
 
@@ -28,6 +28,18 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
   Eltern-Dialog bietet, ohne die Konten der Kinder); ein eigener Name lässt sich
   weiterhin eintippen, denn ChoreOps prüft die Rechte am Konto und der Name ist
   nur die Beschriftung seines Protokolls.
+
+## [0.19.0] - 2026-12-16
+
+### Geändert
+
+- **Integrationsseite aufgeräumt:** Dort stehen nur noch Kinder und Elternkonten. Aufgaben,
+  Aufgabensätze, Übungen und Belohnungen waren bisher Subentries und erschienen alle einzeln
+  auf der Seite; sie liegen jetzt in den Eintragsdaten und werden auf der LernTausch-Seite
+  verwaltet. Der Link „Aufgabe hinzufügen“ ist weg.
+- **Migration:** Beim Start werden vorhandene Aufgaben, Sätze, Übungen und Belohnungen einmalig
+  aus den Subentries in die Eintragsdaten übernommen. Nichts geht verloren, die Entitäten der
+  Kinder bleiben unberührt.
 
 ## [0.18.7] - 2026-12-16
 

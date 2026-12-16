@@ -45,6 +45,7 @@ import probatio
 from homeassistant.helpers import selector
 
 from .choreops_entities import ChoreOpsCatalog
+from .content_store import subentries_of
 from .flow_selectors import number_selector
 from .flow_values import optional_text
 from .logic import (
@@ -120,7 +121,7 @@ def child_options(entry: ConfigEntry) -> list[tuple[str, str]]:
             str(subentry.unique_id),
             str(subentry.data.get(NAME_KEY) or subentry.unique_id),
         )
-        for subentry in entry.get_subentries_of_type(CHILD_SUBENTRY_TYPE)
+        for subentry in subentries_of(entry, CHILD_SUBENTRY_TYPE)
     ]
 
 
@@ -128,7 +129,7 @@ def privilege_options(entry: ConfigEntry) -> list[tuple[str, str]]:
     """Return the ``(privilege, privilege)`` pairs the entry's rules unlock."""
     privileges = dict.fromkeys(
         str(subentry.data.get(PRIVILEGE_KEY, ""))
-        for subentry in entry.get_subentries_of_type(RULE_SUBENTRY_TYPE)
+        for subentry in subentries_of(entry, RULE_SUBENTRY_TYPE)
     )
     return [(privilege, privilege) for privilege in privileges if privilege]
 

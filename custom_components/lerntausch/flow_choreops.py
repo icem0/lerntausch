@@ -28,6 +28,7 @@ from homeassistant.config_entries import ConfigSubentryFlow
 
 from .choreops_entities import ChoreOpsCatalog, choreops_catalog, choreops_entries
 from .choreops_pairs import choreops_bonus_names
+from .content_store import subentries_of
 from .flow_approvers import parent_names
 from .flow_choreops_guard import ABORT_NOT_INSTALLED, choreops_guarded, choreops_precheck
 from .flow_choreops_schema import (
@@ -111,7 +112,7 @@ class LernTauschChoreOpsSubentryFlow(ConfigSubentryFlow):
     @staticmethod
     def _title(child_id: str, entry: ConfigEntry) -> str:
         """Return the title of a mapping: the name of the child it belongs to."""
-        for subentry in entry.get_subentries_of_type(CHILD_SUBENTRY_TYPE):
+        for subentry in subentries_of(entry, CHILD_SUBENTRY_TYPE):
             if str(subentry.unique_id) == child_id:
                 return str(subentry.data.get(NAME_KEY) or child_id)
         return child_id
@@ -259,7 +260,7 @@ class LernTauschChoreOpsSubentryFlow(ConfigSubentryFlow):
 
         configured = subentry_keys(
             CHOREOPS_SUBENTRY_TYPE,
-            entry.get_subentries_of_type(CHOREOPS_SUBENTRY_TYPE),
+            subentries_of(entry, CHOREOPS_SUBENTRY_TYPE),
         )
         if child_id in configured:
             return self.async_show_form(
@@ -372,7 +373,7 @@ class LernTauschChoreOpsSubentryFlow(ConfigSubentryFlow):
             CHOREOPS_SUBENTRY_TYPE,
             (
                 other
-                for other in entry.get_subentries_of_type(CHOREOPS_SUBENTRY_TYPE)
+                for other in subentries_of(entry, CHOREOPS_SUBENTRY_TYPE)
                 if other.unique_id != subentry.unique_id
             ),
         )

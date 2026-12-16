@@ -24,6 +24,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from .config_import import SubentryWriter
+from .content_store import subentries_of
 from .logic import (
     ALLOWED_TASK_IDS_KEY,
     ALLOWED_TOPICS_KEY,
@@ -71,15 +72,15 @@ def migrate_assignment(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if entry.data.get(ASSIGNMENT_VERSION_KEY, 1) >= ASSIGNMENT_VERSION:
         return False
     writer = SubentryWriter(hass, entry)
-    task_ids = [str(one.unique_id) for one in entry.get_subentries_of_type(TASK_SUBENTRY_TYPE)]
-    for one in entry.get_subentries_of_type(TASK_SET_SUBENTRY_TYPE):
+    task_ids = [str(one.unique_id) for one in subentries_of(entry, TASK_SUBENTRY_TYPE)]
+    for one in subentries_of(entry, TASK_SET_SUBENTRY_TYPE):
         if "all_children" not in one.data:
             data = normalise_task_set_data(dict(one.data))
             writer.write(TASK_SET_SUBENTRY_TYPE, str(one.unique_id), data, one.title)
     orphans = orphan_task_ids(entry)
     if orphans:
         add_tasks_to_set(writer, entry, None, None, orphans)
-    for child in entry.get_subentries_of_type(CHILD_SUBENTRY_TYPE):
+    for child in subentries_of(entry, CHILD_SUBENTRY_TYPE):
         blocked = child_exceptions(child.data, task_ids)
         if blocked is None:
             continue

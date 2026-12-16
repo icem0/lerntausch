@@ -41,6 +41,7 @@ from homeassistant.config_entries import ConfigSubentryFlow
 from homeassistant.helpers import selector
 
 from .const import NOTIFY_SERVICE_KEY
+from .content_store import subentries_of
 from .flow_approvers import approver_conflict, approver_options, child_account_ids
 from .flow_errors import PARENT_SCOPE, FormError, form_errors
 from .flow_notify import notify_service_options, notify_service_selector
@@ -279,7 +280,7 @@ class LernTauschParentSubentryFlow(ConfigSubentryFlow):
 
         configured = {
             subentry.unique_id
-            for subentry in entry.get_subentries_of_type(PARENT_SUBENTRY_TYPE)
+            for subentry in subentries_of(entry, PARENT_SUBENTRY_TYPE)
         }
         if account in configured:
             return self.async_show_form(
@@ -331,7 +332,7 @@ class LernTauschParentSubentryFlow(ConfigSubentryFlow):
                 )
             data = normalise_parent_data(merged)
             if account != str(subentry.unique_id or "") and account in {
-                other.unique_id for other in entry.get_subentries_of_type(PARENT_SUBENTRY_TYPE)
+                other.unique_id for other in subentries_of(entry, PARENT_SUBENTRY_TYPE)
             }:
                 raise FormError(
                     "already_configured",

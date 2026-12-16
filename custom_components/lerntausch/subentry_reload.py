@@ -13,7 +13,8 @@ the config panel and the cards showed only the children that existed when the
 entry was last set up (the "only one child" report of December 2026).
 
 The fix listens to the documented dispatcher signal instead of registering an
-update listener: when the **set of subentry ids** of this entry changes, the
+update listener: when the **set of subentry ids** of this entry changes -- or, since v0.19.0,
+the set of stored tasks, task sets, exercises and rewards (``content_store.py``), the
 entry is reloaded once. A *reconfigured* subentry keeps its id, so the reload
 core's ``async_update_reload_and_abort`` already schedules is not doubled.
 """
@@ -26,6 +27,8 @@ from homeassistant.config_entries import SIGNAL_CONFIG_ENTRY_CHANGED, ConfigEntr
 from homeassistant.core import callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
+from .content_store import content_signature
+
 if TYPE_CHECKING:
     from homeassistant import ConfigEntry, HomeAssistant
 
@@ -34,7 +37,7 @@ __all__ = ["async_reload_on_subentry_change"]
 
 def async_reload_on_subentry_change(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Reload ``entry`` once the set of its subentries changes (add or remove)."""
-    known = frozenset(entry.subentries)
+    known = content_signature(entry)
     listening = True
 
     def stop() -> None:
@@ -49,7 +52,7 @@ def async_reload_on_subentry_change(hass: HomeAssistant, entry: ConfigEntry) -> 
             return
         if changed_entry.entry_id != entry.entry_id:
             return
-        if frozenset(changed_entry.subentries) == known:
+        if content_signature(changed_entry) == known:
             return
         # One reload is enough: the reloaded entry listens again with the new
         # set, so a batch of additions (the catalog import) reloads once.

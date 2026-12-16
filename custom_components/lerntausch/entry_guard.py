@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING
 from homeassistant.exceptions import ConfigEntryError
 
 from .const import DOMAIN
+from .content_store import item_count
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -33,7 +34,7 @@ def store_owner_id(entries: Sequence[ConfigEntry]) -> str | None:
     """Return the id of the entry that owns the store, or ``None`` without entries."""
     owner: ConfigEntry | None = None
     for entry in entries:
-        if owner is None or len(entry.subentries) > len(owner.subentries):
+        if owner is None or item_count(entry) > item_count(owner):
             owner = entry
     return None if owner is None else owner.entry_id
 

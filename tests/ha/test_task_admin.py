@@ -20,6 +20,7 @@ from homeassistant.config_entries import ConfigSubentry
 from homeassistant.exceptions import ServiceValidationError
 
 from custom_components.lerntausch.const import DOMAIN
+from custom_components.lerntausch.content_store import subentries_of
 from custom_components.lerntausch.coordinator import LernTauschCoordinator
 from custom_components.lerntausch.logic import (
     RULE_SUBENTRY_TYPE,
@@ -91,7 +92,7 @@ def _ws(hass: HomeAssistant, user: User, command: str, **fields: object) -> dict
 
 
 def _ids(entry: ConfigEntry, subentry_type: str) -> set[str]:
-    return {str(s.unique_id) for s in entry.get_subentries_of_type(subentry_type)}
+    return {str(s.unique_id) for s in subentries_of(entry, subentry_type)}
 
 
 def _add_rule(hass: HomeAssistant, entry: ConfigEntry, rule_id: str, task_ids: list[str]) -> None:

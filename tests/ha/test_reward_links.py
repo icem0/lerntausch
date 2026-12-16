@@ -21,6 +21,7 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry
 
 from custom_components.lerntausch.const import DOMAIN
+from custom_components.lerntausch.content_store import subentries_of
 from custom_components.lerntausch.coordinator import LernTauschCoordinator
 from custom_components.lerntausch.logic import (
     CHOREOPS_REWARD_SUBENTRY_TYPE,
@@ -99,7 +100,7 @@ def _setup() -> tuple[HomeAssistant, ConfigEntry]:
 
 
 def _data(entry: ConfigEntry, subentry_type: str) -> list[dict[str, object]]:
-    return [dict(one.data) for one in entry.get_subentries_of_type(subentry_type)]
+    return [dict(one.data) for one in subentries_of(entry, subentry_type)]
 
 
 def test_the_commands_are_registered() -> None:

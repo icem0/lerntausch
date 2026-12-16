@@ -30,6 +30,7 @@ from typing import TYPE_CHECKING
 from homeassistant.exceptions import ServiceValidationError
 
 from .const import DOMAIN
+from .content_store import subentries_of
 from .entities_lookup import user_id_is_known
 from .logic import CHILD_SUBENTRY_TYPE, HA_USER_ID_KEY
 
@@ -100,7 +101,7 @@ async def link_child_account(
 
 def _child_subentry(entry: ConfigEntry, child_id: str) -> ConfigSubentry | None:
     """Return the ``child`` config subentry of ``child_id``, or ``None``."""
-    for subentry in entry.get_subentries_of_type(CHILD_SUBENTRY_TYPE):
+    for subentry in subentries_of(entry, CHILD_SUBENTRY_TYPE):
         if subentry.unique_id == child_id:
             return subentry
     return None
@@ -121,7 +122,7 @@ def _holder_of_account(
     gone). The child that is being linked is skipped -- linking it to the
     account it already holds is a no-op, not a duplicate.
     """
-    for subentry in entry.get_subentries_of_type(CHILD_SUBENTRY_TYPE):
+    for subentry in subentries_of(entry, CHILD_SUBENTRY_TYPE):
         if subentry.unique_id == child_id:
             continue
         if subentry.data.get(HA_USER_ID_KEY) == ha_user_id:

@@ -26,6 +26,7 @@ from homeassistant.config_entries import OptionsFlowWithReload
 from homeassistant.helpers import selector
 
 from .choreops_entities import choreops_installed
+from .content_store import subentries_of
 from .flow_approvers import (
     approver_conflict,
     approver_options,
@@ -97,7 +98,7 @@ class LernTauschOptionsFlow(OptionsFlowWithReload):
         """Say whether the page shows the ChoreOps switch: ChoreOps or a mapping exists."""
         entry = self.config_entry
         return choreops_installed(self.hass) or any(
-            entry.get_subentries_of_type(kind)
+            subentries_of(entry, kind)
             for kind in (CHOREOPS_SUBENTRY_TYPE, CHOREOPS_REWARD_SUBENTRY_TYPE)
         )
 

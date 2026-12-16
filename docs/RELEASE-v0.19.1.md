@@ -1,4 +1,4 @@
-# Release v0.18.8 — „Jetzt verbinden" ist jetzt zu sehen
+# Release v0.19.1 — „Jetzt verbinden" ist jetzt zu sehen
 
 ## Was war los
 
@@ -27,5 +27,5 @@ gerollt.
 ## Update
 
 Über den Marketplace aktualisieren, Home Assistant neu starten und den Browser
-neu laden. Neben „LernTausch" oben muss **v0.18.8** stehen — steht dort eine
+neu laden. Neben „LernTausch" oben muss **v0.19.1** stehen — steht dort eine
 ältere Zahl, zeigt der Browser noch die alte Seite.

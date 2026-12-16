@@ -36,6 +36,7 @@ from homeassistant.helpers import selector
 
 from custom_components.lerntausch.config_flow import LernTauschConfigFlow
 from custom_components.lerntausch.const import NOTIFY_SERVICE_KEY
+from custom_components.lerntausch.content_store import subentries_of
 from custom_components.lerntausch.flow_approvers import approver_options
 from custom_components.lerntausch.flow_notify import (
     NO_TARGET,
@@ -254,7 +255,7 @@ def test_the_parent_form_stores_one_subentry_named_by_its_account() -> None:
         ),
     )
     expect(
-        len(entry.get_subentries_of_type(PARENT_SUBENTRY_TYPE)) == 1,
+        len(subentries_of(entry, PARENT_SUBENTRY_TYPE)) == 1,
         "the entry holds one parent",
     )
 
@@ -272,7 +273,7 @@ def test_a_child_account_is_refused_as_a_parent() -> None:
         step["errors"]["base"] == "parent_is_child",
         "the reason is a stable key the translations resolve",
     )
-    expect(entry.get_subentries_of_type(PARENT_SUBENTRY_TYPE) == [], "nothing was configured")
+    expect(subentries_of(entry, PARENT_SUBENTRY_TYPE) == [], "nothing was configured")
 
 
 def test_an_account_that_is_required_must_be_chosen() -> None:
@@ -292,7 +293,7 @@ def test_one_account_gives_one_parent_subentry() -> None:
     expect(step["type"] == "form", "no second subentry is created")
     expect(step["errors"]["base"] == "already_configured", "the account already has one")
     expect(
-        len(entry.get_subentries_of_type(PARENT_SUBENTRY_TYPE)) == 1,
+        len(subentries_of(entry, PARENT_SUBENTRY_TYPE)) == 1,
         "one parent subentry for one account",
     )
 
@@ -346,11 +347,11 @@ def test_reconfigure_edits_one_parent() -> None:
 
 
 def test_the_entry_offers_the_parent_subentry_type() -> None:
-    """Core is offered the parent next to the child and task types."""
+    """Core is offered the parent next to the child type, nothing else (v0.19.0)."""
     flows = LernTauschConfigFlow.async_get_supported_subentry_types(ConfigEntry("eid"))
     expect(
-        set(flows) == {CHILD_SUBENTRY_TYPE, PARENT_SUBENTRY_TYPE, "task"},
-        "three subentry types are offered (v0.18.6)",
+        set(flows) == {CHILD_SUBENTRY_TYPE, PARENT_SUBENTRY_TYPE},
+        "two subentry types are offered (v0.19.0)",
     )
     expect(
         flows[PARENT_SUBENTRY_TYPE] is LernTauschParentSubentryFlow,

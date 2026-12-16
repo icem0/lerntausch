@@ -963,7 +963,7 @@
         "tab_overview": "Overview",
         "tab_choreops": "ChoreOps",
         "pages": "Sections",
-        "open_settings": "Add children, parents and your own tasks: on the integration page",
+        "open_settings": "Add children and parents: on the integration page",
         "overview_hint": "Pick a section to see all of its entries.",
         "search": "Search",
         "search_placeholder": "Question, id or topic …",

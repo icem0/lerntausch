@@ -27,6 +27,7 @@ from typing import TYPE_CHECKING
 from homeassistant.config_entries import ConfigSubentryFlow
 
 from .choreops_entities import ChoreOpsCatalog, choreops_catalog, choreops_entries
+from .content_store import subentries_of
 from .flow_choreops_guard import ABORT_NOT_INSTALLED, choreops_guarded, choreops_precheck
 from .flow_choreops_reward_schema import (
     choreops_reward_data_from_form,
@@ -200,7 +201,7 @@ class LernTauschChoreOpsRewardSubentryFlow(ConfigSubentryFlow):
 
         configured = subentry_keys(
             CHOREOPS_REWARD_SUBENTRY_TYPE,
-            entry.get_subentries_of_type(CHOREOPS_REWARD_SUBENTRY_TYPE),
+            subentries_of(entry, CHOREOPS_REWARD_SUBENTRY_TYPE),
         )
         if privilege in configured:
             return self.async_show_form(
@@ -294,7 +295,7 @@ class LernTauschChoreOpsRewardSubentryFlow(ConfigSubentryFlow):
             CHOREOPS_REWARD_SUBENTRY_TYPE, subentry.unique_id
         ) and privilege in subentry_keys(
             CHOREOPS_REWARD_SUBENTRY_TYPE,
-            entry.get_subentries_of_type(CHOREOPS_REWARD_SUBENTRY_TYPE),
+            subentries_of(entry, CHOREOPS_REWARD_SUBENTRY_TYPE),
         ):
             return self.async_show_form(
                 step_id="reconfigure",

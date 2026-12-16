@@ -33,6 +33,7 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.helpers import selector
 
+from .content_store import subentries_of
 from .flow_accounts import account_label
 from .logic import CHILD_SUBENTRY_TYPE, HA_USER_ID_KEY
 
@@ -60,7 +61,7 @@ def child_account_ids(entry: Any) -> tuple[str, ...]:
     if entry is None:
         return ()
     accounts: list[str] = []
-    for subentry in entry.get_subentries_of_type(CHILD_SUBENTRY_TYPE):
+    for subentry in subentries_of(entry, CHILD_SUBENTRY_TYPE):
         account = str(subentry.data.get(HA_USER_ID_KEY) or "").strip()
         if account and account not in accounts:
             accounts.append(account)

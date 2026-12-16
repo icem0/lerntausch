@@ -18,6 +18,7 @@ from homeassistant.components.websocket_api import Connection, User
 from homeassistant.exceptions import ServiceValidationError
 
 from custom_components.lerntausch.const import DOMAIN
+from custom_components.lerntausch.content_store import subentries_of
 from custom_components.lerntausch.coordinator import LernTauschCoordinator
 from custom_components.lerntausch.logic import TASK_SUBENTRY_TYPE, Child, State
 from custom_components.lerntausch.services import register_services
@@ -74,7 +75,7 @@ def _ws(hass: HomeAssistant, user: User, command: str, **fields: object) -> obje
 
 
 def _task_ids(entry: ConfigEntry) -> set[str]:
-    return {str(s.unique_id) for s in entry.get_subentries_of_type(TASK_SUBENTRY_TYPE)}
+    return {str(s.unique_id) for s in subentries_of(entry, TASK_SUBENTRY_TYPE)}
 
 
 def test_the_commands_are_registered() -> None:
