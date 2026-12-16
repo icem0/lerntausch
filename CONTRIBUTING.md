@@ -35,6 +35,22 @@ request (`.github/workflows/tests.yml`).
 - Document changes to services or the WebSocket API in `docs/`.
 - Never commit secrets, personal data or generated build output.
 
+## A change is done when it is live
+
+A change counts as finished only when it has **reached the user**:
+
+1. it is on `main` (a merged pull request -- pushing to `main` is not allowed);
+2. the release is published (`gh release list` shows the new version; the
+   auto-release workflow built the archive);
+3. the user can update (the Marketplace offers the new version).
+
+So after every green run: bump the version markers
+(`python scripts/check_version.py` names them), write
+`docs/RELEASE-v<version>.md`, open the pull request, wait for the checks, merge
+-- and only then report it as done. The user does not go looking for the
+branch. The rule and the way it is done stand in [`soul.md`](soul.md) and
+[`AGENTS.md`](AGENTS.md).
+
 ## Commit and pull request style
 
 Use a short imperative summary, optionally prefixed with the AP number, for
