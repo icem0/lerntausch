@@ -43,6 +43,10 @@ export interface RewardPageStrings {
   rwNotConnected: string;
   rwApprover: string;
   rwApproverNone: string;
+  /** %name% is the parent account (v0.19.2, several parents). */
+  rwParentApprover: string;
+  rwParentApproversHint: string;
+  rwApproverRemove: string;
   rwConnect: string;
   /** %name% is replaced. */
   rwConnected: string;
@@ -100,6 +104,11 @@ export const REWARDS_DE: RewardPageStrings = {
   rwNotConnected: "nicht verbunden",
   rwApprover: "Genehmiger",
   rwApproverNone: "Name eines Elternteils",
+  rwParentApprover: "Genehmiger für %name%",
+  rwParentApproversHint:
+    "Mehrere Elternkonten: Jeder Elternteil bestätigt im eigenen ChoreOps-Namen. Leer und ohne eigenen Namen: " +
+    "der Genehmiger oben. ChoreOps prüft dabei auch dein Home Assistant-Konto.",
+  rwApproverRemove: "entfernen",
   rwConnect: "Speichern",
   rwConnected: "%name% ist mit ChoreOps verbunden.",
   rwMissingChild:
@@ -162,6 +171,11 @@ export const REWARDS_EN: RewardPageStrings = {
   rwNotConnected: "not connected",
   rwApprover: "Approver",
   rwApproverNone: "a parent's name",
+  rwParentApprover: "Approver for %name%",
+  rwParentApproversHint:
+    "Several parent accounts: each parent confirms in their own ChoreOps name. Empty and with no name of its own: " +
+    "the approver above. ChoreOps also checks your Home Assistant account there.",
+  rwApproverRemove: "remove",
   rwConnect: "Save",
   rwConnected: "%name% is connected with ChoreOps.",
   rwMissingChild:

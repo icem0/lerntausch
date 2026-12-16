@@ -8,6 +8,27 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
 
 ## [Unreleased]
 
+### Neu
+
+- **Mehrere Genehmiger pro Kind.** Wer eine Antwort bestätigt, tritt bei
+  ChoreOps in einem **Namen** auf. Hat die Familie mehrere Elternkonten, zeigt
+  die Seite „Belohnungen" unter dem Genehmiger der Zuordnung jetzt **eine Zeile
+  pro Elternkonto**: jeder Elternteil trägt den ChoreOps-Namen ein, in dem er
+  selbst bestätigt. ChoreOps prüft dabei weiterhin dein Home Assistant-Konto —
+  mit dem eigenen Namen des Kontos hört die Zuordnung auf, fremde Namen als
+  Genehmiger durchzuschieben. Leer gelassen oder mit *entfernen* geleert: das
+  Konto nutzt den Genehmiger oben. Gespeichert ist das schon länger
+  (`parent_approvers` in der Zuordnung), zu sehen und zu ändern war es bisher
+  nirgends; das Formular unter *Konfigurieren* bleibt bei dem einen Genehmiger
+  der Zuordnung.
+
+### Behoben
+
+- **Die Zuordnung liest ihre Genehmiger wieder.** Die Genehmiger pro Elternkonto
+  wurden als Liste von Paaren gespeichert, erwartet wird eine Zuordnung — eine
+  einmal gespeicherte Zuordnung war nach dem Neustart nicht mehr brauchbar. Sie
+  wird jetzt als Zuordnung gespeichert.
+
 ## [0.19.1] - 2026-12-16
 
 ### Behoben

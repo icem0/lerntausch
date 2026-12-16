@@ -722,7 +722,7 @@ LernTausch state and it grants no right.
 | `approver_name` | the ChoreOps **approver** (optional; empty = the default approver of the mapping) |
 | `cost_override` | the points the reward costs (optional; `0` = a gifted reward) |
 | `bonus_name` | the ChoreOps **bonus** a granted task without a reward relation awards (optional; empty = no bonus) -- **AP76** |
-| `parent_approvers` | the ChoreOps approver **per LernTausch parent account** (optional; the mapping's own `approver_name` is the default) -- **AP76** |
+| `parent_approvers` | the ChoreOps approver **per LernTausch parent account**, as a mapping of the account id to the name (optional; the mapping's own `approver_name` is the default for every parent without an entry) -- **AP76**, editable on the rewards page since **AP100** |
 
 The names are stored **verbatim**, because the ChoreOps services take them
 verbatim (`approve_reward(approver_name, user_name, reward_name,
@@ -868,10 +868,13 @@ first, the entity action second).
 The **bonus** ("Lernen bringt Punkte") reads the bonus names from the
 **dashboard-helper sensor** of an instance (the attribute `bonuses`), which
 only lists them when ChoreOps' gamification is on -- an instance without that
-sensor offers no bonus. The **approver per parent** is read from the data of
-the mapping, but the form does not offer it yet: the one approver dropdown
-offers the Home Assistant parents (ChoreOps exposes no approver names at all).
-Both are documented in `docs/STATUS.md` (AP76, AP98).
+sensor offers no bonus. The **approver per parent** is stored in the mapping and
+is edited on the **rewards page** of the panel: as soon as more than one Home
+Assistant account can confirm, the page shows one approver field per parent
+account (**AP100**). The form under *Configure* still offers only the one
+approver of the mapping -- ChoreOps exposes no approver names at all, so both
+forms suggest this Home Assistant's parent accounts instead. This is
+documented in `docs/STATUS.md` (AP76, AP98, AP100).
 
 ## 9. Live-Anbindung (AP76, AP77)
 

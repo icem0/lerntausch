@@ -27,7 +27,8 @@ from typing import TYPE_CHECKING, Any
 import probatio
 from homeassistant.components import websocket_api
 
-from .choreops_approvers import approver_suggestions
+from .choreops_approvers import approver_suggestions, parent_account_choices
+from .flow_approvers import child_account_ids
 from .reward_links import choreops_choices, reward_names
 from .services_target import resolve_entry
 from .ws_commands import call_data as message_data
@@ -78,13 +79,19 @@ async def handle_get_config(
         repair_issues=coordinator.repair_issues,
         approver_ids=approver_ids(hass),
     )
+    entry = hass.config_entries.async_get_entry(_entry_id)
     # The real ChoreOps names, so the rewards page offers dropdowns.
     document["choreops"] = choreops_choices(hass)
-    parents = [parent.ha_user_id for parent in coordinator.parents]
+    parents = [*[parent.ha_user_id for parent in coordinator.parents], *approver_ids(hass)]
+    children = child_account_ids(entry)
     document["choreops"]["approver_suggestions"] = await approver_suggestions(
-        hass, [*parents, *approver_ids(hass)]
+        hass,
+        parents,
+        children,
     )
+    # The accounts a family may name an approver for, with their ids: the panel
+    # draws one approver row per parent (a family with several parents).
+    document["choreops"]["parent_accounts"] = await parent_account_choices(hass, parents, children)
     # The rewards of v0.17.0: names of their own, an exercise earns them.
-    entry = hass.config_entries.async_get_entry(_entry_id)
     document["reward_defs"] = reward_names(entry) if entry is not None else []
     return document

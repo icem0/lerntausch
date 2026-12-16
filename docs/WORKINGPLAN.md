@@ -770,3 +770,45 @@ auch auf; es fehlt nur die Sichtbarkeit.
   fuehrt nur hin. Das Speichern bleibt dem Formular vorbehalten.
 * **Zweiter Klick startet erneut.** `classList.remove` + Reflow + `add` startet die
   Animation neu, sonst waere ein abermaliges Klicken schon wieder „nichts".
+
+## 20. Arbeitsplan AP100 -- mehrere Genehmiger je Kind (2026-12-16)
+
+### 20.1 Ausloeser
+
+Der Nutzer fragte: „wir haben mehrere Eltern -- bei mir kann ich nur **einen**
+Genehmiger eintragen". Die Zuordnung (`choreops_link`) kennt den Genehmiger pro
+Elternteil seit AP76 (`parent_approvers`), aber keine Oberflaeche hat ihn je
+geschrieben oder gezeigt: `docs/choreops_api.md` §8.5 hielt fest „the form does
+not offer it yet".
+
+| # | Befund | Fundstelle |
+|---|--------|------------|
+| P1 | Der Schreibweg der Belohnungsseite nahm `parent_approvers` **nicht** entgegen: das Schema von `lerntausch/save_choreops_child` kannte den Schluessel nicht, und `save_choreops_child` baute die Zuordnung ohne ihn. | `ws_rewards.py`, `reward_links.py` |
+| P2 | Das Dokument der Panel-Seite zeigte die Tabelle **nicht**: `_link_view` gab Approver, Punkte und Bonus -- nicht die Genehmiger je Elternkonto. Eine gespeicherte Tabelle konnte die Seite also nicht anzeigen. | `ws_config_view.py` |
+| P3 | Die Seite kannte die Eltern**konten** nicht: `choreops.approver_suggestions` liefert nur Anzeigenamen. Adressiert wird die Tabelle aber **nach Konto** (`approver_for_decision(link, ha_user_id)`), den Feldern fehlte also der Schluessel. | `choreops_approvers.py`, `ws_config.py` |
+| P4 | Die normalisierten Daten einer Zuordnung hielten `parent_approvers` als **Tuple von Paaren**. Ein Subentry speichert, was es bekommt: daraus wird JSON-**Liste**, und `_parent_approvers` verlangt eine Zuordnung -- dieselbe Zuordnung war nach dem Speichern nicht mehr lesbar. | `logic/choreops_link.py` |
+
+Nicht betroffen: die Genehmiger **pro Aufgabe** (`options["approvers"]` einer
+Regel) -- die waren schon immer eine Liste.
+
+### 20.2 Das Arbeitspaket
+
+| AP | Inhalt | Dateien | Groesse |
+|----|--------|---------|---------|
+| **AP100** | ✅ **Jeder Elternteil bestaetigt in seinem eigenen Namen.** Das Modell bleibt: `approver_name` ist der Genehmiger der Zuordnung, `parent_approvers` der Genehmiger **pro Elternkonto**. `normalise_choreops_link_data` haelt die Tabelle jetzt als **Zuordnung** (P4), `choreops_link_from_subentry` sortiert sie beim Lesen. Der Schreibweg nimmt `parent_approvers` entgegen: eine leere Zeile nimmt den eigenen Genehmiger dieses Kontos **weg**, ein Call **ohne** Schluessel laesst die gespeicherte Tabelle stehen (das Formular unter *Konfigurieren* kennt sie nicht), ein Umzug auf eine andere ChoreOps-Instanz laesst sie fallen -- die Namen gehoeren zur alten. Ein Kinderkonto als Elternkonto wird verweigert, ein Name ueber 80 Zeichen auch. `choreops_approvers.parent_account_choices` liefert die Konten **mit ihrer id** (derselbe Kreis wie die Vorschlaege: Administratoren und die Eltern des Eintrags, ohne Kinder- und Systemkonten), `_link_view` zeigt die Tabelle. Die Belohnungsseite zeichnet unter dem Genehmiger der Zuordnung **eine Zeile pro Elternkonto** -- und zwar nur, wenn mehr als eines bestaetigen kann; sonst ist das eine Feld alles. Der Knopf *entfernen* leert eine Zeile, das gebaute Panel schickt die Tabelle dann ohne diesen Eintrag. `reward_links.py` haette die 400 Zeilen gesprengt: der Kind-Teil lebt in `reward_children.py`. | `logic/choreops_link.py`, `reward_children.py`, `reward_links.py`, `ws_rewards.py`, `ws_config.py`, `ws_config_view.py`, `choreops_approvers.py`, `frontend/src/panel-rewards.ts`, `frontend/src/panel-rewards-view.ts`, `frontend/src/panel-model.ts`, `frontend/src/panel-pages.ts`, `frontend/src/panel-strings-rewards.ts`, `frontend/src/panel-style.ts`, `translations/de.json`, `translations/en.json`, Tests, Doku | M |
+
+### 20.3 Leitplanken
+
+* **Ein Modell, zwei Schreibwege.** Panel und das Formular unter *Konfigurieren*
+  schreiben dieselbe Zuordnung; weil der Schluessel des Panels optional ist,
+  kann das Formular von ausserhalb nichts kaputt machen.
+* **Konto, nicht Name.** Die Tabelle adressiert das Home-Assistant-Konto des
+  Elternteils, denn ChoreOps prueft die Rechte am Konto
+  (`is_user_authorized_for_action`); der Name ist nur das, was in seinem
+  Protokoll steht (`choreops_report.actor_name`).
+* **Ein Kind ist kein Elternteil.** Das Konto eines Kindes wird in der Tabelle
+  verweigert -- dasselbe Kriterium wie im Eltern-Dialog (`child_account_ids`).
+* **JSON-sicher.** Was normalisiert wird, muss unveraendert zurueckzulesen sein;
+  der Test dreht die Daten durch `json.loads(json.dumps(...))`.
+* **Kein neuer Knopf.** Die Zeilen haengen am bestehenden *Speichern* des
+  Kind-Formulars, und ohne mehrere Elternkonten ist die Seite genau wie vorher.

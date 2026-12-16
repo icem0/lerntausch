@@ -3031,6 +3031,15 @@ function text2(value) {
 function names(value) {
   return Array.isArray(value) ? value.map(text2).filter((one) => one !== "") : [];
 }
+function storedTable(value) {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return {};
+  const table = {};
+  for (const [account, name] of Object.entries(value)) {
+    const approver = text2(name);
+    if (account.trim() !== "" && approver !== "") table[account.trim()] = approver;
+  }
+  return table;
+}
 function resolveRewardPage(document2) {
   var _a6, _b2, _c, _d, _e, _f, _g;
   const choreops = (_a6 = document2 == null ? void 0 : document2.choreops) != null ? _a6 : {};
@@ -3072,7 +3081,8 @@ function resolveRewardPage(document2) {
       name: text2(child.name) || id,
       entry: text2(link == null ? void 0 : link.choreops_entry_id),
       user: text2(link == null ? void 0 : link.user_name),
-      approver: text2(link == null ? void 0 : link.approver_name)
+      approver: text2(link == null ? void 0 : link.approver_name),
+      parentApprovers: storedTable(link == null ? void 0 : link.parent_approvers)
     };
   });
   const booking = new Set(items.filter((item2) => item2.choreopsReward).map((item2) => item2.privilege));
@@ -3083,7 +3093,16 @@ function resolveRewardPage(document2) {
   );
   const suggested = [].concat(...instances.map((one) => one.approvers), names(choreops.approver_suggestions));
   const approverSuggestions = suggested.filter((one, index, all) => all.indexOf(one) === index);
-  return { installed: choreops.installed === true, instances, items, children, bookingChildren, approverSuggestions };
+  const parentAccounts = (Array.isArray(choreops.parent_accounts) ? choreops.parent_accounts : []).map((one) => ({ id: text2(one.user_id), name: text2(one.name) || text2(one.user_id) })).filter((one) => one.id !== "");
+  return {
+    installed: choreops.installed === true,
+    instances,
+    items,
+    children,
+    bookingChildren,
+    approverSuggestions,
+    parentAccounts
+  };
 }
 function emptyRewards() {
   return { childForms: {}, busy: false };
@@ -3097,7 +3116,24 @@ function childForm(state, page, child) {
   const user = child.user || (instance == null ? void 0 : instance.users.find((one2) => one2.toLowerCase() === child.name.toLowerCase())) || "";
   const one = (instance == null ? void 0 : instance.approvers.length) === 1 ? instance.approvers[0] : "";
   const approver = child.approver || one || (page.approverSuggestions.length === 1 ? page.approverSuggestions[0] : "");
-  return { entry, user, approver };
+  return { entry, user, approver, parentApprovers: __spreadValues({}, child.parentApprovers) };
+}
+function perParentApprovers(page) {
+  return page.parentAccounts.length > 1;
+}
+function approverRows(page, form) {
+  const rows = new Map(page.parentAccounts.map((one) => [one.id, one]));
+  for (const account of Object.keys(form.parentApprovers))
+    if (!rows.has(account)) rows.set(account, { id: account, name: account });
+  return [...rows.values()];
+}
+function approverTable(form) {
+  const table = {};
+  for (const [account, name] of Object.entries(form.parentApprovers)) {
+    const approver = name.trim();
+    if (account !== "" && approver !== "") table[account] = approver;
+  }
+  return table;
 }
 function mark(target2) {
   target2.focus({ preventScroll: true });
@@ -3117,7 +3153,7 @@ var RewardEditor = class {
   }
   /** A button of the page. */
   action(action, element, ctx) {
-    var _a6, _b2, _c;
+    var _a6, _b2, _c, _d;
     const page = ctx.resolution.rewardPage;
     const privilege = (_a6 = element.dataset.privilege) != null ? _a6 : "";
     if (action === "r-new") {
@@ -3144,6 +3180,13 @@ var RewardEditor = class {
       const current = childForm(this.state, page, child);
       const next = __spreadProps(__spreadValues({}, current), { approver: (_c = element.dataset.name) != null ? _c : "" });
       this.set({ childForms: __spreadProps(__spreadValues({}, this.state.childForms), { [child.childId]: next }), error: void 0 });
+    } else if (action === "r-parent-remove") {
+      const child = page.children.find((one) => one.childId === element.dataset.child);
+      const account = (_d = element.dataset.account) != null ? _d : "";
+      if (!child || account === "") return;
+      const current = childForm(this.state, page, child);
+      const parentApprovers = __spreadProps(__spreadValues({}, current.parentApprovers), { [account]: "" });
+      this.set({ childForms: __spreadProps(__spreadValues({}, this.state.childForms), { [child.childId]: __spreadProps(__spreadValues({}, current), { parentApprovers }) }), error: void 0 });
     } else if (action === "r-goto-children") {
       const root = element.getRootNode();
       const target2 = root.querySelector("#rw-children");
@@ -3154,7 +3197,7 @@ var RewardEditor = class {
   }
   /** A field of the page changed. */
   input(field, target2, ctx) {
-    var _a6;
+    var _a6, _b2;
     const value = String((_a6 = target2.value) != null ? _a6 : "");
     const form = this.state.form;
     if (["privilege", "choreopsReward", "choreopsEntry", "cost"].includes(field)) {
@@ -3166,7 +3209,14 @@ var RewardEditor = class {
       if (!child) return;
       const key = field.slice("child-".length);
       const current = childForm(this.state, page, child);
-      const next = key === "entry" ? { entry: value, user: "", approver: "" } : __spreadProps(__spreadValues({}, current), { [key]: value });
+      if (key === "parent") {
+        const account = (_b2 = target2.dataset.account) != null ? _b2 : "";
+        if (account === "") return;
+        const parentApprovers = __spreadProps(__spreadValues({}, current.parentApprovers), { [account]: value });
+        this.state = __spreadProps(__spreadValues({}, this.state), { childForms: __spreadProps(__spreadValues({}, this.state.childForms), { [child.childId]: __spreadProps(__spreadValues({}, current), { parentApprovers }) }) });
+        return;
+      }
+      const next = key === "entry" ? { entry: value, user: "", approver: "", parentApprovers: {} } : __spreadProps(__spreadValues({}, current), { [key]: value });
       const childForms = __spreadProps(__spreadValues({}, this.state.childForms), { [child.childId]: next });
       if (key === "approver") this.state = __spreadProps(__spreadValues({}, this.state), { childForms });
       else this.set({ childForms });
@@ -3225,6 +3275,7 @@ var RewardEditor = class {
       approver_name: form.approver.trim()
     };
     if (form.entry) message.choreops_entry_id = form.entry;
+    if (perParentApprovers(page)) message.parent_approvers = approverTable(form);
     if (await this.call(ctx, message)) {
       const rest = __spreadValues({}, this.state.childForms);
       delete rest[childId];
@@ -3395,13 +3446,16 @@ function rewardRow(reward) {
   };
 }
 function linkRow(link) {
+  var _a6;
   const cost = optionalNumber(link.cost_override);
+  const parents = Object.entries((_a6 = link.parent_approvers) != null ? _a6 : {}).map(([account, name]) => [account.trim(), text4(name)]).filter(([account, name]) => account !== "" && name !== "").map(([account, name]) => `${account}: ${name}`).join("; ");
   return {
     child: text4(link.child_id),
     privilege: text4(link.privilege),
     user: text4(link.user_name),
     reward: text4(link.reward_name),
     approver: text4(link.approver_name),
+    parentApprovers: parents,
     cost: cost === void 0 ? "" : String(cost),
     bonus: text4(link.bonus_name)
   };
@@ -3581,6 +3635,9 @@ var REWARDS_DE = {
   rwNotConnected: "nicht verbunden",
   rwApprover: "Genehmiger",
   rwApproverNone: "Name eines Elternteils",
+  rwParentApprover: "Genehmiger f\xFCr %name%",
+  rwParentApproversHint: "Mehrere Elternkonten: Jeder Elternteil best\xE4tigt im eigenen ChoreOps-Namen. Leer und ohne eigenen Namen: der Genehmiger oben. ChoreOps pr\xFCft dabei auch dein Home Assistant-Konto.",
+  rwApproverRemove: "entfernen",
   rwConnect: "Speichern",
   rwConnected: "%name% ist mit ChoreOps verbunden.",
   rwMissingChild: "In LernTausch noch nicht mit ihrem ChoreOps-Konto verkn\xFCpft: %name%. In ChoreOps selbst ist daf\xFCr nichts zu tun: LernTausch muss nur einmal wissen, welches ChoreOps-Konto zu welchem Kind geh\xF6rt. Bis dahin bucht LernTausch f\xFCr diese Kinder nichts in ChoreOps. W\xE4hle unten unter \u201EKinder mit ChoreOps verbinden\u201C das ChoreOps-Konto und den Genehmiger und tippe auf Speichern.",
@@ -3625,6 +3682,9 @@ var REWARDS_EN = {
   rwNotConnected: "not connected",
   rwApprover: "Approver",
   rwApproverNone: "a parent's name",
+  rwParentApprover: "Approver for %name%",
+  rwParentApproversHint: "Several parent accounts: each parent confirms in their own ChoreOps name. Empty and with no name of its own: the approver above. ChoreOps also checks your Home Assistant account there.",
+  rwApproverRemove: "remove",
   rwConnect: "Save",
   rwConnected: "%name% is connected with ChoreOps.",
   rwMissingChild: "Not linked to their ChoreOps account in LernTausch yet: %name%. Nothing needs doing in ChoreOps itself: LernTausch only has to know once which ChoreOps account belongs to which child. Until then LernTausch books nothing in ChoreOps for these children. Below, under \u201CConnect children with ChoreOps\u201D, choose the ChoreOps account and the approver and tap Save.",
@@ -4288,7 +4348,7 @@ function renderLinks(links, view) {
         <td>${escapeHtml(link.privilege)}</td>
         <td>${escapeHtml(link.user)}</td>
         <td>${escapeHtml(link.reward)}</td>
-        <td>${escapeHtml(link.approver || strings.none)}</td>
+        <td>${escapeHtml(link.approver || strings.none)}${link.parentApprovers ? `<div class="muted small">${escapeHtml(link.parentApprovers)}</div>` : ""}</td>
         <td>${escapeHtml(link.cost || strings.none)}</td>
         <td>${escapeHtml(link.bonus || strings.none)}</td>
       </tr>`
@@ -4937,6 +4997,26 @@ function editor2(view, state) {
       </div>
     </div>`;
 }
+function approverCell(child, form, page, strings) {
+  const id = ` data-child="${esc2(child.childId)}"`;
+  const head = `<input type="text" maxlength="80" list="rw-approvers" data-reward="child-approver"${id} aria-label="${esc2(
+    strings.rwApprover
+  )}" placeholder="${esc2(strings.rwApproverNone)}" value="${esc2(form.approver)}">${page.approverSuggestions.map(
+    (name) => `<button class="plain small${name === form.approver ? " active" : ""}" data-action="r-approver"${id} data-name="${esc2(
+      name
+    )}">${esc2(name)}</button>`
+  ).join("")}`;
+  const rows = perParentApprovers(page) ? approverRows(page, form).map((account) => {
+    var _a6;
+    const name = (_a6 = form.parentApprovers[account.id]) != null ? _a6 : "";
+    return `<div class="approver-row">
+            <label>${esc2(fill(strings.rwParentApprover, { name: account.name }))}<input type="text" maxlength="80" list="rw-approvers" data-reward="child-parent"${id} data-account="${esc2(
+      account.id
+    )}" value="${esc2(name)}"></label>${name ? `<button class="plain small" data-action="r-parent-remove"${id} data-account="${esc2(account.id)}">${esc2(strings.rwApproverRemove)}</button>` : ""}
+          </div>`;
+  }).join("") : "";
+  return head + rows;
+}
 function childrenBlock(view, state) {
   const { strings } = view;
   const page = view.resolution.rewardPage;
@@ -4957,19 +5037,14 @@ function childrenBlock(view, state) {
       form.user,
       strings.rwNotConnected
     )}</select></td>
-        <td><input type="text" maxlength="80" list="rw-approvers" data-reward="child-approver"${id} aria-label="${esc2(
-      strings.rwApprover
-    )}" placeholder="${esc2(strings.rwApproverNone)}" value="${esc2(form.approver)}">${page.approverSuggestions.map(
-      (name) => `<button class="plain small${name === form.approver ? " active" : ""}" data-action="r-approver"${id} data-name="${esc2(
-        name
-      )}">${esc2(name)}</button>`
-    ).join("")}</td>
+        <td>${approverCell(child, form, page, strings)}</td>
         <td class="actions"><button class="plain small" data-action="r-connect"${id}${state.busy ? " disabled" : ""}>${esc2(
       strings.rwConnect
     )}</button></td>
       </tr>`;
   }).join("");
   const suggestions = page.approverSuggestions.map((one) => `<option value="${esc2(one)}"></option>`).join("");
+  const parents = perParentApprovers(page) ? `<p class="hint small">${esc2(strings.rwParentApproversHint)}</p>` : "";
   return `<section class="block" id="rw-children" tabindex="-1">
       <h2>${esc2(strings.rwChildrenTitle)}</h2>
       <p class="hint">${esc2(strings.rwChildrenHint)}</p>
@@ -4978,6 +5053,7 @@ function childrenBlock(view, state) {
         <thead><tr><th>${esc2(strings.child)}</th><th>${esc2(strings.rwUser)}</th><th>${esc2(strings.rwApprover)}</th><th></th></tr></thead>
         <tbody>${rows}</tbody>
       </table></div>
+      ${parents}
       <p class="hint small">${esc2(strings.rwApproverHint)}</p>
     </section>`;
 }
@@ -5085,6 +5161,10 @@ var PANEL_STYLE = `
      cannot scroll marks it instead -- a click with no answer looked broken. */
   #rw-children { scroll-margin-top: 12px; }
   #rw-children:focus { outline: none; }
+  /* One approver row of one parent account (v0.19.2): under the default, tight. */
+  .approver-row { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 0.85rem; }
+  .approver-row label { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .approver-row input { min-width: 120px; }
   #rw-children.mark { animation: rw-jump 1.6s ease-out 1; }
   @keyframes rw-jump {
     0%, 45% { border-color: var(--accent-color, var(--primary-color)); box-shadow: 0 0 0 3px var(--accent-color, var(--primary-color)); }

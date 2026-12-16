@@ -37,11 +37,13 @@ from custom_components.lerntausch.logic import (
     CHOREOPS_ENTRY_ID_KEY,
     CHOREOPS_SUBENTRY_TYPE,
     COST_OVERRIDE_KEY,
+    PARENT_APPROVERS_KEY,
     PRIVILEGE_KEY,
     REWARD_NAME_KEY,
     RULE_SUBENTRY_TYPE,
     USER_NAME_KEY,
     choreops_link_from_subentry,
+    normalise_choreops_link_data,
     state_to_json,
 )
 from custom_components.lerntausch.logic.choreops_link import APPROVER_NAME_KEY
@@ -574,6 +576,35 @@ def test_the_roundtrip_yields_the_same_mapping() -> None:
     expect(link.choreops_entry_id == "choreops-1", "the instance is kept")
     expect(link.user_name == "Anna", "the user is kept")
     expect(link.reward_name == "30 Min Bildschirmzeit", "the reward is kept")
+
+
+def test_the_approvers_per_parent_survive_the_storage() -> None:
+    """
+    The approvers of the parents are stored as a **mapping** (v0.19.2).
+
+    A subentry's data goes to storage as it is, so a normalised mapping must
+    be JSON-safe *and* readable again -- a list of pairs would be refused by
+    the reader, which expects a mapping.
+    """
+    data = normalise_choreops_link_data(
+        {
+            CHOREOPS_ENTRY_ID_KEY: "choreops-1",
+            USER_NAME_KEY: "Anna",
+            APPROVER_NAME_KEY: "Mama",
+            PARENT_APPROVERS_KEY: {"u-mom": "Mutter", "u-dad": "Vater"},
+        },
+    )
+    expect(isinstance(data[PARENT_APPROVERS_KEY], dict), "a mapping, not a list of pairs")
+    link = choreops_link_from_subentry("c1", json.loads(json.dumps(data)))
+    expect(
+        link.parent_approvers == (("u-dad", "Vater"), ("u-mom", "Mutter")),
+        "the table reads back, sorted by the account",
+    )
+    expect(link.approver_for("u-dad") == "Vater", "the deciding parent confirms in their own name")
+    expect(
+        link.approver_for("u-other") == "Mama",
+        "everybody else uses the approver of the mapping",
+    )
 
 
 def test_one_child_has_at_most_one_mapping() -> None:
