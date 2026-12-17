@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `0.19.2`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `0.19.3`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,6 +22,23 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
+- v0.19.3: **Die Übungen lassen sich wieder speichern, „Aufgabe stellen" auch.**
+  Das Löschen einer Aufgabe vergaß sie auch in den Übungen (`task_admin._forget_in_exercises`):
+  Eine Übung behielt die gelöschten Aufgaben und wurde beim Speichern mit
+  „unknown tasks [...]" abgelehnt. Die Runtime-Kopie einer Übung wird jetzt
+  beim Ableiten bereinigt wie die der Aufgabensätze
+  (`logic/exercises.reconcile_exercises`): Sie nennt nur noch Aufgaben, die der
+  Eintrag kennt, und eine Übung ohne Aufgabe wechselt auf den Filter — sonst
+  startet kein Lauf, und ein Eintrag mit Übung gibt einem Kind nur die Aufgaben
+  seiner Läufe. Das Speichern prüft gegen die Aufgaben des Zustands
+  (`exercise_admin._check_refs`) — dieselbe Liste, die die Seite anbietet. Die
+  Ablehnung des Angebots trägt ihren Text (`ServiceValidationError` statt
+  `ValueError`), und die Karten zeigen Fehler im Klartext
+  (`ui/base-element.ts` nutzt `card-model.errorMessage`). Das Neuladen nach
+  einem Schreibvorgang wartet einen Schritt im Ereignisloop
+  (`subentry_reload._schedule_reload`): Core setzt den Eintrag sonst neu auf,
+  während der Inhalt noch halb geschrieben ist. Echtes Home Assistant:
+  `tests/realha/scenario_content.py`.
 - v0.19.2: **Die Seite „Übungen" speichert wieder.** Ein Schreibvorgang des
   Panels lädt den Config-Eintrag neu (der Fortschritts-Sensor einer neuen Übung
   braucht eine neue Entität) — und in der Lücke, die das Neuladen lässt, war der

@@ -31,6 +31,7 @@ from custom_components.lerntausch.logic import (
     State,
     TaskResult,
 )
+from custom_components.lerntausch.logic.exercises import EXERCISE_SUBENTRY_TYPE
 from custom_components.lerntausch.logic.generators import generate_math_task
 from custom_components.lerntausch.services import register_services
 from custom_components.lerntausch.storage import async_save_state
@@ -44,6 +45,7 @@ from custom_components.lerntausch.websocket_api import (
     COMMANDS,
     register_commands,
 )
+from custom_components.lerntausch.ws_exercises import CMD_SAVE_EXERCISE
 from custom_components.lerntausch.ws_payload_filter import PermissionsRequired
 
 STATE = State(
@@ -135,6 +137,28 @@ def test_an_unknown_task_is_refused_and_nothing_is_deleted() -> None:
     with pytest.raises(ServiceValidationError, match="nope"):
         _ws(hass, ADMIN, CMD_DELETE_TASKS, task_ids=["rechnen-1", "nope"])
     expect(len(_ids(entry, TASK_SUBENTRY_TYPE)) == 3, "nothing deleted")
+
+
+def test_deleting_a_task_forgets_it_in_the_exercises() -> None:
+    """An exercise keeps the tasks that are there; one without any falls back."""
+    hass, entry, _coordinator = _setup()
+    _ws(hass, ADMIN, CMD_SAVE_EXERCISE, name="Mathe", source="tasks",
+        task_ids=["rechnen-1", "rechnen-2"], count=2, required=1, all_children=True)
+    result = _ws(hass, ADMIN, CMD_DELETE_TASKS, task_ids=["rechnen-1"])
+    expect(result["exercises_updated"] == ["uebung-mathe"], f"answer: {result}")
+    exercises = {
+        one.unique_id: dict(one.data)
+        for one in subentries_of(entry, EXERCISE_SUBENTRY_TYPE)
+    }
+    expect(exercises["uebung-mathe"]["task_ids"] == ["rechnen-2"], f"{exercises}")
+    _ws(hass, ADMIN, CMD_DELETE_TASKS, task_ids=["rechnen-2"])
+    exercises = {
+        one.unique_id: dict(one.data)
+        for one in subentries_of(entry, EXERCISE_SUBENTRY_TYPE)
+    }
+    expect(exercises["uebung-mathe"]["source"] == "filter", f"it falls back: {exercises}")
+    expect(exercises["uebung-mathe"]["task_ids"] == [], f"{exercises}")
+    expect(exercises["uebung-mathe"]["name"] == "Mathe", "the exercise stays")
 
 
 @pytest.mark.parametrize(

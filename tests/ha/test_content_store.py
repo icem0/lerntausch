@@ -134,6 +134,30 @@ def test_adding_and_removing_content_reloads_the_entry_once() -> None:
     expect(not remove_item(hass, entry, TASK_SUBENTRY_TYPE, "t9"), "a second removal finds none")
 
 
+def test_the_reload_of_a_write_waits_for_the_write() -> None:
+    """
+    The entry is set up again when the write is done -- not while it runs.
+
+    A write of the panel changes the content store in several steps (a task
+    goes, then the sets, then the exercises). Core starts the reload
+    eagerly: the entry would be set up again while the write is still
+    running, and the new coordinator would read a half-written content store.
+    The reload therefore waits one turn of the loop.
+    """
+    hass = HomeAssistant()
+    entry = _old_entry()
+    asyncio.run(async_setup_entry(hass, entry))
+
+    async def write() -> None:
+        """Write a task and let the loop run the tasks that wait for their turn."""
+        write_item(hass, entry, TASK_SUBENTRY_TYPE, "t9", _task(9), "9 + 9")
+        for _ in range(3):
+            await asyncio.sleep(0)
+
+    asyncio.run(write())
+    expect(hass.config_entries.reloads() == ["eid"], "the added task reloads")
+
+
 def test_the_reloading_entry_stays_answerable() -> None:
     """A write reloads the entry; a read in that window finds it all the same."""
     hass = HomeAssistant()

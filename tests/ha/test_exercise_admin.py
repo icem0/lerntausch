@@ -9,6 +9,7 @@ preview counts per child, and the document carries exercises, runs and rewards.
 from __future__ import annotations
 
 import asyncio
+from dataclasses import replace
 from itertools import count
 
 import pytest
@@ -25,6 +26,8 @@ from custom_components.lerntausch.logic import (
     CHILD_SUBENTRY_TYPE,
     RULE_SUBENTRY_TYPE,
     TASK_SUBENTRY_TYPE,
+    Task,
+    TaskKind,
 )
 from custom_components.lerntausch.reward_migration import migrate_rewards
 from custom_components.lerntausch.websocket_api import CMD_GET_CONFIG, register_commands
@@ -135,3 +138,31 @@ def test_a_wrong_exercise_is_refused_and_a_child_may_not_write() -> None:
     with pytest.raises(PermissionsRequired):
         _ws(hass, ANNA_USER, CMD_SAVE_EXERCISE, name="X")
     expect(not _data(entry, "exercise"), "nothing written")
+
+
+def test_an_exercise_may_name_a_task_the_state_holds() -> None:
+    """A task the entry keeps in its state is a task the parent may name."""
+    hass, entry, coordinator = _ready()
+    ghost = Task(task_id="ki-math-1-n01", kind=TaskKind.MATH,
+                 payload={"question": "1 + 1 = ?", "target": 2})
+    coordinator.state = replace(coordinator.state, tasks=(*coordinator.state.tasks, ghost))
+    saved = _ws(hass, ADMIN, CMD_SAVE_EXERCISE, name="Mathe", source="tasks",
+                task_ids=[ghost.task_id], count=1, required=1)
+    expect(saved["task_ids"] == [ghost.task_id], f"{saved}")
+
+
+def test_an_exercise_loses_the_tasks_the_entry_does_not_know() -> None:
+    """The document shows the exercise without the task that is gone."""
+    hass, entry, coordinator = _ready()
+    _ws(hass, ADMIN, CMD_SAVE_EXERCISE, name="Mathe", source="tasks",
+        task_ids=["t1", "t2"], count=2, required=1)
+    subentry = next(one for one in entry.subentries.values() if one.unique_id == "t2")
+    hass.config_entries.async_remove_subentry(entry, subentry.subentry_id)
+    asyncio.run(coordinator.async_update(entry))
+    config = _ws(hass, ADMIN, CMD_GET_CONFIG)
+    expect(config["exercises"][0]["task_ids"] == ["t1"], f"{config['exercises']}")
+    expect(config["exercises"][0]["source"] == "tasks", "the source stays")
+    # The page saves what the document shows: that works.
+    saved = _ws(hass, ADMIN, CMD_SAVE_EXERCISE, exercise_id="uebung-mathe", name="Mathe",
+                source="tasks", task_ids=["t1"], count=1, required=1)
+    expect(saved["task_ids"] == ["t1"], f"{saved}")

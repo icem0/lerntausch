@@ -12,7 +12,7 @@
  * and re-renders only its own container, so typing never loses the caret.
  */
 
-import { escapeHtml } from "./card-model";
+import { errorMessage, escapeHtml } from "./card-model";
 import { fill } from "./panel-labels";
 import type { PanelHass } from "./panel-model";
 import type { PanelStrings } from "./panel-strings";
@@ -104,10 +104,7 @@ export function summaryText(summary: ImportSummary, strings: PanelStrings): stri
 
 /** The text of a refusal: the backend lists every problem of the document. */
 export function errorText(error: unknown): string {
-  if (error && typeof error === "object" && "message" in error) {
-    return String((error as { message: unknown }).message);
-  }
-  return String(error);
+  return errorMessage(error);
 }
 
 /** The markup of the exchange block. */

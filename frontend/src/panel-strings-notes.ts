@@ -35,6 +35,7 @@ export interface NoteStrings {
   notePrunedRuntimeOfDroppedChildren: string;
   noteRuleTaskIdsWithoutTask: string;
   noteDroppedRuleWithoutKnownTasks: string;
+  noteExerciseTaskIdsWithoutTask: string;
   noteUnreadableTaskSets: string;
   noteUnreadableExercises: string;
   noteParentWithoutParentRights: string;
@@ -78,6 +79,8 @@ export const NOTES_DE: NoteStrings = {
   notePrunedRuntimeOfDroppedChildren: "Offene Aufgaben und Ergebnisse gelöschter Kinder wurden aufgeräumt.",
   noteRuleTaskIdsWithoutTask: "Eine Regel nannte gelöschte Aufgaben; sie wurden entfernt: %detail%",
   noteDroppedRuleWithoutKnownTasks: "Eine Regel ohne vorhandene Aufgaben wurde entfernt: %detail%",
+  noteExerciseTaskIdsWithoutTask:
+    "Eine Übung nannte gelöschte Aufgaben; sie wurden entfernt: %detail%",
   noteUnreadableTaskSets: "Die Aufgabensätze konnten nicht gelesen werden: %detail%",
   noteUnreadableExercises: "Die Übungen konnten nicht gelesen werden: %detail%",
   noteParentWithoutParentRights:
@@ -119,6 +122,8 @@ export const NOTES_EN: NoteStrings = {
   notePrunedRuntimeOfDroppedChildren: "Open tasks and results of deleted children were cleaned up.",
   noteRuleTaskIdsWithoutTask: "A rule named deleted tasks; they were removed: %detail%",
   noteDroppedRuleWithoutKnownTasks: "A rule without existing tasks was removed: %detail%",
+  noteExerciseTaskIdsWithoutTask:
+    "An exercise named deleted tasks; they were removed: %detail%",
   noteUnreadableTaskSets: "The task sets could not be read: %detail%",
   noteUnreadableExercises: "The exercises could not be read: %detail%",
   noteParentWithoutParentRights:

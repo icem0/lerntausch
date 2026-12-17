@@ -40,6 +40,32 @@ function hassWith(doc: DashboardDocument): { hass: Hass; sent: unknown[] } {
   return { hass, sent };
 }
 
+/**
+ * A `hass` whose offer is refused: Home Assistant answers a refused command
+ * with an **object** (``code`` and ``message``), not with an error.
+ */
+function hassWithRefusedOffer(
+  doc: DashboardDocument,
+  message: string,
+): { hass: Hass; sent: unknown[] } {
+  const sent: unknown[] = [];
+  const hass: Hass = {
+    states: {},
+    language: "de",
+    callWS: async <T>(request: Record<string, unknown>): Promise<T> => {
+      sent.push(request);
+      if (request.type === "lerntausch/offer_challenge") {
+        throw { code: "home_assistant_error", message };
+      }
+      return doc as unknown as T;
+    },
+    connection: {
+      subscribeMessage: async () => () => undefined,
+    },
+  };
+  return { hass, sent };
+}
+
 /** The document of a parent with one waiting answer. */
 function parentDocument(overrides: Partial<DashboardDocument> = {}): DashboardDocument {
   return {
@@ -146,5 +172,28 @@ describe("the card of the parent (AP91)", () => {
   it("says that it is for parents when the account is no parent", async () => {
     const { markup } = await render(parentDocument({ role: "child" }));
     expect(markup).toContain("Diese Karte ist für Elternkonten.");
+  });
+
+  it("shows the refusal of the offer in words", async () => {
+    const card = document.createElement("lerntausch-parent-card") as LernTauschParentCard;
+    document.body.appendChild(card);
+    card.setConfig({});
+    const { hass } = hassWithRefusedOffer(
+      parentDocument(),
+      "offer_challenge: child 'ada' produced no new challenge",
+    );
+    card.hass = hass;
+    await card.updateComplete;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await card.updateComplete;
+    const buttons = card.shadowRoot?.querySelectorAll<HTMLButtonElement>("button") || [];
+    const offer = Array.from(buttons).find((one) => one.textContent?.includes("Aufgabe stellen"));
+    expect(offer).toBeTruthy();
+    offer?.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await card.updateComplete;
+    const markup = text(card.shadowRoot?.innerHTML || "");
+    expect(markup).toContain("offer_challenge: child 'ada' produced no new challenge");
+    expect(markup).not.toContain("[object Object]");
   });
 });

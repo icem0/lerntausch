@@ -18,6 +18,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from homeassistant.exceptions import ServiceValidationError
+
 from .logic import Workflow
 from .services_target import resolve_child_id, resolve_coordinator
 
@@ -67,20 +69,28 @@ async def svc_offer_challenge(
     child_id = resolve_child_id(hass, str(call_data["child_id"]))
     before_ids = {challenge.challenge_id for challenge in coordinator.state.challenges}
     before = coordinator.state
-    offered = Workflow().start_challenge(
-        before,
-        child_id,
-        now,
-        seed=_seed_of(call_data),
-        # The entry's own budgets and its history window: without them
-        # the action ignored both the rule's values and the Options dialog.
-        budgets=coordinator.budgets(),
-        history_days=coordinator.history_days(),
-    )
+    try:
+        offered = Workflow().start_challenge(
+            before,
+            child_id,
+            now,
+            seed=_seed_of(call_data),
+            # The entry's own budgets and its history window: without them
+            # the action ignored both the rule's values and the Options dialog.
+            budgets=coordinator.budgets(),
+            history_days=coordinator.history_days(),
+        )
+    except ValueError as err:
+        # The refusals of the workflow are the answer to the parent: they say
+        # why the child gets no task (locked out, a task is already open, no
+        # exercise task right now). Home Assistant hides the message of an
+        # unknown error -- the card would show "unknown_error" and nothing
+        # else -- so the refusal becomes a service error that keeps its text.
+        raise ServiceValidationError(str(err)) from err
     fresh = [c for c in offered.challenges if c.challenge_id not in before_ids]
     if not fresh:
         msg = f"offer_challenge: child {child_id!r} produced no new challenge"
-        raise ValueError(msg)
+        raise ServiceValidationError(msg)
     coordinator.state = offered
     await coordinator.async_save()
     # An offer may close the window of a task that ran out of time
@@ -103,8 +113,15 @@ async def svc_submit_answer(
     """
     coordinator = resolve_coordinator(hass, call_data)
     now = _now_of(call_data, coordinator)
-    await coordinator.async_submit_answer(
-        str(call_data["challenge_id"]),
-        call_data["answer"],
-        now,
-    )
+    try:
+        await coordinator.async_submit_answer(
+            str(call_data["challenge_id"]),
+            call_data["answer"],
+            now,
+        )
+    except ValueError as err:
+        # The refusals of the workflow are the answer to the child: they say
+        # why the answer was not graded (an unknown challenge, one that is
+        # already resolved, one whose window closed). Home Assistant hides the
+        # message of an unknown error, so the refusal keeps its text here.
+        raise ServiceValidationError(str(err)) from err

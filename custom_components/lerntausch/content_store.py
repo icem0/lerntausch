@@ -37,6 +37,7 @@ __all__ = [
     "CONTENT_TYPES",
     "ContentItem",
     "all_unique_ids",
+    "content_records",
     "content_signature",
     "item_count",
     "migrate_content",
@@ -136,6 +137,20 @@ def content_signature(entry: ConfigEntry) -> frozenset[str]:
         f"{kind}:{uid}" for kind, records in _content(entry).items() for uid in records
     }
     return frozenset(entry.subentries) | stored
+
+
+def content_records(entry: ConfigEntry) -> frozenset[str]:
+    """
+    Return the ids of the stored records -- the content of the entry, without the subentries.
+
+    The reload that follows a write of the content waits for the write to be
+    done (:mod:`custom_components.lerntausch.subentry_reload`): a write changes
+    the content store in several steps, and the entry must not be set up again
+    while it is half written.
+    """
+    return frozenset(
+        f"{kind}:{uid}" for kind, records in _content(entry).items() for uid in records
+    )
 
 
 def _save(

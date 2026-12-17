@@ -27,6 +27,7 @@ from custom_components.lerntausch.logic.exercises import (
     exercise_id_for_name,
     exercise_to_subentry,
     normalise_exercise_data,
+    reconcile_exercises,
 )
 from custom_components.lerntausch.logic.models import state_from_json, state_to_json
 
@@ -150,3 +151,22 @@ def test_again_starts_a_new_run_with_fresh_tasks_first() -> None:
     first, second = nxt.exercise_runs
     expect(not set(first.task_ids) & set(second.task_ids), f"fresh: {first} {second}")
     expect(replace(second, task_ids=()).status == "open", "open")
+
+
+def test_an_exercise_loses_the_tasks_the_entry_does_not_know() -> None:
+    """A task that is gone leaves the exercise; one without any task falls back."""
+    exercise = exercise_from_subentry(
+        "uebung-mathe",
+        {"name": "Mathe", "source": "tasks", "task_ids": ["t1", "t2", "t3"], "count": 3,
+         "required": 2, "all_children": True, "reward": "Tablet"},
+    )
+    kept, notes = reconcile_exercises([exercise], {"t1", "t2"})
+    expect(kept[0].task_ids == ("t1", "t2"), f"the tasks that are there: {kept[0]}")
+    expect(kept[0].source == "tasks" and kept[0].reward == "Tablet", "the rest stays")
+    expect(notes == ["exercise_task_ids_without_task: uebung-mathe: ['t3']"], f"{notes}")
+    empty, notes = reconcile_exercises([exercise], {"t9"})
+    expect(empty[0].source == "filter" and empty[0].task_ids == (), f"{empty[0]}")
+    expect(empty[0].name == "Mathe" and empty[0].count == 3, "the exercise stays")
+    expect(len(notes) == 1, f"{notes}")
+    untouched, notes = reconcile_exercises([exercise], {"t1", "t2", "t3"})
+    expect(untouched == (exercise,) and not notes, "nothing to repair")

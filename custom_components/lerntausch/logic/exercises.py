@@ -31,7 +31,7 @@ id, ``uebung-<slug>``). The coordinator copies the exercises into
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 from .exercise_periods import parse_clock, parse_day
@@ -40,7 +40,7 @@ from .task_sets import set_id_for_name
 from .validation import validate_text
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping
+    from collections.abc import Container, Iterable, Mapping
 
 __all__ = [
     "EXERCISE_SUBENTRY_TYPE",
@@ -53,6 +53,7 @@ __all__ = [
     "exercise_to_subentry",
     "exercises_from_subentries",
     "normalise_exercise_data",
+    "reconcile_exercises",
 ]
 
 EXERCISE_SUBENTRY_TYPE = "exercise"
@@ -209,6 +210,43 @@ def exercises_from_subentries(pairs: Iterable[tuple[object, object]]) -> tuple[E
     exercises = tuple(exercise_from_subentry(key, data) for key, data in pairs)
     _require_unique("exercise unique_id", tuple(one.exercise_id for one in exercises))
     return exercises
+
+
+def reconcile_exercises(
+    exercises: Iterable[Exercise],
+    known_task_ids: Container[str],
+) -> tuple[tuple[Exercise, ...], list[str]]:
+    """
+    Return the exercises with the tasks the entry does not know any more left out.
+
+    An exercise of fixed tasks names its tasks by id. A task the entry does not
+    know -- it was deleted, or it was never configured -- cannot be drawn, so
+    the runtime copy leaves it out, the way the task sets leave out a task that
+    is gone. An exercise left without any task could not start at all, so it
+    falls back to the **filter** source: it keeps its name, its quota and its
+    reward and draws the tasks that reach the child.
+
+    Every step is a named note, the shape the repair summary uses.
+    """
+    kept: list[Exercise] = []
+    notes: list[str] = []
+    for exercise in exercises:
+        if exercise.source != "tasks":
+            kept.append(exercise)
+            continue
+        unknown = [task_id for task_id in exercise.task_ids if task_id not in known_task_ids]
+        if not unknown:
+            kept.append(exercise)
+            continue
+        task_ids = tuple(task_id for task_id in exercise.task_ids if task_id in known_task_ids)
+        if task_ids:
+            kept.append(replace(exercise, task_ids=task_ids))
+        else:
+            kept.append(replace(exercise, source="filter", task_ids=()))
+        notes.append(
+            f"exercise_task_ids_without_task: {exercise.exercise_id}: {sorted(unknown)}"
+        )
+    return tuple(kept), notes
 
 
 def exercise_to_subentry(exercise: Exercise) -> dict[str, object]:

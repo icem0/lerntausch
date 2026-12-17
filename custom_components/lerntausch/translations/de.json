@@ -1245,6 +1245,7 @@
         "note_pruned_runtime_of_dropped_children": "Offene Aufgaben und Ergebnisse gelöschter Kinder wurden aufgeräumt.",
         "note_rule_task_ids_without_task": "Eine Regel nannte gelöschte Aufgaben; sie wurden entfernt: %detail%",
         "note_dropped_rule_without_known_tasks": "Eine Regel ohne vorhandene Aufgaben wurde entfernt: %detail%",
+        "note_exercise_task_ids_without_task": "Eine Übung nannte gelöschte Aufgaben; sie wurden entfernt: %detail%",
         "note_unreadable_task_sets": "Die Aufgabensätze konnten nicht gelesen werden: %detail%",
         "note_unreadable_exercises": "Die Übungen konnten nicht gelesen werden: %detail%",
         "note_parent_without_parent_rights": "Diese Elternkonten haben keine Elternrechte (weder Administrator noch Genehmiger): %detail%",

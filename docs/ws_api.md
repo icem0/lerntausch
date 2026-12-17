@@ -389,12 +389,15 @@ The task management of the panel; all three are **parent-only**.
 
 | Command | Fields | Answer |
 | --- | --- | --- |
-| `lerntausch/delete_tasks` | `task_ids` (one or more), `config_entry_id` | `deleted`, `rules_updated`, `rules_removed` (privileges of rules left without a task) |
+| `lerntausch/delete_tasks` | `task_ids` (one or more), `config_entry_id` | `deleted`, `rules_updated`, `rules_removed` (privileges of rules left without a task), `exercises_updated` (v0.19.3: the exercises that lost a task) |
 | `lerntausch/save_task_set` | `set_id` (absent: a new set), `name`, `enabled`, `all_children` (v0.16.0), `child_ids`, `match_grade` (v0.16.0), `task_ids` (replace), `add_task_ids`, `remove_task_ids`, `config_entry_id` | `set_id`, `name`, `enabled`, `all_children`, `child_ids`, `match_grade`, `task_ids` |
 | `lerntausch/delete_task_set` | `set_id`, `config_entry_id` | `set_id` |
 | `lerntausch/save_child_plan` (v0.16.0) | `child_id`, `hide_task_ids`, `show_task_ids`, `generate_math`, `config_entry_id` | `child_id`, `exceptions`, `generate_math` |
 
-Deleting a task also drops it from every rule, task set and child filter. Since
+Deleting a task also drops it from every rule, task set and child filter --
+and since **v0.19.3** from every exercise: an exercise of fixed tasks keeps the
+tasks that are there, an exercise left without any task switches to the filter
+source (it keeps its name, its quota and its reward). Since
 v0.14.1 `delete_tasks` also takes a task the entry holds outside any subentry
 (a calculation the generator built, `math:g…`): it leaves the stored state with
 its open challenges and results. A task of kind `math` carries the `subject`
@@ -457,6 +460,13 @@ allow one pass per period (it begins at `period_time` every day, on
 `period_weekday`, or on `period_day`; Home Assistant's time zone); an open run
 whose period or dates ran out gets the status `expired` (neither passed nor
 failed). The last 30 finished runs per child and exercise are kept.
+
+**The tasks of an exercise (v0.19.3):** `save_exercise` refuses a `task_ids`
+the entry does not know — the tasks of the **state**, the same list the page
+offers in its picker (a task the entry only holds in its state, because a child
+answered it, is a task the page offers). The runtime copy of an exercise is
+cleaned up like the one of a task set: it names only the tasks the entry knows,
+and an exercise left without any task switches to the filter source.
 
 `get_config` carries `exercises` (the fields above plus `available: {child_id:
 matching tasks}`) and per child `runs` (newest first: `run_id`, `exercise_id`,
