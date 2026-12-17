@@ -1,6 +1,6 @@
 /*! LernTausch dashboard module -- built from frontend/src by tsup.
- * Version 0.19.4: the integration registers it as
- * /lerntausch/frontend/lerntausch-cards.js?v=0.19.4, and that query is the
+ * Version 0.19.5: the integration registers it as
+ * /lerntausch/frontend/lerntausch-cards.js?v=0.19.5, and that query is the
  * cache handle, since the file is served with long-lived cache headers. */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -25,7 +25,7 @@ var __spreadProps = (a3, b3) => __defProps(a3, __getOwnPropDescs(b3));
 // src/card-model.ts
 var CARD_TYPE = "lerntausch-cards";
 var DOMAIN = "lerntausch";
-var MODULE_VERSION = "0.19.4";
+var MODULE_VERSION = "0.19.5";
 function escapeHtml(value) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
@@ -4502,7 +4502,7 @@ function exerciseFields(form) {
     name: form.name.trim(),
     enabled: form.enabled,
     source: form.source,
-    task_ids: form.taskIds,
+    task_ids: form.source === "tasks" ? form.taskIds : [],
     filter_subject: form.filterSubject,
     filter_grade: grade === "" ? null : whole(grade),
     filter_tags: form.filterTags.split(",").map((one) => one.trim()).filter((one) => one !== ""),

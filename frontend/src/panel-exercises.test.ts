@@ -8,6 +8,8 @@ import { describe, expect, it } from "vitest";
 import { errorMessage } from "./card-model";
 import { type PanelHass, resolvePanel } from "./panel-model";
 import {
+  exerciseForm,
+  exerciseFields,
   CMD_DELETE_EXERCISE,
   CMD_PREVIEW_EXERCISE,
   CMD_RESET_EXERCISE_RUN,
@@ -242,5 +244,13 @@ describe("the exercises page", () => {
     expect(errorMessage({ code: "unknown_error" })).toBe("unknown_error");
     expect(errorMessage(new Error("boom"))).toBe("boom");
     expect(errorMessage("boom")).toBe("boom");
+  });
+});
+
+describe("the tasks of a filter exercise", () => {
+  it("are not sent: switching to the filter leaves no hidden task list", () => {
+    const form = { ...exerciseForm(), name: "Brüche", source: "tasks" as const, taskIds: ["ki-math-1-n01"] };
+    expect(exerciseFields(form).task_ids).toEqual(["ki-math-1-n01"]);
+    expect(exerciseFields({ ...form, source: "filter" }).task_ids).toEqual([]);
   });
 });

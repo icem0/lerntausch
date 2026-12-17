@@ -196,3 +196,28 @@ def test_an_update_never_shows_the_stored_state() -> None:
     coordinator._apply_parents = watching  # type: ignore[method-assign]  # noqa: SLF001
     asyncio.run(coordinator.async_update(entry))
     expect(seen and "neu" in seen[0], f"the state during the update: {seen}")
+
+
+def test_a_filter_exercise_carries_no_hidden_tasks() -> None:
+    """
+    The tasks a filter exercise kept from before do not block its save.
+
+    The form kept the ticked tasks when the source changed to the filter, and
+    the exercise stored them unseen. Once those tasks were deleted, every save
+    of the page was refused with "unknown tasks [...]".
+    """
+    hass, entry, coordinator = _ready()
+    gone = ["ki-math-261214205525-n01", "ki-math-261215124011-n03"]
+    _add(hass, entry, "exercise", "uebung-brueche",
+         {"name": "Brüche und Einheiten", "source": "filter", "filter_subject": "math",
+          "task_ids": gone, "count": 5, "required": 4, "repeat": "again"})
+    asyncio.run(coordinator.async_update(entry))
+    shown = _ws(hass, ADMIN, CMD_GET_CONFIG)["exercises"][0]
+    expect(shown["task_ids"] == [], f"the document shows no hidden tasks: {shown}")
+    # The page of v0.19.4 still sends what the form held: that saves too.
+    keys = ("name", "enabled", "source", "filter_subject", "count", "required",
+            "all_children", "child_ids", "reward", "repeat")
+    saved = _ws(hass, ADMIN, CMD_SAVE_EXERCISE, exercise_id="uebung-brueche",
+                task_ids=gone, **{key: shown[key] for key in keys})
+    expect(saved["task_ids"] == [] and saved["source"] == "filter", f"{saved}")
+    expect(_data(entry, "exercise")["uebung-brueche"]["task_ids"] == [], "stored without them")

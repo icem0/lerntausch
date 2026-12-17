@@ -163,11 +163,7 @@ def normalise_exercise_data(value: object) -> dict[str, object]:
         number = mapping.get(key)
         data[key] = None if number is None else _int(number, key, low, high)
     count = _int(mapping.get("count", 10), "count", 1, MAX_EXERCISE_COUNT)
-    if data["source"] == "tasks":
-        if not data["task_ids"]:
-            msg = "task_ids: an exercise of fixed tasks needs at least one task"
-            raise ValueError(msg)
-        count = min(count, len(data["task_ids"]))  # type: ignore[arg-type]
+    count = _source_count(data, count)
     data["count"] = count
     data["required"] = _int(mapping.get("required", count), "required", 1, count)
     data["repeat"] = _choice(mapping.get("repeat", "once"), "repeat", REPEAT_MODES)
@@ -175,6 +171,24 @@ def normalise_exercise_data(value: object) -> dict[str, object]:
     data["retry_minutes"] = _int(retry, "retry_minutes", 0, MAX_RETRY_MINUTES)
     _period(mapping, data)
     return data
+
+
+def _source_count(data: dict[str, object], count: int) -> int:
+    """
+    Settle the task list of the source; return the count it allows.
+
+    A filter exercise has **no** task list. The form kept the ticked tasks when
+    the source changed to the filter, and the exercise carried them unseen:
+    once those tasks were deleted, every save was refused as "unknown tasks".
+    """
+    if data["source"] != "tasks":
+        data["task_ids"] = []
+        return count
+    task_ids = data["task_ids"]
+    if not isinstance(task_ids, list) or not task_ids:
+        msg = "task_ids: an exercise of fixed tasks needs at least one task"
+        raise ValueError(msg)
+    return min(count, len(task_ids))
 
 
 def _period(mapping: Mapping[str, object], data: dict[str, object]) -> None:

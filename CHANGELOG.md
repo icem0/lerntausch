@@ -8,6 +8,20 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
 
 ## [Unreleased]
 
+## [0.19.5] - 2026-12-17
+
+### Behoben
+
+- **„unknown tasks“ beim Speichern einer Übung, die echte Ursache.** Eine Übung,
+  die von festen Aufgaben auf den Filter umgestellt wurde, behielt ihre alte
+  Aufgabenliste unsichtbar: Das Formular leerte sie beim Umschalten nicht, das
+  Backend speicherte sie mit, und die Bereinigung von v0.19.3 fasst nur Übungen
+  mit festen Aufgaben an. Waren diese Aufgaben inzwischen gelöscht, lehnte jedes
+  Speichern der Übung mit „unknown tasks [...]“ ab — obwohl die Seite gar keine
+  festen Aufgaben zeigte. Jetzt hat eine Filter-Übung keine Aufgabenliste: Das
+  Backend verwirft sie beim Speichern und beim Laden, die Seite schickt sie nur
+  bei festen Aufgaben mit. Bestehende Übungen werden ohne Zutun bereinigt.
+
 ## [0.19.4] - 2026-12-17
 
 ### Behoben
