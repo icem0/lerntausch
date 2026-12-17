@@ -37,6 +37,7 @@ from .const import (
     NOTIFICATION_KINDS_PARENT,
     NOTIFY_TAG_PREFIX,
 )
+from .logic.approvals import pending_approvals
 from .logic.workflow_phases import child_locked, is_expired, is_expiry_miss
 from .status_views import entity_status_view
 from .texts import clock_time
@@ -300,11 +301,17 @@ def parent_facing_notes(
     ``notify_allowed`` of :mod:`custom_components.lerntausch.logic.options`, and
     neither a switch nor a Ruhefenster may hide a fact from the workflow itself
     (**§13.4**'s Leitplanken).
+
+    The **approval** note is the one of the four that names a **task of the
+    parents**: it exists while an answer waits for a confirmation
+    (:func:`custom_components.lerntausch.logic.approvals.pending_approvals`) --
+    the request every parent of the entry may answer (AP101). A repair note
+    counts as news too: it is something a parent has to look at.
     """
     closed = _window_closed(state, now)
     news = {
         "answered": bool(state.results),
-        "approval": _approver_has_news(state, now, repair_issues),
+        "approval": bool(pending_approvals(state)) or bool(repair_issues),
         "expired": closed,
         "lockout": any(child_locked(child, now) for child in state.children),
     }

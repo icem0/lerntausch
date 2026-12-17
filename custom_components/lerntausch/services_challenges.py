@@ -21,7 +21,8 @@ from typing import TYPE_CHECKING
 from homeassistant.exceptions import ServiceValidationError
 
 from .logic import Workflow
-from .services_target import resolve_child_id, resolve_coordinator
+from .notify_helper import push_approval_notifications
+from .services_target import resolve_child_id, resolve_coordinator, resolve_entry
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -110,9 +111,14 @@ async def svc_submit_answer(
     This is the one action a **child** may call -- for their own open
     challenge; the owner check is in front of this handler, the
     WebSocket path has the same one on the connection's user.
+
+    A correct answer that waits for a confirmation is told to **every** parent
+    of the entry (AP101): the parents are the ones who may confirm, and each
+    of them gets the request -- there is no approver to name.
     """
-    coordinator = resolve_coordinator(hass, call_data)
+    entry_id, coordinator = resolve_entry(hass, call_data)
     now = _now_of(call_data, coordinator)
+    before = coordinator.state
     try:
         await coordinator.async_submit_answer(
             str(call_data["challenge_id"]),
@@ -125,3 +131,4 @@ async def svc_submit_answer(
         # already resolved, one whose window closed). Home Assistant hides the
         # message of an unknown error, so the refusal keeps its text here.
         raise ServiceValidationError(str(err)) from err
+    await push_approval_notifications(hass, entry_id, before, coordinator.state, now)

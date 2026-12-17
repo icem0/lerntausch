@@ -159,7 +159,6 @@ def _link_data(**overrides: object) -> dict[str, object]:
         "privilege": PRIVILEGE,
         "user_name": USER_NAME,
         "reward_name": REWARD_NAME,
-        "approver_name": APPROVER_NAME,
         "cost_override": None,
         "bonus_name": None,
     }
@@ -333,7 +332,7 @@ def test_the_approval_reports_the_reward_to_choreops() -> None:
     _name, data, context = calls.of("approve_reward")[0]
     expect(data["user_name"] == USER_NAME, "the ChoreOps user is named")
     expect(data["reward_name"] == REWARD_NAME, "the ChoreOps reward is named")
-    expect(data["approver_name"] == APPROVER_NAME, "the ChoreOps approver is named")
+    expect(data["approver_name"] == ADMIN.name, "the deciding parent is named")
     expect(
         data["config_entry_id"] == CHOREOPS_ENTRY_ID,
         "the call names the ChoreOps instance",
@@ -377,7 +376,7 @@ def test_the_refusal_reports_the_reward_to_choreops() -> None:
     _name, data, context = calls.of("disapprove_reward")[0]
     expect(data["user_name"] == USER_NAME, "the ChoreOps user is named")
     expect(data["reward_name"] == REWARD_NAME, "the ChoreOps reward is named")
-    expect(data["approver_name"] == APPROVER_NAME, "the ChoreOps approver is named")
+    expect(data["approver_name"] == ADMIN.name, "the deciding parent is named")
     expect(context.user_id == ADMIN.id, "the call carries the context of the parent")
 
 
@@ -403,7 +402,10 @@ def test_the_expiry_reports_the_reward_to_choreops() -> None:
     expect(calls.names() == ["disapprove_reward"], "the reward was refused")
     _name, data, _context = calls.of("disapprove_reward")[0]
     expect(data["reward_name"] == REWARD_NAME, "the ChoreOps reward is named")
-    expect(data["approver_name"] == APPROVER_NAME, "the ChoreOps approver is named")
+    expect(
+        data["approver_name"] == "LernTausch",
+        "without a deciding account the bridge names itself",
+    )
 
 
 def test_a_failing_choreops_call_is_a_repair_note() -> None:
@@ -426,10 +428,10 @@ def test_a_failing_choreops_call_is_a_repair_note() -> None:
     expect(len(calls.calls) == 1, "the call was tried once")
 
 
-def test_without_an_approver_the_deciding_parent_is_named() -> None:
-    """No mapped approver: the call still runs and names the deciding account."""
+def test_the_deciding_parent_is_named() -> None:
+    """AP101: the call names the deciding Home Assistant account."""
     hass = HomeAssistant()
-    coordinator, calls, entity_id = _setup(hass, link=_link_data(approver_name=None))
+    coordinator, calls, entity_id = _setup(hass)
     _set_state(hass, entity_id, "requested")
     challenge_id = coordinator.state.challenges[0].challenge_id
     _answer(hass, coordinator, challenge_id)
@@ -447,7 +449,7 @@ def test_without_an_approver_the_deciding_parent_is_named() -> None:
 def test_an_expiry_without_an_approver_names_the_bridge() -> None:
     """Nobody decided the expiry: the label falls back to the bridge's name."""
     hass = HomeAssistant()
-    coordinator, calls, entity_id = _setup(hass, link=_link_data(approver_name=None))
+    coordinator, calls, entity_id = _setup(hass)
     _set_state(hass, entity_id, "requested")
     challenge_id = coordinator.state.challenges[0].challenge_id
     with pytest.raises(ServiceValidationError, match="expired"):

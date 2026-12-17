@@ -80,10 +80,6 @@ export const PANEL_STYLE = `
      cannot scroll marks it instead -- a click with no answer looked broken. */
   #rw-children { scroll-margin-top: 12px; }
   #rw-children:focus { outline: none; }
-  /* One approver row of one parent account (v0.19.2): under the default, tight. */
-  .approver-row { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 0.85rem; }
-  .approver-row label { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-  .approver-row input { min-width: 120px; }
   #rw-children.mark { animation: rw-jump 1.6s ease-out 1; }
   @keyframes rw-jump {
     0%, 45% { border-color: var(--accent-color, var(--primary-color)); box-shadow: 0 0 0 3px var(--accent-color, var(--primary-color)); }

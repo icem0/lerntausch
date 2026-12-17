@@ -156,9 +156,6 @@ export function renderLinks(links: PanelLinkRow[], view: PanelViewState): string
         <td>${escapeHtml(link.privilege)}</td>
         <td>${escapeHtml(link.user)}</td>
         <td>${escapeHtml(link.reward)}</td>
-        <td>${escapeHtml(link.approver || strings.none)}${
-          link.parentApprovers ? `<div class="muted small">${escapeHtml(link.parentApprovers)}</div>` : ""
-        }</td>
         <td>${escapeHtml(link.cost || strings.none)}</td>
         <td>${escapeHtml(link.bonus || strings.none)}</td>
       </tr>`,
@@ -172,11 +169,10 @@ export function renderLinks(links: PanelLinkRow[], view: PanelViewState): string
           <th>${escapeHtml(strings.privilege)}</th>
           <th>${escapeHtml(strings.choreopsUser)}</th>
           <th>${escapeHtml(strings.choreopsReward)}</th>
-          <th>${escapeHtml(strings.approverName)}</th>
           <th>${escapeHtml(strings.cost)}</th>
           <th>${escapeHtml(strings.bonus)}</th>
         </tr></thead>
-        <tbody>${rows || emptyRow(7, strings.noLinks)}</tbody>
+        <tbody>${rows || emptyRow(6, strings.noLinks)}</tbody>
       </table></div>
     </section>`;
 }

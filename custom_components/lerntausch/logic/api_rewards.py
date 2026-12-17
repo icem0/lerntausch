@@ -7,9 +7,10 @@ subentry helpers of the reward config subentry, the transitions of **AP60**
 with their source and their event.
 
 Since **AP75** it also carries the **ChoreOps mapping** (``choreops_link``):
-the child, the privilege and the ChoreOps names of the user, the reward and
-the approver -- config, like a parent and a reward, and never part of the
-stored ``State``. The **AP79** reward defined in ChoreOps sits next
+the child, the privilege and the ChoreOps names of the user and the reward --
+config, like a parent and a reward, and never part of the stored ``State``.
+Since **AP101** a mapping names no approver any more: the parent who decides
+names himself. The **AP79** reward defined in ChoreOps sits next
 to it.
 
 The names live here so that :mod:`custom_components.lerntausch.logic` -- the
@@ -36,11 +37,11 @@ from .choreops_link import (
     CHOREOPS_REQUIRED_KEYS,
     CHOREOPS_SUBENTRY_TYPE,
     COST_OVERRIDE_KEY,
+    LEGACY_APPROVER_KEYS,
     PARENT_APPROVERS_KEY,
     REWARD_NAME_KEY,
     USER_NAME_KEY,
     ChoreOpsLink,
-    approver_for_decision,
     choreops_link_from_subentry,
     choreops_link_to_subentry,
     choreops_links_from_subentries,
@@ -121,6 +122,7 @@ __all__ = [
     "CHOREOPS_USER",
     "COST_OVERRIDE_KEY",
     "ENTITY_ID_KEY",
+    "LEGACY_APPROVER_KEYS",
     "NO_REVERT_ACTION",
     "PARENT_APPROVERS_KEY",
     "REVERT_ACTION_KEY",
@@ -143,7 +145,6 @@ __all__ = [
     "RewardAction",
     "RewardRequest",
     "RewardRequests",
-    "approver_for_decision",
     "choreops_link_from_subentry",
     "choreops_link_to_subentry",
     "choreops_links_from_subentries",

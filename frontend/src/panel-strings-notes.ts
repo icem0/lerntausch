@@ -65,7 +65,7 @@ export const NOTES_DE: NoteStrings = {
   noteChoreopsVersionUnsupported:
     "Die installierte ChoreOps-Version passt nicht (LernTausch braucht 1.6.0 oder neuer). Aktualisiere ChoreOps und lade LernTausch neu.",
   noteChoreopsLinkBroken:
-    "In ChoreOps konnte nichts gebucht werden: %detail%. Prüfe unter „Belohnungen“ das ChoreOps-Konto und den Genehmiger des Kindes.",
+    "In ChoreOps konnte nichts gebucht werden: %detail%. Prüfe unter „Belohnungen“ das ChoreOps-Konto des Kindes.",
   noteChoreopsRequestRefused: "ChoreOps hat eine Anfrage abgelehnt: %detail%",
   noteChoreopsRewardNoLink:
     "Für %detail% wurde nichts in ChoreOps gebucht, weil das Kind noch nicht mit ChoreOps verbunden ist. Verbinde es unter „Belohnungen“.",
@@ -108,7 +108,7 @@ export const NOTES_EN: NoteStrings = {
   noteChoreopsVersionUnsupported:
     "The installed ChoreOps version does not fit (LernTausch needs 1.6.0 or newer). Update ChoreOps and reload LernTausch.",
   noteChoreopsLinkBroken:
-    "Nothing could be booked in ChoreOps: %detail%. Check the child's ChoreOps account and approver under “Rewards”.",
+    "Nothing could be booked in ChoreOps: %detail%. Check the child's ChoreOps account under “Rewards”.",
   noteChoreopsRequestRefused: "ChoreOps refused a request: %detail%",
   noteChoreopsRewardNoLink:
     "Nothing was booked in ChoreOps for %detail% because the child is not connected with ChoreOps yet. Connect it under “Rewards”.",

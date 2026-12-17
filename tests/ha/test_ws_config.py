@@ -94,7 +94,6 @@ def _setup(hass: HomeAssistant) -> LernTauschCoordinator:
             privilege="garden",
             user_name="Ada",
             reward_name="Bildschirmzeit",
-            approver_name="Mama",
             cost_override=0,
         ),
     )

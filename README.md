@@ -12,7 +12,7 @@ unlock privileges -- and collect points, levels and badges while they do.
 
 ![The card of the parents](docs/bilder/karte-eltern.png)
 
-> **Status:** v0.19.5. The dashboard has **two cards** -- the card of the
+> **Status:** v0.20.0. The dashboard has **two cards** -- the card of the
 > child (level, points, streak, badges and the open task) and the card of the
 > parent (the open approvals and the state of every child). Setup, options,
 > child/task/rule/parent/reward subentries, per-child entities, the task
@@ -134,8 +134,8 @@ reward system whose rewards become learning tasks. Three steps:
    bridge is built and tested against.
 2. Add the **ChoreOps mapping** for the child: the LernTausch child becomes a
    ChoreOps user and a privilege becomes a ChoreOps reward. The mapping is what
-   links the two -- without it, LernTausch never calls ChoreOps. An approver
-   name is optional; without one ChoreOps' log names the deciding parent.
+   links the two -- without it, LernTausch never calls ChoreOps. The call
+   names the deciding Home Assistant account; no approver is configured.
 3. The bridge runs: a reward the child claims in ChoreOps becomes a learning
    task, and the parent's approval is reported back to ChoreOps.
 

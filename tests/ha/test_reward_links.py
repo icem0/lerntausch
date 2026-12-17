@@ -3,11 +3,10 @@ The rewards page of the panel (December 2026): "which solved task earns what".
 
 ``lerntausch/save_reward`` writes the rule and the ChoreOps reward of one
 privilege in one step, ``lerntausch/delete_reward`` removes both, and
-``lerntausch/save_choreops_child`` names the child's ChoreOps user, the
-approver of the mapping and the approver of every parent account that has one
-of its own (v0.19.2). Every ChoreOps name is checked against what ChoreOps
-exposes, and ``lerntausch/get_config`` hands the panel those names, the table
-and the accounts it may name an approver for.
+``lerntausch/save_choreops_child`` names the child's ChoreOps user. Since
+AP101 there is no approver in the call and none in the document. Every ChoreOps
+name is checked against what ChoreOps exposes, and ``lerntausch/get_config``
+hands the panel those names.
 """
 
 from __future__ import annotations
@@ -16,7 +15,6 @@ import asyncio
 import json
 from itertools import count
 
-import probatio
 import pytest
 from homeassistant import ConfigEntry, HomeAssistant
 from homeassistant.components.websocket_api import Connection, User
@@ -69,7 +67,7 @@ def _ws(hass: HomeAssistant, user: User, command: str, **fields: object) -> dict
 
 
 def _choreops(hass: HomeAssistant) -> None:
-    """One ChoreOps instance with Anna, a reward and the approver Mama."""
+    """One ChoreOps instance with Anna, a reward and the approver entity Mama."""
     entry = ConfigEntry("choreops-1", {"title": "ChoreOps"})
     entry.domain = "choreops"
     entry.title = "ChoreOps"
@@ -123,11 +121,9 @@ def test_the_document_offers_the_choreops_names() -> None:
     one = choreops["entries"][0]  # type: ignore[index]
     expect(one["rewards"] == ["30 Min Tablet"], "the reward is offered")
     expect(one["users"] == ["Anna"], "the user is offered")
-    expect(one["approvers"] == ["Mama"], "the approver is offered")
-    suggestions = choreops["approver_suggestions"]  # type: ignore[index]
-    expect(suggestions[0] == "Mama", "ChoreOps' own approver comes first")
-    expect(ADMIN.name in suggestions, "a parent account of Home Assistant is suggested")
-    expect(ANNA.name not in suggestions, "a child account is not")
+    expect(one["approvers"] == ["Mama"], "the ChoreOps mirror still names its approvers")
+    expect("approver_suggestions" not in choreops, "the page needs no approver suggestions")  # type: ignore[operator]
+    expect("parent_accounts" not in choreops, "and no parent accounts to name an approver for")  # type: ignore[operator]
 
 
 def test_a_reward_writes_its_name_and_the_choreops_reward() -> None:
@@ -174,92 +170,35 @@ def test_deleting_a_reward_removes_everything() -> None:
     expect(not _data(entry, CHOREOPS_REWARD_SUBENTRY_TYPE), "the ChoreOps reward is gone")
 
 
-def test_a_child_is_connected_to_its_choreops_user_and_approver() -> None:
-    """The link needs no privilege any more; the coordinator reads it."""
+def test_a_child_is_connected_to_its_choreops_user() -> None:
+    """The link needs no privilege and names no approver (AP101)."""
     hass, entry = _setup()
-    _ws(hass, ADMIN, CMD_SAVE_CHOREOPS_CHILD, child_id="anna", user_name="Anna",
-        approver_name="Mama")
+    _ws(hass, ADMIN, CMD_SAVE_CHOREOPS_CHILD, child_id="anna", user_name="Anna")
     links = _data(entry, CHOREOPS_SUBENTRY_TYPE)
-    expect(links[0]["user_name"] == "Anna" and links[0]["approver_name"] == "Mama", "stored")
+    expect(links[0]["user_name"] == "Anna", "stored")
+    expect("approver_name" not in links[0], "no approver is stored")
+    expect("parent_approvers" not in links[0], "and no per-parent table")
     expect(links[0]["privilege"] is None, "no bridge pair")
     coordinator = hass.data[DOMAIN]["eid"]
     expect(len(coordinator.choreops_links) == 1, "the coordinator uses the link")
-    # ChoreOps names no approver entity: the approver is free text (v0.18.6).
-    _ws(hass, ADMIN, CMD_SAVE_CHOREOPS_CHILD, child_id="anna", user_name="Anna",
-        approver_name="Opa")
-    expect(_data(entry, CHOREOPS_SUBENTRY_TYPE)[0]["approver_name"] == "Opa", "typed name kept")
-    with pytest.raises(ServiceValidationError, match="approver"):
-        _ws(hass, ADMIN, CMD_SAVE_CHOREOPS_CHILD, child_id="anna", user_name="Anna",
-            approver_name="  ")
+    _ws(hass, ADMIN, CMD_SAVE_CHOREOPS_CHILD, child_id="anna", user_name="Anna")
+    expect(_data(entry, CHOREOPS_SUBENTRY_TYPE)[0]["user_name"] == "Anna", "re-saving keeps it")
     _ws(hass, ADMIN, CMD_SAVE_CHOREOPS_CHILD, child_id="anna", user_name="")
     expect(not _data(entry, CHOREOPS_SUBENTRY_TYPE), "an empty user disconnects")
 
 
-def test_several_parents_each_have_their_own_approver() -> None:
-    """The mapping stores one approver per parent account (v0.19.2)."""
+def test_the_document_and_link_name_no_approver() -> None:
+    """AP101: the document and the link carry no approver and no table."""
     hass, entry = _setup()
-    _ws(hass, ADMIN, CMD_SAVE_CHOREOPS_CHILD, child_id="anna", user_name="Anna",
-        approver_name="Mama", parent_approvers={"u-dad": "Vater", "u-mom": "Mutter"})
-    links = _data(entry, CHOREOPS_SUBENTRY_TYPE)
-    expect(links[0]["approver_name"] == "Mama", "the approver of the mapping stays")
-    expect(
-        links[0]["parent_approvers"] == {"u-dad": "Vater", "u-mom": "Mutter"},
-        "the table is stored",
-    )
-    # The stored table reads back as a table -- the coordinator builds the link.
+    _ws(hass, ADMIN, CMD_SAVE_CHOREOPS_CHILD, child_id="anna", user_name="Anna")
+    document = _ws(hass, ADMIN, CMD_GET_CONFIG)
+    stored = [one for one in document["choreops_links"] if one["child_id"] == "anna"][0]  # type: ignore[index]
+    expect("approver_name" not in stored, "the link view names no approver")
+    expect("parent_approvers" not in stored, "and no per-parent table")
     coordinator = hass.data[DOMAIN]["eid"]
     link = coordinator.choreops_links[0]
-    expect(
-        link.parent_approvers == (("u-dad", "Vater"), ("u-mom", "Mutter")),
-        "the table reads back",
-    )
-    expect(link.approver_for("u-dad") == "Vater", "the deciding parent confirms in their own name")
-    expect(
-        link.approver_for("u-other") == "Mama",
-        "every other parent uses the approver of the mapping",
-    )
-    # The panel needs the table and the accounts it may name an approver for.
-    document = _ws(hass, ADMIN, CMD_GET_CONFIG)
-    stored = [one for one in document["choreops_links"] if one["child_id"] == "anna"][0]
-    expect(
-        stored["parent_approvers"] == {"u-dad": "Vater", "u-mom": "Mutter"},
-        "the document shows the table",
-    )
-    accounts = document["choreops"]["parent_accounts"]  # type: ignore[index]
-    expect(
-        [one["user_id"] for one in accounts] == ["u-admin"],
-        "the parent accounts come with their ids",
-    )
-    expect(accounts[0]["name"] == "Parent", "and with the name Home Assistant shows")
-    expect(ANNA.id not in [one["user_id"] for one in accounts], "a child account is never a parent")
-    # An empty name takes that one approver away; a call without the key keeps them.
-    _ws(hass, ADMIN, CMD_SAVE_CHOREOPS_CHILD, child_id="anna", user_name="Anna",
-        approver_name="Mama", parent_approvers={"u-dad": "Vater", "u-mom": ""})
-    stored = _data(entry, CHOREOPS_SUBENTRY_TYPE)[0]["parent_approvers"]
-    expect(stored == {"u-dad": "Vater"}, "the emptied account has no approver of its own again")
-    _ws(hass, ADMIN, CMD_SAVE_CHOREOPS_CHILD, child_id="anna", user_name="Anna",
-        approver_name="Opa")
-    stored = _data(entry, CHOREOPS_SUBENTRY_TYPE)[0]["parent_approvers"]
-    expect(
-        stored == {"u-dad": "Vater"},
-        "the form under Configure knows no per-parent approver and keeps the stored one",
-    )
-
-
-def test_a_childs_account_never_has_an_approver_of_its_own() -> None:
-    """A child is never a parent: its account is refused in the table."""
-    hass, entry = _setup()
-    with pytest.raises(ServiceValidationError, match="belongs to a child"):
-        _ws(hass, ADMIN, CMD_SAVE_CHOREOPS_CHILD, child_id="anna", user_name="Anna",
-            approver_name="Mama", parent_approvers={"u-anna": "Anna"})
-    expect(not _data(entry, CHOREOPS_SUBENTRY_TYPE), "nothing was written")
-    # A table that is not a mapping never reaches the write: core validates it.
-    with pytest.raises(probatio.Invalid):
-        _ws(hass, ADMIN, CMD_SAVE_CHOREOPS_CHILD, child_id="anna", user_name="Anna",
-            approver_name="Mama", parent_approvers="Mama")
-    with pytest.raises(ServiceValidationError, match="at most 80 characters"):
-        _ws(hass, ADMIN, CMD_SAVE_CHOREOPS_CHILD, child_id="anna", user_name="Anna",
-            approver_name="Mama", parent_approvers={"u-dad": "x" * 81})
+    expect(not hasattr(link, "approver_name"), "the model names no approver")
+    expect(not hasattr(link, "parent_approvers"), "and no per-parent table")
 
 
 def test_a_child_may_not_write() -> None:

@@ -11,17 +11,13 @@ import { escapeHtml } from "./card-model";
 import { fill } from "./panel-labels";
 import { renderChoreOpsRewards, renderLinks, renderRewards, renderRules } from "./panel-pages";
 import {
-  type ChildConnection,
-  type ChildForm,
   type ChoreOpsInstance,
   type RewardForm,
   type RewardItem,
   type RewardPage,
   type RewardState,
-  approverRows,
   childForm,
   emptyRewards,
-  perParentApprovers,
 } from "./panel-rewards";
 import type { PanelStrings } from "./panel-strings";
 import type { PanelViewState } from "./panel-view";
@@ -128,42 +124,6 @@ function editor(view: PanelViewState, state: RewardState): string {
     </div>`;
 }
 
-/**
- * The approver cell of one child: the default and, with several parents, the
- * approver of every parent account (v0.19.2).
- *
- * ChoreOps confirms in a name, not in an account, so every row is free text
- * with the same suggestions; an empty row means "this parent uses the default".
- */
-function approverCell(child: ChildConnection, form: ChildForm, page: RewardPage, strings: PanelStrings): string {
-  const id = ` data-child="${esc(child.childId)}"`;
-  const head = `<input type="text" maxlength="80" list="rw-approvers" data-reward="child-approver"${id} aria-label="${esc(
-    strings.rwApprover,
-  )}" placeholder="${esc(strings.rwApproverNone)}" value="${esc(form.approver)}">${page.approverSuggestions
-    .map(
-      (name) =>
-        `<button class="plain small${name === form.approver ? " active" : ""}" data-action="r-approver"${id} data-name="${esc(
-          name,
-        )}">${esc(name)}</button>`,
-    )
-    .join("")}`;
-  const rows = perParentApprovers(page)
-    ? approverRows(page, form)
-        .map((account) => {
-          const name = form.parentApprovers[account.id] ?? "";
-          return `<div class="approver-row">
-            <label>${esc(fill(strings.rwParentApprover, { name: account.name }))}<input type="text" maxlength="80" list="rw-approvers" data-reward="child-parent"${id} data-account="${esc(
-              account.id,
-            )}" value="${esc(name)}"></label>${
-              name ? `<button class="plain small" data-action="r-parent-remove"${id} data-account="${esc(account.id)}">${esc(strings.rwApproverRemove)}</button>` : ""
-            }
-          </div>`;
-        })
-        .join("")
-    : "";
-  return head + rows;
-}
-
 /** The connection of the children with ChoreOps. */
 function childrenBlock(view: PanelViewState, state: RewardState): string {
   const { strings } = view;
@@ -185,32 +145,26 @@ function childrenBlock(view: PanelViewState, state: RewardState): string {
           : "";
       return `<tr>
         <td><strong>${esc(child.name)}</strong>${
-          child.user && child.approver ? "" : ` <span class="chip">${esc(strings.rwNotConnected)}</span>`
+          child.user ? "" : ` <span class="chip">${esc(strings.rwNotConnected)}</span>`
         }</td>
         <td>${pickInstance}<select data-reward="child-user"${id} aria-label="${esc(strings.rwUser)}">${options(
           instance?.users ?? [],
           form.user,
           strings.rwNotConnected,
         )}</select></td>
-        <td>${approverCell(child, form, page, strings)}</td>
         <td class="actions"><button class="plain small" data-action="r-connect"${id}${state.busy ? " disabled" : ""}>${esc(
           strings.rwConnect,
         )}</button></td>
       </tr>`;
     })
     .join("");
-  const suggestions = page.approverSuggestions.map((one) => `<option value="${esc(one)}"></option>`).join("");
-  const parents = perParentApprovers(page) ? `<p class="hint small">${esc(strings.rwParentApproversHint)}</p>` : "";
   return `<section class="block" id="rw-children" tabindex="-1">
       <h2>${esc(strings.rwChildrenTitle)}</h2>
       <p class="hint">${esc(strings.rwChildrenHint)}</p>
-      <datalist id="rw-approvers">${suggestions}</datalist>
       <div class="scroll"><table>
-        <thead><tr><th>${esc(strings.child)}</th><th>${esc(strings.rwUser)}</th><th>${esc(strings.rwApprover)}</th><th></th></tr></thead>
+        <thead><tr><th>${esc(strings.child)}</th><th>${esc(strings.rwUser)}</th><th></th></tr></thead>
         <tbody>${rows}</tbody>
       </table></div>
-      ${parents}
-      <p class="hint small">${esc(strings.rwApproverHint)}</p>
     </section>`;
 }
 
@@ -224,7 +178,7 @@ function childrenBlock(view: PanelViewState, state: RewardState): string {
 function missing(page: RewardPage, strings: PanelStrings): string {
   if (!page.installed || !page.instances.length) return "";
   const names = page.children
-    .filter((child) => page.bookingChildren.includes(child.childId) && !(child.user && child.approver))
+    .filter((child) => page.bookingChildren.includes(child.childId) && !child.user)
     .map((child) => child.name);
   if (!names.length) return "";
   return `<div class="error small" role="status">${esc(fill(strings.rwMissingChild, { name: names.join(", ") }))}

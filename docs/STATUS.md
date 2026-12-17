@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `0.19.5`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `0.20.0`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,6 +22,14 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
+- v0.20.0: **AP101 — alle Eltern entscheiden in ihrem eigenen Namen.** Auf der
+  Belohnungsseite gibt es keine Genehmiger-Eingabe mehr; eine Zuordnung speichert
+  nur ChoreOps-Instanz und ChoreOps-Konto des Kindes. Alte Zuordnungen mit
+  `approver_name`/`parent_approvers` laden weiter (die Legacy-Schluessel werden
+  gelesen und verworfen). Der ChoreOps-Aufruf nennt den Namen des entscheidenden
+  Home-Assistant-Kontos (Fallback `LernTausch`), und die Pending-Approval-Anfrage
+  geht an alle Elternziele; die `approval`-Note erscheint nur bei tatsaechlich
+  wartenden Antworten oder Reparatur-Hinweisen.
 - v0.19.5: **Die echte Ursache von „unknown tasks“.** Eine Filter-Übung trug die
   Aufgabenliste aus der Zeit mit festen Aufgaben unsichtbar weiter (das Formular
   leerte sie beim Umschalten nicht, das Backend speicherte sie mit, und

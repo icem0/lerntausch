@@ -363,8 +363,7 @@ describe("the config panel element (AP21, AP80, AP93b)", () => {
       choreops_rewards: [{ privilege: "Tablet", choreops_entry_id: "co", reward_name: "30 Min Tablet" }],
       choreops: {
         installed: true,
-        entries: [{ entry_id: "co", title: "ChoreOps", users: ["Anna"], rewards: ["30 Min Tablet"], approvers: [] }],
-        approver_suggestions: ["Mama"],
+        entries: [{ entry_id: "co", title: "ChoreOps", users: ["Anna"], rewards: ["30 Min Tablet"] }],
       },
     });
     const panel = await build(hass);

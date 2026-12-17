@@ -73,7 +73,6 @@ function configDocument(): PanelDocument {
         privilege: "screen_time",
         user_name: "Anna",
         reward_name: "Bildschirmzeit",
-        approver_name: "Mama",
         cost_override: 0,
         bonus_name: null,
       },
@@ -165,7 +164,6 @@ describe("the resolution of the document (AP21, AP80)", () => {
     expect(link.privilege).toBe("screen_time");
     expect(link.user).toBe("Anna");
     expect(link.reward).toBe("Bildschirmzeit");
-    expect(link.approver).toBe("Mama");
     // A cost of zero is a real value: a gifted reward.
     expect(link.cost).toBe("0");
   });

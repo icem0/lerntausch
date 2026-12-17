@@ -58,7 +58,14 @@ from custom_components.lerntausch.const import (
     SERVICE_RESET_LOCKOUT,
     SERVICE_SUBMIT_ANSWER,
 )
-from custom_components.lerntausch.logic import Child, Rule, State, generate_math_task
+from custom_components.lerntausch.logic import (
+    Approval,
+    Child,
+    Rule,
+    State,
+    TaskResult,
+    generate_math_task,
+)
 from custom_components.lerntausch.logic.options import notify_allowed
 from custom_components.lerntausch.notify_exercises import push_exercise_notifications
 from custom_components.lerntausch.notify_helper import (
@@ -70,6 +77,7 @@ from custom_components.lerntausch.notify_helper import (
     dismiss_entry_notifications,
     notification_tag,
     parent_facing_notes,
+    push_approval_notifications,
     push_child_notifications,
 )
 from custom_components.lerntausch.storage import async_load_state, async_save_state
@@ -264,8 +272,8 @@ def test_a_parent_is_told_about_the_rotation() -> None:
     now = coordinator.clock()
     notes = parent_facing_notes(coordinator.state, entry.entry_id, now, (), texts_for(hass))
     expect(
-        [one["kind"] for one in notes] == ["approval", "lockout"],
-        "a locked child is worth two parent notes",
+        [one["kind"] for one in notes] == ["lockout"],
+        "a locked child is worth the lockout note; nothing waits for approval",
     )
     for one in notes:
         expect("Bo" not in one["message"], "and neither names the child")
@@ -290,6 +298,51 @@ def test_a_parent_is_told_about_the_rotation() -> None:
             any(call["data"]["tag"] == one["tag"] for call in delivered),
             "the parent note went out under its own tag",
         )
+
+
+def test_every_parent_is_told_about_a_new_pending_answer() -> None:
+    """AP101: every parent gets the approval note, and only for a new request."""
+    hass = HomeAssistant()
+    delivered: list[tuple[str, dict[str, object]]] = []
+
+    def deliver(name: str) -> object:
+        """Record what one parent target received."""
+        def handler(call_data: dict[str, object]) -> None:
+            delivered.append((name, call_data))
+        return handler
+
+    for name in ("parent_mom", "parent_dad"):
+        hass.services.async_register(NOTIFY_DOMAIN, name, deliver(name))
+    entry = with_children("ada", parents={"mom": "parent_mom", "dad": "parent_dad"})
+    setup(hass, entry, ONE_CHILD_STATE)
+    delivered.clear()
+    before = ONE_CHILD_STATE
+    pending = TaskResult(
+        challenge_id="ch-1",
+        child_id="ada",
+        task_id=TASK.task_id,
+        correct=True,
+        attempts=1,
+        approval=Approval.PENDING,
+    )
+    after = State(
+        children=before.children,
+        tasks=before.tasks,
+        rules=before.rules,
+        results=(pending,),
+    )
+    tags = asyncio.run(push_approval_notifications(hass, entry.entry_id, before, after, T0))
+    tag = notification_tag(entry.entry_id, "approval")
+    expect(tags == (tag,), "the approval note was pushed once per target group")
+    expect(
+        {name for name, _ in delivered} == {"parent_mom", "parent_dad"},
+        "every parent target got the request",
+    )
+    expect(all(call["data"]["tag"] == tag for _, call in delivered), "under the approval tag")
+    expect(all("Kind" not in str(call) for _, call in delivered), "the note names no child")
+    delivered.clear()
+    tags = asyncio.run(push_approval_notifications(hass, entry.entry_id, after, after, T0))
+    expect(tags == () and delivered == [], "no new request, no second ping")
 
 
 def test_an_entry_without_a_parent_target_keeps_the_sidebar_pointer() -> None:
