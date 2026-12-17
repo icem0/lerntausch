@@ -129,10 +129,10 @@ export const PANEL_STYLE = `
   /* The toolbar: the label above its field, every field of the same height,
      a number as narrow as it is -- so the fields line up and the row can be
      read left to right. */
-  .toolbar { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: end; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: flex-end; }
   .toolbar label { display: flex; flex-direction: column; flex: 1 1 170px; min-width: 150px; gap: 4px; font-size: 0.82rem; color: var(--lt-text-muted); }
   .toolbar label strong { color: var(--lt-text); font-weight: 600; }
-  .toolbar label.check { flex: 0 0 auto; flex-direction: row; align-items: center; min-height: 30px; }
+  .toolbar label.check { flex: 0 0 auto; min-width: 0; flex-direction: row; align-items: center; min-height: 30px; }
   .toolbar input:not([type="checkbox"]), .toolbar select { width: 100%; min-width: 0; }
   .toolbar input[type="date"] { width: 130px; }
   .toolbar input[type="number"], .toolbar input[inputmode="numeric"] { width: 90px; }
