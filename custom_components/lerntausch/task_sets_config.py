@@ -50,12 +50,28 @@ def derive_task_sets(state: State, entry: ConfigEntry) -> tuple[State, tuple[str
 
 
 def derive_exercises(state: State, entry: ConfigEntry) -> tuple[State, tuple[str, ...]]:
-    """Return ``state`` with the entry's exercises (v0.17.0), plus a note for an unreadable one."""
-    from .logic.exercises import EXERCISE_SUBENTRY_TYPE, exercises_from_subentries
+    """
+    Return ``state`` with the entry's exercises (v0.17.0), plus a note for an unreadable one.
+
+    The exercises are **reconciled** against the tasks the entry knows, like the
+    task sets: an exercise that names a task which is gone keeps the tasks that
+    are there, and an exercise left without any task falls back to the filter
+    source. Without that, a stale exercise would name a task no run can draw --
+    and the child would get nothing at all, because an entry with an exercise
+    hands out only the tasks of its runs.
+    """
+    from .logic.exercises import (
+        EXERCISE_SUBENTRY_TYPE,
+        exercises_from_subentries,
+        reconcile_exercises,
+    )
 
     subentries = subentries_of(entry, EXERCISE_SUBENTRY_TYPE)
     try:
         exercises = exercises_from_subentries((one.unique_id, one.data) for one in subentries)
     except ValueError as err:
         return replace(state, exercises=()), (f"unreadable_exercises: {err}",)
-    return replace(state, exercises=exercises), ()
+    reconciled, notes = reconcile_exercises(
+        exercises, {task.task_id for task in state.tasks}
+    )
+    return replace(state, exercises=reconciled), tuple(notes)

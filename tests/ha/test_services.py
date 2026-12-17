@@ -199,9 +199,10 @@ def test_multiple_entries_require_a_target() -> None:
             "lerntausch_repair_state",
             {"config_entry_id": "missing"},
         )
-    # An unknown child is rejected by the workflow, so it stays a logic-layer
-    # ValueError (only schema/resolution errors became service errors).
-    with pytest.raises(ValueError, match="unknown child"):
+    # An unknown child is rejected by the workflow; the refusal becomes a
+    # service error, so that its text reaches the parent (Home Assistant
+    # hides the message of an unknown error).
+    with pytest.raises(ServiceValidationError, match="unknown child"):
         _call(
             hass,
             "lerntausch_offer_challenge",

@@ -19,7 +19,7 @@
 
 import { LitElement } from "lit";
 
-import type { Hass } from "../card-model";
+import { type Hass, errorMessage } from "../card-model";
 import { TextController, type DashboardText } from "./i18n";
 
 /** The document the dashboard command answers with. */
@@ -266,7 +266,7 @@ export abstract class LernTauschElement extends LitElement {
       );
       this._error = undefined;
     } catch (error) {
-      this._error = error instanceof Error ? error.message : String(error);
+      this._error = errorMessage(error);
     } finally {
       this._refreshing = false;
     }
@@ -280,7 +280,7 @@ export abstract class LernTauschElement extends LitElement {
     try {
       await action();
     } catch (error) {
-      this._error = error instanceof Error ? error.message : String(error);
+      this._error = errorMessage(error);
     } finally {
       this._busy = false;
       this._scheduleRefresh();

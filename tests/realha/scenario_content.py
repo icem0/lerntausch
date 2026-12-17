@@ -212,11 +212,112 @@ async def main(config_dir: str) -> None:
     names = [one.get("name") for one in exercises]
     check("Mathe-Woche" in names, f"the document shows the exercise: {names}")
 
+    # An exercise of fixed tasks forgets a task the entry does not know any
+    # more: the page saves what the document shows, and the child still gets a
+    # task. Without that, the page refused the exercise with "unknown tasks"
+    # and the child got nothing, because an entry with an exercise hands out
+    # only the tasks of its runs.
+    fixed = await connection.call(
+        {
+            "type": "lerntausch/save_exercise",
+            "config_entry_id": entry.entry_id,
+            "name": "Mathe-Fest",
+            "enabled": True,
+            "source": "tasks",
+            "task_ids": ["t1", "t2"],
+            "filter_subject": "",
+            "filter_grade": None,
+            "filter_tags": [],
+            "filter_set_ids": [],
+            "filter_lang": "",
+            "count": 2,
+            "required": 1,
+            "all_children": True,
+            "child_ids": [],
+            "reward": "",
+            "repeat": "once",
+            "retry_minutes": 0,
+            "require_approval": False,
+            "period_weekday": 0,
+            "period_day": 1,
+            "period_time": "00:00",
+            "start_date": "",
+            "end_date": "",
+        }
+    )
+    check(fixed.get("success") is True, f"the exercise of fixed tasks is saved: {fixed}")
+    deleted = await connection.call(
+        {
+            "type": "lerntausch/delete_tasks",
+            "config_entry_id": entry.entry_id,
+            "task_ids": ["t1"],
+        }
+    )
+    check(deleted.get("success") is True, f"the task is deleted: {deleted}")
+    await hass.async_block_till_done()
+    document = await connection.call(
+        {"type": "lerntausch/get_config", "config_entry_id": entry.entry_id}
+    )
+    shown = {
+        one.get("name"): one
+        for one in document.get("result", {}).get("exercises", [])  # type: ignore[union-attr]
+    }
+    check(shown["Mathe-Fest"].get("task_ids") == ["t2"], f"the task is gone: {shown}")
+    check(shown["Mathe-Fest"].get("source") == "tasks", "the source stays")
+    saved = await connection.call(
+        {
+            "type": "lerntausch/save_exercise",
+            "config_entry_id": entry.entry_id,
+            "exercise_id": shown["Mathe-Fest"].get("exercise_id"),
+            "name": "Mathe-Fest",
+            "enabled": True,
+            "source": shown["Mathe-Fest"].get("source"),
+            "task_ids": shown["Mathe-Fest"].get("task_ids"),
+            "count": 1,
+            "required": 1,
+            "all_children": True,
+            "child_ids": [],
+            "reward": "",
+            "repeat": "once",
+        }
+    )
+    check(saved.get("success") is True, f"the page saves what it shows: {saved}")
+    await hass.async_block_till_done()
+    offered = await connection.call(
+        {
+            "type": "lerntausch/offer_challenge",
+            "config_entry_id": entry.entry_id,
+            "child_id": "ada",
+        }
+    )
+    check(offered.get("success") is True, f"the child gets a task: {offered}")
+
+    # A refusal reaches the browser with its text: Home Assistant hides the
+    # message of an unknown error, so the card would show "unknown_error".
+    await hass.config_entries.async_unload(entry.entry_id)
+    check(await hass.config_entries.async_setup(entry.entry_id), "set up again")
+    await hass.async_block_till_done()
+    refused = await connection.call(
+        {
+            "type": "lerntausch/offer_challenge",
+            "config_entry_id": entry.entry_id,
+            "child_id": "ada",
+        }
+    )
+    check(
+        refused.get("error", {}).get("code") == "home_assistant_error",
+        f"the refusal names itself: {refused}",
+    )
+    check(
+        "already has an open challenge" in refused.get("error", {}).get("message", ""),
+        f"the refusal says why: {refused}",
+    )
+
     check(await hass.config_entries.async_unload(entry.entry_id), "unloaded")
     check(await hass.config_entries.async_setup(entry.entry_id), "set up again")
     await hass.async_block_till_done()
     tasks = {task.task_id for task in entry.runtime_data.state.tasks}
-    check({"t1", "t2", "t3"} <= tasks, f"the tasks survive a new setup: {tasks}")
+    check({"t2", "t3"} <= tasks, f"the tasks survive a new setup: {tasks}")
     await hass.async_stop(force=True)
 
 

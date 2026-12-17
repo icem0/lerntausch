@@ -1,6 +1,6 @@
 /*! LernTausch dashboard module -- built from frontend/src by tsup.
- * Version 0.19.2: the integration registers it as
- * /lerntausch/frontend/lerntausch-cards.js?v=0.19.2, and that query is the
+ * Version 0.19.3: the integration registers it as
+ * /lerntausch/frontend/lerntausch-cards.js?v=0.19.3, and that query is the
  * cache handle, since the file is served with long-lived cache headers. */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -25,7 +25,7 @@ var __spreadProps = (a3, b3) => __defProps(a3, __getOwnPropDescs(b3));
 // src/card-model.ts
 var CARD_TYPE = "lerntausch-cards";
 var DOMAIN = "lerntausch";
-var MODULE_VERSION = "0.19.2";
+var MODULE_VERSION = "0.19.3";
 function escapeHtml(value) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
@@ -1529,7 +1529,7 @@ var LernTauschElement = class extends i4 {
       );
       this._error = void 0;
     } catch (error) {
-      this._error = error instanceof Error ? error.message : String(error);
+      this._error = errorMessage(error);
     } finally {
       this._refreshing = false;
     }
@@ -1542,7 +1542,7 @@ var LernTauschElement = class extends i4 {
     try {
       await action();
     } catch (error) {
-      this._error = error instanceof Error ? error.message : String(error);
+      this._error = errorMessage(error);
     } finally {
       this._busy = false;
       this._scheduleRefresh();
@@ -5217,10 +5217,7 @@ function summaryText(summary, strings) {
   return fill(summary.dry_run ? strings.exchangeChecked : strings.exchangeImported, values);
 }
 function errorText(error) {
-  if (error && typeof error === "object" && "message" in error) {
-    return String(error.message);
-  }
-  return String(error);
+  return errorMessage(error);
 }
 function renderExchange(state, strings) {
   const disabled = state.busy ? " disabled" : "";

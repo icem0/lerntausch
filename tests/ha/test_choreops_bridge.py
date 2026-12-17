@@ -29,6 +29,7 @@ from conftest import User, platform_integration
 from homeassistant import ConfigEntry, HomeAssistant
 from homeassistant.config_entries import ConfigSubentry
 from homeassistant.core import Context
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry
 
 from custom_components.lerntausch import async_setup_entry
@@ -388,7 +389,7 @@ def test_the_expiry_reports_the_reward_to_choreops() -> None:
     challenge_id = coordinator.state.challenges[0].challenge_id
     # The answer arrives long after the window closed: the workflow records the
     # auto-miss and reports the expiry.
-    with pytest.raises(ValueError, match="expired"):
+    with pytest.raises(ServiceValidationError, match="expired"):
         _call(
             hass,
             SERVICE_SUBMIT_ANSWER,
@@ -449,7 +450,7 @@ def test_an_expiry_without_an_approver_names_the_bridge() -> None:
     coordinator, calls, entity_id = _setup(hass, link=_link_data(approver_name=None))
     _set_state(hass, entity_id, "requested")
     challenge_id = coordinator.state.challenges[0].challenge_id
-    with pytest.raises(ValueError, match="expired"):
+    with pytest.raises(ServiceValidationError, match="expired"):
         _call(
             hass,
             SERVICE_SUBMIT_ANSWER,

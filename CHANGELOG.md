@@ -8,6 +8,35 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
 
 ## [Unreleased]
 
+## [0.19.3] - 2026-12-17
+
+### Behoben
+
+- **Eine Übung lässt sich wieder speichern.** Das Löschen einer Aufgabe
+  vergaß sie auch in den Übungen: Eine Übung behielt die gelöschten Aufgaben
+  und wurde beim Speichern mit „unknown tasks [...]" abgelehnt — obwohl die
+  Seite genau diese Aufgaben angeboten hatte. Jetzt vergisst das Löschen sie
+  auch dort (eine Übung ohne Aufgabe wechselt auf den Filter und behält Name,
+  Quote und Belohnung), und die Runtime-Kopie einer Übung wird beim Ableiten
+  wie die der Aufgabensätze bereinigt: Sie nennt nur noch Aufgaben, die der
+  Eintrag kennt. Das Angebot startet wieder — ein Eintrag mit Übung gibt einem
+  Kind nur die Aufgaben seiner Läufe, und eine Übung ohne Aufgabe hätte dem
+  Kind gar keine gegeben.
+- **Das Speichern prüft gegen die Aufgaben, die die Seite anbietet.** Eine
+  Aufgabe, die der Eintrag nur noch im Zustand hält (eine, die ein Kind schon
+  beantwortet hat), ist keine unbekannte Aufgabe — sie wird nicht mehr
+  abgelehnt.
+- **„Aufgabe stellen" sagt, was los ist.** Die Ablehnung des Angebots war ein
+  `ValueError` aus der Logikschicht, und Home Assistant versteckt die Meldung
+  eines unbekannten Fehlers: Auf der Karte stand nur `unknown_error`. Die
+  Ablehnung trägt jetzt ihren Text; die Karten des Dashboards zeigen Fehler
+  außerdem im Klartext statt als `[object Object]`.
+- **Ein Schreibvorgang reißt den Inhalt nicht mehr entzwei.** Das Panel schreibt
+  den Inhalt in mehreren Schritten, und Core lud den Eintrag sofort neu — der
+  Eintrag konnte neu aufgesetzt werden, während der Schreibvorgang noch lief,
+  und der neue Coordinator las einen halb geschriebenen Inhalt. Das Neuladen
+  wartet jetzt einen Schritt im Ereignisloop.
+
 ## [0.19.2] - 2026-12-16
 
 ### Neu

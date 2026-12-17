@@ -12,6 +12,9 @@ configuration holds to them, so nothing points at a task that is gone:
 * a **rule** keeps the tasks it still names; a rule left without any task is
   removed as well (a rule needs at least one task) and reported;
 * a **task set** forgets the task;
+* an **exercise** of fixed tasks keeps the tasks that are there; one left
+  without any task falls back to the filter source (it keeps its name, its
+  quota and its reward) and is reported;
 * a **child's** exceptions (and the old whitelist) forget it.
 
 A task the entry holds **outside any subentry** -- a calculation the generator
@@ -44,6 +47,7 @@ from .logic import (
     normalise_task_set_data,
     set_id_for_name,
 )
+from .logic.exercises import EXERCISE_SUBENTRY_TYPE
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
@@ -119,6 +123,31 @@ def _forget_in_rules(
     return {"rules_updated": updated, "rules_removed": removed}
 
 
+def _forget_in_exercises(
+    writer: SubentryWriter, entry: ConfigEntry, gone: set[str]
+) -> list[str]:
+    """
+    Drop the gone tasks from every exercise; one left without a task changes its source.
+
+    An exercise of fixed tasks that names a task which is gone could not draw
+    it any more -- and the page that saves such an exercise refused the whole
+    exercise, because it named a task the entry does not know. An exercise left
+    without any task falls back to the filter source (the same repair the
+    derive does), so it keeps its name, its quota and its reward.
+    """
+    updated: list[str] = []
+    for exercise in subentries_of(entry, EXERCISE_SUBENTRY_TYPE):
+        kept = _without(exercise.data.get(TASK_IDS_KEY), gone)
+        if kept is None:
+            continue
+        data = {**dict(exercise.data), TASK_IDS_KEY: kept}
+        if not kept and data.get("source") == "tasks":
+            data["source"] = "filter"
+        writer.write(EXERCISE_SUBENTRY_TYPE, str(exercise.unique_id), data, exercise.title)
+        updated.append(str(exercise.unique_id))
+    return updated
+
+
 def _forget_elsewhere(writer: SubentryWriter, entry: ConfigEntry, gone: set[str]) -> int:
     """Drop the gone tasks from the task sets and the children's filters."""
     changed = 0
@@ -186,9 +215,10 @@ async def delete_tasks(
         if task_id in configured:
             writer.remove(TASK_SUBENTRY_TYPE, task_id)
     rules = _forget_in_rules(writer, entry, gone)
+    exercises = _forget_in_exercises(writer, entry, gone)
     _forget_elsewhere(writer, entry, gone)
     await commit_writes(writer, entry, coordinator, "deleting the tasks")
-    return {"deleted": wanted, **rules}
+    return {"deleted": wanted, **rules, "exercises_updated": exercises}
 
 
 #: The set a new task lands in when nobody names one.

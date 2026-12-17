@@ -27,10 +27,18 @@ coordinator of the entry therefore waits in the **stash**
 reloads; the resolution finds it there
 (:func:`custom_components.lerntausch.services_target.resolve_entry`), and the
 setup of the reloaded entry empties the stash again.
+
+**A write of the content store is not torn in half.** The panel writes the
+content in several steps (a task goes, then the sets, then the exercises), and
+core starts the reload **eagerly** -- the entry would be set up again while the
+write is still running, and the new coordinator would read a half-written
+content store. The reload of a content write therefore waits one turn of the
+loop: the write is finished when the entry is set up again.
 """
 
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING
 
 from homeassistant.config_entries import SIGNAL_CONFIG_ENTRY_CHANGED, ConfigEntryChange
@@ -38,7 +46,7 @@ from homeassistant.core import callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from .const import DOMAIN, RELOADING_KEY
-from .content_store import content_signature
+from .content_store import content_records, content_signature
 
 if TYPE_CHECKING:
     from homeassistant import ConfigEntry, HomeAssistant
@@ -49,6 +57,7 @@ __all__ = ["async_reload_on_subentry_change"]
 def async_reload_on_subentry_change(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Reload ``entry`` once the set of its subentries changes (add or remove)."""
     known = content_signature(entry)
+    known_records = content_records(entry)
     listening = True
 
     def stop() -> None:
@@ -69,10 +78,47 @@ def async_reload_on_subentry_change(hass: HomeAssistant, entry: ConfigEntry) -> 
         # set, so a batch of additions (the catalog import) reloads once.
         stop()
         _stash_coordinator(hass, entry.entry_id)
+        if content_records(changed_entry) != known_records:
+            # A write of the content store: it changes in several steps, and
+            # the entry must not be set up again while it is half written.
+            _schedule_reload(hass, entry.entry_id)
+            return
         hass.config_entries.async_schedule_reload(entry.entry_id)
 
     unsubscribe = async_dispatcher_connect(hass, SIGNAL_CONFIG_ENTRY_CHANGED, changed)
     entry.async_on_unload(stop)
+
+
+def _schedule_reload(hass: HomeAssistant, entry_id: str) -> None:
+    """
+    Reload the entry in the next turn of the loop -- not in the middle of a write.
+
+    A write of the panel changes the content store in **several steps**: a task
+    goes, then the task sets, then the exercises. Core reloads the entry as
+    soon as the content changes, and it starts that reload **eagerly**: the
+    entry is unloaded and set up again while the write is still running. The
+    new coordinator then reads a *half-written* content store -- an exercise
+    that names a task that is already gone -- and the page shows that stale
+    exercise. Saving it was refused with "unknown tasks", and the child got no
+    task at all, because an entry with an exercise hands out only the tasks of
+    its runs.
+
+    Waiting one turn lets the write finish first: the content store is whole
+    when the entry is set up again.
+    """
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        # No loop to wait for (a synchronous call): reload right away.
+        hass.config_entries.async_schedule_reload(entry_id)
+        return
+
+    async def reload() -> None:
+        """Wait for the running write, then let core reload the entry."""
+        await asyncio.sleep(0)
+        hass.config_entries.async_schedule_reload(entry_id)
+
+    hass.async_create_task(reload())
 
 
 def _stash_coordinator(hass: HomeAssistant, entry_id: str) -> None:
