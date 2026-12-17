@@ -213,8 +213,12 @@ export function renderParents(parents: PanelParentRow[], view: PanelViewState): 
       (parent) => `<tr>
         <td>${escapeHtml(parent.account)}</td>
         <td>${escapeHtml(parent.notify || strings.none)}</td>
-        <td>${escapeHtml(parent.notifyEnabled ? strings.on : strings.off)}</td>
-        <td>${escapeHtml(parent.ownView ? strings.on : strings.off)}</td>
+        <td class="center"><span class="flag${parent.notifyEnabled ? " yes" : " no"}">${escapeHtml(
+          parent.notifyEnabled ? strings.on : strings.off,
+        )}</span></td>
+        <td class="center"><span class="flag${parent.ownView ? " yes" : " no"}">${escapeHtml(
+          parent.ownView ? strings.on : strings.off,
+        )}</span></td>
       </tr>`,
     )
     .join("");
@@ -224,8 +228,8 @@ export function renderParents(parents: PanelParentRow[], view: PanelViewState): 
         <thead><tr>
           <th>${escapeHtml(strings.account)}</th>
           <th>${escapeHtml(strings.notify)}</th>
-          <th>${escapeHtml(strings.notifyEnabled)}</th>
-          <th>${escapeHtml(strings.ownView)}</th>
+          <th class="center">${escapeHtml(strings.notifyEnabled)}</th>
+          <th class="center">${escapeHtml(strings.ownView)}</th>
         </tr></thead>
         <tbody>${rows || emptyRow(4, strings.noParents)}</tbody>
       </table></div>

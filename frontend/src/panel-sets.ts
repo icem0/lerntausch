@@ -56,7 +56,7 @@ function setRow(set: PanelTaskSetRow, view: ManageView, state: ManageState): str
   const cells = children
     .map(
       (child) =>
-        `<td class="center">${check(
+        `<td class="pick">${check(
           "set-child",
           `${id} data-child="${escapeHtml(child.id)}"`,
           `${set.name}: ${child.name}`,
@@ -67,10 +67,10 @@ function setRow(set: PanelTaskSetRow, view: ManageView, state: ManageState): str
     .join("");
   return `<tr${set.enabled ? "" : ' class="inactive"'}>
       <td>${escapeHtml(set.name)}${set.enabled ? "" : ` <span class="chip">${escapeHtml(strings.setInactive)}</span>`}</td>
-      <td>${set.taskIds.length}</td>
-      <td class="center">${check("set-enabled", id, strings.setActive, set.enabled, state.busy)}</td>
-      <td class="center">${check("set-match", id, strings.setMatchGrade, set.matchGrade, state.busy)}</td>
-      <td class="center">${check("set-all", id, strings.setAllColumn, set.allChildren, state.busy)}</td>
+      <td class="number">${set.taskIds.length}</td>
+      <td class="pick">${check("set-enabled", id, strings.setActive, set.enabled, state.busy)}</td>
+      <td class="pick">${check("set-match", id, strings.setMatchGrade, set.matchGrade, state.busy)}</td>
+      <td class="pick">${check("set-all", id, strings.setAllColumn, set.allChildren, state.busy)}</td>
       ${cells}
       <td class="actions">${button("m-set-edit", strings.setEdit, id)}${button("m-set-export", strings.setExport, id)}${button(
         "m-set-delete",
@@ -189,7 +189,7 @@ export function renderSetsBlock(view: ManageView): string {
     : "";
   const table = sets.length
     ? `<div class="scroll"><table>
-        <thead><tr><th>${escapeHtml(strings.setName)}</th><th>${escapeHtml(strings.tasks)}</th>
+        <thead><tr><th>${escapeHtml(strings.setName)}</th><th class="number">${escapeHtml(strings.tasks)}</th>
           <th>${escapeHtml(strings.setActive)}</th><th>${escapeHtml(strings.setMatchGrade)}</th>
           <th>${escapeHtml(strings.setAllColumn)}</th>${heads}<th></th></tr></thead>
         <tbody>${sets.map((set) => setRow(set, view, state)).join("")}${orphanRow}</tbody>

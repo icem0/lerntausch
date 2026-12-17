@@ -194,7 +194,7 @@ function renderPreview(state: GenerateState, strings: PanelStrings): string {
       const { question, solution } = noteSummary(note);
       const kept = !state.dropped.includes(note.id);
       return `<tr>
-        <td><input type="checkbox" data-gen="pick" value="${escapeHtml(note.id)}"${kept ? " checked" : ""}></td>
+        <td class="pick"><input type="checkbox" data-gen="pick" value="${escapeHtml(note.id)}"${kept ? " checked" : ""}></td>
         <td>${escapeHtml(question)}</td>
         <td>${escapeHtml(solution)}</td>
         <td>${escapeHtml(kindOf(note.type, strings))}</td>
@@ -204,7 +204,7 @@ function renderPreview(state: GenerateState, strings: PanelStrings): string {
   const kept = notes.filter((note) => !state.dropped.includes(note.id)).length;
   return `<p><strong>${escapeHtml(fill(strings.generatePreview, { count: notes.length }))}</strong></p>
     <div class="scroll"><table>
-      <thead><tr><th></th><th>${escapeHtml(strings.question)}</th><th>${escapeHtml(strings.solution)}</th><th>${escapeHtml(strings.kind)}</th></tr></thead>
+      <thead><tr><th class="pick"></th><th>${escapeHtml(strings.question)}</th><th>${escapeHtml(strings.solution)}</th><th>${escapeHtml(strings.kind)}</th></tr></thead>
       <tbody>${rows}</tbody>
     </table></div>
     <div class="exchange-row">

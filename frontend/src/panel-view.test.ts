@@ -249,6 +249,19 @@ describe("the markup of the panel (AP21, AP80)", () => {
     expect(html).not.toContain("switch.tv");
   });
 
+  it("marks the tab one is on, so the page has an address (AP102)", () => {
+    const html = renderPanel(view({ tab: "tasks" }));
+    expect(html).toContain('data-tab="tasks" aria-selected="true"');
+    expect(html).not.toContain('data-tab="children" aria-selected="true"');
+  });
+
+  it("gives the columns of ticks and numbers a class to keep them narrow (AP102)", () => {
+    const html = renderPanel(view({ tab: "tasks" }));
+    expect(html).toContain('<td class="pick">');
+    expect(html).toContain('<th class="pick">');
+    expect(html).toContain('<td class="number">');
+  });
+
   it("lists every child on the children page", () => {
     const html = renderPanel(
       view({
