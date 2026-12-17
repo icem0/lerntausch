@@ -342,16 +342,20 @@ class LernTauschCoordinator:
 
     async def async_update(self, entry: ConfigEntry | None = None) -> None:
         """Reload the state from storage and re-read ``entry.options`` when given."""
-        self.state = await async_load_state(self.hass)
-        if entry is not None:
-            self.options = options_from_entry(entry)
-            self._apply_approvers()
-            derived, issues = derive_subentries(self.state, entry, self.options)
-            issues += await self._apply_parents(entry)
-            self.state = derived
-            issues += self._apply_rewards(entry)
-            issues += await self._apply_choreops(entry)
-            self.repair_issues = issues
+        stored = await async_load_state(self.hass)
+        if entry is None:
+            self.state = stored
+            return
+        self.options = options_from_entry(entry)
+        self._apply_approvers()
+        # Never the bare stored state, not even while the parents are applied:
+        # a command reading it then must see the tasks the entry configures.
+        derived, issues = derive_subentries(stored, entry, self.options)
+        self.state = derived
+        issues += await self._apply_parents(entry)
+        issues += self._apply_rewards(entry)
+        issues += await self._apply_choreops(entry)
+        self.repair_issues = issues
 
     def _apply_approvers(self) -> None:
         """
