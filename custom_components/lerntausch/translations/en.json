@@ -1245,6 +1245,7 @@
         "note_pruned_runtime_of_dropped_children": "Open tasks and results of deleted children were cleaned up.",
         "note_rule_task_ids_without_task": "A rule named deleted tasks; they were removed: %detail%",
         "note_dropped_rule_without_known_tasks": "A rule without existing tasks was removed: %detail%",
+        "note_exercise_task_ids_without_task": "An exercise named deleted tasks; they were removed: %detail%",
         "note_unreadable_task_sets": "The task sets could not be read: %detail%",
         "note_unreadable_exercises": "The exercises could not be read: %detail%",
         "note_parent_without_parent_rights": "These parent accounts have no parent rights (neither administrator nor approver): %detail%",
