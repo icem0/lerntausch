@@ -850,3 +850,37 @@ Beschriftung fuer Protokoll und Benachrichtigung ist.
   sehen ist.
 * **Alle Eltern erreichen.** Die Anfrage geht an jedes Elternziel des Eintrags,
   nicht nur an das erste oder an ein fest eingetragenes Konto.
+
+## 22. Arbeitsplan AP102 -- die Panel is easy to read (2026-12-17)
+
+### 22.1 Ausloeser
+
+Der Nutzer wanted the admin pages overhauled: "überarbeite das design der
+adminseiten .. da sind checkboxen, die sind riesieg .. verbessere die
+Bedienbarkeit durch klares intuitives design". Read together with
+[dashboard_integration](dashboard_integration.md).
+
+| # | Befund | Fundstelle |
+|---|--------|------------|
+| P1 | `.toolbar input` gaive every input a Width of 220px and a Height of 36px -- a Checkbox in a Toolbar was a Band across the Page. | `frontend/src/panel-style.ts`, `panel-sets.ts`, `panel-exercises-view.ts`, `panel-assignments-view.ts`, `panel-generate.ts` |
+| P2 | Die Tables had no rhythm: no tinted Row, no highlight, and the Column of a Tick and of a Number stretched with the Text. | `frontend/src/panel-style.ts`, `panel-tasks-view.ts`, `panel-sets.ts`, `panel-pages.ts`, `panel-generate.ts` |
+| P3 | The Panel gaive every rule its own Radius, Padding and Colour again -- the design tokens of the Cards (AP93) were named nowhere. | `frontend/src/panel-style.ts`, `frontend/src/ui/theme.ts` |
+| P4 | The Picker of tasks forced one Line per Task with a `<br>`; the Form one was editing was a dashed Box, and a question before a Deleting only a Border. | `frontend/src/panel-exercises-view.ts`, `frontend/src/panel-style.ts` |
+
+### 22.2 Das Arbeitspaket
+
+| AP | Inhalt | Dateien | Groesse |
+|----|--------|---------|---------|
+| **AP102** | ✅ **Die Panel is easy to read now.** `PANEL_STYLE` is reworked and names the **design tokens** of the Cards in `:host` -- same Radius, same touch targets, same Colours, so the Page under *Settings* looks like the Dashboard. A Checkbox is a **Tick Box of 20px** (`appearance: none`, outlined when off, filled in `--lt-primary` when on) with its Label beside it, and the Field of the Toolbar names itself `input:not([type="checkbox"])` out -- the Tick never gets a Width again; at `pointer: coarse` becomes the Box 26px big. Die Tables: every second Row is tinted, the Row under the Pointer is highlighted, and the Columns get their Marker class (`class="pick"`, `class="number"`, `class="center"`). The Toolbar is a row of Fields of one Height, the Label above its Field, a Number as wide as needed only. The Form you are filling in is a Card with an accent Border, the Question before a Deleting a Card with an error Border, and the Switches of the Parents Page are `class="flag yes\|no"`. The Picker of the Exercises Page wraps and drops its `<br>`. | `frontend/src/panel-style.ts`, `frontend/src/panel-tasks-view.ts`, `panel-sets.ts`, `panel-pages.ts`, `panel-generate.ts`, `panel-exercises-view.ts`, `panel-exercises.test.ts`, Doku | S |
+
+### 22.3 Leitplanken
+
+* **Behaves unchanged.** No Command, no Field and no Action changed: the Markup
+  keeps its `data-*` everywhere, only Classes for the Stylesheet and one
+  `<br>` went.
+* **The Theme stays.** Every Colour comes from a Home-Assistant Theme variable
+  with a fallback; a dark Theme stays dark and an accent Colour comes through.
+* **A Tick stays a Tick.** A Checkbox is a Box, never a Field -- a Band across
+  the Page is not possible again.
+* **A touch gets its size.** At a Screen that gets touched grow the Tick and
+  the Buttons of a Row to a touch target.

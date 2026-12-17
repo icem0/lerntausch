@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `0.21.0`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `0.22.0`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,6 +22,18 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
+- v0.22.0: **The Panel is easy to read now (AP102).** The Look of the Panel is
+  one Stylesheet of its own, der Panel uses the **design tokens** of the two
+  Cards of the Dashboard (same Radius, same touch targets, same Colours —
+  `frontend/src/panel-style.ts`). A Checkbox is a **Tick Box of 20px**
+  (outlined when off, filled in the Colour of the Theme when on) with its
+  Label beside it — die wide Field of the Toolbar reaches it not more; at a
+  Screen that gets touched the Box becomes 26px. Die Tables are tinted
+  alternate, the Row under the Pointer is highlighted and the Columns of
+  Ticks and Numbers (`class="pick"`, `class="number"`) are narrow and centered;
+  „On“/„Off“ are `class="flag yes|no"`. The Form you are filling in is a Card
+  with an accent Border, the Question before a Deleting a Card with an error
+  Border. No Command, no Field and no Action changed.
 - v0.21.0: **Zuteilungen und Noten (v0.20.0).** Die Übung trägt nur noch die
   Aufgaben (`count`); wer sie bekommt, wie lange, wofür und ab welcher Note
   sie bestanden ist, steht in einer **Zuteilung** (`logic/assignments.py`,

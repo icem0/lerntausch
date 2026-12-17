@@ -137,11 +137,11 @@ export function renderTaskResults(view: PanelViewState): string {
         group.rows
           .map(
             (task) => `<tr>
-        <td>${renderRowCheckbox(view, task)}</td>
+        <td class="pick">${renderRowCheckbox(view, task)}</td>
         <td>${escapeHtml(task.question || task.id)}<div class="muted small">${escapeHtml(task.id)}${
           task.lang ? ` · ${escapeHtml(languageLabel(task.lang, view.language))}` : ""
         }</div></td>
-        <td>${task.grade === undefined ? "" : escapeHtml(String(task.grade))}</td>
+        <td class="number">${task.grade === undefined ? "" : escapeHtml(String(task.grade))}</td>
         <td>${escapeHtml(task.subject ? subjectLabel(task.subject, view.language, view.labels) : strings.none)}
           ${task.tags.map((tag) => `<span class="chip">${escapeHtml(topicLabel(tag, view.labels))}</span>`).join("")}</td>
         <td>${escapeHtml(kindLabel(task.kind, strings))}</td>
@@ -166,9 +166,9 @@ export function renderTaskResults(view: PanelViewState): string {
     ${renderSelectionBar(view, page)}
     <div class="scroll"><table>
       <thead><tr>
-        <th>${renderPageCheckbox(view, page)}</th>
+        <th class="pick">${renderPageCheckbox(view, page)}</th>
         <th>${escapeHtml(strings.question)}</th>
-        <th>${escapeHtml(strings.grade)}</th>
+        <th class="number">${escapeHtml(strings.grade)}</th>
         <th>${escapeHtml(strings.subject)} / ${escapeHtml(strings.topics)}</th>
         <th>${escapeHtml(strings.kind)}</th>
         <th>${escapeHtml(strings.usedBy)}</th>

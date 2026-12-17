@@ -227,7 +227,7 @@ function taskFields(form: ExerciseForm, view: PanelViewState): string {
         chosen.has(task.id) ? " checked" : ""
       }> ${esc(task.question || task.id)}</label>`,
     )
-    .join("<br>");
+    .join("");
   const sets = resolution.taskSets.length
     ? `<label>${esc(strings.exFromSet)}<select data-exercise="set"><option value="">—</option>${resolution.taskSets
         .map((set) => `<option value="${esc(set.id)}"${set.id === form.set ? " selected" : ""}>${esc(set.name)}</option>`)

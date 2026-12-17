@@ -112,6 +112,14 @@ describe("the exercises page", () => {
     expect(html).toContain("Anna: verfallen (Note 4)");
   });
 
+  it("offers the tasks of a fixed exercise as ticks that wrap (AP102)", () => {
+    const html = renderExercisePage(view({ form: { ...exerciseForm(), source: "tasks", taskIds: ["t1"] }, busy: false }));
+    const pick = /<div class="task-pick">([\s\S]*?)<\/div>/.exec(html);
+    const box = pick === null ? "" : pick[1];
+    expect(box).toContain('data-exercise="task"');
+    expect(box).not.toContain("<br>");
+  });
+
   it("asks for the day and time of a recurring exercise", async () => {
     const { hass, messages } = fakeHass();
     const editor = new ExerciseEditor(() => undefined, () => undefined);

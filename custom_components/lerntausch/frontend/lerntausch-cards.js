@@ -1,6 +1,6 @@
 /*! LernTausch dashboard module -- built from frontend/src by tsup.
- * Version 0.21.0: the integration registers it as
- * /lerntausch/frontend/lerntausch-cards.js?v=0.21.0, and that query is the
+ * Version 0.22.0: the integration registers it as
+ * /lerntausch/frontend/lerntausch-cards.js?v=0.22.0, and that query is the
  * cache handle, since the file is served with long-lived cache headers. */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -25,7 +25,7 @@ var __spreadProps = (a3, b3) => __defProps(a3, __getOwnPropDescs(b3));
 // src/card-model.ts
 var CARD_TYPE = "lerntausch-cards";
 var DOMAIN = "lerntausch";
-var MODULE_VERSION = "0.21.0";
+var MODULE_VERSION = "0.22.0";
 function escapeHtml(value) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
@@ -4531,8 +4531,12 @@ function renderParents(parents, view) {
     (parent) => `<tr>
         <td>${escapeHtml(parent.account)}</td>
         <td>${escapeHtml(parent.notify || strings.none)}</td>
-        <td>${escapeHtml(parent.notifyEnabled ? strings.on : strings.off)}</td>
-        <td>${escapeHtml(parent.ownView ? strings.on : strings.off)}</td>
+        <td class="center"><span class="flag${parent.notifyEnabled ? " yes" : " no"}">${escapeHtml(
+      parent.notifyEnabled ? strings.on : strings.off
+    )}</span></td>
+        <td class="center"><span class="flag${parent.ownView ? " yes" : " no"}">${escapeHtml(
+      parent.ownView ? strings.on : strings.off
+    )}</span></td>
       </tr>`
   ).join("");
   return `<section class="block">
@@ -4541,8 +4545,8 @@ function renderParents(parents, view) {
         <thead><tr>
           <th>${escapeHtml(strings.account)}</th>
           <th>${escapeHtml(strings.notify)}</th>
-          <th>${escapeHtml(strings.notifyEnabled)}</th>
-          <th>${escapeHtml(strings.ownView)}</th>
+          <th class="center">${escapeHtml(strings.notifyEnabled)}</th>
+          <th class="center">${escapeHtml(strings.ownView)}</th>
         </tr></thead>
         <tbody>${rows || emptyRow(4, strings.noParents)}</tbody>
       </table></div>
@@ -4929,7 +4933,7 @@ function taskFields(form, view) {
   const tasks = [...resolution.tasks].sort((a3, b3) => Number(chosen.has(b3.id)) - Number(chosen.has(a3.id)));
   const boxes = tasks.map(
     (task) => `<label class="check"><input type="checkbox" data-exercise="task" data-task="${esc(task.id)}"${chosen.has(task.id) ? " checked" : ""}> ${esc(task.question || task.id)}</label>`
-  ).join("<br>");
+  ).join("");
   const sets = resolution.taskSets.length ? `<label>${esc(strings.exFromSet)}<select data-exercise="set"><option value="">\u2014</option>${resolution.taskSets.map((set) => `<option value="${esc(set.id)}"${set.id === form.set ? " selected" : ""}>${esc(set.name)}</option>`).join("")}</select></label>
       <button class="plain small" data-action="x-take-set">${esc(strings.exTakeSet)}</button>` : "";
   return `<div class="exchange-row"><span class="muted">${esc(fill(strings.exTasksCount, { count: form.taskIds.length }))}</span></div>
@@ -5410,84 +5414,212 @@ function renderRewardPage(view) {
 
 // src/panel-style.ts
 var PANEL_STYLE = `
-  :host { display: block; }
-  .panel { max-width: 1100px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+  :host {
+    /* The colours of the Home Assistant theme -- the same tokens the cards use. */
+    --lt-primary: var(--primary-color, #03a9f4);
+    --lt-on-primary: var(--text-primary-color, #ffffff);
+    --lt-text: var(--primary-text-color, #212121);
+    --lt-text-muted: var(--secondary-text-color, #727272);
+    --lt-surface: var(--card-background-color, #ffffff);
+    --lt-surface-alt: var(--secondary-background-color, #f1f1f1);
+    --lt-border: var(--divider-color, #e0e0e0);
+    --lt-error: var(--error-color, #db4437);
+    --lt-success: var(--success-color, #43a047);
+    --lt-warning: var(--warning-color, #ffa726);
+    --lt-accent: var(--accent-color, var(--lt-primary));
+
+    /* The shape: one radius, one rhythm, one size of a tick. */
+    --lt-radius: 16px;
+    --lt-radius-small: 10px;
+    --lt-gap: 14px;
+    --lt-gap-small: 8px;
+    --lt-touch: 44px;
+    --lt-field: 36px;
+    --lt-box: 20px;
+    --lt-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    --lt-tint: rgba(127, 127, 127, 0.07);
+  }
+
+  * { box-sizing: border-box; }
+
+  .panel { max-width: 1120px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: var(--lt-gap); }
   .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-  h1 { font-size: 1.5rem; font-weight: 600; margin: 0; }
-  h2 { font-size: 1.1rem; font-weight: 600; margin: 0 0 8px; }
-  h3 { font-size: 1rem; font-weight: 600; margin: 0; }
-  .hint { color: var(--secondary-text-color); margin: 0; }
-  .block { background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 18px; padding: 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
-  .scroll { overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
-  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--divider-color); vertical-align: top; }
-  th { color: var(--secondary-text-color); font-weight: 500; }
-  tr:last-child td { border-bottom: none; }
-  tr.group td { background: var(--secondary-background-color); font-weight: 600; padding-top: 10px; }
-  .count { color: var(--secondary-text-color); font-weight: 400; margin-left: 6px; }
-  .muted { color: var(--secondary-text-color); }
+
+  /* The type: a heading per area, one readable size in the tables. */
+  h1 { font-size: 1.4rem; font-weight: 700; margin: 0; }
+  h2 { font-size: 1.15rem; font-weight: 600; margin: 0 0 6px; }
+  h3 { font-size: 1.02rem; font-weight: 600; margin: 0 0 6px; }
+  .hint { color: var(--lt-text-muted); font-size: 0.92rem; margin: 0; }
   .small { font-size: 0.8rem; }
-  .error { color: var(--error-color); }
-  .notes { margin: 8px 0 0; padding-left: 20px; color: var(--secondary-text-color); font-size: 0.9rem; }
-  .list { margin: 0; padding-left: 20px; color: var(--secondary-text-color); font-size: 0.95rem; }
-  .chip { display: inline-block; padding: 1px 8px; margin: 1px 4px 1px 0; border-radius: 10px; background: var(--secondary-background-color); font-size: 0.8rem; }
-  button { min-height: 44px; min-width: 44px; padding: 10px 16px; border-radius: 12px; border: 1px solid var(--primary-color); background: var(--primary-color); color: var(--text-primary-color); font-size: 0.95rem; font-weight: 600; cursor: pointer; transition: transform 120ms ease, box-shadow 120ms ease; }
-  button:hover:not(:disabled) { box-shadow: 0 4px 14px rgba(0,0,0,0.16); }
-  button:active:not(:disabled) { transform: scale(0.97); }
-  button:focus-visible { outline: 2px solid var(--accent-color, var(--primary-color)); outline-offset: 2px; }
-  button.plain { background: transparent; color: var(--primary-color); }
-  button:disabled { opacity: 0.5; cursor: default; }
-  a.settings { color: var(--primary-color); }
-  .tabs { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--divider-color); }
-  .tabs button { background: transparent; color: var(--primary-text-color); border: none; border-bottom: 3px solid transparent; border-radius: 0; font-weight: 500; }
-  .tabs button[aria-selected="true"] { color: var(--primary-color); border-bottom-color: var(--primary-color); font-weight: 600; }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
-  .tiles button { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 18px; background: var(--card-background-color); color: var(--primary-text-color); border: 1px solid var(--divider-color); border-radius: 18px; text-align: left; box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
-  .tiles button .number { font-size: 1.8rem; font-weight: 600; color: var(--primary-color); }
-  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
-  .toolbar label { display: flex; flex-direction: column; gap: 2px; font-size: 0.8rem; color: var(--secondary-text-color); }
-  .toolbar input, .toolbar select { min-height: 36px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); font-size: 0.95rem; }
-  .toolbar input { min-width: 220px; }
-  .pager { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
-  .pager .buttons { display: flex; gap: 8px; align-items: center; }
-  .task-exchange { display: flex; flex-direction: column; gap: 8px; }
-  .exchange-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  .exchange-text, .file { display: flex; flex-direction: column; gap: 2px; font-size: 0.8rem; color: var(--secondary-text-color); }
-  .exchange-text textarea { font-family: var(--code-font-family, monospace); font-size: 0.85rem; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); }
-  pre.error { white-space: pre-wrap; margin: 0; }
-  .ok { color: var(--success-color, var(--primary-color)); margin: 0; }
-  .task-sets { display: flex; flex-direction: column; gap: 8px; }
-  .set-editor { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px dashed var(--divider-color); border-radius: 8px; }
-  .bulk { margin-bottom: 8px; }
-  .bulk select { min-height: 32px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); }
-  .confirm { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 12px; margin: 8px 0; border-radius: 8px; border: 1px solid var(--error-color); }
-  .confirm .buttons { display: flex; gap: 8px; }
-  button.danger { background: var(--error-color); border-color: var(--error-color); color: var(--text-primary-color); }
-  button.small { min-height: 32px; padding: 4px 10px; font-size: 0.85rem; }
-  td.actions { white-space: nowrap; }
-  tr.inactive td { color: var(--secondary-text-color); }
-  .chip.off { opacity: 0.55; text-decoration: line-through; }
-  .task-pick { max-height: 260px; overflow-y: auto; padding: 8px; border: 1px solid var(--divider-color); border-radius: 6px; }
+  .muted { color: var(--lt-text-muted); }
+  .count { color: var(--lt-text-muted); font-weight: 500; margin-left: 8px; font-variant-numeric: tabular-nums; }
+  .list { margin: 0; padding-left: 20px; color: var(--lt-text-muted); font-size: 0.92rem; }
+  .list li { margin-bottom: 6px; }
+  ol.list li { margin-bottom: 6px; }
+  .notes { margin: 8px 0 0; padding-left: 20px; color: var(--lt-text-muted); font-size: 0.9rem; }
+  details.small { font-size: 0.85rem; }
+
+  /* The blocks: a card per area, so the page has a shape of its own. */
+  .block { background: var(--lt-surface); border: 1px solid var(--lt-border); border-radius: var(--lt-radius); padding: 14px 16px; box-shadow: var(--lt-shadow); }
   details.block summary { cursor: pointer; font-weight: 600; }
-  ol.list li { margin-bottom: 4px; }
-  label.check { display: inline-flex; flex-direction: row; align-items: center; gap: 4px; }
+  details.block { padding: 12px 16px; }
+  .scroll { overflow-x: auto; overscroll-behavior-x: contain; }
+
+  /* The tables: even rows are tinted and the row under the pointer is
+     highlighted -- a parent follows one line with the eye and does not need
+     to hold the row above and below it. */
+  table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--lt-border); vertical-align: middle; }
+  th { color: var(--lt-text); font-weight: 600; }
+  thead th { background: var(--lt-surface-alt); }
+  tr:last-child td { border-bottom: none; }
+  tbody tr:nth-of-type(even) td { background: var(--lt-tint); }
+  tbody tr:hover td { background: var(--lt-surface-alt); }
+  tbody tr.group td { background: var(--lt-surface-alt); color: var(--lt-text); font-weight: 700; padding: 10px 12px; }
+  tr.inactive td { color: var(--lt-text-muted); }
   td.center, th.center { text-align: center; }
+  /* The column of ticks and of the numbers: narrow, so the text keeps the page. */
+  td.pick, th.pick { width: 40px; min-width: 40px; text-align: center; }
+  td.number, th.number { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td.actions { white-space: nowrap; }
+  .thumb { display: block; max-width: 64px; max-height: 48px; border-radius: 4px; }
+
+  /* The buttons: one shape, a quiet secondary, a loud destructive. */
+  button { min-height: var(--lt-touch); min-width: var(--lt-touch); padding: 9px 15px; border-radius: var(--lt-radius-small); border: 1px solid var(--lt-primary); background: var(--lt-primary); color: var(--lt-on-primary); font: inherit; font-size: 0.92rem; font-weight: 600; cursor: pointer; transition: transform 120ms ease, box-shadow 120ms ease, background 120ms ease, color 120ms ease; }
+  button:hover:not(:disabled) { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16); }
+  button:active:not(:disabled) { transform: scale(0.97); }
+  button:focus-visible { outline: 2px solid var(--lt-accent); outline-offset: 2px; }
+  button.plain { background: transparent; border-color: transparent; color: var(--lt-primary); }
+  button.plain:hover:not(:disabled) { background: var(--lt-tint); color: var(--lt-text); }
+  button.danger { background: var(--lt-error); border-color: var(--lt-error); color: var(--lt-on-primary); }
+  button.danger:hover:not(:disabled) { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.26); }
+  button:disabled { opacity: 0.5; cursor: default; }
+  /* In a table a button is a label, not a block: the row stays one line. */
+  td button { min-height: 30px; padding: 4px 10px; font-size: 0.85rem; }
+  button.small { min-height: 30px; padding: 4px 10px; font-size: 0.85rem; }
+  a.settings { color: var(--lt-primary); text-decoration: underline; padding: 3px 8px; border-radius: 8px; }
+  a.settings:hover { background: var(--lt-tint); }
+
+  /* The tick box: 20px, an outline when off, filled in the theme's colour
+     when on. It is a box and never a field, so the wide input of the
+     toolbar never reaches it again. */
+  label.check { display: inline-flex; align-items: center; gap: 8px; min-height: 30px; }
+  label.check.small { min-height: 26px; }
+  input[type="checkbox"] { width: var(--lt-box); min-width: var(--lt-box); height: var(--lt-box); min-height: var(--lt-box); appearance: none; -webkit-appearance: none; display: inline-block; vertical-align: middle; margin: 2px 0; padding: 0; border: 1.5px solid var(--lt-text-muted); border-radius: 5px; background: var(--lt-surface); color: var(--lt-text); transition: background 120ms ease, border-color 120ms ease; }
+  input[type="checkbox"]:hover { border-color: var(--lt-primary); }
+  input[type="checkbox"]:checked { background: var(--lt-primary); border-color: var(--lt-primary); }
+  input[type="checkbox"]:disabled { opacity: 0.5; cursor: default; }
+  input[type="checkbox"]:focus-visible { outline: 2px solid var(--lt-accent); outline-offset: 2px; }
+
+  /* The fields: text, dates, numbers, selects. A checkbox is not one of
+     them -- the rules below name it out on purpose. */
+  input:not([type="checkbox"]), select, textarea { min-height: var(--lt-field); padding: 6px 10px; border-radius: var(--lt-radius-small); border: 1px solid var(--lt-border); background: var(--lt-surface); color: var(--lt-text); font: inherit; font-size: 0.92rem; }
+  input:not([type="checkbox"]):focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--lt-accent); outline-offset: 1px; }
+  input[type="file"] { min-height: 30px; min-width: 150px; }
+  details summary { cursor: pointer; font-weight: 600; }
+
+  /* The toolbar: the label above its field, every field of the same height,
+     a number as narrow as it is -- so the fields line up and the row can be
+     read left to right. */
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: end; }
+  .toolbar label { display: flex; flex-direction: column; flex: 1 1 170px; min-width: 150px; gap: 4px; font-size: 0.82rem; color: var(--lt-text-muted); }
+  .toolbar label strong { color: var(--lt-text); font-weight: 600; }
+  .toolbar label.check { flex: 0 0 auto; flex-direction: row; align-items: center; min-height: 30px; }
+  .toolbar input:not([type="checkbox"]), .toolbar select { width: 100%; min-width: 0; }
+  .toolbar input[type="date"] { width: 130px; }
+  .toolbar input[type="number"], .toolbar input[inputmode="numeric"] { width: 90px; }
+
+  /* The rows of buttons and fields that belong together. */
+  .exchange-row { display: flex; flex-wrap: wrap; gap: var(--lt-gap-small); align-items: center; }
+  .exchange-text, .file { display: flex; flex-direction: column; gap: 4px; font-size: 0.82rem; color: var(--lt-text-muted); }
+  .exchange-text textarea { width: 100%; font-family: var(--code-font-family, monospace); font-size: 0.85rem; }
+  .bulk { gap: var(--lt-gap-small); padding: 8px 12px; margin-bottom: 10px; border-radius: var(--lt-radius); background: var(--lt-surface-alt); }
+  .bulk select { min-width: 150px; }
+
+  /* The task page: the sets above the table, the picker, the pager. */
+  .task-pick { display: flex; flex-wrap: wrap; align-content: start; max-height: 300px; overflow-y: auto; padding: 10px 12px; border: 1px solid var(--lt-border); border-radius: var(--lt-radius-small); }
+  .task-pick label.check { flex: 0 1 auto; }
+  .pager { display: flex; align-items: center; gap: var(--lt-gap); flex-wrap: wrap; margin-top: 12px; }
+  .pager .buttons { display: flex; gap: var(--lt-gap-small); align-items: center; }
+  .pager button { min-height: 36px; }
+  .task-exchange { display: flex; flex-direction: column; gap: var(--lt-gap-small); }
+  .task-sets { display: flex; flex-direction: column; gap: var(--lt-gap-small); }
+
+  /* The form that is being filled in: the card says "you are editing this". */
+  .set-editor { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border: 1.5px solid var(--lt-primary); border-radius: var(--lt-radius); background: var(--lt-surface-alt); }
+  .set-editor h3 { color: var(--lt-text); }
+
+  /* The question before something is deleted -- the only red card. */
+  .confirm { display: flex; flex-wrap: wrap; gap: var(--lt-gap-small); align-items: center; padding: 10px 14px; margin: 8px 0; border-radius: var(--lt-radius); border: 1.5px solid var(--lt-error); background: var(--lt-surface-alt); }
+  .confirm .buttons { display: flex; gap: var(--lt-gap-small); align-items: center; }
+
+  /* What the last write did, in words. */
+  .error { color: var(--lt-error); }
+  pre.error { display: block; white-space: pre-wrap; margin: 0; padding: 8px 12px; border-radius: var(--lt-radius-small); background: rgba(219, 68, 55, 0.12); color: var(--lt-error); font-size: 0.85rem; }
+  .ok { display: inline-block; margin: 0; padding: 4px 10px; border-radius: 8px; color: var(--lt-success); background: rgba(67, 160, 71, 0.14); font-weight: 600; }
+
+  /* The state of a switch, so "On" and "Off" can be seen in a column. */
+  .flag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+  .flag.yes { color: var(--lt-success); background: rgba(67, 160, 71, 0.14); }
+  .flag.no { color: var(--lt-text-muted); background: var(--lt-tint); }
+
+  /* The tags of a task and the name of a set. */
+  .chip { display: inline-block; padding: 2px 8px; margin: 2px 4px 2px 0; border-radius: 999px; background: var(--lt-surface-alt); color: var(--lt-text); font-size: 0.78rem; }
+  .chip.off { opacity: 0.55; text-decoration: line-through; }
+
+  /* The pages: the tab bar is the address of the page the parent is on. */
+  .tabs { display: flex; flex-wrap: wrap; gap: 2px 4px; align-items: center; border-bottom: 1px solid var(--lt-border); }
+  .tabs button { min-height: 40px; padding: 6px 14px; background: transparent; border: none; border-bottom: 3px solid transparent; border-radius: var(--lt-radius-small) var(--lt-radius-small) 0 0; color: var(--lt-text-muted); font-weight: 500; }
+  .tabs button:hover { color: var(--lt-text); background: var(--lt-tint); }
+  .tabs button[aria-selected="true"] { color: var(--lt-primary); border-bottom-color: var(--lt-primary); font-weight: 700; }
+  .tabs button .count { font-size: 0.8rem; }
+
+  /* The overview: one tile per area, the number of its entries on it. */
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .tiles button { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px 16px; background: var(--lt-surface); color: var(--lt-text); border: 1px solid var(--lt-border); border-radius: var(--lt-radius); box-shadow: var(--lt-shadow); text-align: left; cursor: pointer; }
+  .tiles button:hover { border-color: var(--lt-primary); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16); }
+  .tiles button span { display: block; font-size: 0.85rem; color: var(--lt-text-muted); }
+  .tiles button .number { font-size: 1.5rem; font-weight: 700; color: var(--lt-primary); font-variant-numeric: tabular-nums; }
+
   /* The score of a child (AP87): the level and the points next to its name. */
   .score { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; }
-  .score .level { padding: 1px 8px; border-radius: 999px; background: var(--primary-color); color: var(--text-primary-color); font-size: 0.75rem; font-weight: 700; }
-  .score .points { color: var(--secondary-text-color); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+  .score .level { padding: 2px 8px; border-radius: 999px; background: var(--lt-primary); color: var(--lt-on-primary); font-size: 0.75rem; font-weight: 700; }
+  .score .points { color: var(--lt-text-muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+
   /* The form of the children: the "Jetzt verbinden" button leads here (v0.18.8).
      The block is the target of the jump, so it is focusable, and a jump that
      cannot scroll marks it instead -- a click with no answer looked broken. */
   #rw-children { scroll-margin-top: 12px; }
   #rw-children:focus { outline: none; }
-  #rw-children.mark { animation: rw-jump 1.6s ease-out 1; }
+  #rw-children.mark { animation: rw-jump 1.6s ease-out 1; border-color: var(--lt-accent); }
   @keyframes rw-jump {
-    0%, 45% { border-color: var(--accent-color, var(--primary-color)); box-shadow: 0 0 0 3px var(--accent-color, var(--primary-color)); }
-    100% { box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+    0%, 45% { box-shadow: 0 0 0 3px var(--lt-accent); }
+    100% { box-shadow: var(--lt-shadow); }
   }
+
   @media (prefers-reduced-motion: reduce) {
-    #rw-children.mark { animation: none; border-color: var(--accent-color, var(--primary-color)); }
+    * { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+    #rw-children.mark { animation: none; }
+  }
+
+  /* A narrow screen: fewer pixels of padding, the same rhythm. */
+  @media (max-width: 720px) {
+    .panel { padding: 10px; gap: var(--lt-gap-small); }
+    h1 { font-size: 1.2rem; }
+    table { font-size: 0.85rem; }
+    th, td { padding: 6px 8px; }
+    .toolbar { gap: 8px 10px; }
+    .toolbar label { min-width: 130px; flex: 1 1 150px; }
+    .tiles { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+    .block { padding: 12px 14px; }
+  }
+
+  /* A screen that is touched: the tick and the buttons get their full size
+     back, so a finger does not aim at a 20px box. */
+  @media (pointer: coarse) {
+    input[type="checkbox"] { width: 26px; min-width: 26px; height: 26px; min-height: 26px; }
+    td button { min-height: 36px; }
+    .tabs button { min-height: var(--lt-touch); }
   }
 `;
 
@@ -5731,7 +5863,7 @@ function renderPreview(state, strings) {
     const { question, solution } = noteSummary(note);
     const kept2 = !state.dropped.includes(note.id);
     return `<tr>
-        <td><input type="checkbox" data-gen="pick" value="${escapeHtml(note.id)}"${kept2 ? " checked" : ""}></td>
+        <td class="pick"><input type="checkbox" data-gen="pick" value="${escapeHtml(note.id)}"${kept2 ? " checked" : ""}></td>
         <td>${escapeHtml(question)}</td>
         <td>${escapeHtml(solution)}</td>
         <td>${escapeHtml(kindOf(note.type, strings))}</td>
@@ -5740,7 +5872,7 @@ function renderPreview(state, strings) {
   const kept = notes.filter((note) => !state.dropped.includes(note.id)).length;
   return `<p><strong>${escapeHtml(fill(strings.generatePreview, { count: notes.length }))}</strong></p>
     <div class="scroll"><table>
-      <thead><tr><th></th><th>${escapeHtml(strings.question)}</th><th>${escapeHtml(strings.solution)}</th><th>${escapeHtml(strings.kind)}</th></tr></thead>
+      <thead><tr><th class="pick"></th><th>${escapeHtml(strings.question)}</th><th>${escapeHtml(strings.solution)}</th><th>${escapeHtml(strings.kind)}</th></tr></thead>
       <tbody>${rows}</tbody>
     </table></div>
     <div class="exchange-row">
@@ -6236,7 +6368,7 @@ function setRow(set, view, state) {
   )} ${button("m-set-delete-yes", strings.delete, `${id} class="danger"`, state.busy)}
           ${button("m-set-cancel", strings.setCancel)}</div></td></tr>` : "";
   const cells = children.map(
-    (child) => `<td class="center">${check(
+    (child) => `<td class="pick">${check(
       "set-child",
       `${id} data-child="${escapeHtml(child.id)}"`,
       `${set.name}: ${child.name}`,
@@ -6246,10 +6378,10 @@ function setRow(set, view, state) {
   ).join("");
   return `<tr${set.enabled ? "" : ' class="inactive"'}>
       <td>${escapeHtml(set.name)}${set.enabled ? "" : ` <span class="chip">${escapeHtml(strings.setInactive)}</span>`}</td>
-      <td>${set.taskIds.length}</td>
-      <td class="center">${check("set-enabled", id, strings.setActive, set.enabled, state.busy)}</td>
-      <td class="center">${check("set-match", id, strings.setMatchGrade, set.matchGrade, state.busy)}</td>
-      <td class="center">${check("set-all", id, strings.setAllColumn, set.allChildren, state.busy)}</td>
+      <td class="number">${set.taskIds.length}</td>
+      <td class="pick">${check("set-enabled", id, strings.setActive, set.enabled, state.busy)}</td>
+      <td class="pick">${check("set-match", id, strings.setMatchGrade, set.matchGrade, state.busy)}</td>
+      <td class="pick">${check("set-all", id, strings.setAllColumn, set.allChildren, state.busy)}</td>
       ${cells}
       <td class="actions">${button("m-set-edit", strings.setEdit, id)}${button("m-set-export", strings.setExport, id)}${button(
     "m-set-delete",
@@ -6343,7 +6475,7 @@ function renderSetsBlock(view) {
     fill(strings.orphanHint, { count: orphans.length })
   )}</td></tr>` : "";
   const table = sets.length ? `<div class="scroll"><table>
-        <thead><tr><th>${escapeHtml(strings.setName)}</th><th>${escapeHtml(strings.tasks)}</th>
+        <thead><tr><th>${escapeHtml(strings.setName)}</th><th class="number">${escapeHtml(strings.tasks)}</th>
           <th>${escapeHtml(strings.setActive)}</th><th>${escapeHtml(strings.setMatchGrade)}</th>
           <th>${escapeHtml(strings.setAllColumn)}</th>${heads}<th></th></tr></thead>
         <tbody>${sets.map((set) => setRow(set, view, state)).join("")}${orphanRow}</tbody>
@@ -6496,9 +6628,9 @@ function renderTaskResults(view) {
   const rows = page.groups.map(
     (group) => groupHeading(group, view.taskQuery.group, view) + group.rows.map(
       (task) => `<tr>
-        <td>${renderRowCheckbox(view, task)}</td>
+        <td class="pick">${renderRowCheckbox(view, task)}</td>
         <td>${escapeHtml(task.question || task.id)}<div class="muted small">${escapeHtml(task.id)}${task.lang ? ` \xB7 ${escapeHtml(languageLabel(task.lang, view.language))}` : ""}</div></td>
-        <td>${task.grade === void 0 ? "" : escapeHtml(String(task.grade))}</td>
+        <td class="number">${task.grade === void 0 ? "" : escapeHtml(String(task.grade))}</td>
         <td>${escapeHtml(task.subject ? subjectLabel2(task.subject, view.language, view.labels) : strings.none)}
           ${task.tags.map((tag) => `<span class="chip">${escapeHtml(topicLabel(tag, view.labels))}</span>`).join("")}</td>
         <td>${escapeHtml(kindLabel(task.kind, strings))}</td>
@@ -6515,9 +6647,9 @@ function renderTaskResults(view) {
     ${renderSelectionBar(view, page)}
     <div class="scroll"><table>
       <thead><tr>
-        <th>${renderPageCheckbox(view, page)}</th>
+        <th class="pick">${renderPageCheckbox(view, page)}</th>
         <th>${escapeHtml(strings.question)}</th>
-        <th>${escapeHtml(strings.grade)}</th>
+        <th class="number">${escapeHtml(strings.grade)}</th>
         <th>${escapeHtml(strings.subject)} / ${escapeHtml(strings.topics)}</th>
         <th>${escapeHtml(strings.kind)}</th>
         <th>${escapeHtml(strings.usedBy)}</th>

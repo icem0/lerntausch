@@ -8,6 +8,28 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-17
+
+### Geändert
+
+- **Der Panel gets a clear look.** Die Seiten under *Settings > Devices &
+  services* were hard to read: die Checkbox took the Width of a Field and
+  laeret Bands across the Page. Now is a Tick a Box of 20px — outlined when
+  off, filled in the Colour of your Theme when on — with its Label beside it;
+  at a Screen that gets touched the Box becomes 26px big.
+- **The Tables can be followed.** Eevery second Row is tinted, the Row under
+  your Pointer is highlighted, and the Columns of the Ticks and of the Numbers
+  are narrow and centered, so keeps the Text the Page. „On“ and „Off“ are
+  little Pills now.
+- **The Fields line up.** Every Field of the Toolbar has the same Height,
+  above its Field the Label; a Number is as wide as needed only.
+- **The Form you are filling in is a Card** with an accent Border; the
+  Question before a Deleting is a Card with an error Border. The State of the
+  Page is visible, not guessed.
+- **The Panel shares the design tokens of the Cards** of the Dashboard now:
+  same Radius, same touch targets, same Colours. A dark Theme stays dark.
+- Nothing functions different: no Command, no Field and no Action changed.
+
 ## [0.21.0] - 2026-12-17
 
 ### Geändert
