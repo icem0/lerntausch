@@ -69,6 +69,8 @@ from .options_knobs import (
     BADGES_ENABLED_KEY,
     BONUS_FIRST_TRY_KEY,
     DAILY_GOAL_KEY,
+    DEFAULT_GRADE_WINDOW,
+    GRADE_WINDOW_KEY,
     MIN_HISTORY_DAYS,
     POINTS_PER_CORRECT_KEY,
     STREAK_BONUS_KEY,
@@ -77,6 +79,7 @@ from .options_knobs import (
     scoring_keys,
     validate_approvers,
     validate_daily_goal,
+    validate_grade_window,
     validate_history_days,
     validate_palette,
     validate_points_knob,
@@ -96,6 +99,7 @@ __all__ = [
     "BONUS_FIRST_TRY_KEY",
     "CHOREOPS_ENABLED_KEY",
     "DAILY_GOAL_KEY",
+    "GRADE_WINDOW_KEY",
     "MATRIX_PREFIX",
     "MIN_HISTORY_DAYS",
     "OPTION_KEYS",
@@ -107,7 +111,6 @@ __all__ = [
     "approver_ids_from_options",
     "badges_enabled_from_options",
     "choreops_enabled_from_options",
-    "daily_goal_from_options",
     "entry_budgets",
     "normalise_options",
     "notify_allowed",
@@ -144,10 +147,7 @@ CHOREOPS_ENABLED_KEY = "choreops_enabled"
 _QUIET_KEYS: dict[str, str] = {CHILD_ROLE: QUIET_CHILD_KEY, PARENT_ROLE: QUIET_PARENT_KEY}
 #: The four knobs of the scoring, by their key.
 _POINTS_KEYS: tuple[str, ...] = (
-    POINTS_PER_CORRECT_KEY,
-    BONUS_FIRST_TRY_KEY,
-    STREAK_BONUS_KEY,
-    STREAK_BONUS_MAX_KEY,
+    POINTS_PER_CORRECT_KEY, BONUS_FIRST_TRY_KEY, STREAK_BONUS_KEY, STREAK_BONUS_MAX_KEY,
 )
 
 OPTION_KEYS: tuple[str, ...] = (
@@ -161,15 +161,19 @@ OPTION_KEYS: tuple[str, ...] = (
     QUIET_CHILD_KEY,
     QUIET_PARENT_KEY,
     CHOREOPS_ENABLED_KEY,
+    GRADE_WINDOW_KEY,
     *scoring_keys(),
 )
-
 #: The largest value a points knob may have -- a knob of the entry must not
 #: turn the score into a number nobody can read.
 MAX_POINTS = 1000
 #: The largest value the daily goal may have.
 MAX_DAILY_GOAL = 50
-
+#: The knobs with a validator of their own (not a scoring knob, not a switch).
+_OWN_VALIDATORS = {
+    DAILY_GOAL_KEY: validate_daily_goal,
+    GRADE_WINDOW_KEY: validate_grade_window,
+}
 
 
 def _normalise_one(key: str, value: object) -> object:
@@ -188,8 +192,8 @@ def _normalise_one(key: str, value: object) -> object:
         return validate_quiet_hours(value, key)
     if key in _POINTS_KEYS:
         return validate_points_knob(value, key)
-    if key == DAILY_GOAL_KEY:
-        return validate_daily_goal(value, DAILY_GOAL_KEY)
+    if key in _OWN_VALIDATORS:
+        return _OWN_VALIDATORS[key](value, key)
     if switch_of(key) is not None or key == CHOREOPS_ENABLED_KEY or key == BADGES_ENABLED_KEY:
         return validate_switch(value, key)
     return validate_palette(value, PALETTE_KEY)
@@ -218,6 +222,7 @@ def options_defaults() -> dict[str, object]:
         # The gamification of AP87: the defaults of the scoring, the badges on
         # and a goal of three tasks a day.
         **dict(scoring_defaults()),
+        GRADE_WINDOW_KEY: DEFAULT_GRADE_WINDOW,
     }
 
 
@@ -247,11 +252,9 @@ def normalise_options(value: object) -> dict[str, object]:
         for key in OPTION_KEYS
     }
 
-
 def options_suggestions(value: object) -> dict[str, object]:
     """Return the values the Options form should suggest for an entry."""
     return normalise_options(value)
-
 
 def entry_budgets(value: object) -> tuple[int, int, int]:
     """
@@ -272,7 +275,6 @@ def entry_budgets(value: object) -> tuple[int, int, int]:
         _as_int(options[LOCKOUT_KEY], LOCKOUT_KEY),
     )
 
-
 def validate_options(value: object) -> dict[str, object]:
     """Require an already-complete options mapping and return it normalised."""
     if isinstance(value, Mapping):
@@ -285,14 +287,12 @@ def validate_options(value: object) -> dict[str, object]:
         raise ValueError(msg)
     return normalise_options(value)
 
-
 def choreops_enabled_from_options(value: object) -> bool:
     """Say whether the entry's options leave the optional ChoreOps link on."""
     try:
         return bool(normalise_options(value)[CHOREOPS_ENABLED_KEY])
     except ValueError:
         return True
-
 
 def approver_ids_from_options(value: object) -> tuple[str, ...]:
     """
@@ -308,7 +308,6 @@ def approver_ids_from_options(value: object) -> tuple[str, ...]:
     """
     return validate_approvers(normalise_options(value)[APPROVERS_KEY])
 
-
 def notify_matrix_from_options(value: object) -> dict[str, dict[str, bool]]:
     """
     Return the notification matrix an entry's options carry.
@@ -322,7 +321,6 @@ def notify_matrix_from_options(value: object) -> dict[str, dict[str, bool]]:
     """
     options = normalise_options(value)
     return matrix_from_switches({key: options[key] for key in matrix_keys()})
-
 
 def quiet_hours_from_options(value: object, role: str) -> tuple[int, int] | None:
     """
@@ -341,7 +339,6 @@ def quiet_hours_from_options(value: object, role: str) -> tuple[int, int] | None
     key = _QUIET_KEYS[role]
     return quiet_window(options[key], key)
 
-
 def notify_allowed(value: object, event: str, role: str, now: object) -> bool:
     """
     Return whether one entry's options send a note about ``event`` to ``role`` at ``now``.
@@ -358,7 +355,6 @@ def notify_allowed(value: object, event: str, role: str, now: object) -> bool:
         return False
     return deliver(event, role, now, quiet_hours_from_options(options, role))
 
-
 def scoring_rules_from_options(value: object) -> ScoringRules:
     """
     Return the scoring rules an entry's options describe.
@@ -370,7 +366,6 @@ def scoring_rules_from_options(value: object) -> ScoringRules:
     """
     options = normalise_options(value)
     return ScoringRules.from_mapping({key: options[key] for key in _POINTS_KEYS})
-
 
 def badges_enabled_from_options(value: object) -> bool:
     """
@@ -385,15 +380,3 @@ def badges_enabled_from_options(value: object) -> bool:
         return True
 
 
-def daily_goal_from_options(value: object) -> int:
-    """
-    Return how many tasks a child should solve a day.
-
-    The goal is what the card shows next to the points ("2 von 3 geschafft");
-    it is a goal and not a rule -- nothing is punished when it is missed.
-    """
-    try:
-        goal = normalise_options(value)[DAILY_GOAL_KEY]
-    except ValueError:
-        goal = options_defaults()[DAILY_GOAL_KEY]
-    return goal if isinstance(goal, int) else 3

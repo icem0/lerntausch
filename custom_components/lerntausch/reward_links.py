@@ -278,10 +278,10 @@ async def delete_reward(
     own = _reward_def_of(entry, privilege)
     if own is not None:
         removed += writer.remove(REWARD_DEF_SUBENTRY_TYPE, str(own.unique_id))
-    # An exercise that gave this reward keeps running, now without one.
-    for one in subentries_of(entry, "exercise"):
+    # An assignment that names this reward keeps running, now without one.
+    for one in subentries_of(entry, "assignment"):
         if one.data.get("reward") == privilege:
-            writer.write("exercise", str(one.unique_id), {**one.data, "reward": ""}, one.title)
+            writer.write("assignment", str(one.unique_id), {**one.data, "reward": ""}, one.title)
     for subentry_type in (REWARD_SUBENTRY_TYPE, CHOREOPS_REWARD_SUBENTRY_TYPE):
         existing = _by_key(entry, subentry_type, privilege)
         if existing is not None:

@@ -5,7 +5,8 @@ Once an entry configures an exercise (``State.exercises``), a child gets only
 the tasks of its open run (:mod:`.exercise_runs`):
 
 * :func:`exercise_offer` starts the run the child is due for and picks one of
-  its open tasks -- or refuses: a child without a due exercise gets nothing;
+  its open tasks -- drawing the next task live from the pool; or refuses: a
+  child without a due assignment gets nothing;
 * :func:`exercise_budgets` and :func:`exercise_approval` read the attempt
   budget, the window and the confirmation switch of the task's exercise;
 * :func:`exercise_settle` counts the decided first tries after every
@@ -21,6 +22,7 @@ import random
 from typing import TYPE_CHECKING
 
 from .exercise_runs import (
+    add_next_task,
     ensure_run,
     exercise_of,
     open_run,
@@ -52,15 +54,21 @@ def exercise_offer(
 ) -> tuple[State, Task]:
     """Return the state with the child's run started and the task to offer next."""
     source = rng if rng is not None else random.Random(seed)  # noqa: S311 -- picks tasks only
-    ready = ensure_run(sync_runs(state, now), child_id, now, source)
+    ready = ensure_run(sync_runs(state, now), child_id, now)
     run = open_run(ready, child_id)
-    pending = pending_task_ids(ready, run) if run is not None else ()
-    if not pending:
+    if run is None:
         msg = f"start_challenge: child {child_id!r} has no exercise task right now"
         raise ValueError(msg)
-    task_id = source.choice(pending)
-    task = next(one for one in ready.tasks if one.task_id == task_id)
-    return ready, task
+    pending = pending_task_ids(ready, run)
+    if pending:
+        task_id = source.choice(pending)
+        task = next(one for one in ready.tasks if one.task_id == task_id)
+        return ready, task
+    ready, _run, drawn = add_next_task(ready, run, source)
+    if drawn is None:
+        msg = f"start_challenge: child {child_id!r} has no exercise task right now"
+        raise ValueError(msg)
+    return ready, drawn
 
 
 def exercise_budgets(

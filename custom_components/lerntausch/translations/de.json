@@ -506,7 +506,8 @@
           "quiet_hours_child": "Ruhefenster (Kind)",
           "quiet_hours_parent": "Ruhefenster (Elternteil)",
           "notify_exercise_child": "Benachrichtigung: Übung (Kind)",
-          "notify_exercise_parent": "Benachrichtigung: Übung (Elternteil)"
+          "notify_exercise_parent": "Benachrichtigung: Übung (Elternteil)",
+          "grade_window": "Noten aus den letzten Übungssätzen"
         },
         "data_description": {
           "challenge_expiry_minutes": "Wie lange eine Aufgabe offen bleibt. Eine Regel mit eigenen Werten gewinnt.",
@@ -530,7 +531,8 @@
           "quiet_hours_child": "Ruhefenster als zwei Uhrzeiten, z. B. 21:00-07:00. Ein Fenster stellt nur die Benachrichtigungen stumm, nie die Aufgabenrunde.",
           "quiet_hours_parent": "Ruhefenster als zwei Uhrzeiten, z. B. 21:00-07:00. Ein Fenster stellt nur die Benachrichtigungen stumm, nie die Aufgabenrunde.",
           "notify_exercise_child": "Ob Start und Ergebnis einer Übung an das Benachrichtigungsziel des Kindes gehen. Die Notiz nennt Kind und Übung.",
-          "notify_exercise_parent": "Ob das Ergebnis einer Übung an die Benachrichtigungsziele der Eltern geht. Die Notiz nennt kein Kind, weil ein Benachrichtigungsdienst ein geteiltes Gerät sein kann."
+          "notify_exercise_parent": "Ob das Ergebnis einer Übung an die Benachrichtigungsziele der Eltern geht. Die Notiz nennt kein Kind, weil ein Benachrichtigungsdienst ein geteiltes Gerät sein kann.",
+          "grade_window": "Wie viele abgeschlossene Übungssätze in die Fach-Note einfließen. Leer: alle."
         }
       }
     },
@@ -889,7 +891,11 @@
         "unlocked": "Freigeschaltet!",
         "week": "Diese Woche",
         "wrong": "Leider falsch.",
-        "wrong_pin": "Falsche PIN."
+        "wrong_pin": "Falsche PIN.",
+        "grades": "Noten",
+        "no_grades": "Noch keine abgeschlossene Übung: es gibt noch keine Note.",
+        "grade": "Note",
+        "grade_improved": "Besser geworden!"
       }
     },
     "notify_service": {
@@ -1124,8 +1130,7 @@
         "tab_exercises": "Übungen",
         "ex_how_title": "So funktionieren Übungen",
         "ex_how_tasks": "Eine Übung legt fest, welche Aufgaben dein Kind bekommt: alle, die zu einem Filter passen (z. B. Fach Mathematik), oder eine feste Liste.",
-        "ex_how_quota": "Daraus zieht LernTausch X Aufgaben. Es zählt nur der erste Versuch. Sind mindestens Y richtig, ist die Übung bestanden und es gibt die Belohnung.",
-        "ex_how_only": "Sobald es eine Übung gibt, bekommt dein Kind nur noch Aufgaben aus seinen Übungen, eine nach der anderen. Abgelaufene Aufgaben zählen nicht als falsch.",
+        "ex_how_only": "Dein Kind bekommt nur Aufgaben aus den Übungen, die ihm zugeteilt sind. Abgelaufene Aufgaben zählen nicht als falsch.",
         "ex_list_title": "Übungen",
         "ex_none": "Noch keine Übung. Lege eine an.",
         "ex_new": "Neue Übung",
@@ -1133,7 +1138,7 @@
         "ex_save": "Speichern",
         "ex_cancel": "Abbrechen",
         "ex_delete": "Löschen",
-        "ex_delete_confirm": "Übung „%name%“ löschen? Ihr Fortschritt geht verloren, Aufgaben und Belohnung bleiben.",
+        "ex_delete_confirm": "Übung „%name%“ löschen? Ihre Fortschritt geht verloren, die Aufgaben bleiben.",
         "ex_saved": "Übung „%name%“ gespeichert.",
         "ex_deleted": "Übung gelöscht.",
         "ex_name": "Name der Übung",
@@ -1152,14 +1157,6 @@
         "ex_take_set": "Übernehmen",
         "ex_clear_tasks": "Alle abwählen",
         "ex_count": "Anzahl Aufgaben (X)",
-        "ex_required": "Davon richtig (Y)",
-        "ex_quota": "%required% von %count% richtig (%percent% %)",
-        "ex_for": "Für",
-        "ex_all_children": "Alle Kinder",
-        "ex_reward": "Belohnung",
-        "ex_reward_none": "keine",
-        "ex_reward_new": "oder neue Belohnung",
-        "ex_reward_hint": "Eine neue Belohnung wird beim Speichern angelegt. Mit ChoreOps verknüpfst du sie unter „Belohnungen“.",
         "ex_repeat": "Wiederholen",
         "ex_repeat_once": "Einmal: nach dem Bestehen ist Schluss",
         "ex_repeat_again": "Immer wieder: nach dem Bestehen startet die nächste Runde",
@@ -1174,14 +1171,13 @@
         "ex_short": "Zu wenig Aufgaben für %name%: %available% passen, %count% werden gebraucht. Für dieses Kind startet die Übung erst, wenn es genug gibt.",
         "ex_need_name": "Gib der Übung einen Namen.",
         "ex_need_tasks": "Wähle mindestens eine Aufgabe.",
-        "ex_need_child": "Wähle mindestens ein Kind.",
-        "ex_progress": "%name%: %done% von %count% erledigt, %right% richtig, braucht noch %needed%",
-        "ex_passed": "%name%: bestanden (%right% von %count% richtig)",
-        "ex_failed": "%name%: nicht bestanden (%right% von %count% richtig)",
+        "ex_progress": "%name%: %done% von %count% erledigt, %right% richtig",
+        "ex_passed": "%name%: bestanden (Note %grade%, %right% von %count% richtig)",
+        "ex_failed": "%name%: nicht bestanden (Note %grade%, %right% von %count% richtig)",
         "ex_not_started": "%name%: noch nicht begonnen",
         "ex_reset": "Neu starten",
         "ex_reset_done": "Übung für %name% zurückgesetzt.",
-        "ex_goal": "Ziel",
+        "ex_goal": "Umfang",
         "ex_progress_title": "Stand",
         "ex_fixed_tasks": "%count% feste Aufgaben",
         "ex_filter_all": "alle zugewiesenen Aufgaben",
@@ -1193,21 +1189,16 @@
         "ex_period_time": "um (HH:MM)",
         "ex_period_hint": "Pro Zeitraum kann die Übung einmal bestanden werden. Eine nicht fertige Runde verfällt am Ende des Zeitraums: sie zählt nicht als „nicht bestanden“, und es startet eine neue.",
         "ex_weekdays": "Montag,Dienstag,Mittwoch,Donnerstag,Freitag,Samstag,Sonntag",
-        "ex_start_date": "Ab",
-        "ex_end_date": "Bis",
-        "ex_dates_hint": "Leer: ohne Begrenzung. Außerhalb dieser Tage bekommt dein Kind die Übung nicht.",
         "ex_period_daily": "täglich ab %time%",
         "ex_period_weekly": "wöchentlich ab %day% %time%",
         "ex_period_monthly": "monatlich ab dem %day%. um %time%",
-        "ex_from": "ab %date%",
-        "ex_until": "bis %date%",
-        "ex_expired": "%name%: letzte Runde verfallen (%right% von %count% richtig)",
+        "ex_expired": "%name%: letzte Runde verfallen (Note %grade%)",
         "ex_history": "Verlauf",
         "ex_history_none": "Noch keine abgeschlossene Runde.",
         "ex_run_passed": "bestanden",
         "ex_run_failed": "nicht bestanden",
         "ex_run_expired": "verfallen",
-        "ex_history_line": "%date% · %name%: %status% (%right% von %count% richtig)",
+        "ex_history_line": "%date% · %name%: %status% (Note %grade%)",
         "rw_goto_children": "Jetzt verbinden",
         "note_reward_privilege_unknown": "Die Geräte-Aktion „%detail%“ gehört zu keiner Belohnung. Lege unter „Belohnungen“ eine Belohnung mit genau diesem Namen an oder lösche die Geräte-Aktion.",
         "note_choreops_reward_privilege_unknown": "Die ChoreOps-Buchung „%detail%“ gehört zu keiner Belohnung mehr. Lege unter „Belohnungen“ eine Belohnung mit diesem Namen an.",
@@ -1237,7 +1228,44 @@
         "note_unreadable_exercises": "Die Übungen konnten nicht gelesen werden: %detail%",
         "note_parent_without_parent_rights": "Diese Elternkonten haben keine Elternrechte (weder Administrator noch Genehmiger): %detail%",
         "note_parent_account_is_child": "Ein Elternkonto ist zugleich als Kind eingetragen und zählt nicht als Elternteil: %detail%",
-        "note_technical": "Technisch: %detail%"
+        "note_technical": "Technisch: %detail%",
+        "ex_how_note": "Daraus zieht LernTausch X Aufgaben pro Runde. Es zählt nur der erste Versuch. Am Ende steht eine Note von 1 bis 6; ob die Übung bestanden ist, entscheidet die Zuteilung.",
+        "tab_assignments": "Zuteilungen",
+        "as_how_title": "So funktionieren Zuteilungen",
+        "as_how_text": "Eine Zuteilung sagt, wer welche Übung bekommt: für wie lange, wofür und ab welcher Note die Übung bestanden ist. Ohne Zuteilung bekommt ein Kind keine Übung.",
+        "as_list_title": "Zuteilungen",
+        "as_none": "Noch keine Zuteilung. Lege eine an.",
+        "as_new": "Neue Zuteilung",
+        "as_edit": "Bearbeiten",
+        "as_save": "Speichern",
+        "as_cancel": "Abbrechen",
+        "as_delete": "Löschen",
+        "as_delete_confirm": "Zuteilung „%name%“ löschen? Die Übung selbst bleibt.",
+        "as_saved": "Zuteilung „%name%“ gespeichert.",
+        "as_deleted": "Zuteilung gelöscht.",
+        "as_exercise": "Übung",
+        "as_child": "Kind",
+        "as_reward": "Belohnung",
+        "as_reward_none": "keine",
+        "as_reward_new": "oder neue Belohnung",
+        "as_reward_hint": "Eine neue Belohnung wird beim Speichern angelegt. Mit ChoreOps verknüpfst du sie unter „Belohnungen“.",
+        "as_pass_grade": "Bestanden ab Note",
+        "as_pass_grade_hint": "Die Note 1 ist die beste, die Note 6 die schlechteste. Bestanden ist, wenn die Note der Übung gleich oder besser ist.",
+        "as_start_date": "Ab",
+        "as_end_date": "Bis",
+        "as_dates_hint": "Leer: ohne Begrenzung. Außerhalb dieser Tage bekommt dein Kind die Übung nicht.",
+        "as_enabled": "Aktiv",
+        "as_need_exercise": "Wähle eine Übung.",
+        "as_need_child": "Wähle ein Kind.",
+        "as_paused": "pausiert",
+        "as_window": "Zeitraum",
+        "as_no_window": "ohne Begrenzung",
+        "as_grades": "Noten",
+        "as_grade_hint": "Die Fach-Note ist der Durchschnitt der letzten abgeschlossenen Übungssätze.",
+        "as_subject": "Fach",
+        "as_from": "ab %date%",
+        "as_until": "bis %date%",
+        "as_no_grades": "Noch keine abgeschlossene Übung: es gibt noch keine Note."
       }
     },
     "catalog_subject": {
@@ -1371,31 +1399,31 @@
       "message": "{name}: {exercise} hat begonnen"
     },
     "notify_exercise_started_message": {
-      "message": "{name}, die Übung {exercise} hat begonnen: {count} Aufgaben, davon {required} richtig zum Bestehen."
+      "message": "{name}, die Übung {exercise} hat begonnen: {count} Aufgaben. Zum Bestehen reicht Note {pass_grade} oder besser."
     },
     "notify_exercise_passed_title": {
       "message": "{name}: {exercise} geschafft!"
     },
     "notify_exercise_passed_message": {
-      "message": "{name} hat {exercise} geschafft, mit {right} von {count} richtig."
+      "message": "{name} hat {exercise} mit Note {grade} geschafft ({right} von {count} richtig)."
     },
     "notify_exercise_passed_reward_title": {
       "message": "{name}: {exercise} geschafft!"
     },
     "notify_exercise_passed_reward_message": {
-      "message": "{name} hat {exercise} geschafft, mit {right} von {count} richtig. Belohnung: {reward}."
+      "message": "{name} hat {exercise} mit Note {grade} geschafft ({right} von {count} richtig). Belohnung: {reward}."
     },
     "notify_exercise_failed_title": {
       "message": "{name}: {exercise} nicht geschafft"
     },
     "notify_exercise_failed_message": {
-      "message": "{name} hat bei {exercise} {right} von {count} richtig; nötig waren {required}."
+      "message": "{name} hat bei {exercise} Note {grade} ({right} von {count} richtig); nötig war {pass_grade} oder besser."
     },
     "notify_exercise_failed_retry_title": {
       "message": "{name}: {exercise} nicht geschafft"
     },
     "notify_exercise_failed_retry_message": {
-      "message": "{name} hat bei {exercise} {right} von {count} richtig; nötig waren {required}. Neuer Anlauf ab {retry} Uhr."
+      "message": "{name} hat bei {exercise} Note {grade} ({right} von {count} richtig); nötig war {pass_grade} oder besser. Neuer Anlauf ab {retry} Uhr."
     },
     "notify_exercise_expired_title": {
       "message": "{name}: {exercise} abgelaufen"

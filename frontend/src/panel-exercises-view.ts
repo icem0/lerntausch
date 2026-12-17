@@ -1,9 +1,10 @@
 /**
- * Markup of the exercises page (v0.17.0).
+ * Markup of the exercises page (v0.17.0, v0.20.0).
  *
  * Pure functions of the view state (``panel-exercises.ts`` keeps the state):
- * the short explanation, the list of exercises with where every child stands,
- * and the form of a new or a changed exercise.
+ * the short explanation, the list of exercises with where every child stands
+ * (and the grade of the last run), and the form of a new or a changed
+ * exercise.
  */
 
 import { escapeHtml } from "./card-model";
@@ -15,10 +16,7 @@ import {
   type RunRow,
   history,
   latestRun,
-  percent,
   periodic,
-  reaches,
-  stillNeeded,
 } from "./panel-exercises-model";
 import { fill, languageLabel, subjectLabel } from "./panel-labels";
 import type { PanelStrings } from "./panel-strings";
@@ -37,7 +35,7 @@ function status(state: ExerciseState): string {
 function how(strings: PanelStrings): string {
   return `<section class="block">
       <h2>${esc(strings.exHowTitle)}</h2>
-      <ol class="list"><li>${esc(strings.exHowTasks)}</li><li>${esc(strings.exHowQuota)}</li><li>${esc(strings.exHowOnly)}</li></ol>
+      <ol class="list"><li>${esc(strings.exHowTasks)}</li><li>${esc(strings.exHowNote)}</li><li>${esc(strings.exHowOnly)}</li></ol>
     </section>`;
 }
 
@@ -56,6 +54,11 @@ function source(item: ExerciseItem, view: PanelViewState): string {
   return parts.length ? parts.join(" · ") : strings.exFilterAll;
 }
 
+/** The grade of a run, when it has one. */
+function gradeOf(run: RunRow): string {
+  return run.grade === undefined ? "" : String(run.grade);
+}
+
 /** Where one child stands in one exercise, with its restart button. */
 function standing(item: ExerciseItem, child: ExerciseChild, strings: PanelStrings, busy: boolean): string {
   const run = latestRun(child, item.id);
@@ -64,11 +67,15 @@ function standing(item: ExerciseItem, child: ExerciseChild, strings: PanelString
     count: run.count,
     right: run.right,
     done: run.right + run.wrong,
-    needed: stillNeeded(run),
+    grade: gradeOf(run),
   };
   let line = fill(strings.exNotStarted, { name: child.name });
   if (run && values) {
-    const templates: Record<string, string> = { passed: strings.exPassed, failed: strings.exFailed, expired: strings.exExpired };
+    const templates: Record<string, string> = {
+      passed: strings.exPassed,
+      failed: strings.exFailed,
+      expired: strings.exExpired,
+    };
     const template = templates[run.status] ?? strings.exProgress;
     line = fill(template, values);
   }
@@ -95,7 +102,7 @@ function when(value: string, language?: string, time = true): string {
   return moment.toLocaleString(language || "de", options);
 }
 
-/** How an exercise repeats and when it is offered, in words. */
+/** How an exercise repeats, in words. */
 function schedule(item: ExerciseItem, view: PanelViewState): string {
   const { strings } = view;
   const day = strings.exWeekdays.split(",")[item.periodWeekday] ?? "";
@@ -106,11 +113,7 @@ function schedule(item: ExerciseItem, view: PanelViewState): string {
     weekly: fill(strings.exPeriodWeekly, { day, time: item.periodTime }),
     monthly: fill(strings.exPeriodMonthly, { day: item.periodDay, time: item.periodTime }),
   };
-  const dates = [
-    item.startDate ? fill(strings.exFrom, { date: when(item.startDate, view.language, false) }) : "",
-    item.endDate ? fill(strings.exUntil, { date: when(item.endDate, view.language, false) }) : "",
-  ].filter((one) => one !== "");
-  return [modes[item.repeat], ...dates].join(", ");
+  return modes[item.repeat];
 }
 
 /** The finished rounds of every child, newest first. */
@@ -131,8 +134,7 @@ function historyBlock(item: ExerciseItem, children: ExerciseChild[], view: Panel
           date: when(run.finishedAt || run.startedAt, view.language),
           name: child.name,
           status: statuses[run.status] ?? run.status,
-          right: run.right,
-          count: run.count,
+          grade: gradeOf(run),
         }),
       )}</li>`,
     )
@@ -145,7 +147,13 @@ function historyBlock(item: ExerciseItem, children: ExerciseChild[], view: Panel
 function itemRow(item: ExerciseItem, page: ExercisePage, view: PanelViewState, state: ExerciseState): string {
   const { strings } = view;
   const id = ` data-exercise-id="${esc(item.id)}"`;
-  const children = page.children.filter((child) => reaches(item, child.id));
+  // Only the children an **assignment** reaches (v0.20.0) have a standing here.
+  const assigned = new Set(
+    view.resolution.assignmentPage.items
+      .filter((one) => one.exerciseId === item.id)
+      .map((one) => one.childId),
+  );
+  const children = page.children.filter((child) => assigned.has(child.id));
   const confirm =
     state.confirmDelete === item.id
       ? `<tr><td colspan="5"><div class="confirm" role="alertdialog">${esc(
@@ -154,16 +162,11 @@ function itemRow(item: ExerciseItem, page: ExercisePage, view: PanelViewState, s
           strings.exDelete,
         )}</button> <button class="plain small" data-action="x-cancel">${esc(strings.exCancel)}</button></div></td></tr>`
       : "";
-  const quota = fill(strings.exQuota, {
-    required: item.required,
-    count: item.count,
-    percent: percent(item.required, item.count),
-  });
-  const reward = item.reward ? `<div class="muted small">${esc(strings.exReward)}: ${esc(item.reward)}</div>` : "";
+  const scope = fill(strings.exFixedTasks, { count: item.count });
   return `<tr>
-      <td><strong>${esc(item.name)}</strong>${item.enabled ? "" : ` <span class="chip">${esc(strings.exPaused)}</span>`}${reward}</td>
+      <td><strong>${esc(item.name)}</strong>${item.enabled ? "" : ` <span class="chip">${esc(strings.exPaused)}</span>`}</td>
       <td>${esc(source(item, view))}</td>
-      <td>${esc(quota)}<div class="muted small">${esc(schedule(item, view))}</div></td>
+      <td>${esc(scope)}<div class="muted small">${esc(schedule(item, view))}</div></td>
       <td>${children.map((child) => standing(item, child, strings, state.busy)).join("")}${historyBlock(item, children, view)}</td>
       <td class="actions"><button class="plain small" data-action="x-edit"${id}>${esc(strings.exEdit)}</button><button class="plain small" data-action="x-delete"${id}>${esc(
         strings.exDelete,
@@ -236,22 +239,6 @@ function taskFields(form: ExerciseForm, view: PanelViewState): string {
     <div class="task-pick">${boxes || `<span class="muted">${esc(strings.noTasks)}</span>`}</div>`;
 }
 
-function childFields(form: ExerciseForm, page: ExercisePage, strings: PanelStrings): string {
-  const each = form.allChildren
-    ? ""
-    : page.children
-        .map(
-          (child) => `<label class="check"><input type="checkbox" data-exercise="child" data-child="${esc(child.id)}"${
-            form.childIds.includes(child.id) ? " checked" : ""
-          }> ${esc(child.name)}</label>`,
-        )
-        .join(" ");
-  return `<div class="toolbar"><strong>${esc(strings.exFor)}</strong>
-      <label class="check"><input type="checkbox" data-exercise="allChildren"${form.allChildren ? " checked" : ""}> ${esc(
-        strings.exAllChildren,
-      )}</label> ${each}</div>`;
-}
-
 function previewLine(state: ExerciseState, page: ExercisePage, strings: PanelStrings): string {
   if (!state.preview) return "";
   const lines = page.children
@@ -285,8 +272,6 @@ function editor(view: PanelViewState, state: ExerciseState): string {
   if (!form) return "";
   const { strings } = view;
   const page = view.resolution.exercisePage;
-  const count = Number.parseInt(form.count, 10) || 0;
-  const required = Number.parseInt(form.required, 10) || 0;
   const option = (value: string, label: string, on: boolean): string =>
     `<option value="${value}"${on ? " selected" : ""}>${esc(label)}</option>`;
   return `<div class="set-editor">
@@ -301,15 +286,7 @@ function editor(view: PanelViewState, state: ExerciseState): string {
       ${form.source === "tasks" ? taskFields(form, view) : filterFields(form, view)}
       <div class="toolbar">
         <label>${esc(strings.exCount)}<input type="text" inputmode="numeric" data-exercise="count" value="${esc(form.count)}" style="min-width:60px"></label>
-        <label>${esc(strings.exRequired)}<input type="text" inputmode="numeric" data-exercise="required" value="${esc(form.required)}" style="min-width:60px"></label>
-        <span class="muted small">${esc(fill(strings.exQuota, { required, count, percent: percent(required, count) }))}</span>
       </div>
-      ${childFields(form, page, strings)}
-      <div class="toolbar">
-        <label>${esc(strings.exReward)}<select data-exercise="reward">${choices(page.rewards, form.reward, (name) => name, strings.exRewardNone)}</select></label>
-        <label>${esc(strings.exRewardNew)}<input type="text" maxlength="80" data-exercise="newReward" value="${esc(form.newReward)}"></label>
-      </div>
-      <p class="hint small">${esc(strings.exRewardHint)}</p>
       <div class="toolbar">
         <label>${esc(strings.exRepeat)}<select data-exercise="repeat">
           ${option("once", strings.exRepeatOnce, form.repeat === "once")}${option("again", strings.exRepeatAgain, form.repeat === "again")}
@@ -320,11 +297,6 @@ function editor(view: PanelViewState, state: ExerciseState): string {
       </div>
       <p class="hint small">${esc(strings.exRetryHint)} ${esc(form.repeat === "once" ? strings.exRetryNever : "")}</p>
       ${periodFields(form, strings)}
-      <div class="toolbar">
-        <label>${esc(strings.exStartDate)}<input type="date" data-exercise="startDate" value="${esc(form.startDate)}"></label>
-        <label>${esc(strings.exEndDate)}<input type="date" data-exercise="endDate" value="${esc(form.endDate)}"></label>
-      </div>
-      <p class="hint small">${esc(strings.exDatesHint)}</p>
       <div class="toolbar"><label>${esc(strings.exApproval)}<select data-exercise="approval">
         ${option("no", strings.exApprovalNo, !form.requireApproval)}${option("yes", strings.exApprovalYes, form.requireApproval)}
       </select></label></div>

@@ -55,6 +55,7 @@ CONTENT_TYPES: frozenset[str] = frozenset(
         "task",
         "task_set",
         "exercise",
+        "assignment",
         "reward_def",
         "rule",
         "reward",

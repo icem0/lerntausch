@@ -21,6 +21,11 @@
  * (``panel-model.test.ts``).
  */
 
+import {
+  type AssignmentPage,
+  type PanelAssignment,
+  resolveAssignmentPage,
+} from "./panel-assignments-model";
 import { type PanelTaskSet, type PanelTaskSetRow, ids, taskSetRow } from "./panel-sets-model";
 import { type PanelChoreOps, type RewardPage, resolveRewardPage } from "./panel-rewards";
 import { type ExercisePage, resolveExercisePage } from "./panel-exercises-model";
@@ -52,6 +57,8 @@ export interface PanelChild {
   generate_math?: boolean;
   /** The child's exercise runs (v0.17.0), newest first. */
   runs?: PanelRun[];
+  /** The subject grades of the child (v0.20.0): the average of its runs. */
+  subject_grades?: Record<string, number>;
   /** The score of the child (AP87): the points, the level and the day streak. */
   points?: number;
   level?: number;
@@ -66,9 +73,14 @@ export interface PanelRun {
   status?: string;
   current?: boolean;
   count?: number;
-  required?: number;
   right?: number;
   wrong?: number;
+  /** The grade 1..6 of the finished run (v0.20.0). */
+  grade?: number | null;
+  /** The grade the run had to reach to pass (v0.20.0). */
+  pass_grade?: number | null;
+  /** The subject the run counts for (v0.20.0). */
+  subject?: string;
   started_at?: string;
   finished_at?: string | null;
   reward?: string;
@@ -87,18 +99,12 @@ export interface PanelExercise {
   filter_set_ids?: string[];
   filter_lang?: string;
   count?: number;
-  required?: number;
-  all_children?: boolean;
-  child_ids?: string[];
-  reward?: string;
   repeat?: string;
   retry_minutes?: number;
   require_approval?: boolean;
   period_weekday?: number;
   period_day?: number;
   period_time?: string;
-  start_date?: string;
-  end_date?: string;
   available?: Record<string, number>;
 }
 
@@ -193,6 +199,8 @@ export interface PanelDocument {
   /** The rewards (v0.17.0): names only, an exercise gives them. */
   reward_defs?: string[];
   exercises?: PanelExercise[];
+  /** The assignments of the entry (v0.20.0). */
+  assignments?: PanelAssignment[];
 }
 
 /** The part of `hass` the panel reads. */
@@ -341,6 +349,8 @@ export interface PanelResolution {
   rewardPage: RewardPage;
   /** The exercises page (v0.17.0). */
   exercisePage: ExercisePage;
+  /** The assignments page (v0.20.0). */
+  assignmentPage: AssignmentPage;
 }
 
 function text(value: unknown): string {
@@ -510,5 +520,6 @@ export function resolvePanel(document?: PanelDocument): PanelResolution {
     repairIssues: issues.map((issue) => text(issue)).filter((issue) => issue !== ""),
     rewardPage: resolveRewardPage(document),
     exercisePage: resolveExercisePage(document),
+    assignmentPage: resolveAssignmentPage(document),
   };
 }

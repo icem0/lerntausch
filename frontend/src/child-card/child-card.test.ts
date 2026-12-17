@@ -187,6 +187,28 @@ describe("the card of the child (AP90)", () => {
     expect(markup).toContain("Die Aufgabe ist abgelaufen.");
   });
 
+  it("shows the subject grades and glows when a grade improved (v0.20.0)", async () => {
+    const { markup } = await render(
+      childDocument({
+        subjects: {
+          math: { grade: 2.5, last_grade: 2, previous_grade: 3, improved: true, run_id: "r1" },
+          german: { grade: 1.8, last_grade: 2, previous_grade: 2, improved: false, run_id: "r2" },
+        },
+      }),
+    );
+    expect(markup).toContain("Noten");
+    expect(markup).toContain("Mathematik");
+    expect(markup).toContain("2.50");
+    expect(markup).toContain("Besser geworden!");
+    // Only the improved subject glows.
+    expect(markup.match(/grade improved/g)?.length).toBe(1);
+  });
+
+  it("says that there is no grade yet (v0.20.0)", async () => {
+    const { markup } = await render(childDocument());
+    expect(markup).toContain("Noch keine abgeschlossene Übung");
+  });
+
   it("shows that everything is done", async () => {
     const { markup } = await render(
       childDocument({ phase: "idle", challenge: undefined }),

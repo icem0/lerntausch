@@ -1,6 +1,11 @@
 /**
- * The tests of the exercises page (v0.17.0): the resolution, the markup and the
- * controller with a fake ``hass`` that answers the four commands.
+ * The tests of the exercises page (v0.17.0, v0.20.0): the resolution, the
+ * markup and the controller with a fake ``hass`` that answers the four
+ * commands.
+ *
+ * Since v0.20.0 the exercise is only the task definition: *who* gets it,
+ * *when*, *what for* and *which grade passes* live on the assignment
+ * (``panel-assignments.test.ts``).
  */
 
 import { describe, expect, it } from "vitest";
@@ -31,8 +36,8 @@ function resolution() {
         child_id: "anna",
         name: "Anna",
         runs: [
-          { run_id: "r2", exercise_id: "uebung-mathe", name: "Mathe-Woche", status: "open", current: true, count: 10, required: 7, right: 5, wrong: 1 },
-          { run_id: "r1", exercise_id: "uebung-mathe", name: "Mathe-Woche", status: "expired", count: 10, required: 7, right: 3, wrong: 0, started_at: "2026-12-07T09:00:00+01:00", finished_at: "2026-12-14T00:00:00+01:00" },
+          { run_id: "r2", exercise_id: "uebung-mathe", name: "Mathe-Woche", status: "open", current: true, count: 10, right: 5, wrong: 1 },
+          { run_id: "r1", exercise_id: "uebung-mathe", name: "Mathe-Woche", status: "expired", count: 10, grade: 4, right: 3, wrong: 0, started_at: "2026-12-07T09:00:00+01:00", finished_at: "2026-12-14T00:00:00+01:00" },
         ],
       },
       { child_id: "ben", name: "Ben", runs: [] },
@@ -42,7 +47,10 @@ function resolution() {
       { task_id: "t2", question: "Zwei?", subject: "german" },
     ],
     task_sets: [{ set_id: "satz-mathe", name: "Mathe", enabled: true, child_ids: [], task_ids: ["t1", "t2"] }],
-    reward_defs: ["Tablet"],
+    assignments: [
+      { assignment_id: "zuteilung-anna-uebung-mathe", exercise_id: "uebung-mathe", child_id: "anna", reward: "Tablet", pass_grade: 3 },
+      { assignment_id: "zuteilung-ben-uebung-mathe", exercise_id: "uebung-mathe", child_id: "ben", pass_grade: 4 },
+    ],
     exercises: [
       {
         exercise_id: "uebung-mathe",
@@ -50,13 +58,9 @@ function resolution() {
         source: "filter",
         filter_subject: "math",
         count: 10,
-        required: 7,
-        all_children: true,
-        reward: "Tablet",
         repeat: "weekly",
         period_weekday: 0,
         period_time: "00:00",
-        end_date: "2026-12-31",
         available: { anna: 12, ben: 4 },
       },
     ],
@@ -89,24 +93,23 @@ function field(data: Record<string, string>, value = "", checked = false): HTMLI
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe("the exercises page", () => {
-  it("reads the exercises, the runs and the rewards", () => {
+  it("reads the exercises and their runs", () => {
     const page = resolution().exercisePage;
-    expect(page.items[0]).toMatchObject({ id: "uebung-mathe", count: 10, required: 7, repeat: "weekly", reward: "Tablet" });
+    expect(page.items[0]).toMatchObject({ id: "uebung-mathe", count: 10, repeat: "weekly" });
     expect(page.children[0].runs[0]).toMatchObject({ right: 5, wrong: 1, current: true });
-    expect(page.rewards).toEqual(["Tablet"]);
+    expect(page.children[0].runs[1].grade).toBe(4);
   });
 
   it("shows where each child stands and warns about too few tasks", () => {
     const html = renderExercisePage(view());
     expect(html).toContain("So funktionieren Übungen");
-    expect(html).toContain("Anna: 6 von 10 erledigt, 5 richtig, braucht noch 2");
+    expect(html).toContain("Anna: 6 von 10 erledigt, 5 richtig");
     expect(html).toContain("Ben: noch nicht begonnen");
-    expect(html).toContain("7 von 10 richtig (70 %)");
     expect(html).toContain("Zu wenig Aufgaben für Ben: 4 passen, 10 werden gebraucht.");
     expect(html).toContain('data-action="x-reset"');
-    expect(html).toContain("wöchentlich ab Montag 00:00, bis 31.12.2026");
+    expect(html).toContain("wöchentlich ab Montag 00:00");
     expect(html).toContain("Verlauf");
-    expect(html).toContain("Anna: verfallen (3 von 10 richtig)");
+    expect(html).toContain("Anna: verfallen (Note 4)");
   });
 
   it("asks for the day and time of a recurring exercise", async () => {
@@ -120,19 +123,18 @@ describe("the exercises page", () => {
     expect(renderExercisePage(view(editor.state))).toContain("Neuer Monat beginnt am Tag");
     editor.input("periodDay", field({}, "15"), true);
     editor.input("periodTime", field({}, "18:30"), true);
-    editor.input("startDate", field({}, "2027-01-01"), false);
     editor.action("x-save", element({}), ctx);
     await tick();
-    expect(messages[0]).toMatchObject({ repeat: "monthly", period_day: 15, period_time: "18:30", start_date: "2027-01-01" });
+    expect(messages[0]).toMatchObject({ repeat: "monthly", period_day: 15, period_time: "18:30" });
   });
 
   it("has its own tab between tasks and rewards", () => {
     const html = renderPanel(view());
     expect(html.indexOf('data-tab="exercises"')).toBeGreaterThan(html.indexOf('data-tab="tasks"'));
-    expect(html.indexOf('data-tab="exercises"')).toBeLessThan(html.indexOf('data-tab="rewards"'));
+    expect(html.indexOf('data-tab="exercises"')).toBeLessThan(html.indexOf('data-tab="assignments"'));
   });
 
-  it("saves a new filter exercise with a new reward", async () => {
+  it("saves a new filter exercise", async () => {
     const { hass, messages } = fakeHass();
     let reloaded = 0;
     const editor = new ExerciseEditor(() => undefined, () => (reloaded += 1));
@@ -143,10 +145,6 @@ describe("the exercises page", () => {
     editor.input("filterSubject", field({}, "german"), false);
     editor.input("filterGrade", field({}, "3"), true);
     editor.input("count", field({}, "5"), true);
-    editor.input("required", field({}, "4"), true);
-    editor.input("allChildren", field({}, "", false), false);
-    editor.input("child", field({ child: "ben" }, "", true), false);
-    editor.input("newReward", field({}, "Eis"), true);
     editor.input("repeat", field({}, "again"), false);
     editor.input("retryMinutes", field({}, "60"), true);
     editor.action("x-save", element({}), ctx);
@@ -163,18 +161,12 @@ describe("the exercises page", () => {
       filter_set_ids: [],
       filter_lang: "",
       count: 5,
-      required: 4,
-      all_children: false,
-      child_ids: ["ben"],
-      reward: "Eis",
       repeat: "again",
       retry_minutes: 60,
       require_approval: false,
       period_weekday: 0,
       period_day: 1,
       period_time: "00:00",
-      start_date: "",
-      end_date: "",
     });
     expect(editor.state.message).toContain("Deutsch");
     expect(reloaded).toBe(1);

@@ -24,6 +24,7 @@
 import { css, html, nothing, type TemplateResult } from "lit";
 
 import type { CardConfig } from "../card-model";
+import { subjectLabel } from "../card-subject";
 import { parentCardForm } from "../dashboard/dashboard-config";
 import { LernTauschElement, type DashboardApproval } from "../ui/base-element";
 import { base, tokens } from "../ui/theme";
@@ -396,10 +397,18 @@ export class LernTauschParentCard extends LernTauschElement {
             : nothing}
           ${child.exercise
             ? html`<span
-                >${child.exercise.name}: ${child.exercise.right}/${child.exercise.required}
-                ${strings.exerciseProgress}</span
+                >${child.exercise.name}: ${
+                  child.exercise.grade !== null && child.exercise.grade !== undefined
+                    ? `${strings.grade} ${child.exercise.grade}`
+                    : `${child.exercise.right}/${child.exercise.count} ${strings.exerciseProgress}`
+                }</span
               >`
             : nothing}
+          ${child.subjects.map(
+            (one) => html`<span
+              >${subjectLabel(one.subject, this.language())}: ${one.grade.toFixed(2)}</span
+            >`,
+          )}
         </div>
         ${child.week.length
           ? html`

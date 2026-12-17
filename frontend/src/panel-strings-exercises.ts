@@ -1,8 +1,13 @@
 /**
- * The strings of the exercises page of the panel (v0.17.0).
+ * The strings of the exercises page of the panel (v0.17.0, v0.20.0).
  *
  * Part of {@link PanelStrings} (``panel-strings.ts`` extends this interface);
  * they live in the backend translations under ``selector.panel.options``.
+ *
+ * Since v0.20.0 the exercise is only the **task definition**: how many tasks
+ * it draws and where they come from. *Who* gets it, *when*, *what for* and
+ * *which grade passes* live on the assignment
+ * (:mod:`./panel-strings-assignments`).
  */
 
 export const EXERCISES_DE = {
@@ -11,12 +16,12 @@ export const EXERCISES_DE = {
   exHowTasks:
     "Eine Übung legt fest, welche Aufgaben dein Kind bekommt: alle, die zu einem Filter passen " +
     "(z. B. Fach Mathematik), oder eine feste Liste.",
-  exHowQuota:
-    "Daraus zieht LernTausch X Aufgaben. Es zählt nur der erste Versuch. Sind mindestens Y richtig, " +
-    "ist die Übung bestanden und es gibt die Belohnung.",
+  exHowNote:
+    "Daraus zieht LernTausch X Aufgaben pro Runde. Es zählt nur der erste Versuch. Am Ende steht " +
+    "eine Note von 1 bis 6; ob die Übung bestanden ist, entscheidet die Zuteilung.",
   exHowOnly:
-    "Sobald es eine Übung gibt, bekommt dein Kind nur noch Aufgaben aus seinen Übungen, eine nach der " +
-    "anderen. Abgelaufene Aufgaben zählen nicht als falsch.",
+    "Dein Kind bekommt nur Aufgaben aus den Übungen, die ihm zugeteilt sind. Abgelaufene Aufgaben " +
+    "zählen nicht als falsch.",
   exListTitle: "Übungen",
   exNone: "Noch keine Übung. Lege eine an.",
   exNew: "Neue Übung",
@@ -24,7 +29,7 @@ export const EXERCISES_DE = {
   exSave: "Speichern",
   exCancel: "Abbrechen",
   exDelete: "Löschen",
-  exDeleteConfirm: "Übung „%name%“ löschen? Ihr Fortschritt geht verloren, Aufgaben und Belohnung bleiben.",
+  exDeleteConfirm: "Übung „%name%“ löschen? Ihre Fortschritt geht verloren, die Aufgaben bleiben.",
   exSaved: "Übung „%name%“ gespeichert.",
   exDeleted: "Übung gelöscht.",
   exName: "Name der Übung",
@@ -43,14 +48,6 @@ export const EXERCISES_DE = {
   exTakeSet: "Übernehmen",
   exClearTasks: "Alle abwählen",
   exCount: "Anzahl Aufgaben (X)",
-  exRequired: "Davon richtig (Y)",
-  exQuota: "%required% von %count% richtig (%percent% %)",
-  exFor: "Für",
-  exAllChildren: "Alle Kinder",
-  exReward: "Belohnung",
-  exRewardNone: "keine",
-  exRewardNew: "oder neue Belohnung",
-  exRewardHint: "Eine neue Belohnung wird beim Speichern angelegt. Mit ChoreOps verknüpfst du sie unter „Belohnungen“.",
   exRepeat: "Wiederholen",
   exRepeatOnce: "Einmal: nach dem Bestehen ist Schluss",
   exRepeatAgain: "Immer wieder: nach dem Bestehen startet die nächste Runde",
@@ -65,14 +62,13 @@ export const EXERCISES_DE = {
   exShort: "Zu wenig Aufgaben für %name%: %available% passen, %count% werden gebraucht. Für dieses Kind startet die Übung erst, wenn es genug gibt.",
   exNeedName: "Gib der Übung einen Namen.",
   exNeedTasks: "Wähle mindestens eine Aufgabe.",
-  exNeedChild: "Wähle mindestens ein Kind.",
-  exProgress: "%name%: %done% von %count% erledigt, %right% richtig, braucht noch %needed%",
-  exPassed: "%name%: bestanden (%right% von %count% richtig)",
-  exFailed: "%name%: nicht bestanden (%right% von %count% richtig)",
+  exProgress: "%name%: %done% von %count% erledigt, %right% richtig",
+  exPassed: "%name%: bestanden (Note %grade%, %right% von %count% richtig)",
+  exFailed: "%name%: nicht bestanden (Note %grade%, %right% von %count% richtig)",
   exNotStarted: "%name%: noch nicht begonnen",
   exReset: "Neu starten",
   exResetDone: "Übung für %name% zurückgesetzt.",
-  exGoal: "Ziel",
+  exGoal: "Umfang",
   exProgressTitle: "Stand",
   exFixedTasks: "%count% feste Aufgaben",
   exFilterAll: "alle zugewiesenen Aufgaben",
@@ -86,21 +82,16 @@ export const EXERCISES_DE = {
     "Pro Zeitraum kann die Übung einmal bestanden werden. Eine nicht fertige Runde verfällt am Ende des " +
     "Zeitraums: sie zählt nicht als „nicht bestanden“, und es startet eine neue.",
   exWeekdays: "Montag,Dienstag,Mittwoch,Donnerstag,Freitag,Samstag,Sonntag",
-  exStartDate: "Ab",
-  exEndDate: "Bis",
-  exDatesHint: "Leer: ohne Begrenzung. Außerhalb dieser Tage bekommt dein Kind die Übung nicht.",
   exPeriodDaily: "täglich ab %time%",
   exPeriodWeekly: "wöchentlich ab %day% %time%",
   exPeriodMonthly: "monatlich ab dem %day%. um %time%",
-  exFrom: "ab %date%",
-  exUntil: "bis %date%",
-  exExpired: "%name%: letzte Runde verfallen (%right% von %count% richtig)",
+  exExpired: "%name%: letzte Runde verfallen (Note %grade%)",
   exHistory: "Verlauf",
   exHistoryNone: "Noch keine abgeschlossene Runde.",
   exRunPassed: "bestanden",
   exRunFailed: "nicht bestanden",
   exRunExpired: "verfallen",
-  exHistoryLine: "%date% · %name%: %status% (%right% von %count% richtig)",
+  exHistoryLine: "%date% · %name%: %status% (Note %grade%)",
 };
 
 /** Every string of the exercises page. */
@@ -112,12 +103,12 @@ export const EXERCISES_EN: ExerciseStrings = {
   exHowTasks:
     "An exercise says which tasks your child gets: all that match a filter (e.g. the subject " +
     "mathematics), or a fixed list.",
-  exHowQuota:
-    "LernTausch draws X tasks from them. Only the first try counts. With at least Y right the " +
-    "exercise is passed and the reward is given.",
+  exHowNote:
+    "LernTausch draws X tasks per round from them. Only the first try counts. At the end there is a " +
+    "grade from 1 to 6; the assignment says which grade passes.",
   exHowOnly:
-    "As soon as there is an exercise, your child only gets tasks of its exercises, one after the " +
-    "other. Expired tasks do not count as wrong.",
+    "Your child only gets tasks of the exercises that are assigned to them. Expired tasks do not " +
+    "count as wrong.",
   exListTitle: "Exercises",
   exNone: "No exercise yet. Create one.",
   exNew: "New exercise",
@@ -125,7 +116,7 @@ export const EXERCISES_EN: ExerciseStrings = {
   exSave: "Save",
   exCancel: "Cancel",
   exDelete: "Delete",
-  exDeleteConfirm: "Delete the exercise “%name%”? Its progress is lost, the tasks and the reward stay.",
+  exDeleteConfirm: "Delete the exercise “%name%”? Its progress is lost, the tasks stay.",
   exSaved: "Exercise “%name%” saved.",
   exDeleted: "Exercise deleted.",
   exName: "Name of the exercise",
@@ -144,14 +135,6 @@ export const EXERCISES_EN: ExerciseStrings = {
   exTakeSet: "Take",
   exClearTasks: "Clear",
   exCount: "Number of tasks (X)",
-  exRequired: "Of them right (Y)",
-  exQuota: "%required% of %count% right (%percent% %)",
-  exFor: "For",
-  exAllChildren: "All children",
-  exReward: "Reward",
-  exRewardNone: "none",
-  exRewardNew: "or a new reward",
-  exRewardHint: "A new reward is created on saving. Connect it with ChoreOps under “Rewards”.",
   exRepeat: "Repeat",
   exRepeatOnce: "Once: it ends when passed",
   exRepeatAgain: "Again and again: a passed round starts the next one",
@@ -166,14 +149,13 @@ export const EXERCISES_EN: ExerciseStrings = {
   exShort: "Too few tasks for %name%: %available% match, %count% are needed. The exercise starts for this child once there are enough.",
   exNeedName: "Give the exercise a name.",
   exNeedTasks: "Choose at least one task.",
-  exNeedChild: "Choose at least one child.",
-  exProgress: "%name%: %done% of %count% done, %right% right, needs %needed% more",
-  exPassed: "%name%: passed (%right% of %count% right)",
-  exFailed: "%name%: not passed (%right% of %count% right)",
+  exProgress: "%name%: %done% of %count% done, %right% right",
+  exPassed: "%name%: passed (grade %grade%, %right% of %count% right)",
+  exFailed: "%name%: not passed (grade %grade%, %right% of %count% right)",
   exNotStarted: "%name%: not started yet",
   exReset: "Restart",
   exResetDone: "Exercise reset for %name%.",
-  exGoal: "Goal",
+  exGoal: "Scope",
   exProgressTitle: "Progress",
   exFixedTasks: "%count% fixed tasks",
   exFilterAll: "all assigned tasks",
@@ -187,21 +169,16 @@ export const EXERCISES_EN: ExerciseStrings = {
     "The exercise can be passed once per period. An unfinished round expires at the end of the period: " +
     "it does not count as “not passed”, and a new one starts.",
   exWeekdays: "Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday",
-  exStartDate: "From",
-  exEndDate: "Until",
-  exDatesHint: "Empty: no limit. Outside these days your child does not get the exercise.",
   exPeriodDaily: "daily from %time%",
   exPeriodWeekly: "weekly from %day% %time%",
   exPeriodMonthly: "monthly from day %day% at %time%",
-  exFrom: "from %date%",
-  exUntil: "until %date%",
-  exExpired: "%name%: last round expired (%right% of %count% right)",
+  exExpired: "%name%: last round expired (grade %grade%)",
   exHistory: "History",
   exHistoryNone: "No finished round yet.",
   exRunPassed: "passed",
   exRunFailed: "not passed",
   exRunExpired: "expired",
-  exHistoryLine: "%date% · %name%: %status% (%right% of %count% right)",
+  exHistoryLine: "%date% · %name%: %status% (grade %grade%)",
 };
 
 function snake(field: string): string {

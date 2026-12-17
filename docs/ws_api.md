@@ -288,9 +288,11 @@ over the wire.
   "today": 2,
   "goal": 3,
   "privileges": ["garden"],
-  "exercise": { "exercise_id": "…", "name": "Mathe-Woche", "count": 10,
-                "required": 7, "right": 6, "wrong": 1, "reward": "Tablet",
-                "status": "open" } }
+  "exercise": { "exercise_id": "…", "assignment_id": "…", "name": "Mathe-Woche",
+                "count": 10, "right": 6, "wrong": 1, "reward": "Tablet",
+                "grade": null, "pass_grade": 3, "status": "open" },
+  "subjects": { "math": { "grade": 2.5, "last_grade": 2, "previous_grade": 3,
+                          "improved": true, "run_id": "uebung-mathe:ada:2" } } }
 ```
 
 **A parent** gets the parent card:
@@ -436,28 +438,43 @@ name. Old `approver_name`/`parent_approvers` keys still load and are dropped;
 the command ignores them if sent.
 Since v0.17.0 a reward is given for every **passed exercise** (below).
 
-## Exercises (v0.17.0)
+## Exercises (v0.17.0) and assignments (v0.20.0)
 
-An exercise (`exercise` subentry, unique id `uebung-<slug>`) draws `count` (X)
-tasks for a child and is passed with `required` (Y) right first tries. Once an
-entry has at least one exercise, a child is only offered tasks of its open run.
+An **exercise** (`exercise` subentry, unique id `uebung-<slug>`) is the task
+definition: it draws `count` (X) tasks per run. An **assignment**
+(`assignment` subentry, unique id `zuteilung-<slug>`) says who gets which
+exercise, when, what for and which grade passes. Once an entry has at least one
+assignment, a child is only offered tasks of its open run.
 
 | Command | Fields | Answer |
 | --- | --- | --- |
-| `lerntausch/save_exercise` | `exercise_id` (none: new), `name`, `enabled`, `source` (`filter` or `tasks`), `task_ids`, `filter_subject`, `filter_grade` (`null`: any), `filter_tags`, `filter_set_ids`, `filter_lang`, `count` (1..50), `required` (1..count), `all_children`, `child_ids`, `reward` (a new name creates the reward), `repeat` (`once`, `again`, `daily`, `weekly`, `monthly`), `retry_minutes` (0..10080), `require_approval`, `max_attempts`, `expiry_minutes`, `period_weekday` (0 = Monday), `period_day` (1..28), `period_time` (`HH:MM`, local), `start_date`/`end_date` (`YYYY-MM-DD`, empty: open), `config_entry_id` | `exercise_id` and the stored fields |
+| `lerntausch/save_exercise` | `exercise_id` (none: new), `name`, `enabled`, `source` (`filter` or `tasks`), `task_ids`, `filter_subject`, `filter_grade` (`null`: any), `filter_tags`, `filter_set_ids`, `filter_lang`, `count` (1..50), `repeat` (`once`, `again`, `daily`, `weekly`, `monthly`), `retry_minutes` (0..10080), `require_approval`, `max_attempts`, `expiry_minutes`, `period_weekday` (0 = Monday), `period_day` (1..28), `period_time` (`HH:MM`, local), `config_entry_id` | `exercise_id` and the stored fields |
 | `lerntausch/delete_exercise` | `exercise_id`, `config_entry_id` | `exercise_id` |
 | `lerntausch/preview_exercise` | the fields of `save_exercise` | `count`, `children: {child_id: matching tasks}` |
 | `lerntausch/reset_exercise_run` | `exercise_id`, `child_id`, `config_entry_id` | `exercise_id`, `child_id`, `removed` |
+| `lerntausch/save_assignment` | `assignment_id` (none: new), `exercise_id`, `child_id`, `reward` (a new name creates the reward), `pass_grade` (1..6), `start_date`/`end_date` (`YYYY-MM-DD`, empty: open), `enabled`, `config_entry_id` | `assignment_id` and the stored fields |
+| `lerntausch/delete_assignment` | `assignment_id`, `config_entry_id` | `assignment_id` |
 
 Candidates are the tasks assigned to the child through its task sets (minus its
-exceptions) that match the filter, or the fixed `task_ids`. Only the first try
-of a task counts; an expired task without an attempt is not counted and comes
-again. A failed run starts anew after `retry_minutes` (with `once` and `0`: never)
+exceptions) that match the filter, or the fixed `task_ids`. The tasks are drawn
+**live**: the next one is picked at random from the pool when the child needs
+it. Only the first try of a task counts; an expired task without an attempt is
+not counted and comes again. A run ends when all `count` tasks are answered; it
+then gets a **grade** 1..6 (>= 90 % right is 1, >= 70 % 2, >= 50 % 3, >= 40 % 4,
+>= 20 % 5, below that 6) and **passes** when the grade is equal or better than
+the assignment's `pass_grade` -- then the assignment's reward is granted once.
+A failed run starts anew after `retry_minutes` (with `once` and `0`: never)
 and prefers tasks the last run did not use. Since v0.17.1 `daily`/`weekly`/`monthly`
 allow one pass per period (it begins at `period_time` every day, on
 `period_weekday`, or on `period_day`; Home Assistant's time zone); an open run
-whose period or dates ran out gets the status `expired` (neither passed nor
-failed). The last 30 finished runs per child and exercise are kept.
+whose period or the assignment's dates ran out gets the status `expired`
+(neither passed nor failed). The last 30 finished runs per child and exercise
+are kept.
+
+**The subject grade (v0.20.0):** the grade of a child in a subject is the
+average of the last finished runs in it. The entry option `grade_window` says
+how many runs count (default 10; an empty field means all runs). A child
+without a finished run has no subject grade.
 
 **The tasks of an exercise (v0.19.3, v0.19.4):** `save_exercise` refuses a
 `task_ids` the entry does not know. Known is a task the entry **configures** or
@@ -469,12 +486,16 @@ cleaned up like the one of a task set: it names only the tasks the entry knows,
 and an exercise left without any task switches to the filter source.
 
 `get_config` carries `exercises` (the fields above plus `available: {child_id:
-matching tasks}`) and per child `runs` (newest first: `run_id`, `exercise_id`,
-`name`, `status` `open`/`passed`/`failed`/`expired`, `current`, `count`, `required`,
-`right`, `wrong`, `started_at`, `finished_at`, `reward`). The runs live in the
-store (`exercise_runs`). A one-time migration (`entry.data.reward_version = 2`)
+matching tasks}`), `assignments` (`assignment_id` and the fields above) and per
+child `runs` (newest first: `run_id`, `exercise_id`, `assignment_id`, `name`,
+`status` `open`/`passed`/`failed`/`expired`, `current`, `count`, `right`, `wrong`,
+`grade`, `pass_grade`, `subject`, `started_at`, `finished_at`, `reward`) plus
+`subject_grades` (the average per subject). The runs live in the store
+(`exercise_runs`). A one-time migration (`entry.data.reward_version = 3`)
 turns every legacy `rule` into a `reward_def` plus an exercise with exactly its
-tasks (`count = required =` the number of tasks, `repeat: again`).
+tasks (`repeat: again`) and an assignment per child; a legacy exercise that
+still carries `required`, `reward`, `all_children`, `child_ids`, `start_date`
+or `end_date` loses those fields and gets the matching assignments.
 
 ## Why child payloads cannot leak answers
 

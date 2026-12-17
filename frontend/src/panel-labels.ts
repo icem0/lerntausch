@@ -8,50 +8,11 @@
  * already uses), with a built-in fallback while they load.
  */
 
+import { subjectLabel as subjectName } from "./card-subject";
 import type { PanelStrings } from "./panel-strings";
 
 /** Look one key of a translation block up; an empty string when unknown. */
 export type PanelLabels = (block: string, key: string) => string;
-
-/** The Fach names while the translations load (the same as in ``de.json``/``en.json``). */
-const SUBJECTS: Record<"de" | "en", Record<string, string>> = {
-  de: {
-    math: "Mathematik",
-    vocabulary: "Vokabular",
-    geography: "Erdkunde",
-    science: "Naturkunde",
-    grammar: "Grammatik",
-    history: "Historie",
-    german: "Deutsch",
-    english: "Englisch",
-    french: "Französisch",
-    latin: "Latein",
-    spanish: "Spanisch",
-    biology: "Biologie",
-    physics: "Physik",
-    chemistry: "Chemie",
-  },
-  en: {
-    math: "Mathematics",
-    vocabulary: "Vocabulary",
-    geography: "Geography",
-    science: "Science",
-    grammar: "Grammar",
-    history: "History",
-    german: "German",
-    english: "English",
-    french: "French",
-    latin: "Latin",
-    spanish: "Spanish",
-    biology: "Biology",
-    physics: "Physics",
-    chemistry: "Chemistry",
-  },
-};
-
-function lang(language?: string): "de" | "en" {
-  return (language || "en").toLowerCase().startsWith("de") ? "de" : "en";
-}
 
 /** Replace the ``%name%`` placeholders of a string. */
 export function fill(template: string, values: Record<string, string | number>): string {
@@ -65,8 +26,7 @@ export function subjectLabel(key: string, language?: string, labels?: PanelLabel
   return (
     labels?.("catalog_subject", key) ||
     labels?.("task_subject", key) ||
-    SUBJECTS[lang(language)][key] ||
-    key
+    subjectName(key, language)
   );
 }
 

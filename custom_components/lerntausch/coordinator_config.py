@@ -16,10 +16,9 @@ entry names in ``entry.options["approvers"]`` -- so nothing here feeds the
 rights registry; :func:`child_account_ids` is only there to answer which
 subentry contradicts **Q6** (a child is never a parent).
 
-Since **AP75** the entry may also carry ``choreops_link`` subentries: the
-mapping of a child, a privilege and a parent into ChoreOps. They are
-*config* as well -- the mapping names ChoreOps' users, rewards and approvers
-and reaches no stored ``State`` and grants no right.
+Since **AP75** the entry may also carry ``choreops_link`` subentries: the mapping
+of a child, a privilege and a parent into ChoreOps -- *config* as well, naming
+ChoreOps' users, rewards and approvers and reaching no stored ``State``.
 """
 
 from __future__ import annotations
@@ -63,7 +62,7 @@ from .logic import (
 )
 from .notify_targets import without_notify_service
 from .subentry_ids import subentry_key
-from .task_sets_config import derive_exercises, derive_task_sets
+from .task_sets_config import derive_assignments, derive_exercises, derive_task_sets
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -397,4 +396,5 @@ def derive_subentries(
     derived, task_notes = derive_tasks_and_rules(derived, entry, options)
     derived, set_notes = derive_task_sets(derived, entry)
     derived, exercise_notes = derive_exercises(derived, entry)
-    return derived, notes + task_notes + set_notes + exercise_notes
+    derived, assignment_notes = derive_assignments(derived, entry)
+    return derived, notes + task_notes + set_notes + exercise_notes + assignment_notes

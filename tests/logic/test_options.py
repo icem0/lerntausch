@@ -21,10 +21,12 @@ from custom_components.lerntausch.const import (
     HISTORY_MAX_DAYS,
 )
 from custom_components.lerntausch.logic import (
+    DEFAULT_GRADE_WINDOW,
     MIN_HISTORY_DAYS,
     OPTION_KEYS,
     Rule,
     approver_ids_from_options,
+    grade_window_from_options,
     normalise_options,
     options_defaults,
     options_suggestions,
@@ -120,6 +122,18 @@ def test_knob_bounds_are_enforced() -> None:
         normalise_options({"max_attempts": "4"})
     with pytest.raises(ValueError, match="expected an integer"):
         normalise_options({"max_attempts": True})
+
+
+def test_the_grade_window_is_a_knob_of_the_entry() -> None:
+    """The Fach-Note averages the last N runs; 0 (an empty field) means all."""
+    expect("grade_window" in OPTION_KEYS, "the knob is part of the shape")
+    expect(options_defaults()["grade_window"] == DEFAULT_GRADE_WINDOW, "ten runs by default")
+    expect(normalise_options({"grade_window": 5})["grade_window"] == 5, "a window of five")
+    expect(normalise_options({"grade_window": 0})["grade_window"] == 0, "zero means all")
+    expect(grade_window_from_options({"grade_window": 3}) == 3, "the window is read back")
+    expect(grade_window_from_options({}) == DEFAULT_GRADE_WINDOW, "the default without a knob")
+    with pytest.raises(ValueError):
+        normalise_options({"grade_window": -1})
 
 
 def test_palette_shape_is_validated() -> None:

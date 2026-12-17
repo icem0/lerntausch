@@ -35,7 +35,8 @@ from datetime import date, timedelta
 from typing import TYPE_CHECKING, Any
 
 from .logic.badges import badge_def
-from .logic.exercise_runs import exercise_of, open_run
+from .logic.exercise_runs import assignment_of, exercise_of, open_run
+from .logic.grades import subject_grades
 from .logic.points import level_of
 from .logic.workflow_phases import child_locked, child_phase, deadline_of, is_expired
 
@@ -56,6 +57,7 @@ def child_dashboard_view(
     *,
     goal: int = 3,
     badges_enabled: bool = True,
+    grade_window: int | None = None,
 ) -> dict[str, Any]:
     """
     Return the document of **one child**: what its own card may show.
@@ -91,6 +93,7 @@ def child_dashboard_view(
         "goal": goal,
         "privileges": list(child.privileges),
         "exercise": _exercise_view(state, child.child_id),
+        "subjects": _subject_view(state, child.child_id, grade_window),
     }
 
 
@@ -100,6 +103,7 @@ def parent_dashboard_view(
     *,
     goal: int = 3,
     badges_enabled: bool = True,
+    grade_window: int | None = None,
 ) -> dict[str, Any]:
     """
     Return the document of the **parent card**: every child and the waiting answers.
@@ -112,7 +116,8 @@ def parent_dashboard_view(
         "role": "parent",
         "children": [
             child_dashboard_view(
-                state, child, now, goal=goal, badges_enabled=badges_enabled
+                state, child, now, goal=goal, badges_enabled=badges_enabled,
+                grade_window=grade_window,
             )
             for child in state.children
         ],
@@ -245,6 +250,37 @@ def _week(state: State, now: str) -> dict[str, list[int]]:
     return week
 
 
+def _subject_view(
+    state: State, child_id: str, window: int | None
+) -> dict[str, dict[str, Any]]:
+    """Return the subject grades with the last two run grades for the effect."""
+    averages = subject_grades(state.exercise_runs, child_id, window)
+    result: dict[str, dict[str, Any]] = {}
+    for subject, average in averages.items():
+        runs = sorted(
+            (
+                run for run in state.exercise_runs
+                if run.child_id == child_id and run.subject == subject
+                and run.status in ("passed", "failed") and run.grade is not None
+            ),
+            key=lambda one: one.finished_at or one.started_at,
+        )
+        last = runs[-1] if runs else None
+        previous = runs[-2] if len(runs) >= 2 else None
+        result[subject] = {
+            "grade": round(average, 2),
+            "last_grade": last.grade if last else None,
+            "previous_grade": previous.grade if previous else None,
+            "improved": bool(
+                last is not None and previous is not None
+                and last.grade is not None and previous.grade is not None
+                and last.grade < previous.grade
+            ),
+            "run_id": last.run_id if last else "",
+        }
+    return result
+
+
 def _exercise_view(state: State, child_id: str) -> dict[str, Any] | None:
     """Return the exercise the child is working on and how far it is."""
     run = open_run(state, child_id)
@@ -253,14 +289,17 @@ def _exercise_view(state: State, child_id: str) -> dict[str, Any] | None:
     exercise = exercise_of(state, run)
     if exercise is None:
         return None
+    assignment = assignment_of(state, run)
     return {
         "exercise_id": exercise.exercise_id,
+        "assignment_id": run.assignment_id,
         "name": exercise.name,
         "count": exercise.count,
-        "required": exercise.required,
+        "grade": run.grade,
+        "pass_grade": assignment.pass_grade if assignment is not None else None,
         "right": len(run.right),
         "wrong": len(run.wrong),
-        "reward": exercise.reward,
+        "reward": assignment.reward if assignment is not None else "",
         "status": run.status,
     }
 
@@ -272,7 +311,7 @@ def _reward_hint(state: State, task_id: str) -> str:
             return rule.privilege
     for run in state.exercise_runs:
         if task_id in run.task_ids:
-            exercise = exercise_of(state, run)
-            if exercise is not None and exercise.reward:
-                return exercise.reward
+            assignment = assignment_of(state, run)
+            if assignment is not None and assignment.reward:
+                return assignment.reward
     return ""

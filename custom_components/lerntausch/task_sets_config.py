@@ -25,7 +25,7 @@ from .logic import (
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
 
-__all__ = ["configured_task_sets", "derive_exercises", "derive_task_sets"]
+__all__ = ["configured_task_sets", "derive_assignments", "derive_exercises", "derive_task_sets"]
 
 
 def configured_task_sets(entry: ConfigEntry) -> tuple[TaskSet, ...]:
@@ -75,3 +75,31 @@ def derive_exercises(state: State, entry: ConfigEntry) -> tuple[State, tuple[str
         exercises, {task.task_id for task in state.tasks}
     )
     return replace(state, exercises=reconciled), tuple(notes)
+
+
+def derive_assignments(state: State, entry: ConfigEntry) -> tuple[State, tuple[str, ...]]:
+    """
+    Return ``state`` with the entry's assignments (v0.20.0), plus a note if unreadable.
+
+    Assignments that name an exercise or child the entry no longer configures are
+    left out of the runtime copy, so an assignment never reaches a gone object.
+    """
+    from .logic.assignments import (
+        ASSIGNMENT_SUBENTRY_TYPE,
+        assignments_from_subentries,
+        reconcile_assignments,
+    )
+
+    subentries = subentries_of(entry, ASSIGNMENT_SUBENTRY_TYPE)
+    try:
+        assignments = assignments_from_subentries(
+            (one.unique_id, one.data) for one in subentries
+        )
+    except ValueError as err:
+        return replace(state, assignments=()), (f"unreadable_assignments: {err}",)
+    reconciled = reconcile_assignments(
+        assignments,
+        (one.exercise_id for one in state.exercises),
+        (child.child_id for child in state.children),
+    )
+    return replace(state, assignments=reconciled), ()

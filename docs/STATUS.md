@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `0.20.0`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `0.21.0`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,6 +22,22 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
+- v0.21.0: **Zuteilungen und Noten (v0.20.0).** Die Übung trägt nur noch die
+  Aufgaben (`count`); wer sie bekommt, wie lange, wofür und ab welcher Note
+  sie bestanden ist, steht in einer **Zuteilung** (`logic/assignments.py`,
+  Subentry-Typ `assignment`, Präfix `zuteilung-`, Kommandos
+  `lerntausch/save_assignment` und `lerntausch/delete_assignment`, Seite
+  „Zuteilungen“ im Panel). Jede abgeschlossene Runne bekommt eine **Note 1..6**
+  (`logic/grades.py`: >= 90 % ist 1, >= 70 % 2, >= 50 % 3, >= 40 % 4,
+  >= 20 % 5, sonst 6; nur beantwortete Aufgaben zählen); bestanden ist, wenn
+  die Note <= der Mindestnote (`pass_grade`) der Zuteilung ist. Die
+  **Fach-Note** ist der Durchschnitt der letzten N abgeschlossenen Läufe
+  (Option `grade_window`, Standard 10, leer = alle) und steht auf der
+  Kindkarte; eine bessere Note leuchtet auf. Die Aufgaben werden **live**
+  gezogen (`exercise_runs.add_next_task`). Alte Übungen mit `required`,
+  `reward`, `all_children`, `child_ids`, `start_date` oder `end_date` werden
+  beim Update in Zuteilungen umgewandelt (`reward_migration.py`,
+  `entry.data.reward_version = 3`).
 - v0.20.0: **AP101 — alle Eltern entscheiden in ihrem eigenen Namen.** Auf der
   Belohnungsseite gibt es keine Genehmiger-Eingabe mehr; eine Zuordnung speichert
   nur ChoreOps-Instanz und ChoreOps-Konto des Kindes. Alte Zuordnungen mit

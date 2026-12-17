@@ -39,7 +39,9 @@ EXERCISE_KIND = "exercise"
 # The parents hear of the outcome, not of every start.
 _PARENT_CHANGES = frozenset({"passed", "failed", "expired"})
 # What of a progress record may travel with a note: counts and names only.
-_SAFE = ("exercise_id", "status", "right", "wrong", "done", "left", "count", "required")
+_SAFE = (
+    "exercise_id", "status", "right", "wrong", "done", "left", "count", "grade", "pass_grade",
+)
 
 
 def _note(tag: str, title: str, message: str, data: dict[str, object],
@@ -65,7 +67,8 @@ def exercise_notes(
         values = {
             "name": name, "exercise": record.get("exercise", ""),
             "right": record.get("right", 0), "count": record.get("count", 0),
-            "required": record.get("required", 0), "needed": record.get("needed", 0),
+            "grade": record.get("grade") if record.get("grade") is not None else "",
+            "pass_grade": record.get("pass_grade") or "",
             "left": record.get("left", 0), "reward": record.get("reward") or "",
             "retry": clock_time(record.get("retry_at")) if record.get("retry_at") else "",
         }

@@ -30,6 +30,7 @@ from custom_components.lerntausch.logic import (
     TaskKind,
     Workflow,
 )
+from custom_components.lerntausch.logic.exercise_runs import ExerciseRun
 from custom_components.lerntausch.services import register_services
 from custom_components.lerntausch.storage import async_save_state
 from custom_components.lerntausch.websocket_api import register_commands
@@ -211,6 +212,46 @@ def test_the_child_sees_the_phase_of_its_own_rotation() -> None:
     _setup(hass, state)
     document = _ws(hass, ADA_USER, CMD_GET_DASHBOARD)
     expect(document["phase"] == "awaiting_approval", f"the phase: {document['phase']}")
+
+
+def test_the_child_sees_its_subject_grades_and_the_improvement() -> None:
+    """v0.20.0: the Fach-Note and the run that improved it travel with the document."""
+    hass = HomeAssistant()
+    _setup(hass, State(children=(ADA,), tasks=(MATH,), exercise_runs=_runs()))
+    document = _ws(hass, ADA_USER, CMD_GET_DASHBOARD)
+    subjects = document["subjects"]
+    expect(isinstance(subjects, dict), "the grades travel as a mapping")
+    math = subjects["math"]  # type: ignore[index]
+    expect(math["grade"] == 1.5, f"the average of 2 and 1: {math}")
+    expect(math["last_grade"] == 1 and math["previous_grade"] == 2, f"{math}")
+    expect(math["improved"] is True, "the last run was better than the one before")
+    expect(math["run_id"] == "uebung-mathe:ada:2", f"{math}")
+
+
+def _runs() -> tuple[ExerciseRun, ...]:
+    """Two finished runs of Ada: 2 and then 1 (better)."""
+    return (
+        ExerciseRun(
+            run_id="uebung-mathe:ada:1",
+            exercise_id="uebung-mathe",
+            child_id="ada",
+            started_at=T1,
+            finished_at=T1,
+            status="failed",
+            subject="math",
+            grade=2,
+        ),
+        ExerciseRun(
+            run_id="uebung-mathe:ada:2",
+            exercise_id="uebung-mathe",
+            child_id="ada",
+            started_at=T2,
+            finished_at=T2,
+            status="passed",
+            subject="math",
+            grade=1,
+        ),
+    )
 
 
 def test_an_account_that_is_no_child_is_refused() -> None:

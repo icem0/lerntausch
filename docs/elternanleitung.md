@@ -10,20 +10,23 @@ und steuerst den Ablauf.
 ## 1. Reihenfolge
 
 Kurz gesagt: **Eine Aufgabe ist eine Frage. Eine Übung legt fest, welche Aufgaben
-dein Kind wie gut lösen muss. Eine Belohnung ist das, was es für eine bestandene
-Übung bekommt.** Mit ChoreOps wird diese Belohnung direkt in ChoreOps gebucht.
+dein Kind bekommt. Eine Zuteilung sagt, wer welche Übung bekommt, wie lange, wofür
+und ab welcher Note sie bestanden ist. Eine Belohnung ist das, was es für eine
+bestandene Übung bekommt.** Mit ChoreOps wird diese Belohnung direkt in ChoreOps
+gebucht.
 
 ```
 1. Kind anlegen         (mit eigenem HA-Konto)
 2. Aufgaben anlegen      (die Fragen, die das Kind beantwortet)
 3. Belohnung anlegen     (Panel → Belohnungen: Name, optional ChoreOps-Belohnung)
-4. Übung anlegen         (Panel → Übungen: welche Aufgaben, X davon, Y richtig, Belohnung)
-5. Mit ChoreOps: jedes Kind einmal verbinden (Panel → Belohnungen, unten)
-6. Karten ins Dashboard   (das Kind sieht seine Karte, du deine)
+4. Übung anlegen         (Panel → Übungen: welche Aufgaben, wie viele davon)
+5. Zuteilung anlegen      (Panel → Zuteilungen: Kind, Übung, Zeitraum, Belohnung, Note)
+6. Mit ChoreOps: jedes Kind einmal verbinden (Panel → Belohnungen, unten)
+7. Karten ins Dashboard   (das Kind sieht seine Karte, du deine)
 ```
 
-Belohnung und Übung lassen sich auch in einem Schritt anlegen: Im Übungsformular
-einfach unter „oder neue Belohnung“ einen Namen eintragen.
+Belohnung und Zuteilung lassen sich auch in einem Schritt anlegen: Im
+Zuteilungsformular einfach unter „oder neue Belohnung“ einen Namen eintragen.
 
 ---
 
@@ -39,46 +42,67 @@ Eine Übung bringt deinem Kind gezielt einen Schwerpunkt nahe:
    (ankreuzen oder einen ganzen Satz übernehmen). In Frage kommen nur Aufgaben, die
    dem Kind über seine Aufgabensätze zugewiesen sind. **„Passende Aufgaben zählen“**
    zeigt je Kind, wie viele Aufgaben passen.
-3. **Anzahl Aufgaben (X)** und **Davon richtig (Y)**, z. B. 10 und 7 (70 %).
-4. **Für**: alle Kinder oder einzelne.
-5. **Belohnung**: eine vorhandene wählen oder einen neuen Namen eintragen.
-6. **Wiederholen**: „Einmal“ (nach dem Bestehen ist Schluss), „Immer wieder“
+3. **Anzahl Aufgaben (X)** pro Runde, z. B. 10.
+4. **Wiederholen**: „Einmal“ (nach dem Bestehen ist Schluss), „Immer wieder“
    (nach dem Bestehen startet sofort die nächste Runde) oder **täglich, wöchentlich,
    monatlich** (einmal pro Zeitraum). Bei „Wöchentlich“ wählst du den Wochentag, an dem
    eine neue Woche beginnt, bei „Monatlich“ den Tag (1–28), dazu die Uhrzeit (Standard:
    Montag 00:00). Eine Runde, die am Ende des Zeitraums nicht fertig ist, **verfällt**:
    sie zählt nicht als „nicht bestanden“, und es startet eine neue.
-   **Ab / Bis**: optional die Tage, an denen die Übung überhaupt läuft.
-7. **Wartezeit nach „nicht bestanden“** in Minuten: 0 = sofort neu. Bei „Einmal“
+5. **Wartezeit nach „nicht bestanden“** in Minuten: 0 = sofort neu. Bei „Einmal“
    heißt 0: kein neuer Versuch. Beim Neustart zieht LernTausch neue Aufgaben, wenn es
    genug gibt.
-8. **Bestätigung**: ob ein Elternteil jede Antwort bestätigt.
+6. **Bestätigung**: ob ein Elternteil jede Antwort bestätigt.
 
 So wird gewertet:
 
-* LernTausch zieht X Aufgaben aus den passenden. **Es zählt nur der erste Versuch**
-  einer Aufgabe.
-* Sobald Y richtig sind, ist die Übung **bestanden** und die Belohnung wird gegeben
-  (mit ChoreOps gebucht). Ist Y nicht mehr erreichbar, ist sie **nicht bestanden**.
+* LernTausch zieht X Aufgaben aus den passenden – **live**, eine nach der anderen.
+  **Es zählt nur der erste Versuch** einer Aufgabe.
+* Am Ende der Runde steht eine **Note von 1 bis 6**: 90 % richtig oder mehr ist 1,
+  70 % ist 2, 50 % ist 3, 40 % ist 4, 20 % ist 5, alles andere 6.
+* Ob die Übung **bestanden** ist, entscheidet die Zuteilung (siehe unten): ihre
+  Mindestnote. Ist sie erreicht, gibt es die Belohnung (mit ChoreOps gebucht).
 * Eine **abgelaufene** Aufgabe gilt als nicht versucht: sie zählt nicht als falsch
   und kommt in der Runde später noch einmal.
-* **Sobald es mindestens eine Übung gibt, bekommt dein Kind nur noch Aufgaben aus
+* **Sobald es mindestens eine Zuteilung gibt, bekommt dein Kind nur noch Aufgaben aus
   seinen Übungen**, eine Übung nach der anderen (in der Reihenfolge der Liste).
-  Ohne Übung bleibt alles wie bisher.
+  Ohne Zuteilung bleibt alles wie bisher.
+
+### Zuteilungen im Panel
+
+*Seitenleiste → LernTausch → Zuteilungen*
+
+Eine Zuteilung sagt, **wer** welche **Übung** bekommt:
+
+1. **Neue Zuteilung**: Übung, Kind, Belohnung (vorhanden oder neu), **bestanden ab
+   Note** (1 = beste Note, 6 = schlechteste), **Ab / Bis** (optional: die Tage, an
+   denen das Kind die Übung bekommt) und **Aktiv** (pausieren lässt die Zuteilung
+   stehen, ohne sie zu löschen).
+2. **Noten**: die Fach-Note deines Kindes ist der **Durchschnitt der letzten
+   abgeschlossenen Übungssätze** dieses Fachs. Wie viele Läufe einfließen, steht in
+   den **Optionen** des Eintrags (Standard: die letzten 10; ein leeres Feld heißt: alle).
+   Ohne abgeschlossenen Übungssatz gibt es keine Note.
+3. In der Liste steht je Zuteilung das Kind, die Note zum Bestehen und der Zeitraum.
+
+> **Seit v0.20.0:** Übungen tragen nur noch die Aufgaben. „Für wen“, „bis wann“,
+> „welche Belohnung“ und „ab welcher Note“ stehen in der Zuteilung. Alte Übungen
+> werden beim Update automatisch umgestellt: die alten Felder werden gelesen und in
+> Zuteilungen umgewandelt.
 
 **Für Dashboards und Automationen** (seit v0.18.1):
 
 * je Kind und Übung ein Sensor, z. B. `sensor.lerntausch_anna_mathe_woche_fortschritt` (Eintrag „LernTausch“, Kind Anna, Übung „Mathe-Woche“). Zustand:
   `not_started`, `open`, `passed`, `failed` oder `expired`; Attribute `right`, `wrong`,
-  `done`, `left`, `count`, `required`, `needed`, `reward`, `retry_at`.
+  `done`, `left`, `count`, `grade`, `pass_grade`, `reward`, `retry_at`.
 * Ereignisse `lerntausch_exercise_started`, `lerntausch_exercise_passed`,
   `lerntausch_exercise_failed` und `lerntausch_exercise_expired` mit `child_id`,
-  `exercise_id`, `exercise` (Name), `right`, `count`, `required`, `reward` usw. Damit
-  lässt sich z. B. eine Benachrichtigung „Übung bestanden“ per Automation bauen.
+  `exercise_id`, `exercise` (Name), `right`, `count`, `grade`, `pass_grade`, `reward`
+  usw. Damit lässt sich z. B. eine Benachrichtigung „Übung bestanden“ per Automation
+  bauen.
 
-In der Liste steht je Kind der Stand, z. B. „Anna: 6 von 10 erledigt, 5 richtig,
-braucht noch 2“, darunter unter **„Verlauf“** die abgeschlossenen Runden (bestanden,
-nicht bestanden, verfallen; die letzten 30 je Kind). **„Neu starten“** verwirft eine laufende oder nicht bestandene
+In der Liste steht je Kind der Stand, z. B. „Anna: 6 von 10 erledigt, 5 richtig“,
+darunter unter **„Verlauf“** die abgeschlossenen Runden (bestanden,
+nicht bestanden, verfallen; die letzten 30 je Kind) mit ihrer Note. **„Neu starten“** verwirft eine laufende oder nicht bestandene
 Runde. Gibt es für ein Kind weniger passende Aufgaben als X, steht dort ein roter
 Hinweis; die Übung startet für dieses Kind erst, wenn es genug gibt.
 
@@ -88,7 +112,7 @@ Hinweis; die Übung startet für dieses Kind erst, wenn es genug gibt.
 
 1. **Neue Belohnung**: Name eingeben (z. B. „30 Minuten Tablet“) und, mit ChoreOps,
    die **ChoreOps-Belohnung** aus der Liste. **Punkte**: leer = Preis aus ChoreOps,
-   0 = geschenkt. Welche Aufgaben sie auslösen, legt die **Übung** fest; in der Liste
+   0 = geschenkt. Welche Übung sie auslöst, legt die **Zuteilung** fest; in der Liste
    steht, welche Übungen eine Belohnung geben.
 2. **Kinder mit ChoreOps verbinden** (nur mit ChoreOps): für jedes Kind sein
    ChoreOps-Konto wählen und speichern.
@@ -98,7 +122,8 @@ ChoreOps mit `approve_reward` für das ChoreOps-Konto des Kindes.
 
 > **Seit v0.17.0:** Alte Belohnungen (Aufgaben + Belohnung) wurden beim Update
 > automatisch zu je einer Belohnung und einer Übung mit genau diesen Aufgaben
-> („alle richtig“, „Immer wieder“).
+> („alle richtig“, „Immer wieder“). Seit v0.20.0 gibt es dazu je eine Zuteilung
+> für jedes Kind.
 
 > **Wer bestätigt?** Seit v0.20.0 gibt es keinen fest eingetragenen Genehmiger
 > mehr: **alle Elternkonten** bekommen die wartenden Anfragen, und jeder

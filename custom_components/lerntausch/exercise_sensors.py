@@ -5,8 +5,8 @@ The progress sensor of one child at one exercise (v0.17.2).
 its newest run of the exercise (``not_started``, ``open``, ``passed``,
 ``failed``, ``expired``), its attributes the counts of
 :func:`.logic.exercise_progress.exercise_progress` -- right, wrong, done, left,
-needed, the reward and the moments. No task id and no answer: an entity
-attribute is visible to every account.
+the grade, the pass grade, the reward and the moments. No task id and no
+answer: an entity attribute is visible to every account.
 
 The sensor hangs below the child's device and its config subentry; an exercise
 added or removed reloads the entry (``subentry_reload.py``), and the setup
@@ -29,15 +29,19 @@ if TYPE_CHECKING:
 
     from .coordinator import LernTauschCoordinator
     from .logic.exercises import Exercise
+    from .logic.models import State
 
 __all__ = ["LerntauschExerciseEntity", "exercise_entities", "prune_exercise_entities"]
 
 _MARK = "-exercise-"
 
 
-def _meant_for(exercise: Exercise, child_id: str) -> bool:
-    # A paused exercise keeps its sensor: pausing is no reason to lose history.
-    return exercise.all_children or child_id in exercise.child_ids
+def _meant_for(state: State, exercise: Exercise, child_id: str) -> bool:
+    # An assignment names the child; a paused assignment keeps its sensor.
+    return any(
+        one.exercise_id == exercise.exercise_id and one.child_id == child_id
+        for one in state.assignments
+    )
 
 
 class LerntauschExerciseEntity(SensorEntity):
@@ -101,7 +105,7 @@ def exercise_entities(
     entities = [
         LerntauschExerciseEntity(hass, coordinator, entry_id, child_id, exercise)
         for exercise in coordinator.state.exercises
-        if _meant_for(exercise, child_id)
+        if _meant_for(coordinator.state, exercise, child_id)
     ]
     prune_exercise_entities(hass, entry_id, child_id, {one.unique_id or "" for one in entities})
     return entities

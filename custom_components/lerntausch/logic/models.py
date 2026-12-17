@@ -58,6 +58,7 @@ from .validation import MIN_STATE_VERSION
 if TYPE_CHECKING:
     from typing import Any
 
+    from .assignments import ExerciseAssignment
     from .exercise_runs import ExerciseRun
     from .exercises import Exercise
     from .task_sets import TaskSet
@@ -131,9 +132,11 @@ class State:
     rules: tuple[Rule, ...] = ()
     challenges: tuple[Challenge, ...] = ()
     results: tuple[TaskResult, ...] = ()
-    #: The configured task sets and exercises: copied from the subentries, never stored.
+    #: The configured task sets, exercises and assignments: copied from the
+    #: subentries, never stored.
     task_sets: tuple[TaskSet, ...] = ()
     exercises: tuple[Exercise, ...] = ()
+    assignments: tuple[ExerciseAssignment, ...] = ()
     #: The runs of the exercises (v0.17.0), stored; left out while there are none.
     exercise_runs: tuple[ExerciseRun, ...] = ()
 
@@ -168,6 +171,7 @@ def state_to_json(state: State) -> dict[str, Any]:
     encoded = to_json(state)
     encoded.pop("task_sets", None)
     encoded.pop("exercises", None)
+    encoded.pop("assignments", None)
     if not encoded["exercise_runs"]:
         encoded.pop("exercise_runs")
     for child in encoded["children"]:
@@ -258,7 +262,9 @@ def rule_from_json(data: object) -> Rule:
 def state_from_json(data: object) -> State:
     """Build a validated ``State`` from a plain dict or raise ``ValueError``."""
     mapping = _as_mapping(data, "state")
-    _expect_keys(mapping, State, "state", optional=("task_sets", "exercises", "exercise_runs"))
+    _expect_keys(
+        mapping, State, "state", optional=("task_sets", "exercises", "assignments", "exercise_runs")
+    )
     state = State(
         version=_as_int(mapping, "version"),
         children=tuple(child_from_json(item) for item in _as_list(mapping, "children")),

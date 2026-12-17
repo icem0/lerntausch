@@ -98,13 +98,27 @@ export function resolveRewardPage(document?: PanelDocument): RewardPage {
     ...(document?.rules ?? []).map((rule) => text(rule.privilege)),
   ].filter((one, index, all) => one !== "" && all.indexOf(one) === index);
   const exercises = document?.exercises ?? [];
+  // Since v0.20.0 the reward of an exercise lives on its **assignment**.
+  const assignments = document?.assignments ?? [];
+  const enabled = new Set(
+    exercises.filter((one) => one.enabled !== false).map((one) => text(one.exercise_id)),
+  );
   const items = privileges.map((privilege) => {
     const booked = choreopsRewards.get(privilege);
     const device = devices.get(privilege);
     const cost = booked?.cost_override;
     return {
       privilege,
-      exercises: exercises.filter((one) => text(one.reward) === privilege).map((one) => text(one.name)),
+      exercises: [
+        ...new Set(
+          assignments
+            .filter((one) => text(one.reward) === privilege)
+            .map((one) =>
+              text(exercises.find((two) => text(two.exercise_id) === text(one.exercise_id))?.name),
+            )
+            .filter((one) => one !== ""),
+        ),
+      ],
       choreopsReward: text(booked?.reward_name),
       choreopsEntry: text(booked?.choreops_entry_id),
       cost: typeof cost === "number" ? String(cost) : "",
@@ -126,11 +140,11 @@ export function resolveRewardPage(document?: PanelDocument): RewardPage {
   const bookingChildren = children
     .map((child) => child.childId)
     .filter((id) =>
-      exercises.some(
+      assignments.some(
         (one) =>
-          one.enabled !== false &&
+          enabled.has(text(one.exercise_id)) &&
           booking.has(text(one.reward)) &&
-          (one.all_children === true || names(one.child_ids).includes(id)),
+          text(one.child_id) === id,
       ),
     );
   return {

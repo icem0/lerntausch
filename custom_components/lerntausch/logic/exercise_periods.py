@@ -1,5 +1,5 @@
 """
-The **periods** of a recurring exercise (v0.17.1).
+The **periods** of a recurring exercise (v0.17.1, window v0.20.0).
 
 An exercise with ``repeat`` ``daily``, ``weekly`` or ``monthly`` is due once
 per period: a child passes it at most once per period, and a run still open
@@ -9,9 +9,9 @@ and the next period starts a new run. A period begins at ``period_time``
 ``period_weekday`` (0 = Monday) or on ``period_day`` of the month (1..28).
 The default is Monday 00:00.
 
-``start_date`` and ``end_date`` (``YYYY-MM-DD``, local dates, both optional and
-inclusive) limit when an exercise is offered at all, whatever its repeat mode;
-an open run past the end date expires as well.
+The date window of a run (:func:`run_expired`) comes from its **assignment**
+(:mod:`.assignments`): outside the assignment's ``start_date``/``end_date`` an
+open run expires as well.
 
 The local time is Home Assistant's zone (:func:`.timestamps.default_timezone`).
 """
@@ -24,9 +24,10 @@ from typing import TYPE_CHECKING
 from .timestamps import default_timezone, parse_timestamp
 
 if TYPE_CHECKING:
+    from .assignments import ExerciseAssignment
     from .exercises import Exercise
 
-__all__ = ["PERIODIC_MODES", "in_window", "parse_clock", "parse_day", "period_start", "run_expired"]
+__all__ = ["PERIODIC_MODES", "parse_clock", "parse_day", "period_start", "run_expired"]
 
 PERIODIC_MODES = ("daily", "weekly", "monthly")
 
@@ -79,17 +80,13 @@ def period_start(exercise: Exercise, now: str) -> datetime | None:
     return start.replace(year=year, month=month)
 
 
-def in_window(exercise: Exercise, now: str) -> bool:
-    """Whether today lies between the exercise's start and end date (both inclusive)."""
-    today = _local(now).date()
-    first = parse_day(exercise.start_date, "start_date")
-    last = parse_day(exercise.end_date, "end_date")
-    return (first is None or today >= first) and (last is None or today <= last)
+def run_expired(
+    exercise: Exercise, assignment: ExerciseAssignment, started_at: str, now: str
+) -> bool:
+    """Whether a run started at ``started_at`` ran out: its period or the assignment window."""
+    from .assignments import assignment_in_window  # noqa: PLC0415 -- avoids an import cycle
 
-
-def run_expired(exercise: Exercise, started_at: str, now: str) -> bool:
-    """Whether a run started at ``started_at`` ran out: its period or the window ended."""
-    if not in_window(exercise, now):
+    if not assignment_in_window(assignment, now):
         return True
     start = period_start(exercise, now)
     return start is not None and parse_timestamp("started_at", started_at) < start
