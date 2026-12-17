@@ -219,10 +219,6 @@ def _link_view(link: ChoreOpsLink) -> dict[str, Any]:
         "privilege": link.privilege,
         "user_name": link.user_name,
         "reward_name": link.reward_name,
-        "approver_name": link.approver_name,
-        # The approver of every parent account that has one of its own -- the
-        # panel shows one row per parent, so it needs the pair, not a name.
-        "parent_approvers": dict(link.parent_approvers),
         "cost_override": link.cost_override,
         "bonus_name": link.bonus_name,
     }

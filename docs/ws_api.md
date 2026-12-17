@@ -337,8 +337,7 @@ configured object:
                    "action": "turn_on", "value": null, "revert_action": "turn_off"} ],
   "choreops_links":   [ {"child_id": "c1", "choreops_entry_id": "choreops-1",
                           "privilege": "garden", "user_name": "Ada",
-                          "reward_name": "Bildschirmzeit", "approver_name": "Mama",
-                          "parent_approvers": {"u-papa": "Papa"},
+                          "reward_name": "Bildschirmzeit",
                           "cost_override": 0, "bonus_name": null} ],
   "choreops_rewards": [ {"privilege": "garden", "choreops_entry_id": "choreops-1",
                           "reward_name": "Garten", "cost_override": 10} ],
@@ -421,7 +420,7 @@ The rewards page of the panel; all three are **parent-only**.
 | --- | --- | --- |
 | `lerntausch/save_reward` | `privilege` (the name), `choreops_reward` (empty: none), `choreops_entry_id` (only with several instances), `cost_override` (`null` = ChoreOps price, `0` = free), `config_entry_id`; `task_ids` is accepted and ignored since v0.17.0 | `privilege`, `choreops_reward` |
 | `lerntausch/delete_reward` | `privilege`, `config_entry_id` | `privilege` |
-| `lerntausch/save_choreops_child` | `child_id`, `user_name` (empty: disconnect), `approver_name`, `parent_approvers` (mapping of parent account id to name; an empty name drops that one entry, the key left out keeps the stored table), `choreops_entry_id`, `config_entry_id` | `child_id`, `connected` |
+| `lerntausch/save_choreops_child` | `child_id`, `user_name` (empty: disconnect), `choreops_entry_id`, `config_entry_id` | `child_id`, `connected` (and `user_name` when connected) |
 
 Since v0.17.0 `save_reward` writes a `reward_def` subentry (unique id
 `belohnung:<name>`) and the `choreops_reward` subentry of the privilege;
@@ -429,13 +428,12 @@ Since v0.17.0 `save_reward` writes a `reward_def` subentry (unique id
 reward and the ChoreOps reward, and clears the `reward` of every exercise that
 named it. `get_config` lists the rewards as `reward_defs` (names). Every ChoreOps name is
 checked against the names ChoreOps exposes; `get_config` carries them as
-`choreops: {installed, entries: [{entry_id, title, users, rewards, approvers}],
-approver_suggestions, parent_accounts: [{user_id, name}]}` -- ChoreOps names no
-approver entity, so the approver field is free text with `approver_suggestions`
-(ChoreOps' own approvers, then this Home Assistant's parent accounts), and
-`parent_accounts` is the same circle **with its ids**: the rewards page draws
-one approver row per account as soon as more than one parent can confirm, and
-writes that row into the mapping's `parent_approvers` (AP100).
+`choreops: {installed, entries: [{entry_id, title, users, rewards, approvers}]}`
+-- `approvers` is the ChoreOps mirror only and the page reads no approver from
+it any more. Since **v0.20.0** (AP101) there is no approver in the mapping and
+no per-parent table: every parent account may confirm and confirms in its own
+name. Old `approver_name`/`parent_approvers` keys still load and are dropped;
+the command ignores them if sent.
 Since v0.17.0 a reward is given for every **passed exercise** (below).
 
 ## Exercises (v0.17.0)

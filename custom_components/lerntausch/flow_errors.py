@@ -172,7 +172,6 @@ _KEYS: Final[dict[str, dict[str, str]]] = {
     },
     CHOREOPS_SCOPE: {
         "": "invalid_choreops_link",
-        "approver_name": "unknown_choreops_approver",
         "child_id": "unknown_child",
         "choreops_entry_id": "unknown_choreops_entry",
         "choreops_link subentry": "invalid_choreops_link",

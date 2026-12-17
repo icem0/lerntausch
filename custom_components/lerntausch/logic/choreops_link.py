@@ -5,8 +5,7 @@ The **ChoreOps link** config subentry: its data and its roundtrip.
 LernTausch, and the link between the two is a **mapping**:
 
 * a **LernTausch child** <-> a **ChoreOps user**,
-* a **LernTausch privilege** <-> a **ChoreOps reward**,
-* a **parent** <-> a **ChoreOps approver** (optional).
+* a **LernTausch privilege** <-> a **ChoreOps reward**.
 
 The ChoreOps services take **names**, not ids (``approve_reward`` takes
 ``approver_name``, ``user_name`` and ``reward_name``), so the subentry stores
@@ -29,23 +28,22 @@ What one link subentry configures:
 * ``user_name`` -- required: the ChoreOps user the LernTausch child is.
 * ``reward_name`` -- optional since December 2026: the ChoreOps reward the
   LernTausch privilege stands for. A link without the pair only says who the
-  child is in ChoreOps and who approves -- the panel's "connect a child" writes
+  child is in ChoreOps -- the panel's "connect a child" writes
   such a link -- and the bridge simply watches nothing for it.
-* ``approver_name`` -- optional: the ChoreOps approver the mapping uses.
-  ``None`` means "the default approver of the mapping", which is what AP76
-  falls back to. A mapping without one is still a working mapping: the
-  report falls back to the name of the deciding account, because the approver
-  name is only the label ChoreOps writes into its log.
 * ``cost_override`` -- optional number: the points the reward costs, when it
-  should differ from the one ChoreOps knows. ``0`` is a real value -- a gifted
+  should differ from ChoreOps' own. ``0`` is a real value -- a gifted
   reward -- so "not set" (``None``) and "free" (``0``) are different things.
-* ``bonus_name`` -- optional: the ChoreOps bonus a granted task **without** a
-  reward relation awards ("Lernen bringt Punkte", **AP76**). Without it the
+* ``bonus_name`` -- optional: the ChoreOps bonus a granted task **without a
+  reward relation** awards ("Lernen bringt Punkte", **AP76**). Without it the
   bridge awards no bonus at all.
-* ``parent_approvers`` -- optional mapping of a LernTausch parent account to the
-  ChoreOps approver that may confirm **for that parent**. The
-  mapping's own ``approver_name`` is the default that stands for every parent
-  without an entry of its own.
+
+**There is no approver any more (AP101).** A mapping used to name the ChoreOps
+approver (``approver_name``) and the approver **per parent account**
+(``parent_approvers``); both are read and dropped now, so a mapping that was
+written before still loads. The name ChoreOps records is the name of the
+**parent who decided** -- the deciding Home Assistant account -- and nobody
+configures it: the parents of the entry are the ones who may confirm, and
+ChoreOps checks the deciding account anyway.
 
 This module is Home-Assistant-free (rule 1 of ``docs/WORKINGPLAN.md`` §5): it
 knows the shape of the data, and nothing else. The reading of the
@@ -57,7 +55,6 @@ lives in :mod:`custom_components.lerntausch.choreops_entities`.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, cast
 
@@ -77,15 +74,21 @@ CHOREOPS_ENTRY_ID_KEY = "choreops_entry_id"
 USER_NAME_KEY = "user_name"
 #: The ChoreOps reward the LernTausch privilege stands for.
 REWARD_NAME_KEY = "reward_name"
-#: The ChoreOps approver the mapping uses (optional).
-APPROVER_NAME_KEY = "approver_name"
 #: The points the reward costs, when it should differ from ChoreOps' own.
 COST_OVERRIDE_KEY = "cost_override"
 #: The ChoreOps bonus a granted task without a reward relation awards.
 BONUS_NAME_KEY = "bonus_name"
-#: The ChoreOps approvers of the mapping, per LernTausch parent account
-#:: the account of the parent that decides names its own approver.
+
+#: The **legacy** key of the approver of the mapping (AP100 and before). It is
+#: read and dropped: the name is the one of the deciding parent now.
+APPROVER_NAME_KEY = "approver_name"
+#: The **legacy** key of the approvers per parent account (AP100). Read and
+#: dropped as well -- there is no approver to configure any more.
 PARENT_APPROVERS_KEY = "parent_approvers"
+
+#: The keys a mapping from before AP101 may still carry. They are accepted and
+#: ignored, so a stored mapping keeps working; they are never written again.
+LEGACY_APPROVER_KEYS: tuple[str, ...] = (APPROVER_NAME_KEY, PARENT_APPROVERS_KEY)
 
 #: The keys of one link subentry.
 CHOREOPS_DATA_KEYS: tuple[str, ...] = (
@@ -93,10 +96,8 @@ CHOREOPS_DATA_KEYS: tuple[str, ...] = (
     PRIVILEGE_KEY,
     USER_NAME_KEY,
     REWARD_NAME_KEY,
-    APPROVER_NAME_KEY,
     COST_OVERRIDE_KEY,
     BONUS_NAME_KEY,
-    PARENT_APPROVERS_KEY,
 )
 #: The keys a link subentry cannot do without.
 CHOREOPS_REQUIRED_KEYS: tuple[str, ...] = (
@@ -113,9 +114,9 @@ __all__ = [
     "CHOREOPS_SUBENTRY_TYPE",
     "COST_OVERRIDE_KEY",
     "ChoreOpsLink",
+    "LEGACY_APPROVER_KEYS",
     "PARENT_APPROVERS_KEY",
     "USER_NAME_KEY",
-    "approver_for_decision",
     "choreops_link_from_subentry",
     "choreops_link_to_subentry",
     "choreops_links_from_subentries",
@@ -130,15 +131,11 @@ class ChoreOpsLink:
     One configured mapping: a child, a privilege and their ChoreOps names.
 
     ``privilege`` and ``reward_name`` are ``""`` for a link that only names the
-    child's ChoreOps user and approver (no pair for the bridge).
+    child's ChoreOps user (no pair for the bridge).
 
     This is **config**, not a model of the stored document -- the ``State``
     knows the children only, so a ``ChoreOpsLink`` is never part of it
     and it grants no right.
-
-    ``parent_approvers`` holds the approver **per parent account**:
-    the account of the parent that decides may have an approver of its own,
-    and the mapping's ``approver_name`` is the default for everyone else.
     """
 
     child_id: str
@@ -146,37 +143,8 @@ class ChoreOpsLink:
     privilege: str
     user_name: str
     reward_name: str
-    approver_name: str | None
     cost_override: float | None
     bonus_name: str | None = None
-    parent_approvers: tuple[tuple[str, str], ...] = ()
-
-    def approver_for(self, account: str | None) -> str | None:
-        """
-        Return the ChoreOps approver of one parent account, if it has one.
-
-        The mapping's own ``approver_name`` is the default of the mapping and
-        stands for every parent without an entry of its own; a name that is
-        not configured is no name at all -- it is never guessed.
-        """
-        if account:
-            for known, approver in self.parent_approvers:
-                if known == account:
-                    return approver
-        return self.approver_name
-
-
-def approver_for_decision(link: ChoreOpsLink, account: str | None) -> str | None:
-    """
-    Return the ChoreOps approver that may confirm the reward of ``link``.
-
-    The **own** approver of the releasing parent wins -- ChoreOps checks the
-    account that confirms (``is_user_authorized_for_action``) -- and the
-    **default approver of the mapping** is the fallback. When neither is
-    known the answer is ``None``: the caller reports ``choreops_link_broken``
-    instead of calling ChoreOps with a name nobody chose.
-    """
-    return link.approver_for(account)
 
 
 def _cost(value: object) -> float | None:
@@ -222,44 +190,25 @@ def _optional_name(value: object, label: str) -> str | None:
     return name.strip() or None
 
 
-def _parent_approvers(value: object) -> tuple[tuple[str, str], ...]:
-    """
-    Return the per-parent approvers of a mapping, sorted by the account.
-
-    The table is optional and may be empty: a mapping without one uses its
-    own ``approver_name`` for every parent. An account without a
-    name is skipped -- an empty approver is no approver. Several parents are
-    the normal case: every one of them may name the ChoreOps approver that
-    stands in its name.
-    """
-    if not value:
-        return ()
-    if not isinstance(value, Mapping):
-        msg = f"{PARENT_APPROVERS_KEY}: expected a mapping, got {type(value).__name__}"
-        raise ValueError(msg)
-    pairs: list[tuple[str, str]] = []
-    for account, name in value.items():
-        key = validate_text(account, PARENT_APPROVERS_KEY).strip()
-        approver = _optional_name(name, PARENT_APPROVERS_KEY)
-        if not key or approver is None:
-            continue
-        pairs.append((key, approver))
-    return tuple(sorted(pairs))
-
-
 def _link_config(value: object) -> dict[str, object]:
     """
     Return the validated fields of one link subentry.
 
     A missing key is rejected and so is an unknown one -- a typo in the link
-    form must not invent config the coordinator does not know about.
+    form must not invent config the coordinator does not know about. The two
+    **legacy** approver keys are the one exception: they are read and dropped,
+    so a mapping that was written before AP101 keeps working.
     """
     mapping = _as_mapping(value, "choreops_link subentry")
     missing = [key for key in CHOREOPS_REQUIRED_KEYS if key not in mapping]
     if missing:
         msg = f"choreops_link subentry: missing keys {missing}"
         raise ValueError(msg)
-    unknown = sorted(key for key in mapping if key not in CHOREOPS_DATA_KEYS)
+    unknown = sorted(
+        key
+        for key in mapping
+        if key not in CHOREOPS_DATA_KEYS and key not in LEGACY_APPROVER_KEYS
+    )
     if unknown:
         msg = f"choreops_link subentry: unknown keys {unknown}"
         raise ValueError(msg)
@@ -278,12 +227,8 @@ def _link_config(value: object) -> dict[str, object]:
         PRIVILEGE_KEY: privilege,
         USER_NAME_KEY: user_name,
         REWARD_NAME_KEY: reward_name,
-        APPROVER_NAME_KEY: _optional_name(mapping.get(APPROVER_NAME_KEY), APPROVER_NAME_KEY),
         COST_OVERRIDE_KEY: _cost(mapping.get(COST_OVERRIDE_KEY)),
         BONUS_NAME_KEY: _optional_name(mapping.get(BONUS_NAME_KEY), BONUS_NAME_KEY),
-        # A **mapping**, not a list of pairs: the subentry data goes to storage as
-        # it is, and a stored list could never be read back as a mapping.
-        PARENT_APPROVERS_KEY: dict(_parent_approvers(mapping.get(PARENT_APPROVERS_KEY))),
     }
 
 
@@ -291,8 +236,8 @@ def normalise_choreops_link_data(value: object) -> dict[str, object]:
     """
     Return the complete, validated config data of one link subentry.
 
-    Every key is present: the approver, the cost and the bonus stay ``None``
-    when the form leaves them out. The names are stored as they are --
+    Every key is present: the cost and the bonus stay ``None`` when the form
+    leaves them out. The names are stored as they are --
     ChoreOps takes them verbatim -- so a subentry written today reads back
     unchanged.
     """
@@ -308,17 +253,14 @@ def choreops_link_from_subentry(link_id: object, data: object) -> ChoreOpsLink:
     """
     child_id = validate_text(link_id, "choreops_link subentry unique_id").strip()
     config = _link_config(data)
-    approvers: dict[str, str] = cast("dict[str, str]", config[PARENT_APPROVERS_KEY])
     return ChoreOpsLink(
         child_id=child_id,
         choreops_entry_id=str(config[CHOREOPS_ENTRY_ID_KEY]),
         privilege=str(config[PRIVILEGE_KEY] or ""),
         user_name=str(config[USER_NAME_KEY]),
         reward_name=str(config[REWARD_NAME_KEY] or ""),
-        approver_name=cast("str | None", config[APPROVER_NAME_KEY]),
         cost_override=cast("float | None", config[COST_OVERRIDE_KEY]),
         bonus_name=cast("str | None", config[BONUS_NAME_KEY]),
-        parent_approvers=tuple(sorted(approvers.items())),
     )
 
 
@@ -370,15 +312,14 @@ def choreops_link_to_subentry(link: ChoreOpsLink) -> dict[str, object]:
 
     The reverse of :func:`choreops_link_from_subentry`, so re-reading what the
     coordinator took over yields the same mapping again. The ``unique_id``
-    stays out: it is the subentry's handle, never a data key.
+    stays out: it is the subentry's handle, never a data key. There is no
+    approver in it any more (AP101) -- the deciding parent names itself.
     """
     return {
         CHOREOPS_ENTRY_ID_KEY: link.choreops_entry_id,
         PRIVILEGE_KEY: link.privilege or None,
         USER_NAME_KEY: link.user_name,
         REWARD_NAME_KEY: link.reward_name or None,
-        APPROVER_NAME_KEY: link.approver_name,
         COST_OVERRIDE_KEY: link.cost_override,
         BONUS_NAME_KEY: link.bonus_name,
-        PARENT_APPROVERS_KEY: dict(link.parent_approvers),
     }

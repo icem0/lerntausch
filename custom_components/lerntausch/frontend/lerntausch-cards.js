@@ -1,6 +1,6 @@
 /*! LernTausch dashboard module -- built from frontend/src by tsup.
- * Version 0.19.5: the integration registers it as
- * /lerntausch/frontend/lerntausch-cards.js?v=0.19.5, and that query is the
+ * Version 0.20.0: the integration registers it as
+ * /lerntausch/frontend/lerntausch-cards.js?v=0.20.0, and that query is the
  * cache handle, since the file is served with long-lived cache headers. */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -25,7 +25,7 @@ var __spreadProps = (a3, b3) => __defProps(a3, __getOwnPropDescs(b3));
 // src/card-model.ts
 var CARD_TYPE = "lerntausch-cards";
 var DOMAIN = "lerntausch";
-var MODULE_VERSION = "0.19.5";
+var MODULE_VERSION = "0.20.0";
 function escapeHtml(value) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
@@ -3036,15 +3036,6 @@ function text2(value) {
 function names(value) {
   return Array.isArray(value) ? value.map(text2).filter((one) => one !== "") : [];
 }
-function storedTable(value) {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) return {};
-  const table = {};
-  for (const [account, name] of Object.entries(value)) {
-    const approver = text2(name);
-    if (account.trim() !== "" && approver !== "") table[account.trim()] = approver;
-  }
-  return table;
-}
 function resolveRewardPage(document2) {
   var _a6, _b2, _c, _d, _e, _f, _g;
   const choreops = (_a6 = document2 == null ? void 0 : document2.choreops) != null ? _a6 : {};
@@ -3052,8 +3043,7 @@ function resolveRewardPage(document2) {
     id: text2(one.entry_id),
     title: text2(one.title) || text2(one.entry_id),
     users: names(one.users),
-    rewards: names(one.rewards),
-    approvers: names(one.approvers)
+    rewards: names(one.rewards)
   }));
   const choreopsRewards = new Map(
     ((_b2 = document2 == null ? void 0 : document2.choreops_rewards) != null ? _b2 : []).map((one) => [text2(one.privilege), one])
@@ -3085,9 +3075,7 @@ function resolveRewardPage(document2) {
       childId: id,
       name: text2(child.name) || id,
       entry: text2(link == null ? void 0 : link.choreops_entry_id),
-      user: text2(link == null ? void 0 : link.user_name),
-      approver: text2(link == null ? void 0 : link.approver_name),
-      parentApprovers: storedTable(link == null ? void 0 : link.parent_approvers)
+      user: text2(link == null ? void 0 : link.user_name)
     };
   });
   const booking = new Set(items.filter((item2) => item2.choreopsReward).map((item2) => item2.privilege));
@@ -3096,17 +3084,12 @@ function resolveRewardPage(document2) {
       (one) => one.enabled !== false && booking.has(text2(one.reward)) && (one.all_children === true || names(one.child_ids).includes(id))
     )
   );
-  const suggested = [].concat(...instances.map((one) => one.approvers), names(choreops.approver_suggestions));
-  const approverSuggestions = suggested.filter((one, index, all) => all.indexOf(one) === index);
-  const parentAccounts = (Array.isArray(choreops.parent_accounts) ? choreops.parent_accounts : []).map((one) => ({ id: text2(one.user_id), name: text2(one.name) || text2(one.user_id) })).filter((one) => one.id !== "");
   return {
     installed: choreops.installed === true,
     instances,
     items,
     children,
-    bookingChildren,
-    approverSuggestions,
-    parentAccounts
+    bookingChildren
   };
 }
 function emptyRewards() {
@@ -3117,28 +3100,9 @@ function childForm(state, page, child) {
   const open = state.childForms[child.childId];
   if (open) return open;
   const entry = child.entry || ((_a6 = page.instances[0]) == null ? void 0 : _a6.id) || "";
-  const instance = page.instances.find((one2) => one2.id === entry);
-  const user = child.user || (instance == null ? void 0 : instance.users.find((one2) => one2.toLowerCase() === child.name.toLowerCase())) || "";
-  const one = (instance == null ? void 0 : instance.approvers.length) === 1 ? instance.approvers[0] : "";
-  const approver = child.approver || one || (page.approverSuggestions.length === 1 ? page.approverSuggestions[0] : "");
-  return { entry, user, approver, parentApprovers: __spreadValues({}, child.parentApprovers) };
-}
-function perParentApprovers(page) {
-  return page.parentAccounts.length > 1;
-}
-function approverRows(page, form) {
-  const rows = new Map(page.parentAccounts.map((one) => [one.id, one]));
-  for (const account of Object.keys(form.parentApprovers))
-    if (!rows.has(account)) rows.set(account, { id: account, name: account });
-  return [...rows.values()];
-}
-function approverTable(form) {
-  const table = {};
-  for (const [account, name] of Object.entries(form.parentApprovers)) {
-    const approver = name.trim();
-    if (account !== "" && approver !== "") table[account] = approver;
-  }
-  return table;
+  const instance = page.instances.find((one) => one.id === entry);
+  const user = child.user || (instance == null ? void 0 : instance.users.find((one) => one.toLowerCase() === child.name.toLowerCase())) || "";
+  return { entry, user };
 }
 function mark(target2) {
   target2.focus({ preventScroll: true });
@@ -3158,7 +3122,7 @@ var RewardEditor = class {
   }
   /** A button of the page. */
   action(action, element, ctx) {
-    var _a6, _b2, _c, _d;
+    var _a6, _b2;
     const page = ctx.resolution.rewardPage;
     const privilege = (_a6 = element.dataset.privilege) != null ? _a6 : "";
     if (action === "r-new") {
@@ -3179,20 +3143,7 @@ var RewardEditor = class {
     else if (action === "r-delete") this.set({ confirmDelete: privilege });
     else if (action === "r-delete-yes") void this.remove(ctx, privilege);
     else if (action === "r-connect") void this.connect(ctx, (_b2 = element.dataset.child) != null ? _b2 : "");
-    else if (action === "r-approver") {
-      const child = page.children.find((one) => one.childId === element.dataset.child);
-      if (!child) return;
-      const current = childForm(this.state, page, child);
-      const next = __spreadProps(__spreadValues({}, current), { approver: (_c = element.dataset.name) != null ? _c : "" });
-      this.set({ childForms: __spreadProps(__spreadValues({}, this.state.childForms), { [child.childId]: next }), error: void 0 });
-    } else if (action === "r-parent-remove") {
-      const child = page.children.find((one) => one.childId === element.dataset.child);
-      const account = (_d = element.dataset.account) != null ? _d : "";
-      if (!child || account === "") return;
-      const current = childForm(this.state, page, child);
-      const parentApprovers = __spreadProps(__spreadValues({}, current.parentApprovers), { [account]: "" });
-      this.set({ childForms: __spreadProps(__spreadValues({}, this.state.childForms), { [child.childId]: __spreadProps(__spreadValues({}, current), { parentApprovers }) }), error: void 0 });
-    } else if (action === "r-goto-children") {
+    else if (action === "r-goto-children") {
       const root = element.getRootNode();
       const target2 = root.querySelector("#rw-children");
       if (!target2) return;
@@ -3202,7 +3153,7 @@ var RewardEditor = class {
   }
   /** A field of the page changed. */
   input(field, target2, ctx) {
-    var _a6, _b2;
+    var _a6;
     const value = String((_a6 = target2.value) != null ? _a6 : "");
     const form = this.state.form;
     if (["privilege", "choreopsReward", "choreopsEntry", "cost"].includes(field)) {
@@ -3214,17 +3165,8 @@ var RewardEditor = class {
       if (!child) return;
       const key = field.slice("child-".length);
       const current = childForm(this.state, page, child);
-      if (key === "parent") {
-        const account = (_b2 = target2.dataset.account) != null ? _b2 : "";
-        if (account === "") return;
-        const parentApprovers = __spreadProps(__spreadValues({}, current.parentApprovers), { [account]: value });
-        this.state = __spreadProps(__spreadValues({}, this.state), { childForms: __spreadProps(__spreadValues({}, this.state.childForms), { [child.childId]: __spreadProps(__spreadValues({}, current), { parentApprovers }) }) });
-        return;
-      }
-      const next = key === "entry" ? { entry: value, user: "", approver: "", parentApprovers: {} } : __spreadProps(__spreadValues({}, current), { [key]: value });
-      const childForms = __spreadProps(__spreadValues({}, this.state.childForms), { [child.childId]: next });
-      if (key === "approver") this.state = __spreadProps(__spreadValues({}, this.state), { childForms });
-      else this.set({ childForms });
+      const next = key === "entry" ? { entry: value, user: "" } : __spreadProps(__spreadValues({}, current), { [key]: value });
+      this.set({ childForms: __spreadProps(__spreadValues({}, this.state.childForms), { [child.childId]: next }) });
     }
   }
   async call(ctx, message) {
@@ -3272,15 +3214,12 @@ var RewardEditor = class {
     const child = page.children.find((one) => one.childId === childId);
     if (!child) return;
     const form = (_a6 = this.state.childForms[childId]) != null ? _a6 : childForm(this.state, page, child);
-    if (form.user && !form.approver.trim()) return this.set({ error: ctx.strings.rwNeedApprover });
     const message = {
       type: CMD_SAVE_CHOREOPS_CHILD,
       child_id: childId,
-      user_name: form.user,
-      approver_name: form.approver.trim()
+      user_name: form.user
     };
     if (form.entry) message.choreops_entry_id = form.entry;
-    if (perParentApprovers(page)) message.parent_approvers = approverTable(form);
     if (await this.call(ctx, message)) {
       const rest = __spreadValues({}, this.state.childForms);
       delete rest[childId];
@@ -3451,16 +3390,12 @@ function rewardRow(reward) {
   };
 }
 function linkRow(link) {
-  var _a6;
   const cost = optionalNumber(link.cost_override);
-  const parents = Object.entries((_a6 = link.parent_approvers) != null ? _a6 : {}).map(([account, name]) => [account.trim(), text4(name)]).filter(([account, name]) => account !== "" && name !== "").map(([account, name]) => `${account}: ${name}`).join("; ");
   return {
     child: text4(link.child_id),
     privilege: text4(link.privilege),
     user: text4(link.user_name),
     reward: text4(link.reward_name),
-    approver: text4(link.approver_name),
-    parentApprovers: parents,
     cost: cost === void 0 ? "" : String(cost),
     bonus: text4(link.bonus_name)
   };
@@ -3536,7 +3471,7 @@ var NOTES_DE = {
   noteRewardActionFailed: "Eine Ger\xE4te-Aktion ist fehlgeschlagen: %detail%",
   noteKidschoresDetected: "Die alte Integration KidsChores ist noch eingerichtet. LernTausch arbeitet nur mit ChoreOps zusammen; ChoreOps \xFCbernimmt die Daten von KidsChores. Danach kannst du KidsChores entfernen.",
   noteChoreopsVersionUnsupported: "Die installierte ChoreOps-Version passt nicht (LernTausch braucht 1.6.0 oder neuer). Aktualisiere ChoreOps und lade LernTausch neu.",
-  noteChoreopsLinkBroken: "In ChoreOps konnte nichts gebucht werden: %detail%. Pr\xFCfe unter \u201EBelohnungen\u201C das ChoreOps-Konto und den Genehmiger des Kindes.",
+  noteChoreopsLinkBroken: "In ChoreOps konnte nichts gebucht werden: %detail%. Pr\xFCfe unter \u201EBelohnungen\u201C das ChoreOps-Konto des Kindes.",
   noteChoreopsRequestRefused: "ChoreOps hat eine Anfrage abgelehnt: %detail%",
   noteChoreopsRewardNoLink: "F\xFCr %detail% wurde nichts in ChoreOps gebucht, weil das Kind noch nicht mit ChoreOps verbunden ist. Verbinde es unter \u201EBelohnungen\u201C.",
   noteChoreopsRewardEntryMismatch: "Belohnung und Kind geh\xF6ren zu verschiedenen ChoreOps-Instanzen: %detail%. W\xE4hle unter \u201EBelohnungen\u201C dieselbe Instanz.",
@@ -3567,7 +3502,7 @@ var NOTES_EN = {
   noteRewardActionFailed: "A device action failed: %detail%",
   noteKidschoresDetected: "The old KidsChores integration is still set up. LernTausch works with ChoreOps only; ChoreOps takes over the KidsChores data. Afterwards you can remove KidsChores.",
   noteChoreopsVersionUnsupported: "The installed ChoreOps version does not fit (LernTausch needs 1.6.0 or newer). Update ChoreOps and reload LernTausch.",
-  noteChoreopsLinkBroken: "Nothing could be booked in ChoreOps: %detail%. Check the child's ChoreOps account and approver under \u201CRewards\u201D.",
+  noteChoreopsLinkBroken: "Nothing could be booked in ChoreOps: %detail%. Check the child's ChoreOps account under \u201CRewards\u201D.",
   noteChoreopsRequestRefused: "ChoreOps refused a request: %detail%",
   noteChoreopsRewardNoLink: "Nothing was booked in ChoreOps for %detail% because the child is not connected with ChoreOps yet. Connect it under \u201CRewards\u201D.",
   noteChoreopsRewardEntryMismatch: "Reward and child belong to different ChoreOps instances: %detail%. Choose the same instance under \u201CRewards\u201D.",
@@ -3613,7 +3548,7 @@ var REWARDS_DE = {
   rwHowTitle: "So h\xE4ngt es zusammen",
   rwHowTask: "Eine \xDCbung legt fest, welche Aufgaben dein Kind wie gut l\xF6sen muss (Reiter \u201E\xDCbungen\u201C).",
   rwHowReward: "Eine Belohnung ist das, was es f\xFCr eine bestandene \xDCbung bekommt. Hier legst du sie an; welche \xDCbung sie gibt, w\xE4hlst du bei der \xDCbung.",
-  rwHowChoreops: "Mit ChoreOps w\xE4hlst du einfach eine ChoreOps-Belohnung aus: LernTausch bucht sie dann direkt in ChoreOps. Daf\xFCr muss jedes Kind einmal unten mit seinem ChoreOps-Konto und einem Genehmiger verbunden sein.",
+  rwHowChoreops: "Mit ChoreOps w\xE4hlst du einfach eine ChoreOps-Belohnung aus: LernTausch bucht sie dann direkt in ChoreOps. Daf\xFCr muss jedes Kind einmal unten mit seinem ChoreOps-Konto verbunden sein.",
   rwListTitle: "Belohnungen",
   rwNone: "Noch keine Belohnung. Lege eine an.",
   rwName: "Name der Belohnung",
@@ -3636,22 +3571,15 @@ var REWARDS_DE = {
   rwDeleted: "Belohnung gel\xF6scht.",
   rwNeedName: "Gib der Belohnung einen Namen.",
   rwChildrenTitle: "Kinder mit ChoreOps verbinden",
-  rwChildrenHint: "ChoreOps bucht eine Belohnung immer f\xFCr eine Person und im Namen eines Genehmigers. W\xE4hle deshalb f\xFCr jedes Kind sein ChoreOps-Konto und trage den Genehmiger ein: den Namen eines Elternteils, wie er in ChoreOps hei\xDFt. ChoreOps gibt seine Eltern nicht als Liste heraus; die Vorschl\xE4ge kommen aus den Elternkonten von Home Assistant.",
-  rwApproverHint: "Best\xE4tigst du eine Antwort, pr\xFCft ChoreOps zus\xE4tzlich dein Home Assistant-Konto: Es muss Administrator sein oder in ChoreOps als Genehmiger dieses Kindes eingetragen sein. Ohne Best\xE4tigung entf\xE4llt diese Pr\xFCfung.",
+  rwChildrenHint: "ChoreOps bucht eine Belohnung immer f\xFCr eine Person. W\xE4hle deshalb f\xFCr jedes Kind sein ChoreOps-Konto. Best\xE4tigen darf jedes Elternkonto; ChoreOps bucht dabei unter dem Namen des Elternteils, der best\xE4tigt.",
   rwUser: "ChoreOps-Konto des Kindes",
   rwNotConnected: "nicht verbunden",
-  rwApprover: "Genehmiger",
-  rwApproverNone: "Name eines Elternteils",
-  rwParentApprover: "Genehmiger f\xFCr %name%",
-  rwParentApproversHint: "Mehrere Elternkonten: Jeder Elternteil best\xE4tigt im eigenen ChoreOps-Namen. Leer und ohne eigenen Namen: der Genehmiger oben. ChoreOps pr\xFCft dabei auch dein Home Assistant-Konto.",
-  rwApproverRemove: "entfernen",
   rwConnect: "Speichern",
   rwConnected: "%name% ist mit ChoreOps verbunden.",
-  rwMissingChild: "In LernTausch noch nicht mit ihrem ChoreOps-Konto verkn\xFCpft: %name%. In ChoreOps selbst ist daf\xFCr nichts zu tun: LernTausch muss nur einmal wissen, welches ChoreOps-Konto zu welchem Kind geh\xF6rt. Bis dahin bucht LernTausch f\xFCr diese Kinder nichts in ChoreOps. W\xE4hle unten unter \u201EKinder mit ChoreOps verbinden\u201C das ChoreOps-Konto und den Genehmiger und tippe auf Speichern.",
+  rwMissingChild: "In LernTausch noch nicht mit ihrem ChoreOps-Konto verkn\xFCpft: %name%. In ChoreOps selbst ist daf\xFCr nichts zu tun: LernTausch muss nur einmal wissen, welches ChoreOps-Konto zu welchem Kind geh\xF6rt. Bis dahin bucht LernTausch f\xFCr diese Kinder nichts in ChoreOps. W\xE4hle unten unter \u201EKinder mit ChoreOps verbinden\u201C das ChoreOps-Konto und tippe auf Speichern.",
   rwGotoChildren: "Jetzt verbinden",
-  rwNeedApprover: "Gib den Genehmiger an: den Namen eines Elternteils, wie er in ChoreOps hei\xDFt.",
   rwNoChoreops: "ChoreOps ist nicht installiert. Belohnungen funktionieren trotzdem: in der Karte und als Ereignis f\xFCr Automationen.",
-  rwChoreopsEmpty: "ChoreOps zeigt noch keine Namen. Lege in ChoreOps Kinder, Belohnungen und Genehmiger an und lade die Seite neu.",
+  rwChoreopsEmpty: "ChoreOps zeigt noch keine Namen. Lege in ChoreOps Kinder und Belohnungen an und lade die Seite neu.",
   rwDetails: "Technische Details",
   rwDetailsHint: "So ist es intern gespeichert. Ger\xE4te-Aktionen, Versuche und Sperren \xE4nderst du unter Konfigurieren."
 };
@@ -3660,7 +3588,7 @@ var REWARDS_EN = {
   rwHowTitle: "How it fits together",
   rwHowTask: "An exercise says which tasks your child solves and how well (the \u201CExercises\u201D tab).",
   rwHowReward: "A reward is what it gets for a passed exercise. You create it here; which exercise gives it is chosen on the exercise.",
-  rwHowChoreops: "With ChoreOps you simply pick a ChoreOps reward: LernTausch then books it in ChoreOps directly. For that, connect every child once below with its ChoreOps account and an approver.",
+  rwHowChoreops: "With ChoreOps you simply pick a ChoreOps reward: LernTausch then books it in ChoreOps directly. For that, connect every child once below with its ChoreOps account.",
   rwListTitle: "Rewards",
   rwNone: "No reward yet. Create one.",
   rwName: "Name of the reward",
@@ -3683,22 +3611,15 @@ var REWARDS_EN = {
   rwDeleted: "Reward deleted.",
   rwNeedName: "Give the reward a name.",
   rwChildrenTitle: "Connect children with ChoreOps",
-  rwChildrenHint: "ChoreOps always books a reward for one person and in the name of an approver. Pick each child's ChoreOps account and enter the approver: the name of a parent as it is called in ChoreOps. ChoreOps does not publish its parents as a list; the suggestions come from the parent accounts of Home Assistant.",
-  rwApproverHint: "When you confirm an answer, ChoreOps also checks your Home Assistant account: it has to be an administrator or an approver of this child in ChoreOps. Without confirmation there is no such check.",
+  rwChildrenHint: "ChoreOps always books a reward for one person. Pick each child's ChoreOps account. Every parent account may confirm; ChoreOps books under the name of the parent who confirms.",
   rwUser: "The child's ChoreOps account",
   rwNotConnected: "not connected",
-  rwApprover: "Approver",
-  rwApproverNone: "a parent's name",
-  rwParentApprover: "Approver for %name%",
-  rwParentApproversHint: "Several parent accounts: each parent confirms in their own ChoreOps name. Empty and with no name of its own: the approver above. ChoreOps also checks your Home Assistant account there.",
-  rwApproverRemove: "remove",
   rwConnect: "Save",
   rwConnected: "%name% is connected with ChoreOps.",
-  rwMissingChild: "Not linked to their ChoreOps account in LernTausch yet: %name%. Nothing needs doing in ChoreOps itself: LernTausch only has to know once which ChoreOps account belongs to which child. Until then LernTausch books nothing in ChoreOps for these children. Below, under \u201CConnect children with ChoreOps\u201D, choose the ChoreOps account and the approver and tap Save.",
+  rwMissingChild: "Not linked to their ChoreOps account in LernTausch yet: %name%. Nothing needs doing in ChoreOps itself: LernTausch only has to know once which ChoreOps account belongs to which child. Until then LernTausch books nothing in ChoreOps for these children. Below, under \u201CConnect children with ChoreOps\u201D, choose the ChoreOps account and tap Save.",
   rwGotoChildren: "Connect now",
-  rwNeedApprover: "Enter the approver: the name of a parent as it is called in ChoreOps.",
   rwNoChoreops: "ChoreOps is not installed. Rewards still work: in the card and as an event for automations.",
-  rwChoreopsEmpty: "ChoreOps shows no names yet. Add children, rewards and approvers in ChoreOps and reload the page.",
+  rwChoreopsEmpty: "ChoreOps shows no names yet. Add children and rewards in ChoreOps and reload the page.",
   rwDetails: "Technical details",
   rwDetailsHint: "This is how it is stored. Device actions, attempts and lockouts are changed under Configure."
 };
@@ -4142,7 +4063,6 @@ var PANEL_STRING_NAMES = __spreadProps(__spreadValues(__spreadValues(__spreadVal
   child: "child",
   choreopsUser: "choreops_user",
   choreopsReward: "choreops_reward",
-  approverName: "approver_name",
   cost: "cost",
   bonus: "bonus",
   notify: "notify",
@@ -4355,7 +4275,6 @@ function renderLinks(links, view) {
         <td>${escapeHtml(link.privilege)}</td>
         <td>${escapeHtml(link.user)}</td>
         <td>${escapeHtml(link.reward)}</td>
-        <td>${escapeHtml(link.approver || strings.none)}${link.parentApprovers ? `<div class="muted small">${escapeHtml(link.parentApprovers)}</div>` : ""}</td>
         <td>${escapeHtml(link.cost || strings.none)}</td>
         <td>${escapeHtml(link.bonus || strings.none)}</td>
       </tr>`
@@ -4368,11 +4287,10 @@ function renderLinks(links, view) {
           <th>${escapeHtml(strings.privilege)}</th>
           <th>${escapeHtml(strings.choreopsUser)}</th>
           <th>${escapeHtml(strings.choreopsReward)}</th>
-          <th>${escapeHtml(strings.approverName)}</th>
           <th>${escapeHtml(strings.cost)}</th>
           <th>${escapeHtml(strings.bonus)}</th>
         </tr></thead>
-        <tbody>${rows || emptyRow(7, strings.noLinks)}</tbody>
+        <tbody>${rows || emptyRow(6, strings.noLinks)}</tbody>
       </table></div>
     </section>`;
 }
@@ -5004,26 +4922,6 @@ function editor2(view, state) {
       </div>
     </div>`;
 }
-function approverCell(child, form, page, strings) {
-  const id = ` data-child="${esc2(child.childId)}"`;
-  const head = `<input type="text" maxlength="80" list="rw-approvers" data-reward="child-approver"${id} aria-label="${esc2(
-    strings.rwApprover
-  )}" placeholder="${esc2(strings.rwApproverNone)}" value="${esc2(form.approver)}">${page.approverSuggestions.map(
-    (name) => `<button class="plain small${name === form.approver ? " active" : ""}" data-action="r-approver"${id} data-name="${esc2(
-      name
-    )}">${esc2(name)}</button>`
-  ).join("")}`;
-  const rows = perParentApprovers(page) ? approverRows(page, form).map((account) => {
-    var _a6;
-    const name = (_a6 = form.parentApprovers[account.id]) != null ? _a6 : "";
-    return `<div class="approver-row">
-            <label>${esc2(fill(strings.rwParentApprover, { name: account.name }))}<input type="text" maxlength="80" list="rw-approvers" data-reward="child-parent"${id} data-account="${esc2(
-      account.id
-    )}" value="${esc2(name)}"></label>${name ? `<button class="plain small" data-action="r-parent-remove"${id} data-account="${esc2(account.id)}">${esc2(strings.rwApproverRemove)}</button>` : ""}
-          </div>`;
-  }).join("") : "";
-  return head + rows;
-}
 function childrenBlock(view, state) {
   const { strings } = view;
   const page = view.resolution.rewardPage;
@@ -5038,35 +4936,29 @@ function childrenBlock(view, state) {
     const id = ` data-child="${esc2(child.childId)}"`;
     const pickInstance = page.instances.length > 1 ? `<select data-reward="child-entry"${id}>${page.instances.map((one) => `<option value="${esc2(one.id)}"${one.id === (instance == null ? void 0 : instance.id) ? " selected" : ""}>${esc2(one.title)}</option>`).join("")}</select> ` : "";
     return `<tr>
-        <td><strong>${esc2(child.name)}</strong>${child.user && child.approver ? "" : ` <span class="chip">${esc2(strings.rwNotConnected)}</span>`}</td>
+        <td><strong>${esc2(child.name)}</strong>${child.user ? "" : ` <span class="chip">${esc2(strings.rwNotConnected)}</span>`}</td>
         <td>${pickInstance}<select data-reward="child-user"${id} aria-label="${esc2(strings.rwUser)}">${options(
       (_a6 = instance == null ? void 0 : instance.users) != null ? _a6 : [],
       form.user,
       strings.rwNotConnected
     )}</select></td>
-        <td>${approverCell(child, form, page, strings)}</td>
         <td class="actions"><button class="plain small" data-action="r-connect"${id}${state.busy ? " disabled" : ""}>${esc2(
       strings.rwConnect
     )}</button></td>
       </tr>`;
   }).join("");
-  const suggestions = page.approverSuggestions.map((one) => `<option value="${esc2(one)}"></option>`).join("");
-  const parents = perParentApprovers(page) ? `<p class="hint small">${esc2(strings.rwParentApproversHint)}</p>` : "";
   return `<section class="block" id="rw-children" tabindex="-1">
       <h2>${esc2(strings.rwChildrenTitle)}</h2>
       <p class="hint">${esc2(strings.rwChildrenHint)}</p>
-      <datalist id="rw-approvers">${suggestions}</datalist>
       <div class="scroll"><table>
-        <thead><tr><th>${esc2(strings.child)}</th><th>${esc2(strings.rwUser)}</th><th>${esc2(strings.rwApprover)}</th><th></th></tr></thead>
+        <thead><tr><th>${esc2(strings.child)}</th><th>${esc2(strings.rwUser)}</th><th></th></tr></thead>
         <tbody>${rows}</tbody>
       </table></div>
-      ${parents}
-      <p class="hint small">${esc2(strings.rwApproverHint)}</p>
     </section>`;
 }
 function missing(page, strings) {
   if (!page.installed || !page.instances.length) return "";
-  const names2 = page.children.filter((child) => page.bookingChildren.includes(child.childId) && !(child.user && child.approver)).map((child) => child.name);
+  const names2 = page.children.filter((child) => page.bookingChildren.includes(child.childId) && !child.user).map((child) => child.name);
   if (!names2.length) return "";
   return `<div class="error small" role="status">${esc2(fill(strings.rwMissingChild, { name: names2.join(", ") }))}
       <button class="plain small" data-action="r-goto-children">${esc2(strings.rwGotoChildren)}</button></div>`;
@@ -5168,10 +5060,6 @@ var PANEL_STYLE = `
      cannot scroll marks it instead -- a click with no answer looked broken. */
   #rw-children { scroll-margin-top: 12px; }
   #rw-children:focus { outline: none; }
-  /* One approver row of one parent account (v0.19.2): under the default, tight. */
-  .approver-row { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 0.85rem; }
-  .approver-row label { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-  .approver-row input { min-width: 120px; }
   #rw-children.mark { animation: rw-jump 1.6s ease-out 1; }
   @keyframes rw-jump {
     0%, 45% { border-color: var(--accent-color, var(--primary-color)); box-shadow: 0 0 0 3px var(--accent-color, var(--primary-color)); }
@@ -6385,7 +6273,6 @@ var DE2 = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadVal
   child: "Kind",
   choreopsUser: "ChoreOps-Nutzer",
   choreopsReward: "ChoreOps-Belohnung",
-  approverName: "ChoreOps-Approver",
   cost: "Kosten",
   bonus: "Bonus",
   notify: "Benachrichtigung",
@@ -6487,7 +6374,6 @@ var EN2 = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadVal
   child: "Child",
   choreopsUser: "ChoreOps user",
   choreopsReward: "ChoreOps reward",
-  approverName: "ChoreOps approver",
   cost: "Cost",
   bonus: "Bonus",
   notify: "Notification",

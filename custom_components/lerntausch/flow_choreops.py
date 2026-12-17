@@ -2,22 +2,22 @@
 The **ChoreOps link** config subentry flow of LernTausch.
 
 The link is the **mapping** between the two worlds: a LernTausch child becomes
-a ChoreOps user, a LernTausch privilege becomes a ChoreOps reward and -- if
-the family wants one -- an approver label is stored for ChoreOps' log. It is a
+a ChoreOps user and a LernTausch privilege becomes a ChoreOps reward. It is a
 **config subentry** like the task, the rule, the parent and the reward, and its
 ``unique_id`` **is** the LernTausch child -- one child has at most one mapping,
 and a mapping is addressable without ever typing an id.
 
 The form itself is drawn by :mod:`custom_components.lerntausch.flow_choreops_schema`;
 this module is the flow around it: it reads the ChoreOps entries of this Home
-Assistant, offers their names as dropdowns (**Q12**: never free text except the
-optional approver label) and refuses a name that the chosen entry does not
-know -- with a stable error key (``flow_errors.py``), never a raw Python
-message.
+Assistant, offers their names as dropdowns (**Q12**: never free text) and
+refuses a name that the chosen entry does not know -- with a stable error key
+(``flow_errors.py``), never a raw Python message.
 
 The mapping grants no right and changes no stored state:
 it says which ChoreOps user a LernTausch child is and which ChoreOps reward
-a privilege stands for -- the bridge of AP76 is what acts on it.
+a privilege stands for -- the bridge of AP76 is what acts on it. Since
+**AP101** it names no approver: the parents of the entry are the ones who may
+confirm, and each of them confirms in their own name.
 """
 
 from __future__ import annotations
@@ -29,7 +29,6 @@ from homeassistant.config_entries import ConfigSubentryFlow
 from .choreops_entities import ChoreOpsCatalog, choreops_catalog, choreops_entries
 from .choreops_pairs import choreops_bonus_names
 from .content_store import subentries_of
-from .flow_approvers import parent_names
 from .flow_choreops_guard import ABORT_NOT_INSTALLED, choreops_guarded, choreops_precheck
 from .flow_choreops_schema import (
     child_options,
@@ -41,7 +40,6 @@ from .flow_choreops_schema import (
 )
 from .flow_errors import CHOREOPS_SCOPE, FormError, form_errors
 from .logic import (
-    APPROVER_NAME_KEY,
     BONUS_NAME_KEY,
     CHILD_ID_KEY,
     CHILD_SUBENTRY_TYPE,
@@ -71,8 +69,8 @@ class LernTauschChoreOpsSubentryFlow(ConfigSubentryFlow):
     One ChoreOps mapping as an editable subentry of the entry.
 
     The subentry names the LernTausch child (its ``unique_id``), the privilege
-    the ChoreOps reward stands for and the ChoreOps names of the user, the
-    reward and the approver. It grants no right and reaches no stored
+    the ChoreOps reward stands for and the ChoreOps names of the user and the
+    reward. It grants no right and reaches no stored
     ``State`` -- it is *config*, like a parent and a reward.
     """
 
@@ -133,10 +131,10 @@ class LernTauschChoreOpsSubentryFlow(ConfigSubentryFlow):
         *same* entry stay acceptable, so a name ChoreOps dropped in the
         meantime can be replaced -- but not silently kept.
 
-        The **approver** is not checked: ChoreOps creates no approver entity,
-        so there is no list to check against. The name is only the label
-        ChoreOps writes into its log; the rights check runs on the deciding
-        account, and without a name the deciding account's name is used.
+        The **approver** is not part of the form any more (AP101): the parents
+        of the entry are the ones who may confirm, and each of them confirms
+        in their own name -- the name ChoreOps records is the name of the
+        deciding account.
         """
         same_entry = str((stored or {}).get(CHOREOPS_ENTRY_ID_KEY) or "") == str(
             user_input.get(CHOREOPS_ENTRY_ID_KEY) or "",
@@ -189,8 +187,7 @@ class LernTauschChoreOpsSubentryFlow(ConfigSubentryFlow):
             return self.async_abort(reason=ABORT_NOT_INSTALLED)
         known = {str(item.entry_id) for item in entries}
         chosen = self._chosen_entry(entries, self.context)
-        parents = await parent_names(self.hass, entry)
-        catalog = choreops_catalog(self.hass, chosen, parents)
+        catalog = choreops_catalog(self.hass, chosen)
         bonuses = choreops_bonus_names(self.hass, chosen)
         reason = choreops_precheck(
             self.hass,
@@ -221,7 +218,7 @@ class LernTauschChoreOpsSubentryFlow(ConfigSubentryFlow):
             # the instance that was left is refused right away: it would be a
             # mapping that could never work.
             self.context[CHOREOPS_ENTRY_ID_KEY] = picked
-            other_catalog = choreops_catalog(self.hass, picked, parents)
+            other_catalog = choreops_catalog(self.hass, picked)
             other_bonuses = choreops_bonus_names(self.hass, picked)
             other = self._schema(entry, entries, other_catalog, other_bonuses)
             try:
@@ -291,8 +288,7 @@ class LernTauschChoreOpsSubentryFlow(ConfigSubentryFlow):
             entries,
             self.context,
         )
-        parents = await parent_names(self.hass, entry)
-        catalog = choreops_catalog(self.hass, chosen, parents)
+        catalog = choreops_catalog(self.hass, chosen)
         bonuses = choreops_bonus_names(self.hass, chosen)
         current_child = subentry_key(CHOREOPS_SUBENTRY_TYPE, subentry.unique_id) or None
         current = {
@@ -300,7 +296,6 @@ class LernTauschChoreOpsSubentryFlow(ConfigSubentryFlow):
             "current_privilege": str(subentry.data.get(PRIVILEGE_KEY) or "") or None,
             "current_user": str(subentry.data.get(USER_NAME_KEY) or "") or None,
             "current_reward": str(subentry.data.get(REWARD_NAME_KEY) or "") or None,
-            "current_approver": str(subentry.data.get(APPROVER_NAME_KEY) or "") or None,
             "current_bonus": str(subentry.data.get(BONUS_NAME_KEY) or "") or None,
         }
         schema = self._schema(entry, entries, catalog, bonuses, **current)
@@ -323,7 +318,7 @@ class LernTauschChoreOpsSubentryFlow(ConfigSubentryFlow):
             )
         if picked and picked != chosen:
             self.context[CHOREOPS_ENTRY_ID_KEY] = picked
-            other_catalog = choreops_catalog(self.hass, picked, parents)
+            other_catalog = choreops_catalog(self.hass, picked)
             other_bonuses = choreops_bonus_names(self.hass, picked)
             other = self._schema(
                 entry,

@@ -6,63 +6,26 @@ this module delivers them, and it is the layer that decides **whether a note goe
 out at all** -- the matrix and the Ruhefenster of **Q15** are read here, never in
 the note builder and never in the workflow:
 
-* the **child-facing** kinds (``offer``, ``pending``) go through the notify
-  service the **child's own** config subentry names (``notify_service``,
-  :mod:`custom_components.lerntausch.notify_targets`). The services of the notify
-  domain are shared by every device of the house -- the tablet of the children
-  included -- so a note that went to *every* ``notify.*`` service would put the
-  sibling's note on it (AP35/F8). A child without a target gets no note at all:
-  the shared services are not a fallback (**§13.4**'s "without a target no note").
-* the **parent-facing** kinds (``answered``, ``approval``, ``expired``, ``lockout``,
-  AP56) go through the notify target of the entry's **parent** subentries
-  (:attr:`custom_components.lerntausch.coordinator.LernTauschCoordinator.parent_targets`,
-  AP55) -- **Q15**'s " Eltern (eigenes Ziel, ...)". Their texts are generic like
-  the approver pointer, because a parent target is a notify service of the house
-  just as much as the child's one is, and the details of a child stay on the
-  rights-filtered WebSocket view (AP35/F7).
-* the **approver-facing** note is **Q15**'s fallback for a parent that has no
-  target of their own: a
-  :func:`homeassistant.components.persistent_notification.async_create` call,
-  which core shows in the sidebar of every account without any external
-  integration -- and both :func:`async_create` and :func:`async_dismiss` are a
-  ``@callback``, not a coroutine (``components/persistent_notification/helpers.py``:66
-  and :96). It carries a **generic** text only, which is what AP35/F7 pinned and
-  what AP56 keeps: switching the ``approval`` event off or being inside the
-  parent's Ruhefenster suppresses this note, and nothing else about it changes.
+* the **child-facing** kinds go through the notify service the child's own
+  config subentry names (``notify_service``); without a target no note.
+* the **parent-facing** kinds go through the notify target of the entry's
+  parent subentries (AP55); the texts stay generic, because a notify service
+  of the house may be shared (AP35/F7).
+* the **approver-facing** note is **Q15**'s fallback for a parent without a
+  target, a persistent notification in the sidebar.
 
 The payload is fitted to the service that is about to be called
-(:func:`_service_payload`), because core validates every service call against
-that service's own schema and the notify domain is not uniform: the entity-service
-half of it (``notify.send_message``, ``components/notify/services.py``:36) rejects a
-``data`` mapping and needs an entity to address, which no LernTausch entry has.
-The tag travels as ``data[ATTR_NOTIFICATION_ID]``, the one key core's
-``notify.persistent_notification`` handler reads back
-(``components/notify/services.py``:42) and re-uses as the ``notification_id``, so
-one kind and child stays one note in the child's browser instead of one per push.
-Both payload halves are the whitelist of
-:func:`custom_components.lerntausch.status_views.entity_status_view` plus the
-few scalars added here -- no ``challenge_id``, no ``task_id``, no answer and no
-``given_answer``, because a notification reaches a child's notify target and an
-entity attribute a whole browser session (``docs/entities_notifications.md`` §5:
-an AP02 ``task_id`` is a slug of its operands, so it *is* the answer).
+(:func:`_service_payload`), and the tag travels as
+``data[ATTR_NOTIFICATION_ID]`` so one kind and child stays one note. Both
+payload halves are a whitelist -- no answer, no task id.
 
-The tag namespace is the handle that makes a notification *replaceable* instead of
-ever growing: :func:`notification_tag` builds ``lerntausch_<entry_id>_<kind>[_<child_id>]``
-(one tag per kind and child), which is also the ``notification_id`` core keys its
-``dict[str, Notification]`` by -- re-creating an id is an ``UPDATED``, not an
-``ADDED``. The parent-facing tags have no child part: they name an event of the
-rotation, not a person.
+Since **AP101** every parent of an entry may confirm, and each confirms in
+their own name. :func:`push_approval_notifications` tells every parent about a
+new pending answer; there is no approver to name and no cascade to walk.
 
-The asymmetry this module cannot escape: the approver half runs on the coordinator's
-push seam (:meth:`LernTauschNotifier.sync` has the ``@callback`` shape of a state
-listener, so it sees *every* transition), while the notify-service halves need a
-coroutine and are therefore pushed from the async places that have one --
-:func:`push_child_notifications` is awaited by ``async_setup_entry``, the offer
-button's ``async_press`` and the grade knob's ``async_set_native_value``, and
-since AP56 it also carries the parent half (:func:`push_parent_notifications`)
-because that seam is the only one that may await.
-A transition elsewhere (an answer over the WebSocket) refreshes the sensors and
-the approver note but not the notify-service ones -- a documented caveat.
+The asymmetry: the approver half runs on the coordinator's ``@callback``
+push seam, while the notify-service halves need a coroutine and are pushed
+from the async places -- the offer button, the grade knob, the answer of a child.
 """
 
 from __future__ import annotations
@@ -79,6 +42,7 @@ from homeassistant.components.persistent_notification import (
 from .const import NOTIFY_DOMAIN, NOTIFY_TAG_PREFIX
 from .coordinator_config import options_from_entry
 from .logic import CHILD_ROLE, PARENT_ROLE, notify_allowed
+from .logic.approvals import pending_approvals
 from .notify_notes import (
     CHILD_FACING_KINDS,
     TAG_SEPARATOR,
@@ -96,6 +60,8 @@ from .notify_targets import (
 from .texts import async_load_texts, texts_for
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from homeassistant import HomeAssistant
     from homeassistant.core import Service
 
@@ -112,6 +78,7 @@ __all__ = [
     "dismiss_entry_notifications",
     "notification_tag",
     "parent_facing_notes",
+    "push_approval_notifications",
     "push_child_notifications",
     "push_parent_notifications",
 ]
@@ -256,6 +223,8 @@ async def push_parent_notifications(
     state: State,
     now: str,
     repair_issues: tuple[str, ...] = (),
+    *,
+    kinds: Sequence[str] | None = None,
 ) -> tuple[str, ...]:
     """
     Send the entry-wide parent notes to the notify target **of every parent**.
@@ -279,6 +248,10 @@ async def push_parent_notifications(
     written by :meth:`LernTauschNotifier.sync`, which also sees the entry's
     repair notes -- a caller of this half that has none leaves the default, and
     the parent then is not told about a repair it cannot act on anyway.
+
+    ``kinds`` narrows the delivery to the named kinds -- the answer that waits
+    for a confirmation pushes the ``approval`` note alone (AP101), so a parent
+    is not pinged for a note that was already there.
     """
     targets = {
         name
@@ -293,6 +266,8 @@ async def push_parent_notifications(
     options = options_from_entry(hass.config_entries.async_get_entry(entry_id))
     pushed: list[str] = []
     for note in parent_facing_notes(state, entry_id, now, repair_issues, texts_for(hass)):
+        if kinds is not None and note["kind"] not in kinds:
+            continue
         if not notify_allowed(options, note["kind"], PARENT_ROLE, now):
             continue
         delivered = False
@@ -313,6 +288,32 @@ async def push_parent_notifications(
         if delivered:
             pushed.append(note["tag"])
     return tuple(pushed)
+
+
+async def push_approval_notifications(
+    hass: HomeAssistant,
+    entry_id: str,
+    before: State,
+    after: State,
+    now: str,
+) -> tuple[str, ...]:
+    """
+    Tell **every** parent that a new answer waits for a confirmation (AP101).
+
+    The parents of the entry are the ones who may confirm, and every one of
+    them gets the request -- there is no approver to name and no cascade to
+    walk. The note goes out only when the transition really brought a **new**
+    request, so a parent is not pinged for an answer that is already waiting.
+
+    This is the half of **Q15**'s matrix that the WebSocket answer path
+    missed: a note needs a coroutine to reach a notify service, and the answer
+    of a child comes over the WebSocket.
+    """
+    waiting = {result.challenge_id for result in pending_approvals(after)}
+    known = {result.challenge_id for result in pending_approvals(before)}
+    if not waiting - known:
+        return ()
+    return await push_parent_notifications(hass, entry_id, after, now, kinds=("approval",))
 
 
 class LernTauschNotifier:

@@ -91,7 +91,7 @@ Hinweis; die Übung startet für dieses Kind erst, wenn es genug gibt.
    0 = geschenkt. Welche Aufgaben sie auslösen, legt die **Übung** fest; in der Liste
    steht, welche Übungen eine Belohnung geben.
 2. **Kinder mit ChoreOps verbinden** (nur mit ChoreOps): für jedes Kind sein
-   ChoreOps-Konto und den **Genehmiger** wählen und speichern.
+   ChoreOps-Konto wählen und speichern.
 
 **Jede bestandene Übung gibt ihre Belohnung einmal.** LernTausch bucht sie dann in
 ChoreOps mit `approve_reward` für das ChoreOps-Konto des Kindes.
@@ -100,20 +100,14 @@ ChoreOps mit `approve_reward` für das ChoreOps-Konto des Kindes.
 > automatisch zu je einer Belohnung und einer Übung mit genau diesen Aufgaben
 > („alle richtig“, „Immer wieder“).
 
-> **Warum ein Genehmiger?** ChoreOps bucht eine Belohnung immer im Namen eines
-> Genehmigers; das Feld ist in ChoreOps Pflicht. Bestätigst du die Antwort in
-> LernTausch, prüft ChoreOps außerdem dein Home Assistant-Konto: es muss
-> **Administrator** sein oder in ChoreOps als **Genehmiger dieses Kindes**
-> eingetragen sein. Ohne Bestätigung entfällt diese Prüfung.
-
-> **Mehrere Eltern?** Jeder Elternteil bestätigt in LernTausch mit seinem eigenen
-> Home Assistant-Konto. Kann mehr als ein Konto bestätigen, zeigt die Seite unter
-> dem Genehmiger deshalb **eine Zeile pro Elternkonto**: dort steht der Name, in
-> dem **dieses Konto** in ChoreOps auftritt. ChoreOps prüft nämlich das Konto und
-> schreibt nur den Namen in sein Protokoll — deshalb klappt es nicht, wenn ein
-> Elternteil den Namen des anderen einträgt und selbst in ChoreOps gar nicht
-> eingetragen ist. Bleibt eine Zeile leer (oder wird sie mit *entfernen* geleert),
-> nutzt das Konto den Genehmiger oben.
+> **Wer bestätigt?** Seit v0.20.0 gibt es keinen fest eingetragenen Genehmiger
+> mehr: **alle Elternkonten** bekommen die wartenden Anfragen, und jeder
+> Elternteil bestätigt mit seinem eigenen Home Assistant-Konto. ChoreOps prüft
+> dabei dieses Konto: es muss **Administrator** sein oder in ChoreOps als
+> **Genehmiger dieses Kindes** eingetragen sein. In sein Protokoll schreibt
+> ChoreOps den Namen dieses Kontos; eine Entscheidung ohne Konto (etwa der
+> Ablauf einer Aufgabe) heißt dort „LernTausch“. Alte gespeicherte
+> Genehmiger-Namen werden beim Laden gelesen und verworfen.
 
 ---
 
@@ -476,7 +470,7 @@ musst:
 | **Aufgaben** | Die Frage, die Art, die Klasse |
 | **Regeln** | Das Privileg, die Aufgaben, die Versuche, die Gültigkeit, die Sperre, ob ein Elternteil bestätigen muss |
 | **Prämien** | Welche Entität zu welchem Privileg gehört und was mit ihr passiert |
-| **ChoreOps-Zuordnungen** | Welches Kind zu welchem ChoreOps-Nutzer gehört, welche Belohnung und optional welcher Approver-Name (fürs Protokoll) |
+| **ChoreOps-Zuordnungen** | Welches Kind zu welchem ChoreOps-Nutzer gehört und welche Belohnung |
 | **ChoreOps-Prämien** | Welche ChoreOps-Belohnung welches Privileg erfüllt (und was sie kostet) |
 | **Elternteile** | Das Konto, sein Benachrichtigungsziel und seine Schalter |
 | **Freigabeberechtigte Konten** | Die Konten, die ohne Administratorrechte freigeben dürfen |
@@ -690,14 +684,15 @@ an ChoreOps zurück.
 | **ChoreOps-Instanz** | Nur wenn mehrere ChoreOps-Instanzen eingerichtet sind: die, in die die Zuordnung zeigen soll. |
 | **ChoreOps-Nutzer** | Das ChoreOps-Konto des Kindes. |
 | **ChoreOps-Belohnung** | Die ChoreOps-Belohnung, die das Privileg freischaltet. |
-| **ChoreOps-Approver** | Optional: der Name, den ChoreOps bei Freigabe, Ablehnung und Bonus ins Protokoll schreibt. ChoreOps bietet dafür keine Auswahlliste an; ohne Eintrag verwendet LernTausch den Namen des entscheidenden Elternteils, beim Ablauf „LernTausch“. |
 | **Kosten** | Optional: die Punkte, die die Belohnung in ChoreOps kostet — etwa **0** für eine geschenkte Belohnung. |
 | **Bonus** | Optional: der ChoreOps-Bonus, den eine richtige, freigegebene Aufgabe ohne Belohnungsbezug bringt („Lernen bringt Punkte"). Ohne Auswahl gibt es keinen Bonus. |
 
 Kind, Privileg, ChoreOps-Nutzer, Belohnung und Bonus sind **Auswahllisten**:
 LernTausch liest die Namen aus den Entitäten der gewählten ChoreOps-Instanz.
-Ein Name, den ChoreOps nicht kennt, wird abgelehnt. Nur der **Approver** ist ein
-optionales Textfeld, weil ChoreOps keine Approver-Entitäten anlegt.
+Ein Name, den ChoreOps nicht kennt, wird abgelehnt. Ein Genehmiger wird nicht
+mehr eingetragen: Alle Eltern des Eintrags bestätigen in ihrem eigenen Namen,
+und ChoreOps schreibt den Namen des entscheidenden Kontos ins Protokoll (beim
+Ablauf „LernTausch").
 
 > **Wichtig für die Rückmeldung:** ChoreOps prüft beim Melden selbst, ob das
 > Home-Assistant-Konto des entscheidenden Elternteils in ChoreOps als Approver
@@ -728,8 +723,8 @@ selbst zu vergeben.
 **Wann passiert was?** Wird das Privileg freigeschaltet, ruft LernTausch in
 ChoreOps `approve_reward` auf — eine **direkte Genehmigung**, denn dein Wort in
 LernTausch vergibt die Belohnung; ein vorheriges Einlösen (`redeem_reward`)
-wäre ein zweiter, unnötiger Schritt. Den Nutzer und – falls eingetragen – den
-Approver-Namen nimmt LernTausch aus der Zuordnung (Schritt 10); steht das
+wäre ein zweiter, unnötiger Schritt. Den Nutzer nimmt LernTausch aus der Zuordnung (Schritt 10) und den Namen des
+entscheidenden Elternkontos aus deinem Home Assistant; steht das
 Privileg in einer **anderen** ChoreOps-Instanz als die Zuordnung, findet
 ChoreOps die Namen dort nicht — LernTausch meldet das als Hinweis
 (`choreops_reward_entry_mismatch`) und ruft ChoreOps nicht an.
@@ -767,11 +762,11 @@ bekommst stattdessen einen **Reparatur-Hinweis** (`choreops_link_broken`):
 Ein Name wurde in ChoreOps umbenannt, eine Belohnung gelöscht oder ChoreOps
 wurde deinstalliert. Prüfe dann die Zuordnung (Schritt 10).
 
-> **Der Approver:** Der ChoreOps-Aufruf trägt dein Home-Assistant-Konto mit —
-> ChoreOps prüft selbst, ob du bestätigen darfst. Der Approver-Name in der
-> Zuordnung ist nur die Beschriftung für ChoreOps' Protokoll und dessen
-> Benachrichtigungen. Fehlt er, verwendet LernTausch deinen Kontonamen (beim
-> Ablauf „LernTausch"); der Aufruf wird dadurch nicht blockiert.
+> **Der Genehmiger:** Der ChoreOps-Aufruf trägt dein Home-Assistant-Konto mit —
+> ChoreOps prüft selbst, ob du bestätigen darfst. Als Name für ChoreOps'
+> Protokoll und Benachrichtigungen verwendet LernTausch den Namen dieses Kontos;
+> eine Entscheidung ohne Konto (etwa der Ablauf einer Aufgabe) heißt dort
+> „LernTausch". Ein fester Genehmiger wird nicht mehr eingetragen.
 
 ---
 

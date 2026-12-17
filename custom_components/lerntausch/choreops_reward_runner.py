@@ -13,9 +13,9 @@ Three rules shape the calls, and they are the ones of the bridge
 * **the public surface only** -- ``choreops.approve_reward``; no import of
   ChoreOps, no reading of its storage;
 * **the names, never ids** -- the reward name comes from the subentry, the user
-  name from the child's ``choreops_link`` mapping, and the approver from that
-  mapping as well (the deciding parent's own approver first, the mapping's
-  default second, and without one the name of the deciding account);
+  name from the child's ``choreops_link`` mapping, and the approver is the
+  **deciding parent's own account name** (AP101: a mapping names no approver
+  any more);
 * **a failure is a repair note** -- a child without a mapping, a reward ChoreOps
   refuses or an instance that does not answer never takes the LernTausch
   approval back. The privilege stays unlocked, the note says what did not run.
@@ -81,7 +81,7 @@ async def run_choreops_reward_actions(
 
     ``user_id`` is the parent who made the decision, if there was one. It is the
     context of the ChoreOps call (so ChoreOps' own rights check sees a real
-    person) and it selects the parent's own approver from the mapping.
+    person) and it names the approver ChoreOps records.
     """
     by_privilege = {reward.privilege: reward for reward in rewards}
     by_child = {link.child_id: link for link in links}
@@ -116,7 +116,7 @@ async def _run_reward(
 ) -> tuple[str, ...]:
     """Approve one ChoreOps reward for the child of ``link`` (a direct grant)."""
     data: dict[str, object] = {
-        "approver_name": await actor_name(hass, link, user_id),
+        "approver_name": await actor_name(hass, user_id),
         "user_name": link.user_name,
         "reward_name": reward.reward_name,
         "config_entry_id": reward.choreops_entry_id,

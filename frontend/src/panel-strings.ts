@@ -74,7 +74,6 @@ export interface PanelStrings
   child: string;
   choreopsUser: string;
   choreopsReward: string;
-  approverName: string;
   cost: string;
   bonus: string;
   notify: string;
@@ -238,7 +237,6 @@ const DE: PanelStrings = {
   child: "Kind",
   choreopsUser: "ChoreOps-Nutzer",
   choreopsReward: "ChoreOps-Belohnung",
-  approverName: "ChoreOps-Approver",
   cost: "Kosten",
   bonus: "Bonus",
   notify: "Benachrichtigung",
@@ -347,7 +345,6 @@ const EN: PanelStrings = {
   child: "Child",
   choreopsUser: "ChoreOps user",
   choreopsReward: "ChoreOps reward",
-  approverName: "ChoreOps approver",
   cost: "Cost",
   bonus: "Bonus",
   notify: "Notification",

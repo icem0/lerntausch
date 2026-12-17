@@ -3,7 +3,9 @@
  *
  * One reward on one form: its name and -- with ChoreOps -- the ChoreOps reward
  * it books. Which tasks earn it is the exercise's business (``panel-exercises.ts``).
- * Below it the parent connects every child once with its ChoreOps account and an approver.
+ * Below it the parent connects every child once with its ChoreOps account
+ * (since AP101 there is no approver: every parent may confirm, each in their
+ * own name).
  *
  * The writes go through the parent-only commands ``lerntausch/save_reward``,
  * ``lerntausch/delete_reward`` and ``lerntausch/save_choreops_child``; the
@@ -26,7 +28,6 @@ export interface ChoreOpsInstance {
   title: string;
   users: string[];
   rewards: string[];
-  approvers: string[];
 }
 
 /** One reward as the page shows it. */
@@ -48,21 +49,6 @@ export interface ChildConnection {
   name: string;
   entry: string;
   user: string;
-  approver: string;
-  /**
-   * The approver of every parent account that has one of its own (v0.19.2).
-   *
-   * A family with several parents confirms each in their own ChoreOps name:
-   * the key is the Home Assistant account of the parent, the value the name
-   * ChoreOps sees. A parent without an entry is covered by ``approver``.
-   */
-  parentApprovers: Record<string, string>;
-}
-
-/** One parent account the panel may name an approver for. */
-export interface ParentAccount {
-  id: string;
-  name: string;
 }
 
 /** Everything the rewards page reads from the document. */
@@ -77,23 +63,12 @@ export interface RewardPage {
    * they need a ChoreOps connection.
    */
   bookingChildren: string[];
-  /** The names the approver field suggests (ChoreOps names no approver itself). */
-  approverSuggestions: string[];
-  /**
-   * The parent accounts a family may name an approver **for** (v0.19.2).
-   *
-   * With one parent the approver field above already says everything; as soon
-   * as two accounts can confirm, the page draws one approver row per account.
-   */
-  parentAccounts: ParentAccount[];
 }
 
 /** The ChoreOps part of the document (``choreops``). */
 export interface PanelChoreOps {
   installed?: boolean;
-  entries?: { entry_id?: string; title?: string; users?: string[]; rewards?: string[]; approvers?: string[] }[];
-  approver_suggestions?: string[];
-  parent_accounts?: { user_id?: string; name?: string }[];
+  entries?: { entry_id?: string; title?: string; users?: string[]; rewards?: string[] }[];
 }
 
 function text(value: unknown): string {
@@ -104,17 +79,6 @@ function names(value: unknown): string[] {
   return Array.isArray(value) ? value.map(text).filter((one) => one !== "") : [];
 }
 
-/** The stored approvers per parent account, as a table of account to name. */
-function storedTable(value: unknown): Record<string, string> {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) return {};
-  const table: Record<string, string> = {};
-  for (const [account, name] of Object.entries(value)) {
-    const approver = text(name);
-    if (account.trim() !== "" && approver !== "") table[account.trim()] = approver;
-  }
-  return table;
-}
-
 /** Resolve the rewards page from the document. */
 export function resolveRewardPage(document?: PanelDocument): RewardPage {
   const choreops = (document?.choreops ?? {}) as PanelChoreOps;
@@ -123,7 +87,6 @@ export function resolveRewardPage(document?: PanelDocument): RewardPage {
     title: text(one.title) || text(one.entry_id),
     users: names(one.users),
     rewards: names(one.rewards),
-    approvers: names(one.approvers),
   }));
   const choreopsRewards = new Map(
     (document?.choreops_rewards ?? []).map((one) => [text(one.privilege), one]),
@@ -157,8 +120,6 @@ export function resolveRewardPage(document?: PanelDocument): RewardPage {
       name: text(child.name) || id,
       entry: text(link?.choreops_entry_id),
       user: text(link?.user_name),
-      approver: text(link?.approver_name),
-      parentApprovers: storedTable(link?.parent_approvers),
     };
   });
   const booking = new Set(items.filter((item) => item.choreopsReward).map((item) => item.privilege));
@@ -172,19 +133,12 @@ export function resolveRewardPage(document?: PanelDocument): RewardPage {
           (one.all_children === true || names(one.child_ids).includes(id)),
       ),
     );
-  const suggested = ([] as string[]).concat(...instances.map((one) => one.approvers), names(choreops.approver_suggestions));
-  const approverSuggestions = suggested.filter((one, index, all) => all.indexOf(one) === index);
-  const parentAccounts = (Array.isArray(choreops.parent_accounts) ? choreops.parent_accounts : [])
-    .map((one) => ({ id: text(one.user_id), name: text(one.name) || text(one.user_id) }))
-    .filter((one) => one.id !== "");
   return {
     installed: choreops.installed === true,
     instances,
     items,
     children,
     bookingChildren,
-    approverSuggestions,
-    parentAccounts,
   };
 }
 
@@ -201,14 +155,6 @@ export interface RewardForm {
 export interface ChildForm {
   entry: string;
   user: string;
-  approver: string;
-  /**
-   * The approver of every parent account, as it is typed (v0.19.2).
-   *
-   * An account with an empty name has **no** approver of its own again: it is
-   * covered by ``approver``. Only the accounts of the page appear here.
-   */
-  parentApprovers: Record<string, string>;
 }
 
 /** Everything the rewards page shows besides the document. */
@@ -233,45 +179,7 @@ export function childForm(state: RewardState, page: RewardPage, child: ChildConn
   const instance = page.instances.find((one) => one.id === entry);
   const user =
     child.user || instance?.users.find((one) => one.toLowerCase() === child.name.toLowerCase()) || "";
-  // ChoreOps names no approver itself: with one parent the field is filled in.
-  const one = instance?.approvers.length === 1 ? instance.approvers[0] : "";
-  const approver = child.approver || one || (page.approverSuggestions.length === 1 ? page.approverSuggestions[0] : "");
-  return { entry, user, approver, parentApprovers: { ...child.parentApprovers } };
-}
-
-/**
- * Whether the page names an approver **per parent account**.
- *
- * One parent is fully described by the approver field above; only a family
- * with several accounts that can confirm needs one row per account (v0.19.2).
- * The view and the write ask the same question, so what is shown is sent.
- */
-export function perParentApprovers(page: RewardPage): boolean {
-  return page.parentAccounts.length > 1;
-}
-
-/**
- * The rows of one child's approver table: every account that can confirm.
- *
- * The accounts of the family first (their names are known), then an account a
- * stored approver still names -- so nothing is silently dropped when a parent
- * account is no longer offered.
- */
-export function approverRows(page: RewardPage, form: ChildForm): ParentAccount[] {
-  const rows = new Map(page.parentAccounts.map((one) => [one.id, one]));
-  for (const account of Object.keys(form.parentApprovers))
-    if (!rows.has(account)) rows.set(account, { id: account, name: account });
-  return [...rows.values()];
-}
-
-/** The approvers per parent account as the backend expects them: no empties. */
-export function approverTable(form: ChildForm): Record<string, string> {
-  const table: Record<string, string> = {};
-  for (const [account, name] of Object.entries(form.parentApprovers)) {
-    const approver = name.trim();
-    if (account !== "" && approver !== "") table[account] = approver;
-  }
-  return table;
+  return { entry, user };
 }
 
 /**
@@ -334,21 +242,7 @@ export class RewardEditor {
     else if (action === "r-delete") this.set({ confirmDelete: privilege });
     else if (action === "r-delete-yes") void this.remove(ctx, privilege);
     else if (action === "r-connect") void this.connect(ctx, element.dataset.child ?? "");
-    else if (action === "r-approver") {
-      const child = page.children.find((one) => one.childId === element.dataset.child);
-      if (!child) return;
-      const current = childForm(this.state, page, child);
-      const next = { ...current, approver: element.dataset.name ?? "" };
-      this.set({ childForms: { ...this.state.childForms, [child.childId]: next }, error: undefined });
-    } else if (action === "r-parent-remove") {
-      // One parent's own approver is taken away: it is covered by the default.
-      const child = page.children.find((one) => one.childId === element.dataset.child);
-      const account = element.dataset.account ?? "";
-      if (!child || account === "") return;
-      const current = childForm(this.state, page, child);
-      const parentApprovers = { ...current.parentApprovers, [account]: "" };
-      this.set({ childForms: { ...this.state.childForms, [child.childId]: { ...current, parentApprovers } }, error: undefined });
-    } else if (action === "r-goto-children") {
+    else if (action === "r-goto-children") {
       const root = element.getRootNode() as ParentNode;
       const target = root.querySelector<HTMLElement>("#rw-children");
       if (!target) return;
@@ -371,23 +265,8 @@ export class RewardEditor {
       if (!child) return;
       const key = field.slice("child-".length);
       const current = childForm(this.state, page, child);
-      if (key === "parent") {
-        // One approver row of one parent account (v0.19.2): the account comes
-        // from the element, and typing keeps the focus of the field.
-        const account = target.dataset.account ?? "";
-        if (account === "") return;
-        const parentApprovers = { ...current.parentApprovers, [account]: value };
-        this.state = { ...this.state, childForms: { ...this.state.childForms, [child.childId]: { ...current, parentApprovers } } };
-        return;
-      }
-      const next: ChildForm =
-        key === "entry"
-          ? { entry: value, user: "", approver: "", parentApprovers: {} }
-          : { ...current, [key]: value };
-      const childForms = { ...this.state.childForms, [child.childId]: next };
-      // Typing the approver keeps the focus of its field: only the state changes.
-      if (key === "approver") this.state = { ...this.state, childForms };
-      else this.set({ childForms });
+      const next: ChildForm = key === "entry" ? { entry: value, user: "" } : { ...current, [key]: value };
+      this.set({ childForms: { ...this.state.childForms, [child.childId]: next } });
     }
   }
 
@@ -438,15 +317,12 @@ export class RewardEditor {
     const child = page.children.find((one) => one.childId === childId);
     if (!child) return;
     const form = this.state.childForms[childId] ?? childForm(this.state, page, child);
-    if (form.user && !form.approver.trim()) return this.set({ error: ctx.strings.rwNeedApprover });
     const message: Record<string, unknown> = {
       type: CMD_SAVE_CHOREOPS_CHILD,
       child_id: childId,
       user_name: form.user,
-      approver_name: form.approver.trim(),
     };
     if (form.entry) message.choreops_entry_id = form.entry;
-    if (perParentApprovers(page)) message.parent_approvers = approverTable(form);
     if (await this.call(ctx, message)) {
       const rest = { ...this.state.childForms };
       delete rest[childId];

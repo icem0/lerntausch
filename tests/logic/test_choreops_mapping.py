@@ -1,10 +1,10 @@
 """
 Tests for the AP75 ChoreOps mapping (**Q20** of §13).
 
-A mapping says which ChoreOps user a LernTausch child is, which ChoreOps
-reward a privilege stands for and -- optionally -- which ChoreOps approver
-confirms it. These tests pin the model, the shape of the data, the roundtrip
-and the reading of ChoreOps' entity ids.
+A mapping says which ChoreOps user a LernTausch child is and which ChoreOps
+reward a privilege stands for. Since AP101 it names no approver any more; old
+approver keys still load and are dropped. These tests pin the model, the shape
+of the data, the roundtrip and the reading of ChoreOps' entity ids.
 """
 
 from __future__ import annotations
@@ -22,6 +22,8 @@ from custom_components.lerntausch.logic import (
     CHOREOPS_SUBENTRY_TYPE,
     CHOREOPS_USER,
     COST_OVERRIDE_KEY,
+    LEGACY_APPROVER_KEYS,
+    PARENT_APPROVERS_KEY,
     PRIVILEGE_KEY,
     REWARD_NAME_KEY,
     USER_NAME_KEY,
@@ -38,7 +40,6 @@ DATA = {
     PRIVILEGE_KEY: "garden",
     USER_NAME_KEY: "Anna",
     REWARD_NAME_KEY: "30 Min Bildschirmzeit",
-    APPROVER_NAME_KEY: "Mama",
     COST_OVERRIDE_KEY: 0,
 }
 
@@ -66,7 +67,7 @@ def test_the_data_carries_the_entry_and_the_names() -> None:
     expect(data[CHOREOPS_ENTRY_ID_KEY] == "choreops-1", "the ChoreOps entry is stored")
     expect(data[USER_NAME_KEY] == "Anna", "the name of the user is stored")
     expect(data[REWARD_NAME_KEY] == "30 Min Bildschirmzeit", "the name of the reward is stored")
-    expect(data[APPROVER_NAME_KEY] == "Mama", "the name of the approver is stored")
+    expect(APPROVER_NAME_KEY not in data, "no approver is stored")
     expect(data[COST_OVERRIDE_KEY] == 0.0, "the cost override is stored")
     expect(data[PRIVILEGE_KEY] == "garden", "the privilege is stored")
     expect(
@@ -85,8 +86,11 @@ def test_every_key_is_present_even_when_it_is_not_set() -> None:
             REWARD_NAME_KEY: "Bildschirmzeit",
         }
     )
-    expect(data[APPROVER_NAME_KEY] is None, "no approver means the default one")
     expect(data[COST_OVERRIDE_KEY] is None, "no cost override means ChoreOps' own price")
+    expect(
+        set(data) == set(CHOREOPS_DATA_KEYS),
+        "every non-legacy key is present",
+    )
 
 
 def test_a_free_reward_costs_nothing_and_is_not_no_cost() -> None:
@@ -115,6 +119,27 @@ def test_an_unknown_key_is_refused() -> None:
         normalise_choreops_link_data({**DATA, "user": "Anna"})
 
 
+def test_legacy_approver_keys_are_accepted_and_dropped() -> None:
+    """A stored mapping from before AP101 still loads; the keys are dropped."""
+    legacy = {
+        **DATA,
+        APPROVER_NAME_KEY: "Mama",
+        PARENT_APPROVERS_KEY: {"u-mom": "Mama", "u-dad": "Papa"},
+    }
+    data = normalise_choreops_link_data(legacy)
+    expect(
+        not any(key in data for key in LEGACY_APPROVER_KEYS),
+        "the legacy keys are not written again",
+    )
+    link = choreops_link_from_subentry("c1", legacy)
+    expect(link.user_name == "Anna", "the mapping loads normally")
+    expect(not hasattr(link, "approver_name"), "the model names no approver")
+    expect(
+        not any(key in choreops_link_to_subentry(link) for key in LEGACY_APPROVER_KEYS),
+        "re-saving drops the legacy keys",
+    )
+
+
 def test_the_roundtrip_yields_the_same_mapping() -> None:
     """Reading a subentry back yields the mapping that was stored."""
     link = choreops_link_from_subentry("c1", DATA)
@@ -123,7 +148,7 @@ def test_the_roundtrip_yields_the_same_mapping() -> None:
     expect(link.privilege == "garden", "the privilege is kept")
     expect(link.user_name == "Anna", "the user is kept")
     expect(link.reward_name == "30 Min Bildschirmzeit", "the reward is kept")
-    expect(link.approver_name == "Mama", "the approver is kept")
+    expect(not hasattr(link, "approver_name"), "the mapping has no approver")
     expect(link.cost_override == 0.0, "the cost is kept")
     again = choreops_link_from_subentry(link.child_id, choreops_link_to_subentry(link))
     expect(again == link, "the roundtrip is lossless")

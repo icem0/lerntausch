@@ -26,10 +26,10 @@ Three rules shape every call:
 * **The approver label never blocks a call.** ``approver_name`` is a required
   field of ChoreOps' services, but ChoreOps uses it only as the name in its
   log and notifications -- the rights check runs on the context account, and
-  ChoreOps creates no approver entity to pick a name from. A mapping without
-  an ``approver_name`` therefore falls back to the deciding parent's account
-  name and, without an account, to :data:`DEFAULT_ACTOR_NAME`; refusing to
-  call would leave every reward of a default mapping unreported.
+  ChoreOps creates no approver entity to pick a name from. Since **AP101** the
+  name is the display name of the **deciding parent** (and, without an
+  account, :data:`DEFAULT_ACTOR_NAME`); refusing to call would leave every
+  reward unreported.
 * **A failure is a repair note, never a silent error.** A name that was
   renamed, a reward that was deleted, an unloaded ChoreOps: the call fails,
   the note ``choreops_link_broken`` says so, and the **LernTausch approval
@@ -42,14 +42,13 @@ from typing import TYPE_CHECKING
 
 from homeassistant.core import Context
 
-from .logic import ChoreOpsLink, RewardRequest, approver_for_decision
 from .logic.reward_transitions import granted_pairs
 
 if TYPE_CHECKING:
     from homeassistant import HomeAssistant
 
     from .coordinator import LernTauschCoordinator
-    from .logic import State
+    from .logic import ChoreOpsLink, RewardRequest, State
 
 __all__ = [
     "CHOREOPS_DOMAIN",
@@ -85,22 +84,20 @@ DEFAULT_ACTOR_NAME = "LernTausch"
 
 async def actor_name(
     hass: HomeAssistant,
-    link: ChoreOpsLink,
     user_id: str | None,
 ) -> str:
     """
     Return the name ChoreOps records as the approver of a call.
 
-    The mapping's own approver (or the deciding parent's mapped approver)
-    wins, because that is the name the family chose. Without one the display
-    name of the deciding Home Assistant account is used, and without an
-    account -- an expiry nobody decided -- :data:`DEFAULT_ACTOR_NAME`. The
-    name is only the label ChoreOps writes into its log and notifications;
+    It is the **display name of the deciding Home Assistant account** -- the
+    parent who confirmed or refused. Since **AP101** nothing configures this
+    name: a mapping names no approver any more, so every parent confirms in
+    their own name without the family writing it down twice. Without an account
+    -- an expiry nobody decided -- the name is :data:`DEFAULT_ACTOR_NAME`.
+
+    The name is only the label ChoreOps writes into its log and notifications;
     who may act is decided by ChoreOps from the context's ``user_id`` alone.
     """
-    approver = approver_for_decision(link, user_id)
-    if approver:
-        return approver
     if user_id:
         try:
             user = await hass.auth.async_get_user(user_id)
@@ -152,7 +149,7 @@ async def report_decision(
 ) -> tuple[str, ...]:
     """Call ChoreOps: the reward of the pair is approved or refused."""
     data: dict[str, object] = {
-        "approver_name": await actor_name(hass, link, user_id),
+        "approver_name": await actor_name(hass, user_id),
         "user_name": link.user_name,
         "reward_name": link.reward_name,
         "config_entry_id": link.choreops_entry_id,
@@ -173,7 +170,7 @@ async def report_bonus(
     if not link.bonus_name:
         return ()
     data: dict[str, object] = {
-        "approver_name": await actor_name(hass, link, user_id),
+        "approver_name": await actor_name(hass, user_id),
         "user_name": link.user_name,
         "bonus_name": link.bonus_name,
         "config_entry_id": link.choreops_entry_id,
@@ -193,10 +190,10 @@ async def report_expiry(hass: HomeAssistant, link: ChoreOpsLink) -> tuple[str, .
 
     Nobody decided here -- the task simply ran out of time -- so the call
     carries the **system context**: there is no parent behind it. The approver
-    label is the mapping's default, or :data:`DEFAULT_ACTOR_NAME`.
+    label is :data:`DEFAULT_ACTOR_NAME`.
     """
     data: dict[str, object] = {
-        "approver_name": await actor_name(hass, link, None),
+        "approver_name": await actor_name(hass, None),
         "user_name": link.user_name,
         "reward_name": link.reward_name,
         "config_entry_id": link.choreops_entry_id,

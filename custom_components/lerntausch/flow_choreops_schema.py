@@ -14,22 +14,20 @@ What the form offers:
   which task to set.
 * **the ChoreOps entry** -- a dropdown of the ChoreOps config entries, but only
   when this Home Assistant has more than one: with a single instance there is
-  nothing to choose, and the flow fills its id in. The names of the users,
-  rewards and approvers follow the choice.
+  nothing to choose, and the flow fills its id in. The names of the users and
+  rewards follow the choice.
 * **the user** and **the reward** -- dropdowns of the **entities of the
   chosen ChoreOps entry**, read from the entity registry
   (:mod:`custom_components.lerntausch.choreops_entities`). Never free text.
-* **the approver** -- a dropdown of the family's parents (the accounts of
-  this Home Assistant that are not children) that also accepts a typed name:
-  ChoreOps creates no entity for an approver, so its own surface names none.
-  The name is only the label ChoreOps writes into its log and notifications
-  (the rights check runs on the deciding parent's Home Assistant account), and
-  without one the deciding account's name is used.
 * **the cost override** -- an optional number, for a reward that should cost
   something else in ChoreOps (``0`` for a gifted reward).
 * the **bonus** -- an optional dropdown of the ChoreOps bonuses ("Lernen
   bringt Punkte", **AP76**): a granted task without a reward relation awards
   it. Without a choice the bridge awards no bonus.
+
+There is **no approver** in the form any more (AP101): the parents of the
+entry are the ones who may confirm, and each of them confirms in their own
+name. The name ChoreOps records is the name of the deciding account.
 
 None of the dropdowns carries a ``translation_key``: their values are the
 **names ChoreOps owns**, not translation keys. A translation path built from a
@@ -49,12 +47,12 @@ from .content_store import subentries_of
 from .flow_selectors import number_selector
 from .flow_values import optional_text
 from .logic import (
-    APPROVER_NAME_KEY,
     BONUS_NAME_KEY,
     CHILD_ID_KEY,
     CHILD_SUBENTRY_TYPE,
     CHOREOPS_ENTRY_ID_KEY,
     COST_OVERRIDE_KEY,
+    LEGACY_APPROVER_KEYS,
     NAME_KEY,
     PRIVILEGE_KEY,
     REWARD_NAME_KEY,
@@ -85,19 +83,13 @@ MAX_COST_OVERRIDE = 100000
 def _dropdown(
     values: Sequence[tuple[str, str]],
     current: str | None = None,
-    *,
-    custom_value: bool = False,
 ) -> selector.SelectSelector:
     """
     Return a dropdown of ``values``, keeping ``current`` selectable.
 
-    ``custom_value`` stays off unless a caller asks for it: the names are
-    picked from the list, never typed. The approver is the one exception --
-    ChoreOps exposes no approver entities, so the list holds the family's
-    parent accounts and a typed name has to be possible.
-    A stored value that ChoreOps does not offer any more stays selectable, so
-    re-saving a form does not silently drop it -- the coordinator reports such
-    a mapping as broken.
+    The names are picked from the list, never typed. A stored value that
+    ChoreOps does not offer any more stays selectable, so re-saving a form does
+    not silently drop it -- the coordinator reports such a mapping as broken.
     """
     options: list[selector.SelectOptionDict] = [
         {"value": value, "label": label} for value, label in values
@@ -109,7 +101,6 @@ def _dropdown(
         selector.SelectSelectorConfig(
             options=options,
             mode=selector.SelectSelectorMode.DROPDOWN,
-            custom_value=custom_value,
         )
     )
 
@@ -148,7 +139,6 @@ def choreops_link_schema(
     current_privilege: str | None = None,
     current_user: str | None = None,
     current_reward: str | None = None,
-    current_approver: str | None = None,
     current_bonus: str | None = None,
     bonuses: Sequence[str] = (),
 ) -> probatio.Schema:
@@ -176,14 +166,6 @@ def choreops_link_schema(
         [(name, name) for name in names.rewards],
         current_reward,
     )
-    # The approver is optional and accepts a typed name: ChoreOps builds no
-    # approver entity, so the list is empty in the real integration. An
-    # untouched field falls back to the deciding parent's account name.
-    schema[probatio.Optional(APPROVER_NAME_KEY)] = _dropdown(
-        [(name, name) for name in names.approvers],
-        current_approver,
-        custom_value=True,
-    )
     schema[probatio.Optional(COST_OVERRIDE_KEY)] = number_selector(0, MAX_COST_OVERRIDE)
     # The bonus is optional too: without it "Lernen bringt Punkte" stays off.
     schema[probatio.Optional(BONUS_NAME_KEY)] = _dropdown(
@@ -203,8 +185,8 @@ def choreops_link_data_from_form(
     The child is **not** part of the data: it is the ``unique_id`` of the
     subentry, its handle. The ChoreOps entry is taken from the flow -- the id
     the user picked, checked against the entries that exist -- and never from
-    the raw input. The approver and the cost become ``None`` when the form
-    leaves them out, which is what the logic layer reads as "not set".
+    the raw input. The cost becomes ``None`` when the form leaves it out, which
+    is what the logic layer reads as "not set".
     """
     data: dict[str, object] = {CHOREOPS_ENTRY_ID_KEY: choreops_entry_id}
     for key, value in user_input.items():
@@ -212,9 +194,9 @@ def choreops_link_data_from_form(
             continue
         if key == CHOREOPS_ENTRY_ID_KEY:
             continue
-        if key == APPROVER_NAME_KEY:
-            data[key] = optional_text(value)
-        elif key == BONUS_NAME_KEY:
+        if key in LEGACY_APPROVER_KEYS:
+            continue
+        if key == BONUS_NAME_KEY:
             data[key] = optional_text(value)
         elif key == COST_OVERRIDE_KEY:
             data[key] = None if value in ("", None) else value
@@ -225,7 +207,6 @@ def choreops_link_data_from_form(
 
 def choreops_link_form_values(data: Mapping[str, Any]) -> dict[str, object]:
     """Return the form values that suggest one stored mapping subentry."""
-    approver = data.get(APPROVER_NAME_KEY)
     cost = data.get(COST_OVERRIDE_KEY)
     bonus = data.get(BONUS_NAME_KEY)
     return {
@@ -233,7 +214,6 @@ def choreops_link_form_values(data: Mapping[str, Any]) -> dict[str, object]:
         PRIVILEGE_KEY: str(data.get(PRIVILEGE_KEY) or ""),
         USER_NAME_KEY: str(data.get(USER_NAME_KEY) or ""),
         REWARD_NAME_KEY: str(data.get(REWARD_NAME_KEY) or ""),
-        APPROVER_NAME_KEY: str(approver) if approver else "",
         COST_OVERRIDE_KEY: cost if isinstance(cost, (int, float)) else "",
         BONUS_NAME_KEY: str(bonus) if bonus else "",
     }

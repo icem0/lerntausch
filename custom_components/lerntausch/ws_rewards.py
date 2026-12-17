@@ -4,9 +4,8 @@ The WebSocket commands of the panel's rewards page (December 2026).
 ``lerntausch/save_reward`` creates or changes one reward (its name and the
 ChoreOps reward it books; since v0.17.0 no tasks, ``task_ids`` is ignored),
 ``lerntausch/delete_reward`` deletes one, and
-``lerntausch/save_choreops_child`` says who a child is in ChoreOps, which
-approver the mapping uses and which approver stands for every one of the
-parent accounts. All three are **parent-only**; the work is in
+``lerntausch/save_choreops_child`` says who a child is in ChoreOps. All three
+are **parent-only**; the work is in
 :mod:`custom_components.lerntausch.reward_links` and
 :mod:`custom_components.lerntausch.reward_children`.
 """
@@ -43,7 +42,7 @@ _REWARD_FIELDS = (
     "privilege", "task_ids", "require_approval", "choreops_entry_id", "choreops_reward",
     "cost_override",
 )
-_CHILD_FIELDS = ("child_id", "choreops_entry_id", "user_name", "approver_name", "parent_approvers")
+_CHILD_FIELDS = ("child_id", "choreops_entry_id", "user_name")
 
 
 @websocket_api.websocket_command(
@@ -96,10 +95,6 @@ async def handle_delete_reward(
         probatio.Required("child_id"): str,
         probatio.Optional("choreops_entry_id"): str,
         probatio.Optional("user_name"): str,
-        probatio.Optional("approver_name"): str,
-        # The approver of every parent account that has one of its own: the
-        # account is the key, an empty name means "no approver of its own".
-        probatio.Optional("parent_approvers"): {str: probatio.Any(str, None)},
         probatio.Optional("config_entry_id"): str,
     }
 )
@@ -111,11 +106,10 @@ async def handle_save_choreops_child(
     msg: dict[str, Any],
 ) -> dict[str, object]:
     """
-    Connect a child to its ChoreOps user and its approvers (or disconnect it).
+    Connect a child to its ChoreOps user (or disconnect it).
 
-    The mapping's ``approver_name`` is the approver of every parent without an
-    entry of its own; ``parent_approvers`` names one per parent account, so a
-    family with several parents confirms each in their own ChoreOps name.
+    **There is no approver in the call** (AP101): the parents of the entry are
+    the ones who may confirm, and each of them confirms in their own name.
     """
     entry, coordinator = parent_entry(hass, connection, CMD_SAVE_CHOREOPS_CHILD, msg)
     fields = {key: msg[key] for key in _CHILD_FIELDS if key in msg}

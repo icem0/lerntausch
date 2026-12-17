@@ -62,7 +62,6 @@ function view(overrides: Partial<PanelViewState> = {}): PanelViewState {
         privilege: "screen_time",
         user_name: "Anna",
         reward_name: "Screen time",
-        approver_name: "Mum",
         cost_override: 0,
         bonus_name: null,
       },

@@ -8,6 +8,25 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-17
+
+### Geändert
+
+- **Kein Genehmiger mehr auf der Belohnungsseite.** Jedes Elternkonto darf eine
+  wartende Antwort bestätigen und bestätigt dabei in seinem eigenen Namen.
+  LernTausch trägt dafür das Home-Assistant-Konto des entscheidenden Elternteils
+  in den ChoreOps-Aufruf ein und nennt ChoreOps als Beschriftung dessen
+  Anzeigenamen; ohne entscheidendes Konto (etwa beim Ablauf einer Aufgabe) heißt
+  es „LernTausch". Das Feld *Genehmiger* und die Zeilen je Elternkonto sind aus
+  dem Panel und dem Formular unter *Konfigurieren* entfernt; gespeicherte alte
+  Zuordnungen laden weiter, ihre Genehmiger-Angaben werden dabei verworfen.
+- **Die Anfrage erreicht alle Eltern.** Eine richtig beantwortete Aufgabe, die
+  auf Bestätigung wartet, benachrichtigt jetzt jedes Elternziel des Eintrags —
+  nicht nur das erste oder ein fest eingetragenes Konto.
+- **Die Freigabe-Erinnerung ist ehrlich.** Die Eltern-Benachrichtigung
+  „Antwort wartet" erscheint nur noch, wenn wirklich eine Bestätigung wartet
+  oder ein Reparatur-Hinweis zu sehen ist.
+
 ## [0.19.5] - 2026-12-17
 
 ### Behoben

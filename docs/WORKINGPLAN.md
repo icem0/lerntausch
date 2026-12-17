@@ -812,3 +812,41 @@ Regel) -- die waren schon immer eine Liste.
   der Test dreht die Daten durch `json.loads(json.dumps(...))`.
 * **Kein neuer Knopf.** Die Zeilen haengen am bestehenden *Speichern* des
   Kind-Formulars, und ohne mehrere Elternkonten ist die Seite genau wie vorher.
+
+
+## 21. Arbeitsplan AP101 -- alle Eltern entscheiden (2026-12-17)
+
+### 21.1 Ausloeser
+
+Der Nutzer wollte die Genehmiger-Eingabe auf der Seite **Belohnungen** loswerden:
+„bei uns entscheiden alle Eltern, jeder in seinem eigenen Namen". Bis v0.19.3
+musste jede Familie pro Kind einen ChoreOps-Genehmiger und dazu eine Tabelle je
+Elternkonto pflegen -- obwohl ChoreOps die Rechte ohnehin am Home-Assistant-
+Konto des entscheidenden Elternteils prueft und der Genehmigername nur eine
+Beschriftung fuer Protokoll und Benachrichtigung ist.
+
+| # | Befund | Fundstelle |
+|---|--------|------------|
+| P1 | Die Belohnungsseite und das Formular unter *Konfigurieren* verlangten einen Genehmiger (`approver_name`) und boten je Elternkonto eine weitere Zeile (`parent_approvers`) an. | `frontend/src/panel-rewards.ts`, `panel-rewards-view.ts`, `panel-model.ts`, `panel-pages.ts`, `flow_choreops_schema.py`, `choreops_approvers.py` |
+| P2 | `ChoreOpsLink` trug `approver_name` und `parent_approvers` und loeste den Namen ueber eine Kaskade auf; ein fehlender Name blockierte den Aufruf als `choreops_link_broken`, obwohl ChoreOps nur den Kontonamen braucht. | `logic/choreops_link.py`, `choreops_report.py`, `choreops_reward_runner.py` |
+| P3 | Die Pending-Approval-Anfrage ging nur an die Eltern mit eigenem Benachrichtigungsziel; wer kein Ziel hatte, erreichte die Anfrage nicht. | `notify_helper.py`, `services_challenges.py` |
+| P4 | Die `approval`-Note der Elternseite hiess „eine Antwort wartet", erschien aber schon fuer jedes beliebige Ergebnis und jeden Lockout -- auch wenn niemand zu bestaetigen hatte. | `notify_notes.py` |
+
+### 21.2 Das Arbeitspaket
+
+| AP | Inhalt | Dateien | Groesse |
+|----|--------|---------|---------|
+| **AP101** | ✅ **Alle Eltern entscheiden in ihrem eigenen Namen.** Die Belohnungsseite hat nur noch die ChoreOps-Instanz und das ChoreOps-Konto des Kindes; `save_choreops_child` nimmt keinen Genehmiger und keine Tabelle mehr entgegen. `normalise_choreops_link_data` liest die alten Schluessel `approver_name` und `parent_approvers` als `LEGACY_APPROVER_KEYS` und verwirft sie, damit alte Zuordnungen ohne „unknown keys" laden; das Formular ignoriert eingereichte Altfelder. Der ChoreOps-Aufruf (`approve_reward`, `disapprove_reward`, `apply_bonus`) nennt den Anzeigenamen des entscheidenden Home-Assistant-Kontos (`choreops_report.actor_name`), beim Ablauf und in der Bruecke `"LernTausch"`; die Rechte prueft ChoreOps ueber `context.user_id`. Die Pending-Approval-Anfrage (`push_approval_notifications`) geht nach einer Antwort an **alle** Elternziele des Eintrags, `parent_facing_notes` zeigt die `approval`-Note nur noch bei tatsaechlich wartenden Antworten oder Reparatur-Hinweisen. Die Genehmiger-Vorschlaege und die Elternkonten-Liste verschwinden aus `get_config` (`ws_config.py`, `ws_config_view.py`); `ChoreOpsCatalog.approvers` bleibt als ChoreOps-Spiegelung. `choreops_approvers.py` wird geloescht, `flow_approvers.parent_names` und `choreops_catalog(..., extra_approvers=...)` fallen weg. | `logic/choreops_link.py`, `logic/api_rewards.py`, `choreops_report.py`, `choreops_reward_runner.py`, `reward_children.py`, `ws_rewards.py`, `ws_config.py`, `ws_config_view.py`, `flow_choreops_schema.py`, `flow_choreops.py`, `flow_approvers.py`, `flow_errors.py`, `choreops_entities.py`, `notify_notes.py`, `notify_helper.py`, `services_challenges.py`, `frontend/src/panel-rewards.ts`, `panel-rewards-view.ts`, `panel-model.ts`, `panel-pages.ts`, `panel-strings.ts`, `panel-strings-rewards.ts`, `panel-strings-notes.ts`, `panel-i18n.ts`, `panel-style.ts`, `translations/de.json`, `translations/en.json`, Tests, Doku | M |
+
+### 21.3 Leitplanken
+
+* **Das Konto entscheidet, nicht der Name.** Jedes Elternkonto darf bestaetigen
+  und traegt dabei sein eigenes Konto in den Aufruf ein; der Name ist nur die
+  Beschriftung fuer ChoreOps' Protokoll.
+* **Alte Daten bleiben lesbar.** `LEGACY_APPROVER_KEYS` wird beim Lesen
+  akzeptiert und verworfen; eine Zuordnung aus v0.19.x bricht nicht.
+* **Keine erfundene Anfrage.** Die `approval`-Note erscheint nur, wenn wirklich
+  eine Antwort auf eine Bestaetigung wartet -- oder ein Reparatur-Hinweis zu
+  sehen ist.
+* **Alle Eltern erreichen.** Die Anfrage geht an jedes Elternziel des Eintrags,
+  nicht nur an das erste oder an ein fest eingetragenes Konto.

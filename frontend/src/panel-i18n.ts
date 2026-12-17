@@ -101,7 +101,6 @@ export const PANEL_STRING_NAMES: Record<keyof PanelStrings, string> = {
   child: "child",
   choreopsUser: "choreops_user",
   choreopsReward: "choreops_reward",
-  approverName: "approver_name",
   cost: "cost",
   bonus: "bonus",
   notify: "notify",

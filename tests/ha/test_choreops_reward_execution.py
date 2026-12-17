@@ -29,7 +29,6 @@ from homeassistant.core import Context
 from custom_components.lerntausch.const import DOMAIN
 from custom_components.lerntausch.coordinator import LernTauschCoordinator
 from custom_components.lerntausch.logic import (
-    APPROVER_NAME_KEY,
     BONUS_NAME_KEY,
     CHILD_SUBENTRY_TYPE,
     CHOREOPS_ENTRY_ID_KEY,
@@ -56,7 +55,6 @@ PRIVILEGE = "garden"
 CHOREOPS_ENTRY = "choreops-1"
 REWARD_NAME = "Bildschirmzeit"
 USER_NAME = "Anna"
-APPROVER = "Mama"
 RULE = Rule(
     rule_id="r1",
     privilege=PRIVILEGE,
@@ -164,7 +162,6 @@ def _setup(
                     PRIVILEGE_KEY: PRIVILEGE,
                     USER_NAME_KEY: USER_NAME,
                     REWARD_NAME_KEY: REWARD_NAME,
-                    APPROVER_NAME_KEY: APPROVER,
                     COST_OVERRIDE_KEY: None,
                     BONUS_NAME_KEY: None,
                 },
@@ -234,7 +231,7 @@ def test_the_reward_is_approved_after_the_approval() -> None:
     _name, data, context = calls.calls[0]
     expect(data["user_name"] == USER_NAME, "the child's ChoreOps user is named")
     expect(data["reward_name"] == REWARD_NAME, "the reward is named")
-    expect(data["approver_name"] == APPROVER, "the mapping's approver is named")
+    expect(data["approver_name"] == ADMIN.name, "the deciding parent is named")
     expect(data["config_entry_id"] == CHOREOPS_ENTRY, "the instance is named")
     expect(context.user_id == ADMIN.id, "the call carries the parent's context")
 

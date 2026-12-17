@@ -1,15 +1,15 @@
 """
 Tests for the AP75 ChoreOps mapping (**Q20** of §13).
 
-The mapping says which ChoreOps user a LernTausch child is, which ChoreOps
-reward a privilege stands for and which ChoreOps approver confirms it. These
-tests drive the real flow through the Home Assistant shim and pin:
+The mapping says which ChoreOps user a LernTausch child is and which ChoreOps
+reward a privilege stands for. Since AP101 it names no approver any more.
+These tests drive the real flow through the Home Assistant shim and pin:
 
 * the menu point: the ``choreops_link`` type is offered **only** when ChoreOps
   is installed, and the entry loads normally without it;
 * the **dropdowns**: the names come from the entities of the chosen ChoreOps
   entry, never from free text (**Q12**), and with several instances the entry
-  itself is a dropdown whose choice the lists follow;
+  itself is a dropdown whose choice the lists follow; there is no approver field;
 * the rejection of a name of **another** ChoreOps entry as a **stable error
   key** (AP43), never a raw Python message;
 * the stored data and its roundtrip, the rule that a child has at most one
@@ -160,7 +160,6 @@ def _form(**overrides: object) -> dict[str, object]:
         PRIVILEGE_KEY: "garden",
         USER_NAME_KEY: "Anna",
         REWARD_NAME_KEY: "30 Min Bildschirmzeit",
-        APPROVER_NAME_KEY: "",
         COST_OVERRIDE_KEY: "",
     }
     values.update(overrides)
@@ -387,25 +386,16 @@ def test_the_names_come_from_the_entities_of_the_entry() -> None:
         _dropdown_values(_selector_of(schema, REWARD_NAME_KEY)) == ["30 Min Bildschirmzeit"],
         "the ChoreOps reward is offered",
     )
-    expect(
-        _dropdown_values(_selector_of(schema, APPROVER_NAME_KEY)) == ["Mama"],
-        "the ChoreOps approver is offered",
-    )
     for key, dropdown in _selectors(schema).items():
-        if key == APPROVER_NAME_KEY:
-            expect(
-                dropdown.config.get("custom_value") is True,
-                "the approver accepts a typed name -- ChoreOps lists none",
-            )
-        else:
-            expect(
-                dropdown.config.get("custom_value") is not True,
-                "every other name is picked from the list, never typed (**Q12**)",
-            )
+        expect(key != APPROVER_NAME_KEY, "the form names no approver any more (AP101)")
+        expect(
+            dropdown.config.get("custom_value") is not True,
+            "every name is picked from the list, never typed (**Q12**)",
+        )
 
 
-def test_the_approver_dropdown_offers_the_parent_accounts() -> None:
-    """ChoreOps names no approver, so the parents of Home Assistant are offered."""
+def test_the_form_offers_no_approver_even_with_parents() -> None:
+    """AP101: the parents are the approvers, so the form asks for none."""
     hass = HomeAssistant()
     hass.auth.async_add_user(User("u-mama", name="Mama"))
     hass.auth.async_add_user(User("u-lisa", name="Lisa"))
@@ -413,14 +403,9 @@ def test_the_approver_dropdown_offers_the_parent_accounts() -> None:
     choreops = choreops_entry(hass, "choreops-1", "ChoreOps")
     choreops_entity(hass, choreops, "choreops-1_anna", "Anna")
     step = asyncio.run(link_flow(hass, entry).async_step_user(None))
-    dropdown = _selector_of(step["data_schema"], APPROVER_NAME_KEY)
     expect(
-        _dropdown_values(dropdown) == ["Mama"],
-        "the parent's account is offered, the child's account is not",
-    )
-    expect(
-        dropdown.config.get("custom_value") is True,
-        "a typed name stays possible -- ChoreOps names no approver",
+        APPROVER_NAME_KEY not in _selectors(step["data_schema"]),
+        "the form has no approver field",
     )
 
 
@@ -528,8 +513,8 @@ def test_an_unknown_reward_is_refused_with_its_own_key() -> None:
     expect(step["errors"] == {"base": "unknown_choreops_reward"}, "with the key of the reward")
 
 
-def test_a_typed_approver_is_accepted_without_a_catalog_entry() -> None:
-    """ChoreOps exposes no approver entity, so a typed name has to be accepted."""
+def test_a_submitted_approver_is_dropped() -> None:
+    """A form that still sends an approver stores none (AP101)."""
     hass = HomeAssistant()
     entry = family_entry(hass)
     choreops = choreops_entry(hass, "choreops-1", "ChoreOps")
@@ -538,8 +523,8 @@ def test_a_typed_approver_is_accepted_without_a_catalog_entry() -> None:
     result = asyncio.run(
         link_flow(hass, entry).async_step_user({**_form(), APPROVER_NAME_KEY: "Papa"}),
     )
-    expect(result["type"] == "create_entry", "the typed approver is accepted")
-    expect(result["data"][APPROVER_NAME_KEY] == "Papa", "and stored verbatim")
+    expect(result["type"] == "create_entry", "the mapping is accepted")
+    expect(APPROVER_NAME_KEY not in result["data"], "no approver is stored")
 
 
 def test_the_form_stores_the_names_and_the_handle_is_the_child() -> None:
@@ -558,7 +543,7 @@ def test_the_form_stores_the_names_and_the_handle_is_the_child() -> None:
     expect(result["data"][CHOREOPS_ENTRY_ID_KEY] == "choreops-1", "the instance is stored")
     expect(result["data"][USER_NAME_KEY] == "Anna", "the user is stored")
     expect(result["data"][REWARD_NAME_KEY] == "30 Min Bildschirmzeit", "the reward is stored")
-    expect(result["data"][APPROVER_NAME_KEY] is None, "no approver means the default one")
+    expect(APPROVER_NAME_KEY not in result["data"], "no approver is stored")
 
 
 def test_the_roundtrip_yields_the_same_mapping() -> None:
@@ -578,13 +563,12 @@ def test_the_roundtrip_yields_the_same_mapping() -> None:
     expect(link.reward_name == "30 Min Bildschirmzeit", "the reward is kept")
 
 
-def test_the_approvers_per_parent_survive_the_storage() -> None:
+def test_old_approver_keys_load_and_are_dropped() -> None:
     """
-    The approvers of the parents are stored as a **mapping** (v0.19.2).
+    A mapping from before AP101 still loads, and re-saving drops the keys.
 
-    A subentry's data goes to storage as it is, so a normalised mapping must
-    be JSON-safe *and* readable again -- a list of pairs would be refused by
-    the reader, which expects a mapping.
+    The old subentry named an approver and a table per parent account; both are
+    read and ignored now -- the deciding parent names itself.
     """
     data = normalise_choreops_link_data(
         {
@@ -594,17 +578,20 @@ def test_the_approvers_per_parent_survive_the_storage() -> None:
             PARENT_APPROVERS_KEY: {"u-mom": "Mutter", "u-dad": "Vater"},
         },
     )
-    expect(isinstance(data[PARENT_APPROVERS_KEY], dict), "a mapping, not a list of pairs")
+    expect(APPROVER_NAME_KEY not in data, "the old approver is dropped")
+    expect(PARENT_APPROVERS_KEY not in data, "the old table is dropped")
     link = choreops_link_from_subentry("c1", json.loads(json.dumps(data)))
-    expect(
-        link.parent_approvers == (("u-dad", "Vater"), ("u-mom", "Mutter")),
-        "the table reads back, sorted by the account",
+    expect(link.user_name == "Anna", "the rest of the mapping is kept")
+    expect(not hasattr(link, "approver_name"), "the model has no approver")
+    again = normalise_choreops_link_data(
+        {
+            CHOREOPS_ENTRY_ID_KEY: "choreops-1",
+            USER_NAME_KEY: "Anna",
+            APPROVER_NAME_KEY: "Mama",
+            PARENT_APPROVERS_KEY: {"u-mom": "Mutter"},
+        }
     )
-    expect(link.approver_for("u-dad") == "Vater", "the deciding parent confirms in their own name")
-    expect(
-        link.approver_for("u-other") == "Mama",
-        "everybody else uses the approver of the mapping",
-    )
+    expect(set(again) == set(data), "legacy keys never survive a normalisation")
 
 
 def test_one_child_has_at_most_one_mapping() -> None:
@@ -766,7 +753,6 @@ def test_every_error_key_is_translated() -> None:
             "unknown_choreops_entry",
             "unknown_choreops_user",
             "unknown_choreops_reward",
-            "unknown_choreops_approver",
             "privilege_required",
             "invalid_cost_override",
             "already_configured",

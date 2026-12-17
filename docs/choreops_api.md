@@ -719,14 +719,19 @@ LernTausch state and it grants no right.
 | `privilege` | the LernTausch privilege the ChoreOps reward stands for |
 | `user_name` | the ChoreOps **user** the child is |
 | `reward_name` | the ChoreOps **reward** the privilege stands for |
-| `approver_name` | the ChoreOps **approver** (optional; empty = the default approver of the mapping) |
 | `cost_override` | the points the reward costs (optional; `0` = a gifted reward) |
 | `bonus_name` | the ChoreOps **bonus** a granted task without a reward relation awards (optional; empty = no bonus) -- **AP76** |
-| `parent_approvers` | the ChoreOps approver **per LernTausch parent account**, as a mapping of the account id to the name (optional; the mapping's own `approver_name` is the default for every parent without an entry) -- **AP76**, editable on the rewards page since **AP100** |
 
 The names are stored **verbatim**, because the ChoreOps services take them
 verbatim (`approve_reward(approver_name, user_name, reward_name,
 cost_override)`). An id would not work.
+
+Since **v0.20.0** (AP101) the mapping holds **no approver**: every parent
+account of the entry may confirm, and the `approver_name` sent to ChoreOps is
+the display name of the deciding Home Assistant account (falling back to
+`"LernTausch"` when nobody decided, e.g. an expired window). A mapping stored
+before still loads: the legacy keys `approver_name` and `parent_approvers` are
+read and dropped, and the form ignores them if they are submitted.
 
 ### 8.2 Where the names come from
 
@@ -824,20 +829,14 @@ gifted reward).
 #### 8.4.3 The name binding
 
 The services take **names**, so the bridge sends the names of the mapping --
-`user_name` and `reward_name` verbatim, and the **approver**:
-
-1. the **own** approver of the releasing parent (`parent_approvers` in the
-   data of the mapping), and
-2. otherwise the **default approver of the mapping** (`approver_name`).
-
-When neither is known the bridge calls **nothing** and reports
-`choreops_link_broken`: a name is never guessed, and never taken from the list
-of users. ChoreOps creates no entity for an approver at all, so its public
-surface names none of them; the approver dropdown of the mapping form
-therefore offers the **parents of this Home Assistant** (the same non-child
-accounts the parent dialog offers), and the typed name stays possible. The
-name is only the label ChoreOps writes into its log and notifications -- the
-rights check runs on the deciding Home Assistant account.
+`user_name` and `reward_name` verbatim -- and the **approver** is the display
+name of the deciding Home Assistant account (`choreops_report.actor_name`),
+or `"LernTausch"` when no account decided (a closed window, the bridge
+reacting to ChoreOps). The approver label never blocks a call: ChoreOps
+checks the rights on the account in the call context, and the name is only
+the label ChoreOps writes into its log and notifications. Since **v0.20.0**
+(AP101) the mapping no longer stores an approver; old keys are read and
+dropped.
 
 #### 8.4.4 The rights
 
@@ -868,13 +867,10 @@ first, the entity action second).
 The **bonus** ("Lernen bringt Punkte") reads the bonus names from the
 **dashboard-helper sensor** of an instance (the attribute `bonuses`), which
 only lists them when ChoreOps' gamification is on -- an instance without that
-sensor offers no bonus. The **approver per parent** is stored in the mapping and
-is edited on the **rewards page** of the panel: as soon as more than one Home
-Assistant account can confirm, the page shows one approver field per parent
-account (**AP100**). The form under *Configure* still offers only the one
-approver of the mapping -- ChoreOps exposes no approver names at all, so both
-forms suggest this Home Assistant's parent accounts instead. This is
-documented in `docs/STATUS.md` (AP76, AP98, AP100).
+sensor offers no bonus. Since **v0.20.0** (AP101) the mapping holds no approver at all and neither the
+rewards page nor the form under *Configure* asks for one: every parent account
+may confirm in its own name. The legacy keys of older mappings are read and
+dropped; this is documented in `docs/STATUS.md` (AP76, AP98, AP100, AP101).
 
 ## 9. Live-Anbindung (AP76, AP77)
 
@@ -945,20 +941,12 @@ gifted reward).
 ### 9.3 The name binding
 
 The services take **names**, not ids, so the bridge sends the names of the
-mapping verbatim -- `user_name` and `reward_name` -- and the **approver**:
-
-1. the **own** approver of the deciding parent (`parent_approvers` in the data
-   of the mapping), and
-2. otherwise the **default approver of the mapping** (`approver_name`).
-
-When neither is known the bridge calls **nothing** and reports
-`choreops_link_broken`: a name is never guessed, and never taken from the list
-of users. ChoreOps creates no entity for an approver at all, so its public
-surface names none of them; the approver dropdown of the mapping form
-therefore offers the **parents of this Home Assistant** (the same non-child
-accounts the parent dialog offers), and the typed name stays possible. The
-name is only the label ChoreOps writes into its log and notifications -- the
-rights check runs on the deciding Home Assistant account.
+mapping verbatim -- `user_name` and `reward_name` -- and the **approver** is
+the display name of the deciding Home Assistant account, or `"LernTausch"`
+when no account decided. The approver label never blocks a call: the rights
+check runs on the account in the call context, and the name is only the label
+ChoreOps writes into its log and notifications. Since **v0.20.0** (AP101) the
+mapping stores no approver; legacy keys are read and dropped.
 
 ### 9.4 The rights
 
@@ -1052,9 +1040,10 @@ an approver of that assignee in ChoreOps; a call without a user is not checked.
 
 | `choreops.approve_reward` | `approver_name` (required), `user_name` (required), `reward_name` (required), `cost_override` (optional number), `config_entry_id` (optional) |
 
-The **names** come from the mapping of §8 (`user_name`, the approver) and from
-the reward subentry (`reward_name`); the `cost_override` is the one of the
-reward subentry, and `0` is a real value (a gifted reward).
+The **names** come from the mapping of §8 (`user_name`), from the reward
+subentry (`reward_name`) and, for the approver, from the deciding Home
+Assistant account (`actor_name`, fallback `"LernTausch"`); the `cost_override`
+is the one of the reward subentry, and `0` is a real value (a gifted reward).
 
 The rules around the calls:
 
