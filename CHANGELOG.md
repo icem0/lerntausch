@@ -8,6 +8,23 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
 
 ## [Unreleased]
 
+## [0.19.4] - 2026-12-17
+
+### Behoben
+
+- **Eine Übung mit festen Aufgaben lässt sich speichern, auch mit KI-Aufgaben.**
+  Das Speichern prüfte die Aufgaben gegen nur eine Liste: v0.19.2 gegen die
+  konfigurierten Aufgaben, v0.19.3 gegen die Aufgaben des Zustands. Beide
+  Listen können eine Aufgabe, die die Seite gerade angeboten hat, für einen
+  Moment nicht enthalten, und dann kam „unknown tasks [...]" zurück. Jetzt ist
+  eine Aufgabe bekannt, wenn der Eintrag sie konfiguriert **oder** der Zustand
+  sie hält (für Kinder genauso).
+- **Der Zustand ist beim Neuladen nie halb fertig.** Der Coordinator setzte
+  beim Aktualisieren für einen Moment den rohen gespeicherten Zustand ein und
+  leitete die Aufgaben erst danach aus der Konfiguration ab. Ein Befehl, der
+  genau dann kam (das Panel speichert eine Übung), sah die zuletzt angelegten
+  Aufgaben nicht. Der abgeleitete Zustand wird jetzt in einem Schritt gesetzt.
+
 ## [0.19.3] - 2026-12-17
 
 ### Behoben

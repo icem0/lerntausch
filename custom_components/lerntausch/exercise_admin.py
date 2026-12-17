@@ -17,6 +17,7 @@ from homeassistant.exceptions import ServiceValidationError
 
 from .config_import import SubentryWriter
 from .content_store import all_unique_ids, subentries_of
+from .logic import CHILD_SUBENTRY_TYPE, TASK_SUBENTRY_TYPE
 from .logic.exercise_runs import exercise_candidates
 from .logic.exercises import (
     EXERCISE_SUBENTRY_TYPE,
@@ -56,18 +57,25 @@ def _stored(entry: ConfigEntry, exercise_id: str) -> dict[str, object] | None:
     return None
 
 
-def _check_refs(coordinator: LernTauschCoordinator, data: Mapping[str, object]) -> None:
+def _check_refs(
+    entry: ConfigEntry, coordinator: LernTauschCoordinator, data: Mapping[str, object]
+) -> None:
     """
     Refuse an exercise that names a task or a child the entry does not know.
 
-    The tasks are the ones the **state** holds -- the same list the panel
-    shows in its picker. Checking the configured tasks alone refused an
-    exercise whose tasks the entry still holds (a task a child answered is
-    kept while its result is in the history), and the page could not save it:
-    the parent saw the tasks, ticked them and got "unknown tasks" back.
+    A task is known when the entry **configures** it or the **state** holds it.
+    The state is the list the panel shows in its picker (a task a child
+    answered is kept there while its result is in the history, even when it is
+    configured no more), the configuration is where every task the parent made
+    lives. Each list alone refused tasks the page had just offered: the
+    configuration alone the ones only the state keeps, the state alone the ones
+    the coordinator had not derived yet -- the parent ticked them and got
+    "unknown tasks" back.
     """
     tasks = {task.task_id for task in coordinator.state.tasks}
+    tasks |= {str(one.unique_id) for one in subentries_of(entry, TASK_SUBENTRY_TYPE)}
     children = {child.child_id for child in coordinator.state.children}
+    children |= {str(one.unique_id) for one in subentries_of(entry, CHILD_SUBENTRY_TYPE)}
     bad_tasks = [one for one in data.get("task_ids") or [] if one not in tasks]
     bad_children = [one for one in data.get("child_ids") or [] if one not in children]
     if bad_tasks or bad_children:
@@ -95,7 +103,7 @@ async def save_exercise(
         data = normalise_exercise_data(merged)
     except ValueError as err:
         raise _refuse(str(err)) from err
-    _check_refs(coordinator, data)
+    _check_refs(entry, coordinator, data)
     if not exercise_id:
         taken = all_unique_ids(entry)
         exercise_id = exercise_id_for_name(data["name"], taken)

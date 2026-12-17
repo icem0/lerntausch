@@ -461,10 +461,12 @@ allow one pass per period (it begins at `period_time` every day, on
 whose period or dates ran out gets the status `expired` (neither passed nor
 failed). The last 30 finished runs per child and exercise are kept.
 
-**The tasks of an exercise (v0.19.3):** `save_exercise` refuses a `task_ids`
-the entry does not know — the tasks of the **state**, the same list the page
-offers in its picker (a task the entry only holds in its state, because a child
-answered it, is a task the page offers). The runtime copy of an exercise is
+**The tasks of an exercise (v0.19.3, v0.19.4):** `save_exercise` refuses a
+`task_ids` the entry does not know. Known is a task the entry **configures** or
+the **state** holds — the state is the list the page offers in its picker (a
+task the entry only holds in its state, because a child answered it, is a task
+the page offers), the configuration covers a task the coordinator has not
+derived yet. The runtime copy of an exercise is
 cleaned up like the one of a task set: it names only the tasks the entry knows,
 and an exercise left without any task switches to the filter source.
 

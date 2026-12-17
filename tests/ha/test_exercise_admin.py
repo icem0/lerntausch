@@ -166,3 +166,33 @@ def test_an_exercise_loses_the_tasks_the_entry_does_not_know() -> None:
     saved = _ws(hass, ADMIN, CMD_SAVE_EXERCISE, exercise_id="uebung-mathe", name="Mathe",
                 source="tasks", task_ids=["t1"], count=1, required=1)
     expect(saved["task_ids"] == ["t1"], f"{saved}")
+
+
+def test_an_exercise_may_name_a_task_the_entry_configures() -> None:
+    """A configured task the state does not hold yet is no unknown task either."""
+    hass, entry, coordinator = _ready()
+    _add(hass, entry, TASK_SUBENTRY_TYPE, "ki-math-261215124011-n01",
+         {"kind": "math", "payload": {"question": "7 * 7 = ?", "target": 49}})
+    # The state still is the one from before the task came (no update yet).
+    expect("ki-math-261215124011-n01" not in {t.task_id for t in coordinator.state.tasks},
+           "the state does not hold the task yet")
+    saved = _ws(hass, ADMIN, CMD_SAVE_EXERCISE, name="KI", source="tasks",
+                task_ids=["t1", "ki-math-261215124011-n01"], count=2, required=1)
+    expect(saved["task_ids"] == ["t1", "ki-math-261215124011-n01"], f"{saved}")
+
+
+def test_an_update_never_shows_the_stored_state() -> None:
+    """While the parents are applied, the state already carries the configured tasks."""
+    hass, entry, coordinator = _ready()
+    _add(hass, entry, TASK_SUBENTRY_TYPE, "neu",
+         {"kind": "math", "payload": {"question": "8 + 8 = ?", "target": 16}})
+    seen: list[set[str]] = []
+    original = coordinator._apply_parents  # noqa: SLF001 -- the seam under test
+
+    async def watching(the_entry: ConfigEntry) -> list[str]:
+        seen.append({task.task_id for task in coordinator.state.tasks})
+        return await original(the_entry)
+
+    coordinator._apply_parents = watching  # type: ignore[method-assign]  # noqa: SLF001
+    asyncio.run(coordinator.async_update(entry))
+    expect(seen and "neu" in seen[0], f"the state during the update: {seen}")

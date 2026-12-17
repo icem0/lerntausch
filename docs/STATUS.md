@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `0.19.3`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `0.19.4`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,6 +22,10 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
+- v0.19.4: **Übungen speichern, zweiter Anlauf.** `exercise_admin._check_refs`
+  kennt eine Aufgabe, wenn der Eintrag sie konfiguriert **oder** der Zustand sie
+  hält (vorher nur eins von beiden), und `LernTauschCoordinator.async_update`
+  zeigt den rohen Store-Zustand nicht mehr, während die Eltern angewendet werden.
 - v0.19.3: **Die Übungen lassen sich wieder speichern, „Aufgabe stellen" auch.**
   Das Löschen einer Aufgabe vergaß sie auch in den Übungen (`task_admin._forget_in_exercises`):
   Eine Übung behielt die gelöschten Aufgaben und wurde beim Speichern mit
