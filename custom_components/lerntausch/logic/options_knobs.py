@@ -35,6 +35,8 @@ __all__ = [
     "BADGES_ENABLED_KEY",
     "BONUS_FIRST_TRY_KEY",
     "DAILY_GOAL_KEY",
+    "DEFAULT_GRADE_WINDOW",
+    "GRADE_WINDOW_KEY",
     "MAX_DAILY_GOAL",
     "MAX_POINTS",
     "POINTS_PER_CORRECT_KEY",
@@ -43,6 +45,7 @@ __all__ = [
     "scoring_keys",
     "validate_approvers",
     "validate_daily_goal",
+    "validate_grade_window",
     "validate_history_days",
     "validate_palette",
     "validate_points_knob",
@@ -60,6 +63,9 @@ STREAK_BONUS_MAX_KEY = "streak_bonus_max"
 BADGES_ENABLED_KEY = "badges_enabled"
 #: How many tasks a child should solve a day (the goal the card shows).
 DAILY_GOAL_KEY = "daily_goal"
+#: How many finished runs the subject grade (Fach-Note) averages; 0 = all runs.
+GRADE_WINDOW_KEY = "grade_window"
+DEFAULT_GRADE_WINDOW = 10
 
 #: The largest value a points knob may have -- a knob of the entry must not
 #: turn the score into a number nobody can read.
@@ -172,6 +178,17 @@ def validate_daily_goal(value: object, label: str = DAILY_GOAL_KEY) -> int:
     number = _as_int(value, label)
     if number < 1 or number > MAX_DAILY_GOAL:
         msg = f"{label}: must be between 1 and {MAX_DAILY_GOAL}, got {number}"
+        raise ValueError(msg)
+    return number
+
+
+def validate_grade_window(value: object, label: str = GRADE_WINDOW_KEY) -> int:
+    """Return the number of runs the subject grade averages; ``0`` means all runs."""
+    if value is None or value == "":
+        return 0
+    number = _as_int(value, label)
+    if number < 0:
+        msg = f"{label}: must be 0 (all) or a positive whole number, got {number}"
         raise ValueError(msg)
     return number
 

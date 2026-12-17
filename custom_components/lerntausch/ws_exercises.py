@@ -59,10 +59,6 @@ _FORM: dict[object, object] = {
     probatio.Optional("filter_set_ids"): [str],
     probatio.Optional("filter_lang"): str,
     probatio.Optional("count"): int,
-    probatio.Optional("required"): int,
-    probatio.Optional("all_children"): bool,
-    probatio.Optional("child_ids"): [str],
-    probatio.Optional("reward"): str,
     probatio.Optional("repeat"): str,
     probatio.Optional("retry_minutes"): int,
     probatio.Optional("require_approval"): bool,
@@ -71,8 +67,6 @@ _FORM: dict[object, object] = {
     probatio.Optional("period_weekday"): int,
     probatio.Optional("period_day"): int,
     probatio.Optional("period_time"): str,
-    probatio.Optional("start_date"): str,
-    probatio.Optional("end_date"): str,
     probatio.Optional("config_entry_id"): str,
 }
 

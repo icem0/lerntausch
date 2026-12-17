@@ -359,7 +359,8 @@ describe("the config panel element (AP21, AP80, AP93b)", () => {
     const { hass } = hassWithDocument({
       ...configDocument,
       reward_defs: ["Tablet"],
-      exercises: [{ exercise_id: "uebung-1", name: "Mathe-Woche", reward: "Tablet", all_children: true }],
+      exercises: [{ exercise_id: "uebung-1", name: "Mathe-Woche" }],
+      assignments: [{ assignment_id: "zuteilung-anna-uebung-1", exercise_id: "uebung-1", child_id: "anna", reward: "Tablet" }],
       choreops_rewards: [{ privilege: "Tablet", choreops_entry_id: "co", reward_name: "30 Min Tablet" }],
       choreops: {
         installed: true,

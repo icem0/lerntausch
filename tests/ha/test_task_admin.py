@@ -143,7 +143,7 @@ def test_deleting_a_task_forgets_it_in_the_exercises() -> None:
     """An exercise keeps the tasks that are there; one without any falls back."""
     hass, entry, _coordinator = _setup()
     _ws(hass, ADMIN, CMD_SAVE_EXERCISE, name="Mathe", source="tasks",
-        task_ids=["rechnen-1", "rechnen-2"], count=2, required=1, all_children=True)
+        task_ids=["rechnen-1", "rechnen-2"], count=2)
     result = _ws(hass, ADMIN, CMD_DELETE_TASKS, task_ids=["rechnen-1"])
     expect(result["exercises_updated"] == ["uebung-mathe"], f"answer: {result}")
     exercises = {

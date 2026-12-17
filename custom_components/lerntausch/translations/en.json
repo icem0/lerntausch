@@ -506,7 +506,8 @@
           "quiet_hours_child": "Quiet hours (child)",
           "quiet_hours_parent": "Quiet hours (parent)",
           "notify_exercise_child": "Notify: Exercise (child)",
-          "notify_exercise_parent": "Notify: Exercise (parent)"
+          "notify_exercise_parent": "Notify: Exercise (parent)",
+          "grade_window": "Grades of the last exercise rounds"
         },
         "data_description": {
           "challenge_expiry_minutes": "How long a task stays open. A rule with its own value wins.",
@@ -530,7 +531,8 @@
           "quiet_hours_child": "Quiet hours as two times, for example 21:00-07:00. The window wraps over midnight, and empty means no window. A window silences the notes only, never the rotation.",
           "quiet_hours_parent": "Quiet hours as two times, for example 21:00-07:00. The window wraps over midnight, and empty means no window. A window silences the notes only, never the rotation.",
           "notify_exercise_child": "Whether the start and the outcome of an exercise are sent to the notify target of this child. The note names the child and the exercise.",
-          "notify_exercise_parent": "Whether the outcome of an exercise is sent to the notify targets of the parents of this entry. The note names no child -- a notify service can be a shared device."
+          "notify_exercise_parent": "Whether the outcome of an exercise is sent to the notify targets of the parents of this entry. The note names no child -- a notify service can be a shared device.",
+          "grade_window": "How many finished exercise rounds count for the subject grade. Empty: all."
         }
       }
     },
@@ -889,7 +891,11 @@
         "unlocked": "Unlocked!",
         "week": "This week",
         "wrong": "Not quite.",
-        "wrong_pin": "Wrong PIN."
+        "wrong_pin": "Wrong PIN.",
+        "grades": "Grades",
+        "no_grades": "No finished exercise yet: there is no grade.",
+        "grade": "Grade",
+        "grade_improved": "You got better!"
       }
     },
     "notify_service": {
@@ -1124,8 +1130,7 @@
         "tab_exercises": "Exercises",
         "ex_how_title": "How exercises work",
         "ex_how_tasks": "An exercise says which tasks your child gets: all that match a filter (e.g. the subject mathematics), or a fixed list.",
-        "ex_how_quota": "LernTausch draws X tasks from them. Only the first try counts. With at least Y right the exercise is passed and the reward is given.",
-        "ex_how_only": "As soon as there is an exercise, your child only gets tasks of its exercises, one after the other. Expired tasks do not count as wrong.",
+        "ex_how_only": "Your child only gets tasks of the exercises that are assigned to them. Expired tasks do not count as wrong.",
         "ex_list_title": "Exercises",
         "ex_none": "No exercise yet. Create one.",
         "ex_new": "New exercise",
@@ -1133,7 +1138,7 @@
         "ex_save": "Save",
         "ex_cancel": "Cancel",
         "ex_delete": "Delete",
-        "ex_delete_confirm": "Delete the exercise “%name%”? Its progress is lost, the tasks and the reward stay.",
+        "ex_delete_confirm": "Delete the exercise “%name%”? Its progress is lost, the tasks stay.",
         "ex_saved": "Exercise “%name%” saved.",
         "ex_deleted": "Exercise deleted.",
         "ex_name": "Name of the exercise",
@@ -1152,14 +1157,6 @@
         "ex_take_set": "Take",
         "ex_clear_tasks": "Clear",
         "ex_count": "Number of tasks (X)",
-        "ex_required": "Of them right (Y)",
-        "ex_quota": "%required% of %count% right (%percent% %)",
-        "ex_for": "For",
-        "ex_all_children": "All children",
-        "ex_reward": "Reward",
-        "ex_reward_none": "none",
-        "ex_reward_new": "or a new reward",
-        "ex_reward_hint": "A new reward is created on saving. Connect it with ChoreOps under “Rewards”.",
         "ex_repeat": "Repeat",
         "ex_repeat_once": "Once: it ends when passed",
         "ex_repeat_again": "Again and again: a passed round starts the next one",
@@ -1174,14 +1171,13 @@
         "ex_short": "Too few tasks for %name%: %available% match, %count% are needed. The exercise starts for this child once there are enough.",
         "ex_need_name": "Give the exercise a name.",
         "ex_need_tasks": "Choose at least one task.",
-        "ex_need_child": "Choose at least one child.",
-        "ex_progress": "%name%: %done% of %count% done, %right% right, needs %needed% more",
-        "ex_passed": "%name%: passed (%right% of %count% right)",
-        "ex_failed": "%name%: not passed (%right% of %count% right)",
+        "ex_progress": "%name%: %done% of %count% done, %right% right",
+        "ex_passed": "%name%: passed (grade %grade%, %right% of %count% right)",
+        "ex_failed": "%name%: not passed (grade %grade%, %right% of %count% right)",
         "ex_not_started": "%name%: not started yet",
         "ex_reset": "Restart",
         "ex_reset_done": "Exercise reset for %name%.",
-        "ex_goal": "Goal",
+        "ex_goal": "Scope",
         "ex_progress_title": "Progress",
         "ex_fixed_tasks": "%count% fixed tasks",
         "ex_filter_all": "all assigned tasks",
@@ -1193,21 +1189,16 @@
         "ex_period_time": "at (HH:MM)",
         "ex_period_hint": "The exercise can be passed once per period. An unfinished round expires at the end of the period: it does not count as “not passed”, and a new one starts.",
         "ex_weekdays": "Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday",
-        "ex_start_date": "From",
-        "ex_end_date": "Until",
-        "ex_dates_hint": "Empty: no limit. Outside these days your child does not get the exercise.",
         "ex_period_daily": "daily from %time%",
         "ex_period_weekly": "weekly from %day% %time%",
         "ex_period_monthly": "monthly from day %day% at %time%",
-        "ex_from": "from %date%",
-        "ex_until": "until %date%",
-        "ex_expired": "%name%: last round expired (%right% of %count% right)",
+        "ex_expired": "%name%: last round expired (grade %grade%)",
         "ex_history": "History",
         "ex_history_none": "No finished round yet.",
         "ex_run_passed": "passed",
         "ex_run_failed": "not passed",
         "ex_run_expired": "expired",
-        "ex_history_line": "%date% · %name%: %status% (%right% of %count% right)",
+        "ex_history_line": "%date% · %name%: %status% (grade %grade%)",
         "rw_goto_children": "Connect now",
         "note_reward_privilege_unknown": "The device action “%detail%” belongs to no reward. Add a reward with exactly this name under “Rewards” or delete the device action.",
         "note_choreops_reward_privilege_unknown": "The ChoreOps booking “%detail%” belongs to no reward any more. Add a reward with this name under “Rewards”.",
@@ -1237,7 +1228,44 @@
         "note_unreadable_exercises": "The exercises could not be read: %detail%",
         "note_parent_without_parent_rights": "These parent accounts have no parent rights (neither administrator nor approver): %detail%",
         "note_parent_account_is_child": "A parent account is also set up as a child and does not count as a parent: %detail%",
-        "note_technical": "Technical: %detail%"
+        "note_technical": "Technical: %detail%",
+        "ex_how_note": "LernTausch draws X tasks per round from them. Only the first try counts. At the end there is a grade from 1 to 6; the assignment says which grade passes.",
+        "tab_assignments": "Assignments",
+        "as_how_title": "How assignments work",
+        "as_how_text": "An assignment says who gets which exercise: for how long, what for and from which grade the exercise is passed. Without an assignment a child gets no exercise.",
+        "as_list_title": "Assignments",
+        "as_none": "No assignment yet. Create one.",
+        "as_new": "New assignment",
+        "as_edit": "Edit",
+        "as_save": "Save",
+        "as_cancel": "Cancel",
+        "as_delete": "Delete",
+        "as_delete_confirm": "Delete the assignment “%name%”? The exercise itself stays.",
+        "as_saved": "Assignment “%name%” saved.",
+        "as_deleted": "Assignment deleted.",
+        "as_exercise": "Exercise",
+        "as_child": "Child",
+        "as_reward": "Reward",
+        "as_reward_none": "none",
+        "as_reward_new": "or a new reward",
+        "as_reward_hint": "A new reward is created on saving. Connect it with ChoreOps under “Rewards”.",
+        "as_pass_grade": "Passed from grade",
+        "as_pass_grade_hint": "Grade 1 is the best, grade 6 the worst. The exercise is passed when its grade is equal or better.",
+        "as_start_date": "From",
+        "as_end_date": "Until",
+        "as_dates_hint": "Empty: no limit. Outside these days your child does not get the exercise.",
+        "as_enabled": "Active",
+        "as_need_exercise": "Choose an exercise.",
+        "as_need_child": "Choose a child.",
+        "as_paused": "paused",
+        "as_window": "Period",
+        "as_no_window": "without limit",
+        "as_grades": "Grades",
+        "as_grade_hint": "The subject grade is the average of the last finished exercise rounds.",
+        "as_subject": "Subject",
+        "as_from": "from %date%",
+        "as_until": "until %date%",
+        "as_no_grades": "No finished exercise yet: there is no grade."
       }
     },
     "catalog_subject": {
@@ -1371,31 +1399,31 @@
       "message": "{name}: {exercise} started"
     },
     "notify_exercise_started_message": {
-      "message": "{name}, the exercise {exercise} has started: {count} tasks, {required} of them right to pass."
+      "message": "{name}, the exercise {exercise} has started: {count} tasks. Grade {pass_grade} or better passes."
     },
     "notify_exercise_passed_title": {
       "message": "{name}: {exercise} passed!"
     },
     "notify_exercise_passed_message": {
-      "message": "{name} passed {exercise} with {right} of {count} right."
+      "message": "{name} passed {exercise} with grade {grade} ({right} of {count} right)."
     },
     "notify_exercise_passed_reward_title": {
       "message": "{name}: {exercise} passed!"
     },
     "notify_exercise_passed_reward_message": {
-      "message": "{name} passed {exercise} with {right} of {count} right. Reward: {reward}."
+      "message": "{name} passed {exercise} with grade {grade} ({right} of {count} right). Reward: {reward}."
     },
     "notify_exercise_failed_title": {
       "message": "{name}: {exercise} not passed"
     },
     "notify_exercise_failed_message": {
-      "message": "{name} got {right} of {count} right in {exercise}; {required} were needed."
+      "message": "{name} got grade {grade} in {exercise} ({right} of {count} right); needed was {pass_grade} or better."
     },
     "notify_exercise_failed_retry_title": {
       "message": "{name}: {exercise} not passed"
     },
     "notify_exercise_failed_retry_message": {
-      "message": "{name} got {right} of {count} right in {exercise}; {required} were needed. Next try from {retry}."
+      "message": "{name} got grade {grade} in {exercise} ({right} of {count} right); needed was {pass_grade} or better. Next try from {retry}."
     },
     "notify_exercise_expired_title": {
       "message": "{name}: {exercise} expired"

@@ -78,6 +78,7 @@ from .websocket_answers import (
     handle_approve_answer,
     handle_deny_answer,
 )
+from .ws_assignments import ASSIGNMENT_COMMANDS, ASSIGNMENT_HANDLERS
 from .ws_commands import broadcast, sends_result, target
 from .ws_commands import call_data as message_data
 from .ws_commands import viewer as target_viewer
@@ -198,6 +199,8 @@ COMMANDS: tuple[str, ...] = (
     CMD_SAVE_CHOREOPS_CHILD,
     # The exercises page of the config panel (v0.17.0).
     *EXERCISE_COMMANDS,
+    # The assignments page of the config panel (v0.20.0).
+    *ASSIGNMENT_COMMANDS,
 )
 
 
@@ -362,5 +365,6 @@ def register_commands(hass: HomeAssistant) -> None:
         handle_delete_reward,
         handle_save_choreops_child,
         *EXERCISE_HANDLERS,
+        *ASSIGNMENT_HANDLERS,
     ):
         websocket_api.async_register_command(hass, command)

@@ -1,11 +1,11 @@
 /**
- * The exercises page of the panel, as data (v0.17.0).
+ * The exercises page of the panel, as data (v0.17.0, v0.20.0).
  *
  * An exercise says which tasks a child works through (a filter or a fixed
- * list), how many of them it draws (X), how many have to be right at the
- * first try (Y), and which reward a passed exercise gives. This module turns
- * the document into the rows the page shows; it is pure, so it is tested
- * without a browser.
+ * list) and how many of them it draws. **Who** gets it, **when**, **what for**
+ * and **which grade passes** live on an assignment
+ * (:mod:`./panel-assignments-model`). This module turns the document into the
+ * rows the page shows; it is pure, so it is tested without a browser.
  */
 
 import type { PanelDocument, PanelExercise, PanelRun } from "./panel-model";
@@ -33,10 +33,6 @@ export interface ExerciseItem {
   filterSetIds: string[];
   filterLang: string;
   count: number;
-  required: number;
-  allChildren: boolean;
-  childIds: string[];
-  reward: string;
   repeat: RepeatMode;
   retryMinutes: number;
   requireApproval: boolean;
@@ -44,9 +40,6 @@ export interface ExerciseItem {
   periodWeekday: number;
   periodDay: number;
   periodTime: string;
-  /** The dates that limit the exercise (YYYY-MM-DD), empty when open. */
-  startDate: string;
-  endDate: string;
   /** Per child it reaches: how many tasks it could draw now. */
   available: Record<string, number>;
 }
@@ -58,9 +51,14 @@ export interface RunRow {
   status: string;
   current: boolean;
   count: number;
-  required: number;
   right: number;
   wrong: number;
+  /** The grade 1..6 of a finished run (v0.20.0). */
+  grade?: number;
+  /** The grade the run had to reach to pass (v0.20.0). */
+  passGrade?: number;
+  /** The subject the run counts for (v0.20.0). */
+  subject?: string;
   startedAt: string;
   finishedAt: string;
 }
@@ -76,8 +74,6 @@ export interface ExerciseChild {
 export interface ExercisePage {
   items: ExerciseItem[];
   children: ExerciseChild[];
-  /** The names of the rewards an exercise can give. */
-  rewards: string[];
 }
 
 function text(value: unknown): string {
@@ -108,32 +104,30 @@ function item(exercise: PanelExercise): ExerciseItem {
     filterSetIds: texts(exercise.filter_set_ids),
     filterLang: text(exercise.filter_lang),
     count: count(exercise.count, 10),
-    required: count(exercise.required, 7),
-    allChildren: exercise.all_children !== false,
-    childIds: texts(exercise.child_ids),
-    reward: text(exercise.reward),
     repeat: isRepeatMode(exercise.repeat) ? exercise.repeat : "once",
     retryMinutes: count(exercise.retry_minutes),
     requireApproval: exercise.require_approval === true,
     periodWeekday: count(exercise.period_weekday),
     periodDay: count(exercise.period_day, 1),
     periodTime: text(exercise.period_time) || "00:00",
-    startDate: text(exercise.start_date),
-    endDate: text(exercise.end_date),
     available,
   };
 }
 
 function run(one: PanelRun): RunRow {
+  const grade = one.grade;
+  const passGrade = one.pass_grade;
   return {
     exerciseId: text(one.exercise_id),
     name: text(one.name) || text(one.exercise_id),
     status: text(one.status) || "open",
     current: one.current === true,
     count: count(one.count),
-    required: count(one.required),
     right: count(one.right),
     wrong: count(one.wrong),
+    grade: typeof grade === "number" ? grade : undefined,
+    passGrade: typeof passGrade === "number" ? passGrade : undefined,
+    subject: text(one.subject),
     startedAt: text(one.started_at),
     finishedAt: text(one.finished_at),
   };
@@ -147,12 +141,7 @@ export function resolveExercisePage(document?: PanelDocument): ExercisePage {
     name: text(child.name) || text(child.child_id),
     runs: (Array.isArray(child.runs) ? child.runs : []).map(run),
   }));
-  return { items, children, rewards: texts(document?.reward_defs) };
-}
-
-/** Whether an exercise is meant for a child. */
-export function reaches(item: ExerciseItem, childId: string): boolean {
-  return item.allChildren || item.childIds.includes(childId);
+  return { items, children };
 }
 
 /** Whether an exercise repeats once per period. */
@@ -170,12 +159,7 @@ export function latestRun(child: ExerciseChild, exerciseId: string): RunRow | un
   return child.runs.find((one) => one.exerciseId === exerciseId);
 }
 
-/** How many right answers a run still needs: never below zero. */
-export function stillNeeded(row: RunRow): number {
-  return Math.max(0, row.required - row.right);
-}
-
-/** The share of right answers an exercise asks for, in whole percent. */
-export function percent(required: number, total: number): number {
-  return total > 0 ? Math.round((required / total) * 100) : 0;
+/** The share of right answers of a run, in whole percent. */
+export function percent(right: number, total: number): number {
+  return total > 0 ? Math.round((right / total) * 100) : 0;
 }

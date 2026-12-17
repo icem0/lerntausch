@@ -29,6 +29,7 @@
 import { css, html, nothing, type TemplateResult } from "lit";
 
 import { childIdOfEntity } from "../card-child";
+import { subjectLabel } from "../card-subject";
 import type { CardConfig, Hass } from "../card-model";
 import { CHILD_CARD_EDITOR } from "../dashboard/child-card-editor";
 import { stubConfig } from "../dashboard/dashboard-config";
@@ -306,6 +307,43 @@ const cardStyles = css`
       font-size: 0.9rem;
     }
 
+    .grades {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .grade {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--lt-surface-alt);
+      color: var(--lt-text);
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .grade.improved {
+      background: color-mix(in srgb, var(--lt-success) 22%, var(--lt-surface));
+      color: var(--lt-success);
+      animation: lt-grade-glow 1.6s ease-in-out infinite alternate;
+    }
+
+    .grades-empty {
+      font-size: 0.9rem;
+    }
+
+    @keyframes lt-grade-glow {
+      from {
+        box-shadow: 0 0 0 0 color-mix(in srgb, var(--lt-success) 45%, transparent);
+      }
+      to {
+        box-shadow: 0 0 12px 3px color-mix(in srgb, var(--lt-success) 45%, transparent);
+      }
+    }
+
     .badges {
       display: flex;
       flex-wrap: wrap;
@@ -500,6 +538,7 @@ export class LernTauschChildCard extends LernTauschElement {
           ${this._renderTask(view)}
           ${this._renderState(view)}
           ${this._renderExercise(view)}
+          ${this._renderGrades(view)}
           ${this._renderBadges(view)}
           ${this._renderFeedback()}
         </div>
@@ -704,7 +743,9 @@ export class LernTauschChildCard extends LernTauschElement {
           <span class="exercise-name">${exercise.name}</span>
           <span class="spacer"></span>
           <span class="exercise-count"
-            >${exercise.right}/${exercise.required} ${strings.exerciseProgress}</span
+            >${exercise.grade !== null && exercise.grade !== undefined
+              ? `${strings.grade} ${exercise.grade}`
+              : `${exercise.right}/${exercise.count} ${strings.exerciseProgress}`}</span
           >
         </div>
         <div class="bar small">
@@ -713,6 +754,33 @@ export class LernTauschChildCard extends LernTauschElement {
         ${view.reward
           ? html`<div class="reward">${strings.reward}: ${view.reward}</div>`
           : nothing}
+      </div>
+    `;
+  }
+
+  /**
+   * The subject grades of the child (v0.20.0).
+   *
+   * Every subject the child has finished a run in gets its **average** grade;
+   * a subject whose last run was better than the one before glows -- that is
+   * the effect the parent asked for.
+   */
+  private _renderGrades(view: ChildView): TemplateResult {
+    const { strings } = this.text;
+    if (!view.subjects.length) {
+      return html`<div class="muted grades-empty">${strings.noGrades}</div>`;
+    }
+    return html`
+      <div class="grades" role="list" aria-label=${strings.grades}>
+        ${view.subjects.map(
+          (one) => html`
+            <span class="grade ${one.improved ? "improved" : ""}" role="listitem">
+              <span>${subjectLabel(one.subject, this.language())}</span>
+              <span>${strings.grade} ${one.grade.toFixed(2)}</span>
+              ${one.improved ? html`<span aria-label=${strings.gradeImproved}>✨</span>` : nothing}
+            </span>
+          `,
+        )}
       </div>
     `;
   }

@@ -26,7 +26,8 @@ from typing import TYPE_CHECKING, Any
 import probatio
 from homeassistant.components import websocket_api
 
-from .logic import badges_enabled_from_options, daily_goal_from_options
+from .logic import badges_enabled_from_options, daily_goal_from_options, normalise_options
+from .logic.options_knobs import GRADE_WINDOW_KEY
 from .ws_commands import sends_result, target
 from .ws_commands import viewer as target_viewer
 from .ws_dashboard_view import child_dashboard_view, parent_dashboard_view
@@ -60,12 +61,15 @@ async def handle_get_dashboard(
     now = coordinator.clock()
     goal = daily_goal_from_options(coordinator.options)
     badges = badges_enabled_from_options(coordinator.options)
+    window = normalise_options(coordinator.options)[GRADE_WINDOW_KEY]
+    grade_window = window if isinstance(window, int) else None
     if is_parent(viewer):
         return parent_dashboard_view(
             coordinator.state,
             now,
             goal=goal,
             badges_enabled=badges,
+            grade_window=grade_window,
         )
     child = next(
         (one for one in coordinator.state.children if one.child_id == viewer.child_id),
@@ -81,4 +85,5 @@ async def handle_get_dashboard(
         now,
         goal=goal,
         badges_enabled=badges,
+        grade_window=grade_window,
     )

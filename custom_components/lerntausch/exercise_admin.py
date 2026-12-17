@@ -3,9 +3,9 @@ The exercises page of the config panel: create, change, delete, preview.
 
 An exercise (:mod:`.logic.exercises`) is an ``exercise`` config subentry;
 every write goes through the subentry writer of the import (one update of the
-coordinator, a rollback when it fails), like the task sets. The reward an
-exercise names is created when it does not exist yet, so the form can name a
-new reward in one step.
+coordinator, a rollback when it fails), like the task sets. How many tasks are
+right for a reward, who gets the exercise and what it is worth lives in an
+**assignment** (:mod:`custom_components.lerntausch.assignment_admin`).
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from homeassistant.exceptions import ServiceValidationError
 
 from .config_import import SubentryWriter
 from .content_store import all_unique_ids, subentries_of
-from .logic import CHILD_SUBENTRY_TYPE, TASK_SUBENTRY_TYPE
+from .logic import TASK_SUBENTRY_TYPE
 from .logic.exercise_runs import exercise_candidates
 from .logic.exercises import (
     EXERCISE_SUBENTRY_TYPE,
@@ -25,7 +25,6 @@ from .logic.exercises import (
     exercise_id_for_name,
     normalise_exercise_data,
 )
-from .reward_links import write_reward_def
 from .task_admin import commit_writes
 
 if TYPE_CHECKING:
@@ -40,9 +39,8 @@ __all__ = ["EXERCISE_FIELDS", "delete_exercise", "preview_exercise", "reset_runs
 #: The fields of the form (everything of the subentry data).
 EXERCISE_FIELDS = (
     "name", "enabled", "source", "task_ids", "filter_subject", "filter_grade", "filter_tags",
-    "filter_set_ids", "filter_lang", "count", "required", "all_children", "child_ids",
-    "reward", "repeat", "retry_minutes", "require_approval", "max_attempts", "expiry_minutes",
-    "period_weekday", "period_day", "period_time", "start_date", "end_date",
+    "filter_set_ids", "filter_lang", "count", "repeat", "retry_minutes", "require_approval",
+    "max_attempts", "expiry_minutes", "period_weekday", "period_day", "period_time",
 )
 
 
@@ -60,27 +58,12 @@ def _stored(entry: ConfigEntry, exercise_id: str) -> dict[str, object] | None:
 def _check_refs(
     entry: ConfigEntry, coordinator: LernTauschCoordinator, data: Mapping[str, object]
 ) -> None:
-    """
-    Refuse an exercise that names a task or a child the entry does not know.
-
-    A task is known when the entry **configures** it or the **state** holds it.
-    The state is the list the panel shows in its picker (a task a child
-    answered is kept there while its result is in the history, even when it is
-    configured no more), the configuration is where every task the parent made
-    lives. Each list alone refused tasks the page had just offered: the
-    configuration alone the ones only the state keeps, the state alone the ones
-    the coordinator had not derived yet -- the parent ticked them and got
-    "unknown tasks" back.
-    """
+    """Refuse an exercise that names a task the entry does not know."""
     tasks = {task.task_id for task in coordinator.state.tasks}
     tasks |= {str(one.unique_id) for one in subentries_of(entry, TASK_SUBENTRY_TYPE)}
-    children = {child.child_id for child in coordinator.state.children}
-    children |= {str(one.unique_id) for one in subentries_of(entry, CHILD_SUBENTRY_TYPE)}
     bad_tasks = [one for one in data.get("task_ids") or [] if one not in tasks]
-    bad_children = [one for one in data.get("child_ids") or [] if one not in children]
-    if bad_tasks or bad_children:
-        msg = f"unknown tasks {bad_tasks} or children {bad_children}"
-        raise _refuse(msg)
+    if bad_tasks:
+        raise _refuse(f"unknown tasks {bad_tasks}")
 
 
 async def save_exercise(
@@ -108,12 +91,6 @@ async def save_exercise(
         taken = all_unique_ids(entry)
         exercise_id = exercise_id_for_name(data["name"], taken)
     writer = SubentryWriter(hass, entry)
-    try:
-        if data["reward"]:
-            write_reward_def(writer, entry, str(data["reward"]))
-    except ServiceValidationError:
-        await writer.undo(coordinator)
-        raise
     writer.write(EXERCISE_SUBENTRY_TYPE, exercise_id, data, str(data["name"]))
     await commit_writes(writer, entry, coordinator, "saving the exercise")
     return {"exercise_id": exercise_id, **data}
@@ -125,11 +102,16 @@ async def delete_exercise(
     coordinator: LernTauschCoordinator,
     exercise_id: str,
 ) -> dict[str, object]:
-    """Delete one exercise; its reward stays, its runs leave the store."""
+    """Delete one exercise; its runs leave the store, assignments go with it."""
     writer = SubentryWriter(hass, entry)
     if not writer.remove(EXERCISE_SUBENTRY_TYPE, exercise_id):
         msg = f"the entry {entry.title!r} has no exercise {exercise_id!r}"
         raise _refuse(msg)
+    from .logic.assignments import ASSIGNMENT_SUBENTRY_TYPE  # noqa: PLC0415
+
+    for one in list(subentries_of(entry, ASSIGNMENT_SUBENTRY_TYPE)):
+        if str(one.data.get("exercise_id") or "") == exercise_id:
+            writer.remove(ASSIGNMENT_SUBENTRY_TYPE, str(one.unique_id))
     coordinator.state = replace(
         coordinator.state,
         exercise_runs=tuple(

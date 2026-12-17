@@ -26,6 +26,8 @@ import { type PanelResolution } from "./panel-model";
 import { renderApprovers, renderChildren, renderIssues, renderParents } from "./panel-pages";
 import type { ExerciseState } from "./panel-exercises";
 import { renderExercisePage } from "./panel-exercises-view";
+import type { AssignmentState } from "./panel-assignments";
+import { renderAssignmentPage } from "./panel-assignments-view";
 import type { RewardState } from "./panel-rewards";
 import { renderRewardPage } from "./panel-rewards-view";
 import { type PanelStrings } from "./panel-strings";
@@ -37,7 +39,15 @@ import type { ManageState } from "./panel-manage";
 import { renderTaskPage } from "./panel-tasks-view";
 
 /** The pages of the panel, in the order of the tab bar. */
-export const PANEL_TABS = ["overview", "children", "tasks", "exercises", "rewards", "parents"] as const;
+export const PANEL_TABS = [
+  "overview",
+  "children",
+  "tasks",
+  "exercises",
+  "assignments",
+  "rewards",
+  "parents",
+] as const;
 
 /** One page of the panel. */
 export type PanelTab = (typeof PANEL_TABS)[number];
@@ -85,6 +95,8 @@ export interface PanelViewState {
   rewards?: RewardState;
   /** The exercises page (v0.17.0): its form, its question before deleting, its message. */
   exercises?: ExerciseState;
+  /** The assignments page (v0.20.0): its form, its question before deleting, its message. */
+  assignments?: AssignmentState;
 }
 
 /** The key that decides whether the panel has to be rendered again. */
@@ -100,6 +112,7 @@ export function panelRenderKey(view: PanelViewState): string {
     manage: view.manage,
     rewards: view.rewards,
     exercises: view.exercises,
+    assignments: view.assignments,
   });
 }
 
@@ -142,6 +155,7 @@ function counts(resolution: PanelResolution): Record<PanelTab, number> {
     children: resolution.children.length,
     tasks: resolution.tasks.length,
     exercises: resolution.exercisePage.items.length,
+    assignments: resolution.assignmentPage.items.length,
     rewards: resolution.rewardPage.items.length,
     parents: resolution.parents.length + resolution.approvers.length,
   };
@@ -152,6 +166,7 @@ function tabLabel(tab: PanelTab, strings: PanelStrings): string {
   if (tab === "overview") return strings.tabOverview;
   if (tab === "rewards") return strings.tabRewards;
   if (tab === "exercises") return strings.tabExercises;
+  if (tab === "assignments") return strings.tabAssignments;
   return strings[tab];
 }
 
@@ -191,6 +206,8 @@ function renderPage(
       return renderTaskPage(view);
     case "exercises":
       return renderExercisePage(view);
+    case "assignments":
+      return renderAssignmentPage(view);
     case "rewards":
       return renderRewardPage(view);
     case "parents":

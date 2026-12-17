@@ -18,6 +18,7 @@ import type {
   DashboardChallenge,
   DashboardDocument,
   DashboardExercise,
+  DashboardSubject,
 } from "../ui/base-element";
 import { schoolTypeLabel } from "../card-school";
 import type { PhaseStrings } from "../ui/i18n";
@@ -33,6 +34,17 @@ export type CardPhase =
   | "expired"
   | "awaiting_approval"
   | "denied";
+
+/** One subject grade of the child (v0.20.0). */
+export interface SubjectGrade {
+  subject: string;
+  /** The average of the finished runs in this subject. */
+  grade: number;
+  /** The grade of the last run. */
+  lastGrade?: number;
+  /** Whether the last run was better than the one before. */
+  improved: boolean;
+}
 
 /** What the card shows. */
 export interface ChildView {
@@ -56,6 +68,8 @@ export interface ChildView {
   today: number;
   goal: number;
   exercise?: DashboardExercise;
+  /** The subject grades of the child (v0.20.0). */
+  subjects: SubjectGrade[];
   /** What the exercise brings. */
   reward: string;
   /** Whether the child waits for the confirmation of a parent. */
@@ -111,6 +125,7 @@ export function buildChildView(
     today: document?.today ?? 0,
     goal: document?.goal ?? 0,
     exercise,
+    subjects: subjectGrades(document?.subjects),
     reward: exercise?.reward || "",
     awaitingApproval: phase === "awaiting_approval",
     denied: phase === "denied",
@@ -124,6 +139,25 @@ export function buildChildView(
     expired: Boolean(document?.expired) || phase === "expired",
     idle: phase === "idle",
   };
+}
+
+/**
+ * The subject grades of the document, as the card shows them.
+ *
+ * The average is the number the card shows; the effect belongs to the run
+ * that improved it (a better grade than the one before).
+ */
+export function subjectGrades(
+  subjects: Record<string, DashboardSubject> | undefined,
+): SubjectGrade[] {
+  return Object.entries(subjects ?? {})
+    .map(([subject, one]) => ({
+      subject,
+      grade: one.grade,
+      lastGrade: typeof one.last_grade === "number" ? one.last_grade : undefined,
+      improved: one.improved === true,
+    }))
+    .sort((a, b) => a.subject.localeCompare(b.subject));
 }
 
 /** The phase of the document, as the card knows it. */

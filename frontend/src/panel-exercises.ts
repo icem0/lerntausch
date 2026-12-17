@@ -1,10 +1,12 @@
 /**
- * The exercises page of the panel (v0.17.0): its state and its writes.
+ * The exercises page of the panel (v0.17.0, v0.20.0): its state and its writes.
  *
  * The parent makes an exercise on one form: its tasks (a filter or a fixed
- * list), how many are drawn (X) and how many have to be right (Y), the
- * children, the reward, and whether it starts again. The writes go through
- * the parent-only commands ``lerntausch/save_exercise``,
+ * list), how many are drawn (X), whether it starts again and whether a parent
+ * confirms each answer. **Who** gets it, **when**, **what for** and **which
+ * grade passes** live on the assignment (:mod:`./panel-assignments`).
+ *
+ * The writes go through the parent-only commands ``lerntausch/save_exercise``,
  * ``lerntausch/delete_exercise``, ``lerntausch/preview_exercise`` and
  * ``lerntausch/reset_exercise_run``; the panel reads the configuration again
  * afterwards. The markup lives in ``panel-exercises-view.ts``.
@@ -34,19 +36,12 @@ export interface ExerciseForm {
   filterSetIds: string[];
   filterLang: string;
   count: string;
-  required: string;
-  allChildren: boolean;
-  childIds: string[];
-  reward: string;
-  newReward: string;
   repeat: RepeatMode;
   retryMinutes: string;
   requireApproval: boolean;
   periodWeekday: string;
   periodDay: string;
   periodTime: string;
-  startDate: string;
-  endDate: string;
   /** The set picked to take its tasks over. */
   set: string;
 }
@@ -80,19 +75,12 @@ export function exerciseForm(item?: ExerciseItem): ExerciseForm {
     filterSetIds: item?.filterSetIds ?? [],
     filterLang: item?.filterLang ?? "",
     count: String(item?.count ?? 10),
-    required: String(item?.required ?? 7),
-    allChildren: item?.allChildren ?? true,
-    childIds: item?.childIds ?? [],
-    reward: item?.reward ?? "",
-    newReward: "",
     repeat: item?.repeat ?? "once",
     retryMinutes: String(item?.retryMinutes ?? 0),
     requireApproval: item?.requireApproval ?? false,
     periodWeekday: String(item?.periodWeekday ?? 0),
     periodDay: String(item?.periodDay ?? 1),
     periodTime: item?.periodTime ?? "00:00",
-    startDate: item?.startDate ?? "",
-    endDate: item?.endDate ?? "",
     set: "",
   };
 }
@@ -116,18 +104,12 @@ export function exerciseFields(form: ExerciseForm): Record<string, unknown> {
     filter_set_ids: form.filterSetIds,
     filter_lang: form.filterLang,
     count: whole(form.count),
-    required: whole(form.required),
-    all_children: form.allChildren,
-    child_ids: form.allChildren ? [] : form.childIds,
-    reward: form.newReward.trim() || form.reward,
     repeat: form.repeat,
     retry_minutes: whole(form.retryMinutes),
     require_approval: form.requireApproval,
     period_weekday: whole(form.periodWeekday),
     period_day: whole(form.periodDay) || 1,
     period_time: form.periodTime.trim() || "00:00",
-    start_date: form.startDate,
-    end_date: form.endDate,
   };
 }
 
@@ -140,7 +122,7 @@ export interface ExerciseContext {
 }
 
 /** The fields that change the state while typed, without a render. */
-const TYPED = ["name", "filterGrade", "filterTags", "count", "required", "newReward", "retryMinutes", "periodDay", "periodTime"];
+const TYPED = ["name", "filterGrade", "filterTags", "count", "retryMinutes", "periodDay", "periodTime"];
 
 /** The exercises page of one panel. */
 export class ExerciseEditor {
@@ -194,13 +176,11 @@ export class ExerciseEditor {
     if (typing) return;
     if (field === "task") this.patchForm({ taskIds: toggle(form.taskIds, target.dataset.task, checked) });
     else if (field === "filterSet") this.patchForm({ filterSetIds: toggle(form.filterSetIds, target.dataset.set, checked) });
-    else if (field === "child") this.patchForm({ childIds: toggle(form.childIds, target.dataset.child, checked) });
-    else if (field === "allChildren") this.patchForm({ allChildren: checked });
     else if (field === "enabled") this.patchForm({ enabled: checked });
     else if (field === "approval") this.patchForm({ requireApproval: value === "yes" });
     else if (field === "source") this.patchForm({ source: value === "tasks" ? "tasks" : "filter", set: "" });
     else if (field === "repeat") this.patchForm({ repeat: isRepeatMode(value) ? value : "once" });
-    else if (["filterSubject", "filterLang", "reward", "set", "periodWeekday", "startDate", "endDate"].includes(field)) {
+    else if (["filterSubject", "filterLang", "set", "periodWeekday"].includes(field)) {
       this.patchForm({ [field]: value } as Partial<ExerciseForm>);
     }
   }
@@ -230,7 +210,6 @@ export class ExerciseEditor {
   private check(form: ExerciseForm, strings: PanelStrings): string {
     if (!form.name.trim()) return strings.exNeedName;
     if (form.source === "tasks" && !form.taskIds.length) return strings.exNeedTasks;
-    if (!form.allChildren && !form.childIds.length) return strings.exNeedChild;
     return "";
   }
 

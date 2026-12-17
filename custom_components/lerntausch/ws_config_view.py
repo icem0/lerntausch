@@ -36,10 +36,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from .logic.assignments import assignment_to_subentry
 from .logic.catalog import catalog_topics_of
 from .logic.catalog_query import task_subject_of
-from .logic.exercise_runs import exercise_candidates, exercise_of, open_run
-from .logic.exercises import exercise_reaches, exercise_to_subentry
+from .logic.exercise_runs import assignment_of, exercise_candidates, exercise_of, open_run
+from .logic.exercises import exercise_to_subentry
+from .logic.grades import subject_grades
 from .logic.points import level_of
 from .logic.selector import offered_task_ids
 from .logic.task_sets import set_reaches, sets_of_task
@@ -76,27 +78,31 @@ def _runs_view(child: Child, state: State) -> list[dict[str, Any]]:
     records: list[dict[str, Any]] = []
     for run in reversed(runs[-20:]):
         exercise = exercise_of(state, run)
+        assignment = assignment_of(state, run)
         records.append(
             {
                 "run_id": run.run_id,
                 "exercise_id": run.exercise_id,
+                "assignment_id": run.assignment_id,
                 "name": exercise.name if exercise else run.exercise_id,
                 "status": run.status,
                 "current": current is not None and current.run_id == run.run_id,
-                "count": len(run.task_ids),
-                "required": exercise.required if exercise else 0,
+                "count": exercise.count if exercise else len(run.task_ids),
                 "right": len(run.right),
                 "wrong": len(run.wrong),
+                "grade": run.grade,
+                "pass_grade": assignment.pass_grade if assignment else None,
+                "subject": run.subject,
                 "started_at": run.started_at,
                 "finished_at": run.finished_at,
-                "reward": exercise.reward if exercise else "",
+                "reward": assignment.reward if assignment else "",
             }
         )
     return records
 
 
 def _exercise_view(state: State) -> list[dict[str, Any]]:
-    """Return every exercise with, per child it reaches, how many tasks it could draw."""
+    """Return every exercise with, per child, how many tasks it could draw."""
     return [
         {
             "exercise_id": exercise.exercise_id,
@@ -104,14 +110,23 @@ def _exercise_view(state: State) -> list[dict[str, Any]]:
             "available": {
                 child.child_id: len(exercise_candidates(state, exercise, child))
                 for child in state.children
-                if exercise_reaches(exercise, child.child_id)
             },
         }
         for exercise in state.exercises
     ]
 
 
-def _child_view(child: Child, state: State) -> dict[str, Any]:
+def _assignment_view(state: State) -> list[dict[str, Any]]:
+    """Return every assignment (v0.20.0): exercise, child, window, reward and grade."""
+    return [
+        {"assignment_id": one.assignment_id, **assignment_to_subentry(one)}
+        for one in state.assignments
+    ]
+
+
+def _child_view(
+    child: Child, state: State, grade_window: int | None = None
+) -> dict[str, Any]:
     """
     Return the record of one child, with the configured tasks the rotation offers it.
 
@@ -139,6 +154,7 @@ def _child_view(child: Child, state: State) -> dict[str, Any]:
         "points": child.points,
         "level": level.level,
         "day_streak": child.day_streak,
+        "subject_grades": subject_grades(state.exercise_runs, child.child_id, grade_window),
     }
 
 
@@ -254,6 +270,7 @@ def config_view(
     parents: Iterable[Parent] = (),
     repair_issues: Iterable[str] = (),
     approver_ids: Iterable[str] = (),
+    grade_window: int | None = None,
 ) -> dict[str, Any]:
     """
     Return the configuration document of one entry.
@@ -270,10 +287,11 @@ def config_view(
     picture of what the entry is set up to do, not of what happened today.
     """
     return {
-        "children": [_child_view(child, state) for child in state.children],
+        "children": [_child_view(child, state, grade_window) for child in state.children],
         "tasks": [_task_view(task, state.task_sets) for task in state.tasks],
         "task_sets": [_task_set_view(task_set) for task_set in state.task_sets],
         "exercises": _exercise_view(state),
+        "assignments": _assignment_view(state),
         "rules": [_rule_view(rule) for rule in state.rules],
         "rewards": [_reward_view(reward) for reward in rewards],
         "choreops_links": [_link_view(link) for link in choreops_links],

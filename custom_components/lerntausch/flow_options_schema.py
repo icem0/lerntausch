@@ -60,6 +60,8 @@ from .logic.options_knobs import (
     BADGES_ENABLED_KEY,
     BONUS_FIRST_TRY_KEY,
     DAILY_GOAL_KEY,
+    DEFAULT_GRADE_WINDOW,
+    GRADE_WINDOW_KEY,
     MAX_DAILY_GOAL,
     MAX_POINTS,
     POINTS_PER_CORRECT_KEY,
@@ -169,6 +171,13 @@ OPTIONS_SCHEMA = probatio.Schema(
             DAILY_GOAL_KEY,
             default=3,
         ): number_selector(1, MAX_DAILY_GOAL),
+        # How many finished runs the subject grade (Fach-Note) averages. It is a
+        # **text** field, so it can be left empty -- and an empty field means
+        # "all runs" (the number 0).
+        probatio.Required(
+            GRADE_WINDOW_KEY,
+            default=str(DEFAULT_GRADE_WINDOW),
+        ): text_selector(),
     }
 )
 
@@ -223,6 +232,10 @@ def options_data_from_form(user_input: Mapping[str, Any]) -> dict[str, object]:
             # :mod:`custom_components.lerntausch.logic.options` canonicalises
             # what the user wrote.
             data[key] = optional_text(user_input[key])
+        elif key == GRADE_WINDOW_KEY:
+            # An empty field means "all runs" (0).
+            value = optional_int(user_input[key], key)
+            data[key] = 0 if value is None else value
         else:
             value = optional_int(user_input[key], key)
             if value is None:
@@ -247,6 +260,9 @@ def options_form_values(options: object) -> dict[str, object]:
             # A multiple selection is suggested as a **list** -- core refuses a
             # string for it ("Value should be a list").
             suggested[key] = list(value) if isinstance(value, (list, tuple)) else []
+        elif key == GRADE_WINDOW_KEY:
+            # A **text** field: 0 ("all runs") is shown as an empty field.
+            suggested[key] = "" if value == 0 else str(value)
         elif switch_of(key) is not None or key in _SWITCH_KEYS:
             # A switch is suggested as a real ``bool``, so the browser shows the
             # switch the entry has today.

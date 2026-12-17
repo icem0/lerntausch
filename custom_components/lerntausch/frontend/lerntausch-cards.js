@@ -1,6 +1,6 @@
 /*! LernTausch dashboard module -- built from frontend/src by tsup.
- * Version 0.20.0: the integration registers it as
- * /lerntausch/frontend/lerntausch-cards.js?v=0.20.0, and that query is the
+ * Version 0.21.0: the integration registers it as
+ * /lerntausch/frontend/lerntausch-cards.js?v=0.21.0, and that query is the
  * cache handle, since the file is served with long-lived cache headers. */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -25,7 +25,7 @@ var __spreadProps = (a3, b3) => __defProps(a3, __getOwnPropDescs(b3));
 // src/card-model.ts
 var CARD_TYPE = "lerntausch-cards";
 var DOMAIN = "lerntausch";
-var MODULE_VERSION = "0.20.0";
+var MODULE_VERSION = "0.21.0";
 function escapeHtml(value) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
@@ -91,6 +91,10 @@ var DE = {
   exercise: "\xDCbung",
   exerciseProgress: "geschafft",
   reward: "Belohnung",
+  grades: "Noten",
+  noGrades: "Noch keine abgeschlossene \xDCbung: es gibt noch keine Note.",
+  grade: "Note",
+  gradeImproved: "Besser geworden!",
   approvals: "Offene Freigaben",
   noApprovals: "Alles freigegeben \u2013 nichts wartet auf dich.",
   approve: "Freigeben",
@@ -145,6 +149,10 @@ var EN = {
   exercise: "Exercise",
   exerciseProgress: "done",
   reward: "Reward",
+  grades: "Grades",
+  noGrades: "No finished exercise yet: there is no grade.",
+  grade: "Grade",
+  gradeImproved: "You got better!",
   approvals: "Open approvals",
   noApprovals: "Everything approved \u2013 nothing waits for you.",
   approve: "Approve",
@@ -224,6 +232,10 @@ var STRING_NAMES = {
   exercise: "exercise",
   exerciseProgress: "exercise_progress",
   reward: "reward",
+  grades: "grades",
+  noGrades: "no_grades",
+  grade: "grade",
+  gradeImproved: "grade_improved",
   approvals: "approvals",
   noApprovals: "no_approvals",
   approve: "approve",
@@ -424,8 +436,8 @@ var LernTauschProgressFeature = class extends HTMLElement {
       root.innerHTML = "";
       return;
     }
-    const text5 = textFor(this._language(), this._overrides);
-    root.innerHTML = renderProgress(facts, text5.strings, text5.phases, this._language());
+    const text6 = textFor(this._language(), this._overrides);
+    root.innerHTML = renderProgress(facts, text6.strings, text6.phases, this._language());
   }
 };
 
@@ -516,24 +528,24 @@ function isOurs(hass, entityId) {
 function statusEntityOf(hass, entityId) {
   var _a6, _b2;
   if (!isOurs(hass, entityId)) return void 0;
-  const status4 = statusEntities(hass);
-  if (status4.includes(entityId)) return entityId;
+  const status5 = statusEntities(hass);
+  if (status5.includes(entityId)) return entityId;
   const deviceId = (_b2 = (_a6 = hass == null ? void 0 : hass.entities) == null ? void 0 : _a6[entityId]) == null ? void 0 : _b2.device_id;
   if (!deviceId) return void 0;
-  return status4.find((candidate) => {
+  return status5.find((candidate) => {
     var _a7, _b3;
     return ((_b3 = (_a7 = hass == null ? void 0 : hass.entities) == null ? void 0 : _a7[candidate]) == null ? void 0 : _b3.device_id) === deviceId;
   });
 }
 function childCardSuggestion(hass, entityId, cardType) {
   var _a6, _b2, _c;
-  const status4 = statusEntityOf(hass, entityId);
-  if (!status4) return null;
-  const deviceId = (_b2 = (_a6 = hass == null ? void 0 : hass.entities) == null ? void 0 : _a6[status4]) == null ? void 0 : _b2.device_id;
+  const status5 = statusEntityOf(hass, entityId);
+  if (!status5) return null;
+  const deviceId = (_b2 = (_a6 = hass == null ? void 0 : hass.entities) == null ? void 0 : _a6[status5]) == null ? void 0 : _b2.device_id;
   const device = deviceId ? (_c = hass == null ? void 0 : hass.devices) == null ? void 0 : _c[deviceId] : void 0;
   const name = (device == null ? void 0 : device.name_by_user) || (device == null ? void 0 : device.name) || void 0;
   const label = name || void 0;
-  const config = { type: `custom:${cardType}`, child_entity: status4 };
+  const config = { type: `custom:${cardType}`, child_entity: status5 };
   return [label ? { label, config } : { config }];
 }
 function parentCardSuggestion(hass, entityId, cardType) {
@@ -1134,6 +1146,47 @@ o4 == null ? void 0 : o4({ LitElement: i4 });
 var _a5;
 ((_a5 = s3.litElementVersions) != null ? _a5 : s3.litElementVersions = []).push("4.2.2");
 
+// src/card-subject.ts
+var SUBJECTS = {
+  de: {
+    math: "Mathematik",
+    vocabulary: "Vokabular",
+    geography: "Erdkunde",
+    science: "Naturkunde",
+    grammar: "Grammatik",
+    history: "Historie",
+    german: "Deutsch",
+    english: "Englisch",
+    french: "Franz\xF6sisch",
+    latin: "Latein",
+    spanish: "Spanisch",
+    biology: "Biologie",
+    physics: "Physik",
+    chemistry: "Chemie"
+  },
+  en: {
+    math: "Mathematics",
+    vocabulary: "Vocabulary",
+    geography: "Geography",
+    science: "Science",
+    grammar: "Grammar",
+    history: "History",
+    german: "German",
+    english: "English",
+    french: "French",
+    latin: "Latin",
+    spanish: "Spanish",
+    biology: "Biology",
+    physics: "Physics",
+    chemistry: "Chemistry"
+  }
+};
+function subjectLabel(key, language2) {
+  var _a6;
+  const german = (language2 || "en").toLowerCase().startsWith("de");
+  return (_a6 = SUBJECTS[german ? "de" : "en"][key]) != null ? _a6 : key;
+}
+
 // src/ui/theme.ts
 var tokens = i`
   :host {
@@ -1598,6 +1651,7 @@ function buildChildView(document2, phases, language2, now = /* @__PURE__ */ new 
     today: (_g = document2 == null ? void 0 : document2.today) != null ? _g : 0,
     goal: (_h = document2 == null ? void 0 : document2.goal) != null ? _h : 0,
     exercise,
+    subjects: subjectGrades(document2 == null ? void 0 : document2.subjects),
     reward: (exercise == null ? void 0 : exercise.reward) || "",
     awaitingApproval: phase === "awaiting_approval",
     denied: phase === "denied",
@@ -1611,6 +1665,14 @@ function buildChildView(document2, phases, language2, now = /* @__PURE__ */ new 
     expired: Boolean(document2 == null ? void 0 : document2.expired) || phase === "expired",
     idle: phase === "idle"
   };
+}
+function subjectGrades(subjects) {
+  return Object.entries(subjects != null ? subjects : {}).map(([subject, one]) => ({
+    subject,
+    grade: one.grade,
+    lastGrade: typeof one.last_grade === "number" ? one.last_grade : void 0,
+    improved: one.improved === true
+  })).sort((a3, b3) => a3.subject.localeCompare(b3.subject));
 }
 function phaseOf(document2) {
   const phase = document2 == null ? void 0 : document2.phase;
@@ -1903,6 +1965,43 @@ var cardStyles = i`
       font-size: 0.9rem;
     }
 
+    .grades {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .grade {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--lt-surface-alt);
+      color: var(--lt-text);
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .grade.improved {
+      background: color-mix(in srgb, var(--lt-success) 22%, var(--lt-surface));
+      color: var(--lt-success);
+      animation: lt-grade-glow 1.6s ease-in-out infinite alternate;
+    }
+
+    .grades-empty {
+      font-size: 0.9rem;
+    }
+
+    @keyframes lt-grade-glow {
+      from {
+        box-shadow: 0 0 0 0 color-mix(in srgb, var(--lt-success) 45%, transparent);
+      }
+      to {
+        box-shadow: 0 0 12px 3px color-mix(in srgb, var(--lt-success) 45%, transparent);
+      }
+    }
+
     .badges {
       display: flex;
       flex-wrap: wrap;
@@ -2058,6 +2157,7 @@ var LernTauschChildCard = class extends LernTauschElement {
           ${this._renderTask(view)}
           ${this._renderState(view)}
           ${this._renderExercise(view)}
+          ${this._renderGrades(view)}
           ${this._renderBadges(view)}
           ${this._renderFeedback()}
         </div>
@@ -2090,7 +2190,7 @@ var LernTauschChildCard = class extends LernTauschElement {
   /** The bar towards the next level. */
   _renderProgress(view) {
     const { strings } = this.text;
-    const percent2 = Math.round(view.levelProgress * 100);
+    const percent = Math.round(view.levelProgress * 100);
     return b2`
       <div class="progress">
         <div
@@ -2098,10 +2198,10 @@ var LernTauschChildCard = class extends LernTauschElement {
           role="progressbar"
           aria-valuemin="0"
           aria-valuemax="100"
-          aria-valuenow=${percent2}
+          aria-valuenow=${percent}
           aria-label=${strings.level}
         >
-          <div class="fill" style="width: ${percent2}%"></div>
+          <div class="fill" style="width: ${percent}%"></div>
         </div>
         <div class="progress-note">
           ${view.levelNeeded > 0 ? b2`${view.levelInto} / ${view.levelNeeded} ${strings.points}` : b2`${strings.level} ${view.level}`}
@@ -2228,7 +2328,7 @@ var LernTauschChildCard = class extends LernTauschElement {
     const { strings } = this.text;
     const exercise = view.exercise;
     if (!exercise) return b2``;
-    const percent2 = exercise.count ? Math.round(100 * exercise.right / exercise.count) : 0;
+    const percent = exercise.count ? Math.round(100 * exercise.right / exercise.count) : 0;
     return b2`
       <div class="exercise">
         <div class="row">
@@ -2236,13 +2336,39 @@ var LernTauschChildCard = class extends LernTauschElement {
           <span class="exercise-name">${exercise.name}</span>
           <span class="spacer"></span>
           <span class="exercise-count"
-            >${exercise.right}/${exercise.required} ${strings.exerciseProgress}</span
+            >${exercise.grade !== null && exercise.grade !== void 0 ? `${strings.grade} ${exercise.grade}` : `${exercise.right}/${exercise.count} ${strings.exerciseProgress}`}</span
           >
         </div>
         <div class="bar small">
-          <div class="fill" style="width: ${percent2}%"></div>
+          <div class="fill" style="width: ${percent}%"></div>
         </div>
         ${view.reward ? b2`<div class="reward">${strings.reward}: ${view.reward}</div>` : A}
+      </div>
+    `;
+  }
+  /**
+   * The subject grades of the child (v0.20.0).
+   *
+   * Every subject the child has finished a run in gets its **average** grade;
+   * a subject whose last run was better than the one before glows -- that is
+   * the effect the parent asked for.
+   */
+  _renderGrades(view) {
+    const { strings } = this.text;
+    if (!view.subjects.length) {
+      return b2`<div class="muted grades-empty">${strings.noGrades}</div>`;
+    }
+    return b2`
+      <div class="grades" role="list" aria-label=${strings.grades}>
+        ${view.subjects.map(
+      (one) => b2`
+            <span class="grade ${one.improved ? "improved" : ""}" role="listitem">
+              <span>${subjectLabel(one.subject, this.language())}</span>
+              <span>${strings.grade} ${one.grade.toFixed(2)}</span>
+              ${one.improved ? b2`<span aria-label=${strings.gradeImproved}>✨</span>` : A}
+            </span>
+          `
+    )}
       </div>
     `;
   }
@@ -2465,6 +2591,7 @@ function childRow(child, phases, week) {
     locked: Boolean(child.locked),
     lockedUntil: child.locked_until,
     exercise: child.exercise,
+    subjects: subjectGrades(child.subjects),
     week: week[child.child_id || ""] || []
   };
 }
@@ -2796,18 +2923,22 @@ var LernTauschParentCard = class extends LernTauschElement {
           <span class="phase ${child.locked ? "locked" : ""}">${child.phaseLabel}</span>
           ${child.goal > 0 ? b2`<span>${strings.today}: ${child.today}/${child.goal}</span>` : A}
           ${child.exercise ? b2`<span
-                >${child.exercise.name}: ${child.exercise.right}/${child.exercise.required}
-                ${strings.exerciseProgress}</span
+                >${child.exercise.name}: ${child.exercise.grade !== null && child.exercise.grade !== void 0 ? `${strings.grade} ${child.exercise.grade}` : `${child.exercise.right}/${child.exercise.count} ${strings.exerciseProgress}`}</span
               >` : A}
+          ${child.subjects.map(
+      (one) => b2`<span
+              >${subjectLabel(one.subject, this.language())}: ${one.grade.toFixed(2)}</span
+            >`
+    )}
         </div>
         ${child.week.length ? b2`
               <div class="week" aria-label=${strings.week}>
                 ${child.week.map(
-      (count2) => b2`
+      (count3) => b2`
                     <span
-                      class="day ${count2 ? "" : "empty"}"
-                      style="--lt-day: ${Math.round(100 * count2 / max)}%"
-                      title=${String(count2)}
+                      class="day ${count3 ? "" : "empty"}"
+                      style="--lt-day: ${Math.round(100 * count3 / max)}%"
+                      title=${String(count3)}
                     ></span>
                   `
     )}
@@ -2933,10 +3064,66 @@ var e5 = class extends i5 {
 e5.directiveName = "unsafeHTML", e5.resultType = 1;
 var o5 = e4(e5);
 
+// src/panel-assignments-model.ts
+function text2(value) {
+  return typeof value === "string" ? value.trim() : "";
+}
+function count(value, fallback = 0) {
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+}
+function item(one) {
+  return {
+    id: text2(one.assignment_id),
+    exerciseId: text2(one.exercise_id),
+    childId: text2(one.child_id),
+    reward: text2(one.reward),
+    passGrade: count(one.pass_grade, 4),
+    startDate: text2(one.start_date),
+    endDate: text2(one.end_date),
+    enabled: one.enabled !== false
+  };
+}
+function resolveAssignmentPage(document2) {
+  var _a6;
+  const items = (Array.isArray(document2 == null ? void 0 : document2.assignments) ? document2.assignments : []).map(item);
+  const exercises = (Array.isArray(document2 == null ? void 0 : document2.exercises) ? document2.exercises : []).map((one) => ({
+    id: text2(one.exercise_id),
+    name: text2(one.name) || text2(one.exercise_id)
+  }));
+  const children = (Array.isArray(document2 == null ? void 0 : document2.children) ? document2.children : []).map((one) => ({
+    id: text2(one.child_id),
+    name: text2(one.name) || text2(one.child_id)
+  }));
+  const grades = {};
+  for (const child of Array.isArray(document2 == null ? void 0 : document2.children) ? document2.children : []) {
+    const id = text2(child.child_id);
+    const own = (_a6 = child.subject_grades) != null ? _a6 : {};
+    grades[id] = Object.entries(own).map(([subject, value]) => ({
+      subject,
+      grade: count(value)
+    }));
+  }
+  return {
+    items,
+    exercises,
+    children,
+    rewards: (Array.isArray(document2 == null ? void 0 : document2.reward_defs) ? document2.reward_defs : []).map((one) => text2(one)).filter((one) => one !== ""),
+    grades
+  };
+}
+function exerciseName(page, exerciseId) {
+  var _a6, _b2;
+  return (_b2 = (_a6 = page.exercises.find((one) => one.id === exerciseId)) == null ? void 0 : _a6.name) != null ? _b2 : exerciseId;
+}
+function childName(page, childId) {
+  var _a6, _b2;
+  return (_b2 = (_a6 = page.children.find((one) => one.id === childId)) == null ? void 0 : _a6.name) != null ? _b2 : childId;
+}
+
 // src/panel-sets-model.ts
 function ids(value) {
   if (!Array.isArray(value)) return [];
-  return value.map((item2) => typeof item2 === "string" ? item2.trim() : "").filter((item2) => item2 !== "");
+  return value.map((item3) => typeof item3 === "string" ? item3.trim() : "").filter((item3) => item3 !== "");
 }
 function taskSetRow(set) {
   const id = typeof set.set_id === "string" ? set.set_id.trim() : "";
@@ -2961,51 +3148,14 @@ function orphanIds(taskIds, sets) {
 }
 
 // src/panel-labels.ts
-var SUBJECTS = {
-  de: {
-    math: "Mathematik",
-    vocabulary: "Vokabular",
-    geography: "Erdkunde",
-    science: "Naturkunde",
-    grammar: "Grammatik",
-    history: "Historie",
-    german: "Deutsch",
-    english: "Englisch",
-    french: "Franz\xF6sisch",
-    latin: "Latein",
-    spanish: "Spanisch",
-    biology: "Biologie",
-    physics: "Physik",
-    chemistry: "Chemie"
-  },
-  en: {
-    math: "Mathematics",
-    vocabulary: "Vocabulary",
-    geography: "Geography",
-    science: "Science",
-    grammar: "Grammar",
-    history: "History",
-    german: "German",
-    english: "English",
-    french: "French",
-    latin: "Latin",
-    spanish: "Spanish",
-    biology: "Biology",
-    physics: "Physics",
-    chemistry: "Chemistry"
-  }
-};
-function lang(language2) {
-  return (language2 || "en").toLowerCase().startsWith("de") ? "de" : "en";
-}
 function fill(template, values) {
   return template.replace(
     /%(\w+)%/g,
     (match, name) => name in values ? String(values[name]) : match
   );
 }
-function subjectLabel(key, language2, labels) {
-  return (labels == null ? void 0 : labels("catalog_subject", key)) || (labels == null ? void 0 : labels("task_subject", key)) || SUBJECTS[lang(language2)][key] || key;
+function subjectLabel2(key, language2, labels) {
+  return (labels == null ? void 0 : labels("catalog_subject", key)) || (labels == null ? void 0 : labels("task_subject", key)) || subjectLabel(key, language2);
 }
 function languageLabel(code, language2) {
   try {
@@ -3030,58 +3180,71 @@ function kindLabel(kind, strings) {
 var CMD_SAVE_REWARD = "lerntausch/save_reward";
 var CMD_DELETE_REWARD = "lerntausch/delete_reward";
 var CMD_SAVE_CHOREOPS_CHILD = "lerntausch/save_choreops_child";
-function text2(value) {
+function text3(value) {
   return typeof value === "string" ? value.trim() : "";
 }
 function names(value) {
-  return Array.isArray(value) ? value.map(text2).filter((one) => one !== "") : [];
+  return Array.isArray(value) ? value.map(text3).filter((one) => one !== "") : [];
 }
 function resolveRewardPage(document2) {
-  var _a6, _b2, _c, _d, _e, _f, _g;
+  var _a6, _b2, _c, _d, _e, _f, _g, _h;
   const choreops = (_a6 = document2 == null ? void 0 : document2.choreops) != null ? _a6 : {};
   const instances = (Array.isArray(choreops.entries) ? choreops.entries : []).map((one) => ({
-    id: text2(one.entry_id),
-    title: text2(one.title) || text2(one.entry_id),
+    id: text3(one.entry_id),
+    title: text3(one.title) || text3(one.entry_id),
     users: names(one.users),
     rewards: names(one.rewards)
   }));
   const choreopsRewards = new Map(
-    ((_b2 = document2 == null ? void 0 : document2.choreops_rewards) != null ? _b2 : []).map((one) => [text2(one.privilege), one])
+    ((_b2 = document2 == null ? void 0 : document2.choreops_rewards) != null ? _b2 : []).map((one) => [text3(one.privilege), one])
   );
-  const devices = new Map(((_c = document2 == null ? void 0 : document2.rewards) != null ? _c : []).map((one) => [text2(one.privilege), one]));
+  const devices = new Map(((_c = document2 == null ? void 0 : document2.rewards) != null ? _c : []).map((one) => [text3(one.privilege), one]));
   const privileges = [
     ...names(document2 == null ? void 0 : document2.reward_defs),
-    ...((_d = document2 == null ? void 0 : document2.rules) != null ? _d : []).map((rule) => text2(rule.privilege))
+    ...((_d = document2 == null ? void 0 : document2.rules) != null ? _d : []).map((rule) => text3(rule.privilege))
   ].filter((one, index, all) => one !== "" && all.indexOf(one) === index);
   const exercises = (_e = document2 == null ? void 0 : document2.exercises) != null ? _e : [];
+  const assignments = (_f = document2 == null ? void 0 : document2.assignments) != null ? _f : [];
+  const enabled = new Set(
+    exercises.filter((one) => one.enabled !== false).map((one) => text3(one.exercise_id))
+  );
   const items = privileges.map((privilege) => {
     const booked = choreopsRewards.get(privilege);
     const device = devices.get(privilege);
     const cost = booked == null ? void 0 : booked.cost_override;
     return {
       privilege,
-      exercises: exercises.filter((one) => text2(one.reward) === privilege).map((one) => text2(one.name)),
-      choreopsReward: text2(booked == null ? void 0 : booked.reward_name),
-      choreopsEntry: text2(booked == null ? void 0 : booked.choreops_entry_id),
+      exercises: [
+        ...new Set(
+          assignments.filter((one) => text3(one.reward) === privilege).map(
+            (one) => {
+              var _a7;
+              return text3((_a7 = exercises.find((two) => text3(two.exercise_id) === text3(one.exercise_id))) == null ? void 0 : _a7.name);
+            }
+          ).filter((one) => one !== "")
+        )
+      ],
+      choreopsReward: text3(booked == null ? void 0 : booked.reward_name),
+      choreopsEntry: text3(booked == null ? void 0 : booked.choreops_entry_id),
       cost: typeof cost === "number" ? String(cost) : "",
-      device: device ? `${text2(device.entity_id)} (${text2(device.action)})` : ""
+      device: device ? `${text3(device.entity_id)} (${text3(device.action)})` : ""
     };
   });
-  const links = new Map(((_f = document2 == null ? void 0 : document2.choreops_links) != null ? _f : []).map((one) => [text2(one.child_id), one]));
-  const children = ((_g = document2 == null ? void 0 : document2.children) != null ? _g : []).map((child) => {
-    const id = text2(child.child_id);
+  const links = new Map(((_g = document2 == null ? void 0 : document2.choreops_links) != null ? _g : []).map((one) => [text3(one.child_id), one]));
+  const children = ((_h = document2 == null ? void 0 : document2.children) != null ? _h : []).map((child) => {
+    const id = text3(child.child_id);
     const link = links.get(id);
     return {
       childId: id,
-      name: text2(child.name) || id,
-      entry: text2(link == null ? void 0 : link.choreops_entry_id),
-      user: text2(link == null ? void 0 : link.user_name)
+      name: text3(child.name) || id,
+      entry: text3(link == null ? void 0 : link.choreops_entry_id),
+      user: text3(link == null ? void 0 : link.user_name)
     };
   });
-  const booking = new Set(items.filter((item2) => item2.choreopsReward).map((item2) => item2.privilege));
+  const booking = new Set(items.filter((item3) => item3.choreopsReward).map((item3) => item3.privilege));
   const bookingChildren = children.map((child) => child.childId).filter(
-    (id) => exercises.some(
-      (one) => one.enabled !== false && booking.has(text2(one.reward)) && (one.all_children === true || names(one.child_ids).includes(id))
+    (id) => assignments.some(
+      (one) => enabled.has(text3(one.exercise_id)) && booking.has(text3(one.reward)) && text3(one.child_id) === id
     )
   );
   return {
@@ -3133,10 +3296,10 @@ var RewardEditor = class {
         error: void 0
       });
     } else if (action === "r-edit") {
-      const item2 = page.items.find((one) => one.privilege === privilege);
-      if (!item2) return;
-      const entry = item2.choreopsEntry || (page.instances.length === 1 ? page.instances[0].id : "");
-      const { privilege: name, choreopsReward, cost } = item2;
+      const item3 = page.items.find((one) => one.privilege === privilege);
+      if (!item3) return;
+      const entry = item3.choreopsEntry || (page.instances.length === 1 ? page.instances[0].id : "");
+      const { privilege: name, choreopsReward, cost } = item3;
       this.set({ form: { existing: true, privilege: name, choreopsReward, cost, choreopsEntry: entry }, message: void 0, error: void 0 });
     } else if (action === "r-cancel") this.set({ form: void 0, confirmDelete: void 0 });
     else if (action === "r-save") void this.save(ctx);
@@ -3234,72 +3397,67 @@ var REPEAT_MODES = ["once", "again", "daily", "weekly", "monthly"];
 function isRepeatMode(value) {
   return typeof value === "string" && REPEAT_MODES.includes(value);
 }
-function text3(value) {
+function text4(value) {
   return typeof value === "string" ? value.trim() : "";
 }
-function count(value, fallback = 0) {
+function count2(value, fallback = 0) {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
 }
 function texts(value) {
-  return Array.isArray(value) ? value.map(text3).filter((one) => one !== "") : [];
+  return Array.isArray(value) ? value.map(text4).filter((one) => one !== "") : [];
 }
-function item(exercise) {
+function item2(exercise) {
   var _a6;
   const available = {};
-  for (const [child, number] of Object.entries((_a6 = exercise.available) != null ? _a6 : {})) available[child] = count(number);
+  for (const [child, number] of Object.entries((_a6 = exercise.available) != null ? _a6 : {})) available[child] = count2(number);
   const grade = exercise.filter_grade;
   return {
-    id: text3(exercise.exercise_id),
-    name: text3(exercise.name) || text3(exercise.exercise_id),
+    id: text4(exercise.exercise_id),
+    name: text4(exercise.name) || text4(exercise.exercise_id),
     enabled: exercise.enabled !== false,
     source: exercise.source === "tasks" ? "tasks" : "filter",
     taskIds: texts(exercise.task_ids),
-    filterSubject: text3(exercise.filter_subject),
+    filterSubject: text4(exercise.filter_subject),
     filterGrade: typeof grade === "number" ? String(grade) : "",
     filterTags: texts(exercise.filter_tags),
     filterSetIds: texts(exercise.filter_set_ids),
-    filterLang: text3(exercise.filter_lang),
-    count: count(exercise.count, 10),
-    required: count(exercise.required, 7),
-    allChildren: exercise.all_children !== false,
-    childIds: texts(exercise.child_ids),
-    reward: text3(exercise.reward),
+    filterLang: text4(exercise.filter_lang),
+    count: count2(exercise.count, 10),
     repeat: isRepeatMode(exercise.repeat) ? exercise.repeat : "once",
-    retryMinutes: count(exercise.retry_minutes),
+    retryMinutes: count2(exercise.retry_minutes),
     requireApproval: exercise.require_approval === true,
-    periodWeekday: count(exercise.period_weekday),
-    periodDay: count(exercise.period_day, 1),
-    periodTime: text3(exercise.period_time) || "00:00",
-    startDate: text3(exercise.start_date),
-    endDate: text3(exercise.end_date),
+    periodWeekday: count2(exercise.period_weekday),
+    periodDay: count2(exercise.period_day, 1),
+    periodTime: text4(exercise.period_time) || "00:00",
     available
   };
 }
 function run(one) {
+  const grade = one.grade;
+  const passGrade = one.pass_grade;
   return {
-    exerciseId: text3(one.exercise_id),
-    name: text3(one.name) || text3(one.exercise_id),
-    status: text3(one.status) || "open",
+    exerciseId: text4(one.exercise_id),
+    name: text4(one.name) || text4(one.exercise_id),
+    status: text4(one.status) || "open",
     current: one.current === true,
-    count: count(one.count),
-    required: count(one.required),
-    right: count(one.right),
-    wrong: count(one.wrong),
-    startedAt: text3(one.started_at),
-    finishedAt: text3(one.finished_at)
+    count: count2(one.count),
+    right: count2(one.right),
+    wrong: count2(one.wrong),
+    grade: typeof grade === "number" ? grade : void 0,
+    passGrade: typeof passGrade === "number" ? passGrade : void 0,
+    subject: text4(one.subject),
+    startedAt: text4(one.started_at),
+    finishedAt: text4(one.finished_at)
   };
 }
 function resolveExercisePage(document2) {
-  const items = (Array.isArray(document2 == null ? void 0 : document2.exercises) ? document2.exercises : []).map(item);
+  const items = (Array.isArray(document2 == null ? void 0 : document2.exercises) ? document2.exercises : []).map(item2);
   const children = (Array.isArray(document2 == null ? void 0 : document2.children) ? document2.children : []).map((child) => ({
-    id: text3(child.child_id),
-    name: text3(child.name) || text3(child.child_id),
+    id: text4(child.child_id),
+    name: text4(child.name) || text4(child.child_id),
     runs: (Array.isArray(child.runs) ? child.runs : []).map(run)
   }));
-  return { items, children, rewards: texts(document2 == null ? void 0 : document2.reward_defs) };
-}
-function reaches(item2, childId) {
-  return item2.allChildren || item2.childIds.includes(childId);
+  return { items, children };
 }
 function periodic(mode) {
   return mode === "daily" || mode === "weekly" || mode === "monthly";
@@ -3310,16 +3468,10 @@ function history2(child, exerciseId) {
 function latestRun(child, exerciseId) {
   return child.runs.find((one) => one.exerciseId === exerciseId);
 }
-function stillNeeded(row) {
-  return Math.max(0, row.required - row.right);
-}
-function percent(required, total) {
-  return total > 0 ? Math.round(required / total * 100) : 0;
-}
 
 // src/panel-model.ts
 var PANEL_TYPE = "lerntausch-panel";
-function text4(value) {
+function text5(value) {
   if (typeof value !== "string") return "";
   return value.trim();
 }
@@ -3332,14 +3484,14 @@ function list(value) {
 }
 function childRow2(child) {
   var _a6;
-  const id = text4(child.child_id);
+  const id = text5(child.child_id);
   return {
     id,
-    name: text4(child.name) || id,
-    account: text4(child.ha_user_id),
+    name: text5(child.name) || id,
+    account: text5(child.ha_user_id),
     grade: optionalNumber(child.grade),
     birthYear: optionalNumber(child.birth_year),
-    schoolType: text4(child.school_type) || void 0,
+    schoolType: text5(child.school_type) || void 0,
     taskIds: ids(child.task_ids),
     setTaskIds: ids((_a6 = child.set_task_ids) != null ? _a6 : child.task_ids),
     exceptions: ids(child.exceptions),
@@ -3351,16 +3503,16 @@ function childRow2(child) {
 }
 function taskRow(task, privileges) {
   var _a6;
-  const id = text4(task.task_id);
+  const id = text5(task.task_id);
   return {
     id,
-    question: text4(task.question),
-    kind: text4(task.kind),
+    question: text5(task.question),
+    kind: text5(task.kind),
     grade: optionalNumber(task.grade),
-    subject: text4(task.subject),
-    tags: list(task.tags).map((tag) => text4(tag)).filter((tag) => tag !== ""),
-    lang: text4(task.lang),
-    image: text4(task.image),
+    subject: text5(task.subject),
+    tags: list(task.tags).map((tag) => text5(tag)).filter((tag) => tag !== ""),
+    lang: text5(task.lang),
+    image: text5(task.image),
     privileges: (_a6 = privileges.get(id)) != null ? _a6 : [],
     sets: ids(task.sets)
   };
@@ -3368,11 +3520,11 @@ function taskRow(task, privileges) {
 function ruleRow(rule, questions) {
   const ids2 = Array.isArray(rule.task_ids) ? rule.task_ids : [];
   return {
-    id: text4(rule.rule_id),
-    privilege: text4(rule.privilege),
+    id: text5(rule.rule_id),
+    privilege: text5(rule.privilege),
     tasks: ids2.map((id) => {
       var _a6;
-      return (_a6 = questions.get(text4(id))) != null ? _a6 : text4(id);
+      return (_a6 = questions.get(text5(id))) != null ? _a6 : text5(id);
     }),
     maxAttempts: optionalNumber(rule.max_attempts),
     expiryMinutes: optionalNumber(rule.expiry_minutes),
@@ -3382,36 +3534,36 @@ function ruleRow(rule, questions) {
 }
 function rewardRow(reward) {
   return {
-    privilege: text4(reward.privilege),
-    entity: text4(reward.entity_id),
-    action: text4(reward.action),
-    value: text4(reward.value),
-    revert: text4(reward.revert_action)
+    privilege: text5(reward.privilege),
+    entity: text5(reward.entity_id),
+    action: text5(reward.action),
+    value: text5(reward.value),
+    revert: text5(reward.revert_action)
   };
 }
 function linkRow(link) {
   const cost = optionalNumber(link.cost_override);
   return {
-    child: text4(link.child_id),
-    privilege: text4(link.privilege),
-    user: text4(link.user_name),
-    reward: text4(link.reward_name),
+    child: text5(link.child_id),
+    privilege: text5(link.privilege),
+    user: text5(link.user_name),
+    reward: text5(link.reward_name),
     cost: cost === void 0 ? "" : String(cost),
-    bonus: text4(link.bonus_name)
+    bonus: text5(link.bonus_name)
   };
 }
 function choreopsRewardRow(reward) {
   const cost = optionalNumber(reward.cost_override);
   return {
-    privilege: text4(reward.privilege),
-    reward: text4(reward.reward_name),
+    privilege: text5(reward.privilege),
+    reward: text5(reward.reward_name),
     cost: cost === void 0 ? "" : String(cost)
   };
 }
 function parentRow(parent) {
   return {
-    account: text4(parent.ha_user_id),
-    notify: text4(parent.notify_service),
+    account: text5(parent.ha_user_id),
+    notify: text5(parent.notify_service),
     notifyEnabled: parent.notify_enabled === true,
     ownView: parent.own_view === true
   };
@@ -3423,14 +3575,14 @@ function resolvePanel(document2) {
   const rules = list(document2 == null ? void 0 : document2.rules);
   const questions = /* @__PURE__ */ new Map();
   for (const task of tasks) {
-    const id = text4(task.task_id);
-    if (id) questions.set(id, text4(task.question));
+    const id = text5(task.task_id);
+    if (id) questions.set(id, text5(task.question));
   }
   const privileges = /* @__PURE__ */ new Map();
   for (const rule of rules) {
-    const privilege = text4(rule.privilege);
+    const privilege = text5(rule.privilege);
     for (const id of list(rule.task_ids)) {
-      const key = text4(id);
+      const key = text5(id);
       const known = (_a6 = privileges.get(key)) != null ? _a6 : [];
       if (privilege && !known.includes(privilege)) known.push(privilege);
       privileges.set(key, known);
@@ -3451,10 +3603,11 @@ function resolvePanel(document2) {
       choreopsRewardRow
     ),
     parents: list(document2 == null ? void 0 : document2.parents).map(parentRow),
-    approvers: list(document2 == null ? void 0 : document2.approvers).map((id) => text4(id)).filter((id) => id !== ""),
-    repairIssues: issues.map((issue) => text4(issue)).filter((issue) => issue !== ""),
+    approvers: list(document2 == null ? void 0 : document2.approvers).map((id) => text5(id)).filter((id) => id !== ""),
+    repairIssues: issues.map((issue) => text5(issue)).filter((issue) => issue !== ""),
     rewardPage: resolveRewardPage(document2),
-    exercisePage: resolveExercisePage(document2)
+    exercisePage: resolveExercisePage(document2),
+    assignmentPage: resolveAssignmentPage(document2)
   };
 }
 
@@ -3636,8 +3789,8 @@ var EXERCISES_DE = {
   tabExercises: "\xDCbungen",
   exHowTitle: "So funktionieren \xDCbungen",
   exHowTasks: "Eine \xDCbung legt fest, welche Aufgaben dein Kind bekommt: alle, die zu einem Filter passen (z. B. Fach Mathematik), oder eine feste Liste.",
-  exHowQuota: "Daraus zieht LernTausch X Aufgaben. Es z\xE4hlt nur der erste Versuch. Sind mindestens Y richtig, ist die \xDCbung bestanden und es gibt die Belohnung.",
-  exHowOnly: "Sobald es eine \xDCbung gibt, bekommt dein Kind nur noch Aufgaben aus seinen \xDCbungen, eine nach der anderen. Abgelaufene Aufgaben z\xE4hlen nicht als falsch.",
+  exHowNote: "Daraus zieht LernTausch X Aufgaben pro Runde. Es z\xE4hlt nur der erste Versuch. Am Ende steht eine Note von 1 bis 6; ob die \xDCbung bestanden ist, entscheidet die Zuteilung.",
+  exHowOnly: "Dein Kind bekommt nur Aufgaben aus den \xDCbungen, die ihm zugeteilt sind. Abgelaufene Aufgaben z\xE4hlen nicht als falsch.",
   exListTitle: "\xDCbungen",
   exNone: "Noch keine \xDCbung. Lege eine an.",
   exNew: "Neue \xDCbung",
@@ -3645,7 +3798,7 @@ var EXERCISES_DE = {
   exSave: "Speichern",
   exCancel: "Abbrechen",
   exDelete: "L\xF6schen",
-  exDeleteConfirm: "\xDCbung \u201E%name%\u201C l\xF6schen? Ihr Fortschritt geht verloren, Aufgaben und Belohnung bleiben.",
+  exDeleteConfirm: "\xDCbung \u201E%name%\u201C l\xF6schen? Ihre Fortschritt geht verloren, die Aufgaben bleiben.",
   exSaved: "\xDCbung \u201E%name%\u201C gespeichert.",
   exDeleted: "\xDCbung gel\xF6scht.",
   exName: "Name der \xDCbung",
@@ -3664,14 +3817,6 @@ var EXERCISES_DE = {
   exTakeSet: "\xDCbernehmen",
   exClearTasks: "Alle abw\xE4hlen",
   exCount: "Anzahl Aufgaben (X)",
-  exRequired: "Davon richtig (Y)",
-  exQuota: "%required% von %count% richtig (%percent% %)",
-  exFor: "F\xFCr",
-  exAllChildren: "Alle Kinder",
-  exReward: "Belohnung",
-  exRewardNone: "keine",
-  exRewardNew: "oder neue Belohnung",
-  exRewardHint: "Eine neue Belohnung wird beim Speichern angelegt. Mit ChoreOps verkn\xFCpfst du sie unter \u201EBelohnungen\u201C.",
   exRepeat: "Wiederholen",
   exRepeatOnce: "Einmal: nach dem Bestehen ist Schluss",
   exRepeatAgain: "Immer wieder: nach dem Bestehen startet die n\xE4chste Runde",
@@ -3686,14 +3831,13 @@ var EXERCISES_DE = {
   exShort: "Zu wenig Aufgaben f\xFCr %name%: %available% passen, %count% werden gebraucht. F\xFCr dieses Kind startet die \xDCbung erst, wenn es genug gibt.",
   exNeedName: "Gib der \xDCbung einen Namen.",
   exNeedTasks: "W\xE4hle mindestens eine Aufgabe.",
-  exNeedChild: "W\xE4hle mindestens ein Kind.",
-  exProgress: "%name%: %done% von %count% erledigt, %right% richtig, braucht noch %needed%",
-  exPassed: "%name%: bestanden (%right% von %count% richtig)",
-  exFailed: "%name%: nicht bestanden (%right% von %count% richtig)",
+  exProgress: "%name%: %done% von %count% erledigt, %right% richtig",
+  exPassed: "%name%: bestanden (Note %grade%, %right% von %count% richtig)",
+  exFailed: "%name%: nicht bestanden (Note %grade%, %right% von %count% richtig)",
   exNotStarted: "%name%: noch nicht begonnen",
   exReset: "Neu starten",
   exResetDone: "\xDCbung f\xFCr %name% zur\xFCckgesetzt.",
-  exGoal: "Ziel",
+  exGoal: "Umfang",
   exProgressTitle: "Stand",
   exFixedTasks: "%count% feste Aufgaben",
   exFilterAll: "alle zugewiesenen Aufgaben",
@@ -3705,28 +3849,23 @@ var EXERCISES_DE = {
   exPeriodTime: "um (HH:MM)",
   exPeriodHint: "Pro Zeitraum kann die \xDCbung einmal bestanden werden. Eine nicht fertige Runde verf\xE4llt am Ende des Zeitraums: sie z\xE4hlt nicht als \u201Enicht bestanden\u201C, und es startet eine neue.",
   exWeekdays: "Montag,Dienstag,Mittwoch,Donnerstag,Freitag,Samstag,Sonntag",
-  exStartDate: "Ab",
-  exEndDate: "Bis",
-  exDatesHint: "Leer: ohne Begrenzung. Au\xDFerhalb dieser Tage bekommt dein Kind die \xDCbung nicht.",
   exPeriodDaily: "t\xE4glich ab %time%",
   exPeriodWeekly: "w\xF6chentlich ab %day% %time%",
   exPeriodMonthly: "monatlich ab dem %day%. um %time%",
-  exFrom: "ab %date%",
-  exUntil: "bis %date%",
-  exExpired: "%name%: letzte Runde verfallen (%right% von %count% richtig)",
+  exExpired: "%name%: letzte Runde verfallen (Note %grade%)",
   exHistory: "Verlauf",
   exHistoryNone: "Noch keine abgeschlossene Runde.",
   exRunPassed: "bestanden",
   exRunFailed: "nicht bestanden",
   exRunExpired: "verfallen",
-  exHistoryLine: "%date% \xB7 %name%: %status% (%right% von %count% richtig)"
+  exHistoryLine: "%date% \xB7 %name%: %status% (Note %grade%)"
 };
 var EXERCISES_EN = {
   tabExercises: "Exercises",
   exHowTitle: "How exercises work",
   exHowTasks: "An exercise says which tasks your child gets: all that match a filter (e.g. the subject mathematics), or a fixed list.",
-  exHowQuota: "LernTausch draws X tasks from them. Only the first try counts. With at least Y right the exercise is passed and the reward is given.",
-  exHowOnly: "As soon as there is an exercise, your child only gets tasks of its exercises, one after the other. Expired tasks do not count as wrong.",
+  exHowNote: "LernTausch draws X tasks per round from them. Only the first try counts. At the end there is a grade from 1 to 6; the assignment says which grade passes.",
+  exHowOnly: "Your child only gets tasks of the exercises that are assigned to them. Expired tasks do not count as wrong.",
   exListTitle: "Exercises",
   exNone: "No exercise yet. Create one.",
   exNew: "New exercise",
@@ -3734,7 +3873,7 @@ var EXERCISES_EN = {
   exSave: "Save",
   exCancel: "Cancel",
   exDelete: "Delete",
-  exDeleteConfirm: "Delete the exercise \u201C%name%\u201D? Its progress is lost, the tasks and the reward stay.",
+  exDeleteConfirm: "Delete the exercise \u201C%name%\u201D? Its progress is lost, the tasks stay.",
   exSaved: "Exercise \u201C%name%\u201D saved.",
   exDeleted: "Exercise deleted.",
   exName: "Name of the exercise",
@@ -3753,14 +3892,6 @@ var EXERCISES_EN = {
   exTakeSet: "Take",
   exClearTasks: "Clear",
   exCount: "Number of tasks (X)",
-  exRequired: "Of them right (Y)",
-  exQuota: "%required% of %count% right (%percent% %)",
-  exFor: "For",
-  exAllChildren: "All children",
-  exReward: "Reward",
-  exRewardNone: "none",
-  exRewardNew: "or a new reward",
-  exRewardHint: "A new reward is created on saving. Connect it with ChoreOps under \u201CRewards\u201D.",
   exRepeat: "Repeat",
   exRepeatOnce: "Once: it ends when passed",
   exRepeatAgain: "Again and again: a passed round starts the next one",
@@ -3775,14 +3906,13 @@ var EXERCISES_EN = {
   exShort: "Too few tasks for %name%: %available% match, %count% are needed. The exercise starts for this child once there are enough.",
   exNeedName: "Give the exercise a name.",
   exNeedTasks: "Choose at least one task.",
-  exNeedChild: "Choose at least one child.",
-  exProgress: "%name%: %done% of %count% done, %right% right, needs %needed% more",
-  exPassed: "%name%: passed (%right% of %count% right)",
-  exFailed: "%name%: not passed (%right% of %count% right)",
+  exProgress: "%name%: %done% of %count% done, %right% right",
+  exPassed: "%name%: passed (grade %grade%, %right% of %count% right)",
+  exFailed: "%name%: not passed (grade %grade%, %right% of %count% right)",
   exNotStarted: "%name%: not started yet",
   exReset: "Restart",
   exResetDone: "Exercise reset for %name%.",
-  exGoal: "Goal",
+  exGoal: "Scope",
   exProgressTitle: "Progress",
   exFixedTasks: "%count% fixed tasks",
   exFilterAll: "all assigned tasks",
@@ -3794,27 +3924,107 @@ var EXERCISES_EN = {
   exPeriodTime: "at (HH:MM)",
   exPeriodHint: "The exercise can be passed once per period. An unfinished round expires at the end of the period: it does not count as \u201Cnot passed\u201D, and a new one starts.",
   exWeekdays: "Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday",
-  exStartDate: "From",
-  exEndDate: "Until",
-  exDatesHint: "Empty: no limit. Outside these days your child does not get the exercise.",
   exPeriodDaily: "daily from %time%",
   exPeriodWeekly: "weekly from %day% %time%",
   exPeriodMonthly: "monthly from day %day% at %time%",
-  exFrom: "from %date%",
-  exUntil: "until %date%",
-  exExpired: "%name%: last round expired (%right% of %count% right)",
+  exExpired: "%name%: last round expired (grade %grade%)",
   exHistory: "History",
   exHistoryNone: "No finished round yet.",
   exRunPassed: "passed",
   exRunFailed: "not passed",
   exRunExpired: "expired",
-  exHistoryLine: "%date% \xB7 %name%: %status% (%right% of %count% right)"
+  exHistoryLine: "%date% \xB7 %name%: %status% (grade %grade%)"
 };
 function snake3(field) {
   return field.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 }
 var EXERCISE_STRING_NAMES = Object.keys(EXERCISES_EN).reduce(
   (names2, field) => __spreadProps(__spreadValues({}, names2), { [field]: snake3(field) }),
+  {}
+);
+
+// src/panel-strings-assignments.ts
+var ASSIGNMENTS_DE = {
+  tabAssignments: "Zuteilungen",
+  asHowTitle: "So funktionieren Zuteilungen",
+  asHowText: "Eine Zuteilung sagt, wer welche \xDCbung bekommt: f\xFCr wie lange, wof\xFCr und ab welcher Note die \xDCbung bestanden ist. Ohne Zuteilung bekommt ein Kind keine \xDCbung.",
+  asListTitle: "Zuteilungen",
+  asNone: "Noch keine Zuteilung. Lege eine an.",
+  asNew: "Neue Zuteilung",
+  asEdit: "Bearbeiten",
+  asSave: "Speichern",
+  asCancel: "Abbrechen",
+  asDelete: "L\xF6schen",
+  asDeleteConfirm: "Zuteilung \u201E%name%\u201C l\xF6schen? Die \xDCbung selbst bleibt.",
+  asSaved: "Zuteilung \u201E%name%\u201C gespeichert.",
+  asDeleted: "Zuteilung gel\xF6scht.",
+  asExercise: "\xDCbung",
+  asChild: "Kind",
+  asReward: "Belohnung",
+  asRewardNone: "keine",
+  asRewardNew: "oder neue Belohnung",
+  asRewardHint: "Eine neue Belohnung wird beim Speichern angelegt. Mit ChoreOps verkn\xFCpfst du sie unter \u201EBelohnungen\u201C.",
+  asPassGrade: "Bestanden ab Note",
+  asPassGradeHint: "Die Note 1 ist die beste, die Note 6 die schlechteste. Bestanden ist, wenn die Note der \xDCbung gleich oder besser ist.",
+  asStartDate: "Ab",
+  asEndDate: "Bis",
+  asDatesHint: "Leer: ohne Begrenzung. Au\xDFerhalb dieser Tage bekommt dein Kind die \xDCbung nicht.",
+  asEnabled: "Aktiv",
+  asPaused: "pausiert",
+  asWindow: "Zeitraum",
+  asNoWindow: "ohne Begrenzung",
+  asNeedExercise: "W\xE4hle eine \xDCbung.",
+  asNeedChild: "W\xE4hle ein Kind.",
+  asGrades: "Noten",
+  asGradeHint: "Die Fach-Note ist der Durchschnitt der letzten abgeschlossenen \xDCbungss\xE4tze.",
+  asSubject: "Fach",
+  asFrom: "ab %date%",
+  asUntil: "bis %date%",
+  asNoGrades: "Noch keine abgeschlossene \xDCbung: es gibt noch keine Note."
+};
+var ASSIGNMENTS_EN = {
+  tabAssignments: "Assignments",
+  asHowTitle: "How assignments work",
+  asHowText: "An assignment says who gets which exercise: for how long, what for and from which grade the exercise is passed. Without an assignment a child gets no exercise.",
+  asListTitle: "Assignments",
+  asNone: "No assignment yet. Create one.",
+  asNew: "New assignment",
+  asEdit: "Edit",
+  asSave: "Save",
+  asCancel: "Cancel",
+  asDelete: "Delete",
+  asDeleteConfirm: "Delete the assignment \u201C%name%\u201D? The exercise itself stays.",
+  asSaved: "Assignment \u201C%name%\u201D saved.",
+  asDeleted: "Assignment deleted.",
+  asExercise: "Exercise",
+  asChild: "Child",
+  asReward: "Reward",
+  asRewardNone: "none",
+  asRewardNew: "or a new reward",
+  asRewardHint: "A new reward is created on saving. Connect it with ChoreOps under \u201CRewards\u201D.",
+  asPassGrade: "Passed from grade",
+  asPassGradeHint: "Grade 1 is the best, grade 6 the worst. The exercise is passed when its grade is equal or better.",
+  asStartDate: "From",
+  asEndDate: "Until",
+  asDatesHint: "Empty: no limit. Outside these days your child does not get the exercise.",
+  asEnabled: "Active",
+  asNeedExercise: "Choose an exercise.",
+  asNeedChild: "Choose a child.",
+  asPaused: "paused",
+  asWindow: "Period",
+  asNoWindow: "without limit",
+  asGrades: "Grades",
+  asGradeHint: "The subject grade is the average of the last finished exercise rounds.",
+  asSubject: "Subject",
+  asFrom: "from %date%",
+  asUntil: "until %date%",
+  asNoGrades: "No finished exercise yet: there is no grade."
+};
+function snake4(field) {
+  return field.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+}
+var ASSIGNMENT_STRING_NAMES = Object.keys(ASSIGNMENTS_EN).reduce(
+  (names2, field) => __spreadProps(__spreadValues({}, names2), { [field]: snake4(field) }),
   {}
 );
 
@@ -3941,11 +4151,11 @@ var TASK_SETS_EN = {
   shownFor: "Saved for %name%.",
   planSaved: "Saved."
 };
-function snake4(field) {
+function snake5(field) {
   return field.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 }
 var TASK_SET_STRING_NAMES = Object.keys(TASK_SETS_EN).reduce(
-  (names2, field) => __spreadProps(__spreadValues({}, names2), { [field]: snake4(field) }),
+  (names2, field) => __spreadProps(__spreadValues({}, names2), { [field]: snake5(field) }),
   {}
 );
 
@@ -4008,11 +4218,11 @@ var TASK_TOOLS_EN = {
   solution: "Solution",
   kindCloze: "Gap text"
 };
-function snake5(field) {
+function snake6(field) {
   return field.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 }
 var TASK_TOOL_STRING_NAMES = Object.keys(TASK_TOOLS_EN).reduce(
-  (names2, field) => __spreadProps(__spreadValues({}, names2), { [field]: snake5(field) }),
+  (names2, field) => __spreadProps(__spreadValues({}, names2), { [field]: snake6(field) }),
   {}
 );
 
@@ -4023,7 +4233,7 @@ var PANEL_BLOCK = "panel";
 function panelKey(name) {
   return `component.${PANEL_DOMAIN}.${PANEL_CATEGORY}.${PANEL_BLOCK}.options.${name}`;
 }
-var PANEL_STRING_NAMES = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, TASK_TOOL_STRING_NAMES), TASK_SET_STRING_NAMES), REWARD_STRING_NAMES), EXERCISE_STRING_NAMES), NOTE_STRING_NAMES), {
+var PANEL_STRING_NAMES = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, TASK_TOOL_STRING_NAMES), TASK_SET_STRING_NAMES), REWARD_STRING_NAMES), EXERCISE_STRING_NAMES), ASSIGNMENT_STRING_NAMES), NOTE_STRING_NAMES), {
   heading: "heading",
   reload: "reload",
   hint: "hint",
@@ -4368,8 +4578,8 @@ function noteHtml(note, strings, names2) {
     fill(strings.noteTechnical, { detail: note })
   )}</div>`;
 }
-function emptyRow(columns, text5) {
-  return `<tr><td colspan="${columns}" class="muted">${escapeHtml(text5)}</td></tr>`;
+function emptyRow(columns, text6) {
+  return `<tr><td colspan="${columns}" class="muted">${escapeHtml(text6)}</td></tr>`;
 }
 
 // src/panel-exercises.ts
@@ -4380,33 +4590,26 @@ var CMD_RESET_EXERCISE_RUN = "lerntausch/reset_exercise_run";
 function emptyExercises() {
   return { busy: false };
 }
-function exerciseForm(item2) {
-  var _a6, _b2, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w;
+function exerciseForm(item3) {
+  var _a6, _b2, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q;
   return {
-    id: (_a6 = item2 == null ? void 0 : item2.id) != null ? _a6 : "",
-    name: (_b2 = item2 == null ? void 0 : item2.name) != null ? _b2 : "",
-    enabled: (_c = item2 == null ? void 0 : item2.enabled) != null ? _c : true,
-    source: (_d = item2 == null ? void 0 : item2.source) != null ? _d : "filter",
-    taskIds: (_e = item2 == null ? void 0 : item2.taskIds) != null ? _e : [],
-    filterSubject: (_f = item2 == null ? void 0 : item2.filterSubject) != null ? _f : "",
-    filterGrade: (_g = item2 == null ? void 0 : item2.filterGrade) != null ? _g : "",
-    filterTags: ((_h = item2 == null ? void 0 : item2.filterTags) != null ? _h : []).join(", "),
-    filterSetIds: (_i = item2 == null ? void 0 : item2.filterSetIds) != null ? _i : [],
-    filterLang: (_j = item2 == null ? void 0 : item2.filterLang) != null ? _j : "",
-    count: String((_k = item2 == null ? void 0 : item2.count) != null ? _k : 10),
-    required: String((_l = item2 == null ? void 0 : item2.required) != null ? _l : 7),
-    allChildren: (_m = item2 == null ? void 0 : item2.allChildren) != null ? _m : true,
-    childIds: (_n = item2 == null ? void 0 : item2.childIds) != null ? _n : [],
-    reward: (_o = item2 == null ? void 0 : item2.reward) != null ? _o : "",
-    newReward: "",
-    repeat: (_p = item2 == null ? void 0 : item2.repeat) != null ? _p : "once",
-    retryMinutes: String((_q = item2 == null ? void 0 : item2.retryMinutes) != null ? _q : 0),
-    requireApproval: (_r = item2 == null ? void 0 : item2.requireApproval) != null ? _r : false,
-    periodWeekday: String((_s = item2 == null ? void 0 : item2.periodWeekday) != null ? _s : 0),
-    periodDay: String((_t = item2 == null ? void 0 : item2.periodDay) != null ? _t : 1),
-    periodTime: (_u = item2 == null ? void 0 : item2.periodTime) != null ? _u : "00:00",
-    startDate: (_v = item2 == null ? void 0 : item2.startDate) != null ? _v : "",
-    endDate: (_w = item2 == null ? void 0 : item2.endDate) != null ? _w : "",
+    id: (_a6 = item3 == null ? void 0 : item3.id) != null ? _a6 : "",
+    name: (_b2 = item3 == null ? void 0 : item3.name) != null ? _b2 : "",
+    enabled: (_c = item3 == null ? void 0 : item3.enabled) != null ? _c : true,
+    source: (_d = item3 == null ? void 0 : item3.source) != null ? _d : "filter",
+    taskIds: (_e = item3 == null ? void 0 : item3.taskIds) != null ? _e : [],
+    filterSubject: (_f = item3 == null ? void 0 : item3.filterSubject) != null ? _f : "",
+    filterGrade: (_g = item3 == null ? void 0 : item3.filterGrade) != null ? _g : "",
+    filterTags: ((_h = item3 == null ? void 0 : item3.filterTags) != null ? _h : []).join(", "),
+    filterSetIds: (_i = item3 == null ? void 0 : item3.filterSetIds) != null ? _i : [],
+    filterLang: (_j = item3 == null ? void 0 : item3.filterLang) != null ? _j : "",
+    count: String((_k = item3 == null ? void 0 : item3.count) != null ? _k : 10),
+    repeat: (_l = item3 == null ? void 0 : item3.repeat) != null ? _l : "once",
+    retryMinutes: String((_m = item3 == null ? void 0 : item3.retryMinutes) != null ? _m : 0),
+    requireApproval: (_n = item3 == null ? void 0 : item3.requireApproval) != null ? _n : false,
+    periodWeekday: String((_o = item3 == null ? void 0 : item3.periodWeekday) != null ? _o : 0),
+    periodDay: String((_p = item3 == null ? void 0 : item3.periodDay) != null ? _p : 1),
+    periodTime: (_q = item3 == null ? void 0 : item3.periodTime) != null ? _q : "00:00",
     set: ""
   };
 }
@@ -4427,21 +4630,15 @@ function exerciseFields(form) {
     filter_set_ids: form.filterSetIds,
     filter_lang: form.filterLang,
     count: whole(form.count),
-    required: whole(form.required),
-    all_children: form.allChildren,
-    child_ids: form.allChildren ? [] : form.childIds,
-    reward: form.newReward.trim() || form.reward,
     repeat: form.repeat,
     retry_minutes: whole(form.retryMinutes),
     require_approval: form.requireApproval,
     period_weekday: whole(form.periodWeekday),
     period_day: whole(form.periodDay) || 1,
-    period_time: form.periodTime.trim() || "00:00",
-    start_date: form.startDate,
-    end_date: form.endDate
+    period_time: form.periodTime.trim() || "00:00"
   };
 }
-var TYPED = ["name", "filterGrade", "filterTags", "count", "required", "newReward", "retryMinutes", "periodDay", "periodTime"];
+var TYPED = ["name", "filterGrade", "filterTags", "count", "retryMinutes", "periodDay", "periodTime"];
 var ExerciseEditor = class {
   constructor(render, changed) {
     this.render = render;
@@ -4465,8 +4662,8 @@ var ExerciseEditor = class {
     const fresh = { message: void 0, error: void 0, preview: void 0 };
     if (action === "x-new") this.set(__spreadValues({ form: exerciseForm() }, fresh));
     else if (action === "x-edit") {
-      const item2 = ctx.resolution.exercisePage.items.find((one) => one.id === id);
-      if (item2) this.set(__spreadValues({ form: exerciseForm(item2) }, fresh));
+      const item3 = ctx.resolution.exercisePage.items.find((one) => one.id === id);
+      if (item3) this.set(__spreadValues({ form: exerciseForm(item3) }, fresh));
     } else if (action === "x-cancel") this.set({ form: void 0, confirmDelete: void 0, preview: void 0 });
     else if (action === "x-take-set") this.takeSet(ctx);
     else if (action === "x-clear") this.patchForm({ taskIds: [] });
@@ -4490,13 +4687,11 @@ var ExerciseEditor = class {
     if (typing) return;
     if (field === "task") this.patchForm({ taskIds: toggle(form.taskIds, target2.dataset.task, checked) });
     else if (field === "filterSet") this.patchForm({ filterSetIds: toggle(form.filterSetIds, target2.dataset.set, checked) });
-    else if (field === "child") this.patchForm({ childIds: toggle(form.childIds, target2.dataset.child, checked) });
-    else if (field === "allChildren") this.patchForm({ allChildren: checked });
     else if (field === "enabled") this.patchForm({ enabled: checked });
     else if (field === "approval") this.patchForm({ requireApproval: value === "yes" });
     else if (field === "source") this.patchForm({ source: value === "tasks" ? "tasks" : "filter", set: "" });
     else if (field === "repeat") this.patchForm({ repeat: isRepeatMode(value) ? value : "once" });
-    else if (["filterSubject", "filterLang", "reward", "set", "periodWeekday", "startDate", "endDate"].includes(field)) {
+    else if (["filterSubject", "filterLang", "set", "periodWeekday"].includes(field)) {
       this.patchForm({ [field]: value });
     }
   }
@@ -4524,7 +4719,6 @@ var ExerciseEditor = class {
   check(form, strings) {
     if (!form.name.trim()) return strings.exNeedName;
     if (form.source === "tasks" && !form.taskIds.length) return strings.exNeedTasks;
-    if (!form.allChildren && !form.childIds.length) return strings.exNeedChild;
     return "";
   }
   async save(ctx) {
@@ -4583,41 +4777,48 @@ function status(state) {
 function how(strings) {
   return `<section class="block">
       <h2>${esc(strings.exHowTitle)}</h2>
-      <ol class="list"><li>${esc(strings.exHowTasks)}</li><li>${esc(strings.exHowQuota)}</li><li>${esc(strings.exHowOnly)}</li></ol>
+      <ol class="list"><li>${esc(strings.exHowTasks)}</li><li>${esc(strings.exHowNote)}</li><li>${esc(strings.exHowOnly)}</li></ol>
     </section>`;
 }
-function source(item2, view) {
+function source(item3, view) {
   const { strings, resolution } = view;
-  if (item2.source === "tasks") return fill(strings.exFixedTasks, { count: item2.taskIds.length });
-  const sets = resolution.taskSets.filter((one) => item2.filterSetIds.includes(one.id)).map((one) => one.name);
+  if (item3.source === "tasks") return fill(strings.exFixedTasks, { count: item3.taskIds.length });
+  const sets = resolution.taskSets.filter((one) => item3.filterSetIds.includes(one.id)).map((one) => one.name);
   const parts = [
-    item2.filterSubject ? subjectLabel(item2.filterSubject, view.language, view.labels) : "",
-    item2.filterGrade ? `${strings.exGrade} ${item2.filterGrade}` : "",
-    item2.filterTags.join(", "),
+    item3.filterSubject ? subjectLabel2(item3.filterSubject, view.language, view.labels) : "",
+    item3.filterGrade ? `${strings.exGrade} ${item3.filterGrade}` : "",
+    item3.filterTags.join(", "),
     sets.join(", "),
-    item2.filterLang ? languageLabel(item2.filterLang, view.language) : ""
+    item3.filterLang ? languageLabel(item3.filterLang, view.language) : ""
   ].filter((one) => one !== "");
   return parts.length ? parts.join(" \xB7 ") : strings.exFilterAll;
 }
-function standing(item2, child, strings, busy) {
+function gradeOf(run2) {
+  return run2.grade === void 0 ? "" : String(run2.grade);
+}
+function standing(item3, child, strings, busy) {
   var _a6, _b2, _c;
-  const run2 = latestRun(child, item2.id);
+  const run2 = latestRun(child, item3.id);
   const values = run2 && {
     name: child.name,
     count: run2.count,
     right: run2.right,
     done: run2.right + run2.wrong,
-    needed: stillNeeded(run2)
+    grade: gradeOf(run2)
   };
   let line = fill(strings.exNotStarted, { name: child.name });
   if (run2 && values) {
-    const templates = { passed: strings.exPassed, failed: strings.exFailed, expired: strings.exExpired };
+    const templates = {
+      passed: strings.exPassed,
+      failed: strings.exFailed,
+      expired: strings.exExpired
+    };
     const template = (_a6 = templates[run2.status]) != null ? _a6 : strings.exProgress;
     line = fill(template, values);
   }
-  const reset = run2 && run2.status !== "passed" ? ` <button class="plain small" data-action="x-reset" data-exercise-id="${esc(item2.id)}" data-child="${esc(child.id)}"${busy ? " disabled" : ""}>${esc(strings.exReset)}</button>` : "";
-  const short = item2.enabled && ((_b2 = item2.available[child.id]) != null ? _b2 : item2.count) < item2.count ? `<div class="error small">${esc(
-    fill(strings.exShort, { name: child.name, available: (_c = item2.available[child.id]) != null ? _c : 0, count: item2.count })
+  const reset = run2 && run2.status !== "passed" ? ` <button class="plain small" data-action="x-reset" data-exercise-id="${esc(item3.id)}" data-child="${esc(child.id)}"${busy ? " disabled" : ""}>${esc(strings.exReset)}</button>` : "";
+  const short = item3.enabled && ((_b2 = item3.available[child.id]) != null ? _b2 : item3.count) < item3.count ? `<div class="error small">${esc(
+    fill(strings.exShort, { name: child.name, available: (_c = item3.available[child.id]) != null ? _c : 0, count: item3.count })
   )}</div>` : "";
   return `<div>${esc(line)}${reset}${short}</div>`;
 }
@@ -4628,24 +4829,20 @@ function when(value, language2, time = true) {
   if (time) Object.assign(options2, { hour: "2-digit", minute: "2-digit" });
   return moment.toLocaleString(language2 || "de", options2);
 }
-function schedule(item2, view) {
+function schedule(item3, view) {
   var _a6;
   const { strings } = view;
-  const day = (_a6 = strings.exWeekdays.split(",")[item2.periodWeekday]) != null ? _a6 : "";
+  const day = (_a6 = strings.exWeekdays.split(",")[item3.periodWeekday]) != null ? _a6 : "";
   const modes = {
     once: strings.exRepeatOnce,
     again: strings.exRepeatAgain,
-    daily: fill(strings.exPeriodDaily, { time: item2.periodTime }),
-    weekly: fill(strings.exPeriodWeekly, { day, time: item2.periodTime }),
-    monthly: fill(strings.exPeriodMonthly, { day: item2.periodDay, time: item2.periodTime })
+    daily: fill(strings.exPeriodDaily, { time: item3.periodTime }),
+    weekly: fill(strings.exPeriodWeekly, { day, time: item3.periodTime }),
+    monthly: fill(strings.exPeriodMonthly, { day: item3.periodDay, time: item3.periodTime })
   };
-  const dates = [
-    item2.startDate ? fill(strings.exFrom, { date: when(item2.startDate, view.language, false) }) : "",
-    item2.endDate ? fill(strings.exUntil, { date: when(item2.endDate, view.language, false) }) : ""
-  ].filter((one) => one !== "");
-  return [modes[item2.repeat], ...dates].join(", ");
+  return modes[item3.repeat];
 }
-function historyBlock(item2, children, view) {
+function historyBlock(item3, children, view) {
   const { strings } = view;
   const statuses = {
     passed: strings.exRunPassed,
@@ -4653,7 +4850,7 @@ function historyBlock(item2, children, view) {
     expired: strings.exRunExpired
   };
   const rows = [];
-  for (const child of children) for (const run2 of history2(child, item2.id)) rows.push({ child, run: run2 });
+  for (const child of children) for (const run2 of history2(child, item3.id)) rows.push({ child, run: run2 });
   rows.sort((a3, b3) => (b3.run.finishedAt || b3.run.startedAt).localeCompare(a3.run.finishedAt || a3.run.startedAt));
   const lines = rows.map(
     ({ child, run: run2 }) => {
@@ -4663,34 +4860,31 @@ function historyBlock(item2, children, view) {
           date: when(run2.finishedAt || run2.startedAt, view.language),
           name: child.name,
           status: (_a6 = statuses[run2.status]) != null ? _a6 : run2.status,
-          right: run2.right,
-          count: run2.count
+          grade: gradeOf(run2)
         })
       )}</li>`;
     }
   ).join("");
   return `<details class="small"><summary>${esc(strings.exHistory)}</summary>${lines ? `<ul class="list">${lines}</ul>` : `<p class="muted">${esc(strings.exHistoryNone)}</p>`}</details>`;
 }
-function itemRow(item2, page, view, state) {
+function itemRow(item3, page, view, state) {
   const { strings } = view;
-  const id = ` data-exercise-id="${esc(item2.id)}"`;
-  const children = page.children.filter((child) => reaches(item2, child.id));
-  const confirm = state.confirmDelete === item2.id ? `<tr><td colspan="5"><div class="confirm" role="alertdialog">${esc(
-    fill(strings.exDeleteConfirm, { name: item2.name })
+  const id = ` data-exercise-id="${esc(item3.id)}"`;
+  const assigned = new Set(
+    view.resolution.assignmentPage.items.filter((one) => one.exerciseId === item3.id).map((one) => one.childId)
+  );
+  const children = page.children.filter((child) => assigned.has(child.id));
+  const confirm = state.confirmDelete === item3.id ? `<tr><td colspan="5"><div class="confirm" role="alertdialog">${esc(
+    fill(strings.exDeleteConfirm, { name: item3.name })
   )} <button class="danger" data-action="x-delete-yes"${id}${state.busy ? " disabled" : ""}>${esc(
     strings.exDelete
   )}</button> <button class="plain small" data-action="x-cancel">${esc(strings.exCancel)}</button></div></td></tr>` : "";
-  const quota = fill(strings.exQuota, {
-    required: item2.required,
-    count: item2.count,
-    percent: percent(item2.required, item2.count)
-  });
-  const reward = item2.reward ? `<div class="muted small">${esc(strings.exReward)}: ${esc(item2.reward)}</div>` : "";
+  const scope = fill(strings.exFixedTasks, { count: item3.count });
   return `<tr>
-      <td><strong>${esc(item2.name)}</strong>${item2.enabled ? "" : ` <span class="chip">${esc(strings.exPaused)}</span>`}${reward}</td>
-      <td>${esc(source(item2, view))}</td>
-      <td>${esc(quota)}<div class="muted small">${esc(schedule(item2, view))}</div></td>
-      <td>${children.map((child) => standing(item2, child, strings, state.busy)).join("")}${historyBlock(item2, children, view)}</td>
+      <td><strong>${esc(item3.name)}</strong>${item3.enabled ? "" : ` <span class="chip">${esc(strings.exPaused)}</span>`}</td>
+      <td>${esc(source(item3, view))}</td>
+      <td>${esc(scope)}<div class="muted small">${esc(schedule(item3, view))}</div></td>
+      <td>${children.map((child) => standing(item3, child, strings, state.busy)).join("")}${historyBlock(item3, children, view)}</td>
       <td class="actions"><button class="plain small" data-action="x-edit"${id}>${esc(strings.exEdit)}</button><button class="plain small" data-action="x-delete"${id}>${esc(
     strings.exDelete
   )}</button></td>
@@ -4714,7 +4908,7 @@ function filterFields(form, view) {
       <label>${esc(strings.subject)}<select data-exercise="filterSubject">${choices(
     subjects,
     form.filterSubject,
-    (key) => subjectLabel(key, view.language, view.labels),
+    (key) => subjectLabel2(key, view.language, view.labels),
     strings.exAny
   )}</select></label>
       <label>${esc(strings.exGrade)}<input type="text" inputmode="numeric" data-exercise="filterGrade" value="${esc(form.filterGrade)}" placeholder="${esc(strings.exAny)}" style="min-width:60px"></label>
@@ -4742,15 +4936,6 @@ function taskFields(form, view) {
     <div class="toolbar">${sets}<button class="plain small" data-action="x-clear">${esc(strings.exClearTasks)}</button></div>
     <div class="task-pick">${boxes || `<span class="muted">${esc(strings.noTasks)}</span>`}</div>`;
 }
-function childFields(form, page, strings) {
-  const each = form.allChildren ? "" : page.children.map(
-    (child) => `<label class="check"><input type="checkbox" data-exercise="child" data-child="${esc(child.id)}"${form.childIds.includes(child.id) ? " checked" : ""}> ${esc(child.name)}</label>`
-  ).join(" ");
-  return `<div class="toolbar"><strong>${esc(strings.exFor)}</strong>
-      <label class="check"><input type="checkbox" data-exercise="allChildren"${form.allChildren ? " checked" : ""}> ${esc(
-    strings.exAllChildren
-  )}</label> ${each}</div>`;
-}
 function previewLine(state, page, strings) {
   if (!state.preview) return "";
   const lines = page.children.filter((child) => {
@@ -4777,8 +4962,6 @@ function editor(view, state) {
   if (!form) return "";
   const { strings } = view;
   const page = view.resolution.exercisePage;
-  const count2 = Number.parseInt(form.count, 10) || 0;
-  const required = Number.parseInt(form.required, 10) || 0;
   const option3 = (value, label, on) => `<option value="${value}"${on ? " selected" : ""}>${esc(label)}</option>`;
   return `<div class="set-editor">
       <h3>${esc(form.id ? strings.exEdit : strings.exNew)}</h3>
@@ -4792,15 +4975,7 @@ function editor(view, state) {
       ${form.source === "tasks" ? taskFields(form, view) : filterFields(form, view)}
       <div class="toolbar">
         <label>${esc(strings.exCount)}<input type="text" inputmode="numeric" data-exercise="count" value="${esc(form.count)}" style="min-width:60px"></label>
-        <label>${esc(strings.exRequired)}<input type="text" inputmode="numeric" data-exercise="required" value="${esc(form.required)}" style="min-width:60px"></label>
-        <span class="muted small">${esc(fill(strings.exQuota, { required, count: count2, percent: percent(required, count2) }))}</span>
       </div>
-      ${childFields(form, page, strings)}
-      <div class="toolbar">
-        <label>${esc(strings.exReward)}<select data-exercise="reward">${choices(page.rewards, form.reward, (name) => name, strings.exRewardNone)}</select></label>
-        <label>${esc(strings.exRewardNew)}<input type="text" maxlength="80" data-exercise="newReward" value="${esc(form.newReward)}"></label>
-      </div>
-      <p class="hint small">${esc(strings.exRewardHint)}</p>
       <div class="toolbar">
         <label>${esc(strings.exRepeat)}<select data-exercise="repeat">
           ${option3("once", strings.exRepeatOnce, form.repeat === "once")}${option3("again", strings.exRepeatAgain, form.repeat === "again")}
@@ -4811,11 +4986,6 @@ function editor(view, state) {
       </div>
       <p class="hint small">${esc(strings.exRetryHint)} ${esc(form.repeat === "once" ? strings.exRetryNever : "")}</p>
       ${periodFields(form, strings)}
-      <div class="toolbar">
-        <label>${esc(strings.exStartDate)}<input type="date" data-exercise="startDate" value="${esc(form.startDate)}"></label>
-        <label>${esc(strings.exEndDate)}<input type="date" data-exercise="endDate" value="${esc(form.endDate)}"></label>
-      </div>
-      <p class="hint small">${esc(strings.exDatesHint)}</p>
       <div class="toolbar"><label>${esc(strings.exApproval)}<select data-exercise="approval">
         ${option3("no", strings.exApprovalNo, !form.requireApproval)}${option3("yes", strings.exApprovalYes, form.requireApproval)}
       </select></label></div>
@@ -4835,7 +5005,7 @@ function renderExercisePage(view) {
   const table = page.items.length ? `<div class="scroll"><table>
         <thead><tr><th>${esc(strings.exName)}</th><th>${esc(strings.exSource)}</th><th>${esc(strings.exGoal)}</th>
           <th>${esc(strings.exProgressTitle)}</th><th></th></tr></thead>
-        <tbody>${page.items.map((item2) => itemRow(item2, page, view, state)).join("")}</tbody>
+        <tbody>${page.items.map((item3) => itemRow(item3, page, view, state)).join("")}</tbody>
       </table></div>` : `<p class="muted">${esc(strings.exNone)}</p>`;
   const create = state.form ? "" : `<div class="exchange-row"><button data-action="x-new">${esc(strings.exNew)}</button></div>`;
   return `${how(strings)}
@@ -4845,46 +5015,297 @@ function renderExercisePage(view) {
     </section>`;
 }
 
-// src/panel-rewards-view.ts
+// src/panel-assignments.ts
+var CMD_SAVE_ASSIGNMENT = "lerntausch/save_assignment";
+var CMD_DELETE_ASSIGNMENT = "lerntausch/delete_assignment";
+function emptyAssignments() {
+  return { busy: false };
+}
+function assignmentForm(item3) {
+  var _a6, _b2, _c, _d, _e, _f, _g, _h;
+  return {
+    id: (_a6 = item3 == null ? void 0 : item3.id) != null ? _a6 : "",
+    exerciseId: (_b2 = item3 == null ? void 0 : item3.exerciseId) != null ? _b2 : "",
+    childId: (_c = item3 == null ? void 0 : item3.childId) != null ? _c : "",
+    reward: (_d = item3 == null ? void 0 : item3.reward) != null ? _d : "",
+    newReward: "",
+    passGrade: String((_e = item3 == null ? void 0 : item3.passGrade) != null ? _e : 4),
+    startDate: (_f = item3 == null ? void 0 : item3.startDate) != null ? _f : "",
+    endDate: (_g = item3 == null ? void 0 : item3.endDate) != null ? _g : "",
+    enabled: (_h = item3 == null ? void 0 : item3.enabled) != null ? _h : true
+  };
+}
+function whole2(value) {
+  const number = Number.parseInt(value.trim(), 10);
+  return Number.isFinite(number) ? number : 0;
+}
+function assignmentFields(form) {
+  return {
+    exercise_id: form.exerciseId,
+    child_id: form.childId,
+    reward: form.newReward.trim() || form.reward,
+    pass_grade: whole2(form.passGrade),
+    start_date: form.startDate,
+    end_date: form.endDate,
+    enabled: form.enabled
+  };
+}
+var TYPED2 = ["newReward", "passGrade"];
+var AssignmentEditor = class {
+  constructor(render, changed) {
+    this.render = render;
+    this.changed = changed;
+    this.state = emptyAssignments();
+  }
+  set(patch) {
+    this.state = __spreadValues(__spreadValues({}, this.state), patch);
+    this.render();
+  }
+  patchForm(patch, render = true) {
+    const form = this.state.form;
+    if (!form) return;
+    if (render) this.set({ form: __spreadValues(__spreadValues({}, form), patch) });
+    else this.state = __spreadProps(__spreadValues({}, this.state), { form: __spreadValues(__spreadValues({}, form), patch) });
+  }
+  /** A button of the page. */
+  action(action, element, ctx) {
+    var _a6;
+    const id = (_a6 = element.dataset.assignmentId) != null ? _a6 : "";
+    const fresh = { message: void 0, error: void 0 };
+    if (action === "z-new") this.set(__spreadValues({ form: assignmentForm() }, fresh));
+    else if (action === "z-edit") {
+      const item3 = ctx.resolution.assignmentPage.items.find((one) => one.id === id);
+      if (item3) this.set(__spreadValues({ form: assignmentForm(item3) }, fresh));
+    } else if (action === "z-cancel") this.set({ form: void 0, confirmDelete: void 0 });
+    else if (action === "z-save") void this.save(ctx);
+    else if (action === "z-delete") this.set({ confirmDelete: id });
+    else if (action === "z-delete-yes") void this.remove(ctx, id);
+  }
+  /** A field of the page changed; ``typing`` is an input event of a text field. */
+  input(field, target2, typing) {
+    var _a6;
+    const value = String((_a6 = target2.value) != null ? _a6 : "");
+    const checked = target2.checked === true;
+    const form = this.state.form;
+    if (!form) return;
+    if (TYPED2.includes(field)) {
+      if (typing) this.patchForm({ [field]: value }, false);
+      return;
+    }
+    if (typing) return;
+    if (field === "enabled") this.patchForm({ enabled: checked });
+    else if (["exerciseId", "childId", "reward", "passGrade", "startDate", "endDate"].includes(field)) {
+      this.patchForm({ [field]: value });
+    }
+  }
+  async call(ctx, message) {
+    var _a6;
+    if (!ctx.hass) return void 0;
+    if (ctx.entryId) message.config_entry_id = ctx.entryId;
+    this.set({ busy: true, message: void 0, error: void 0 });
+    try {
+      return (_a6 = await ctx.hass.callWS(message)) != null ? _a6 : {};
+    } catch (error) {
+      this.set({ error: errorMessage(error) });
+      return void 0;
+    } finally {
+      this.state = __spreadProps(__spreadValues({}, this.state), { busy: false });
+    }
+  }
+  /** The refusal of an incomplete form, in words; empty when it is complete. */
+  check(form, strings) {
+    if (!form.exerciseId) return strings.asNeedExercise;
+    if (!form.childId) return strings.asNeedChild;
+    return "";
+  }
+  async save(ctx) {
+    var _a6, _b2;
+    const form = this.state.form;
+    if (!form) return;
+    const refusal = this.check(form, ctx.strings);
+    if (refusal) return this.set({ error: refusal });
+    const message = __spreadValues({
+      type: CMD_SAVE_ASSIGNMENT
+    }, assignmentFields(form));
+    if (form.id) message.assignment_id = form.id;
+    if (await this.call(ctx, message)) {
+      const name = (_b2 = (_a6 = ctx.resolution.assignmentPage.exercises.find((one) => one.id === form.exerciseId)) == null ? void 0 : _a6.name) != null ? _b2 : form.exerciseId;
+      this.set({ form: void 0, message: ctx.strings.asSaved.replace("%name%", name) });
+      this.changed();
+    }
+  }
+  async remove(ctx, id) {
+    if (await this.call(ctx, { type: CMD_DELETE_ASSIGNMENT, assignment_id: id })) {
+      this.set({ confirmDelete: void 0, form: void 0, message: ctx.strings.asDeleted });
+      this.changed();
+    }
+  }
+};
+
+// src/panel-assignments-view.ts
 function esc2(value) {
   return escapeHtml(value);
-}
-function options(values, selected, first) {
-  const head = first === void 0 ? "" : `<option value="">${esc2(first)}</option>`;
-  const all = selected && !values.includes(selected) ? [selected, ...values] : values;
-  return head + all.map((value) => `<option value="${esc2(value)}"${value === selected ? " selected" : ""}>${esc2(value)}</option>`).join("");
-}
-function instanceOf(page, id) {
-  var _a6;
-  return (_a6 = page.instances.find((one) => one.id === id)) != null ? _a6 : page.instances.length === 1 ? page.instances[0] : void 0;
 }
 function status2(state) {
   const message = state.message ? `<p class="ok" role="status">${esc2(state.message)}</p>` : "";
   const error = state.error ? `<pre class="error" role="alert">${esc2(state.error)}</pre>` : "";
   return message + error;
 }
-function how2(strings, page) {
-  const choreops = page.installed ? `<li>${esc2(strings.rwHowChoreops)}</li>` : "";
+function how2(strings) {
   return `<section class="block">
-      <h2>${esc2(strings.rwHowTitle)}</h2>
-      <ol class="list"><li>${esc2(strings.rwHowTask)}</li><li>${esc2(strings.rwHowReward)}</li>${choreops}</ol>
-      ${page.installed ? "" : `<p class="hint small">${esc2(strings.rwNoChoreops)}</p>`}
+      <h2>${esc2(strings.asHowTitle)}</h2>
+      <p class="hint">${esc2(strings.asHowText)}</p>
     </section>`;
 }
-function itemRow2(item2, view, state) {
+var GRADES = ["1", "2", "3", "4", "5", "6"];
+function windowText(item3, strings) {
+  const parts = [
+    item3.startDate ? fill(strings.asFrom, { date: item3.startDate }) : "",
+    item3.endDate ? fill(strings.asUntil, { date: item3.endDate }) : ""
+  ].filter((one) => one !== "");
+  return parts.length ? parts.join(", ") : strings.asNoWindow;
+}
+function itemRow2(item3, page, view, state) {
   const { strings } = view;
-  const id = ` data-privilege="${esc2(item2.privilege)}"`;
-  const booked = item2.choreopsReward ? `${item2.choreopsReward}${item2.cost ? ` (${strings.rwCost}: ${item2.cost})` : ""}` : strings.none;
-  const confirm = state.confirmDelete === item2.privilege ? `<tr><td colspan="4"><div class="confirm" role="alertdialog">${esc2(
-    fill(strings.rwDeleteConfirm, { name: item2.privilege })
-  )} <button class="danger" data-action="r-delete-yes"${id}${state.busy ? " disabled" : ""}>${esc2(
-    strings.rwDelete
-  )}</button> <button class="plain small" data-action="r-cancel">${esc2(strings.rwCancel)}</button></div></td></tr>` : "";
+  const id = ` data-assignment-id="${esc2(item3.id)}"`;
+  const name = exerciseName(page, item3.exerciseId);
+  const confirm = state.confirmDelete === item3.id ? `<tr><td colspan="5"><div class="confirm" role="alertdialog">${esc2(
+    fill(strings.asDeleteConfirm, { name })
+  )} <button class="danger" data-action="z-delete-yes"${id}${state.busy ? " disabled" : ""}>${esc2(
+    strings.asDelete
+  )}</button> <button class="plain small" data-action="z-cancel">${esc2(strings.asCancel)}</button></div></td></tr>` : "";
+  const reward = item3.reward ? `<div class="muted small">${esc2(strings.asReward)}: ${esc2(item3.reward)}</div>` : `<div class="muted small">${esc2(strings.asReward)}: ${esc2(strings.asRewardNone)}</div>`;
   return `<tr>
-      <td><strong>${esc2(item2.privilege)}</strong>${item2.device ? `<div class="muted small">${esc2(strings.rwDevice)}: ${esc2(item2.device)}</div>` : ""}</td>
-      <td>${item2.exercises.length ? esc2(fill(strings.rwUsedBy, { names: item2.exercises.join(", ") })) : `<span class="error small">${esc2(strings.rwUnused)}</span>`}</td>
-      <td>${esc2(booked)}</td>
-      <td class="actions"><button class="plain small" data-action="r-edit"${id}>${esc2(strings.rwEdit)}</button><button class="plain small" data-action="r-delete"${id}>${esc2(
+      <td><strong>${esc2(name)}</strong>${item3.enabled ? "" : ` <span class="chip">${esc2(strings.asPaused)}</span>`}${reward}</td>
+      <td>${esc2(childName(page, item3.childId))}</td>
+      <td>${esc2(String(item3.passGrade))}</td>
+      <td>${esc2(windowText(item3, strings))}</td>
+      <td class="actions"><button class="plain small" data-action="z-edit"${id}>${esc2(strings.asEdit)}</button><button class="plain small" data-action="z-delete"${id}>${esc2(
+    strings.asDelete
+  )}</button></td>
+    </tr>${confirm}`;
+}
+function gradesBlock(page, view) {
+  const { strings } = view;
+  const rows = page.children.map((child) => {
+    var _a6;
+    const grades = (_a6 = page.grades[child.id]) != null ? _a6 : [];
+    const text6 = grades.length ? grades.map(
+      (one) => `${subjectLabel2(one.subject, view.language, view.labels)}: ${one.grade.toFixed(2)}`
+    ).join(" \xB7 ") : strings.asNoGrades;
+    return `<tr><td>${esc2(child.name)}</td><td>${esc2(text6)}</td></tr>`;
+  }).join("");
+  if (!rows) return "";
+  return `<section class="block">
+      <h2>${esc2(strings.asGrades)}</h2>
+      <p class="hint">${esc2(strings.asGradeHint)}</p>
+      <div class="scroll"><table>
+        <thead><tr><th>${esc2(strings.asChild)}</th><th>${esc2(strings.asGrades)}</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table></div>
+    </section>`;
+}
+function editor2(view, state) {
+  const form = state.form;
+  if (!form) return "";
+  const { strings } = view;
+  const page = view.resolution.assignmentPage;
+  const option3 = (value, label, on) => `<option value="${esc2(value)}"${on ? " selected" : ""}>${esc2(label)}</option>`;
+  const exercises = page.exercises.map((one) => option3(one.id, one.name, one.id === form.exerciseId)).join("");
+  const children = page.children.map((one) => option3(one.id, one.name, one.id === form.childId)).join("");
+  const rewards = page.rewards.map((name) => option3(name, name, name === form.reward)).join("");
+  return `<div class="set-editor">
+      <h3>${esc2(form.id ? strings.asEdit : strings.asNew)}</h3>
+      <div class="toolbar">
+        <label>${esc2(strings.asExercise)}<select data-assignment="exerciseId">
+          ${option3("", strings.asExercise, form.exerciseId === "")}${exercises}
+        </select></label>
+        <label>${esc2(strings.asChild)}<select data-assignment="childId">
+          ${option3("", strings.asChild, form.childId === "")}${children}
+        </select></label>
+      </div>
+      <div class="toolbar">
+        <label>${esc2(strings.asReward)}<select data-assignment="reward">${option3("", strings.asRewardNone, form.reward === "")}${rewards}</select></label>
+        <label>${esc2(strings.asRewardNew)}<input type="text" maxlength="80" data-assignment="newReward" value="${esc2(form.newReward)}"></label>
+      </div>
+      <p class="hint small">${esc2(strings.asRewardHint)}</p>
+      <div class="toolbar">
+        <label>${esc2(strings.asPassGrade)}<select data-assignment="passGrade">
+          ${GRADES.map((grade) => option3(grade, grade, grade === form.passGrade)).join("")}
+        </select></label>
+        <label class="check"><input type="checkbox" data-assignment="enabled"${form.enabled ? " checked" : ""}> ${esc2(strings.asEnabled)}</label>
+      </div>
+      <p class="hint small">${esc2(strings.asPassGradeHint)}</p>
+      <div class="toolbar">
+        <label>${esc2(strings.asStartDate)}<input type="date" data-assignment="startDate" value="${esc2(form.startDate)}"></label>
+        <label>${esc2(strings.asEndDate)}<input type="date" data-assignment="endDate" value="${esc2(form.endDate)}"></label>
+      </div>
+      <p class="hint small">${esc2(strings.asDatesHint)}</p>
+      <div class="exchange-row">
+        <button data-action="z-save"${state.busy ? " disabled" : ""}>${esc2(strings.asSave)}</button>
+        <button class="plain small" data-action="z-cancel">${esc2(strings.asCancel)}</button>
+      </div>
+    </div>`;
+}
+function renderAssignmentPage(view) {
+  var _a6;
+  const { strings } = view;
+  const state = (_a6 = view.assignments) != null ? _a6 : emptyAssignments();
+  const page = view.resolution.assignmentPage;
+  const table = page.items.length ? `<div class="scroll"><table>
+        <thead><tr><th>${esc2(strings.asExercise)}</th><th>${esc2(strings.asChild)}</th>
+          <th>${esc2(strings.asPassGrade)}</th><th>${esc2(strings.asWindow)}</th><th></th></tr></thead>
+        <tbody>${page.items.map((item3) => itemRow2(item3, page, view, state)).join("")}</tbody>
+      </table></div>` : `<p class="muted">${esc2(strings.asNone)}</p>`;
+  const create = state.form ? "" : `<div class="exchange-row"><button data-action="z-new">${esc2(strings.asNew)}</button></div>`;
+  return `${how2(strings)}
+    <section class="block assignments">
+      <h2>${esc2(strings.asListTitle)}</h2>
+      ${status2(state)}${table}${create}${editor2(view, state)}
+    </section>
+    ${gradesBlock(page, view)}`;
+}
+
+// src/panel-rewards-view.ts
+function esc3(value) {
+  return escapeHtml(value);
+}
+function options(values, selected, first) {
+  const head = first === void 0 ? "" : `<option value="">${esc3(first)}</option>`;
+  const all = selected && !values.includes(selected) ? [selected, ...values] : values;
+  return head + all.map((value) => `<option value="${esc3(value)}"${value === selected ? " selected" : ""}>${esc3(value)}</option>`).join("");
+}
+function instanceOf(page, id) {
+  var _a6;
+  return (_a6 = page.instances.find((one) => one.id === id)) != null ? _a6 : page.instances.length === 1 ? page.instances[0] : void 0;
+}
+function status3(state) {
+  const message = state.message ? `<p class="ok" role="status">${esc3(state.message)}</p>` : "";
+  const error = state.error ? `<pre class="error" role="alert">${esc3(state.error)}</pre>` : "";
+  return message + error;
+}
+function how3(strings, page) {
+  const choreops = page.installed ? `<li>${esc3(strings.rwHowChoreops)}</li>` : "";
+  return `<section class="block">
+      <h2>${esc3(strings.rwHowTitle)}</h2>
+      <ol class="list"><li>${esc3(strings.rwHowTask)}</li><li>${esc3(strings.rwHowReward)}</li>${choreops}</ol>
+      ${page.installed ? "" : `<p class="hint small">${esc3(strings.rwNoChoreops)}</p>`}
+    </section>`;
+}
+function itemRow3(item3, view, state) {
+  const { strings } = view;
+  const id = ` data-privilege="${esc3(item3.privilege)}"`;
+  const booked = item3.choreopsReward ? `${item3.choreopsReward}${item3.cost ? ` (${strings.rwCost}: ${item3.cost})` : ""}` : strings.none;
+  const confirm = state.confirmDelete === item3.privilege ? `<tr><td colspan="4"><div class="confirm" role="alertdialog">${esc3(
+    fill(strings.rwDeleteConfirm, { name: item3.privilege })
+  )} <button class="danger" data-action="r-delete-yes"${id}${state.busy ? " disabled" : ""}>${esc3(
+    strings.rwDelete
+  )}</button> <button class="plain small" data-action="r-cancel">${esc3(strings.rwCancel)}</button></div></td></tr>` : "";
+  return `<tr>
+      <td><strong>${esc3(item3.privilege)}</strong>${item3.device ? `<div class="muted small">${esc3(strings.rwDevice)}: ${esc3(item3.device)}</div>` : ""}</td>
+      <td>${item3.exercises.length ? esc3(fill(strings.rwUsedBy, { names: item3.exercises.join(", ") })) : `<span class="error small">${esc3(strings.rwUnused)}</span>`}</td>
+      <td>${esc3(booked)}</td>
+      <td class="actions"><button class="plain small" data-action="r-edit"${id}>${esc3(strings.rwEdit)}</button><button class="plain small" data-action="r-delete"${id}>${esc3(
     strings.rwDelete
   )}</button></td>
     </tr>${confirm}`;
@@ -4892,33 +5313,33 @@ function itemRow2(item2, view, state) {
 function choreopsChoice(form, page, strings) {
   var _a6;
   if (!page.installed) return "";
-  if (!page.instances.length) return `<p class="hint small">${esc2(strings.rwChoreopsEmpty)}</p>`;
+  if (!page.instances.length) return `<p class="hint small">${esc3(strings.rwChoreopsEmpty)}</p>`;
   const instance = instanceOf(page, form.choreopsEntry);
-  const pickInstance = page.instances.length > 1 ? `<label>${esc2(strings.rwInstance)}<select data-reward="choreopsEntry">${page.instances.map((one) => `<option value="${esc2(one.id)}"${one.id === (instance == null ? void 0 : instance.id) ? " selected" : ""}>${esc2(one.title)}</option>`).join("")}</select></label>` : "";
-  const empty = instance && !instance.rewards.length ? `<p class="hint small">${esc2(strings.rwChoreopsEmpty)}</p>` : "";
+  const pickInstance = page.instances.length > 1 ? `<label>${esc3(strings.rwInstance)}<select data-reward="choreopsEntry">${page.instances.map((one) => `<option value="${esc3(one.id)}"${one.id === (instance == null ? void 0 : instance.id) ? " selected" : ""}>${esc3(one.title)}</option>`).join("")}</select></label>` : "";
+  const empty = instance && !instance.rewards.length ? `<p class="hint small">${esc3(strings.rwChoreopsEmpty)}</p>` : "";
   return `<div class="toolbar">${pickInstance}
-      <label>${esc2(strings.rwChoreops)}<select data-reward="choreopsReward">${options(
+      <label>${esc3(strings.rwChoreops)}<select data-reward="choreopsReward">${options(
     (_a6 = instance == null ? void 0 : instance.rewards) != null ? _a6 : [],
     form.choreopsReward,
     strings.rwChoreopsNone
   )}</select></label>
-      <label>${esc2(strings.rwCost)}<input type="text" inputmode="decimal" data-reward="cost" value="${esc2(form.cost)}" style="min-width:80px"></label>
+      <label>${esc3(strings.rwCost)}<input type="text" inputmode="decimal" data-reward="cost" value="${esc3(form.cost)}" style="min-width:80px"></label>
     </div>
-    <p class="hint small">${esc2(strings.rwCostHint)}</p>${empty}`;
+    <p class="hint small">${esc3(strings.rwCostHint)}</p>${empty}`;
 }
-function editor2(view, state) {
+function editor3(view, state) {
   const form = state.form;
   if (!form) return "";
   const { strings, resolution } = view;
-  const name = form.existing ? `<p><strong>${esc2(form.privilege)}</strong></p>` : `<label>${esc2(strings.rwName)}<input type="text" maxlength="80" data-reward="privilege" value="${esc2(form.privilege)}"></label>`;
+  const name = form.existing ? `<p><strong>${esc3(form.privilege)}</strong></p>` : `<label>${esc3(strings.rwName)}<input type="text" maxlength="80" data-reward="privilege" value="${esc3(form.privilege)}"></label>`;
   return `<div class="set-editor">
-      <h3>${esc2(form.existing ? strings.rwEdit : strings.rwNew)}</h3>
+      <h3>${esc3(form.existing ? strings.rwEdit : strings.rwNew)}</h3>
       <div class="toolbar">${name}</div>
-      ${form.existing ? "" : `<p class="hint small">${esc2(strings.rwNameHint)}</p>`}
+      ${form.existing ? "" : `<p class="hint small">${esc3(strings.rwNameHint)}</p>`}
       ${choreopsChoice(form, resolution.rewardPage, strings)}
       <div class="exchange-row">
-        <button data-action="r-save"${state.busy ? " disabled" : ""}>${esc2(strings.rwSave)}</button>
-        <button class="plain small" data-action="r-cancel">${esc2(strings.rwCancel)}</button>
+        <button data-action="r-save"${state.busy ? " disabled" : ""}>${esc3(strings.rwSave)}</button>
+        <button class="plain small" data-action="r-cancel">${esc3(strings.rwCancel)}</button>
       </div>
     </div>`;
 }
@@ -4927,31 +5348,31 @@ function childrenBlock(view, state) {
   const page = view.resolution.rewardPage;
   if (!page.installed || !page.children.length) return "";
   if (!page.instances.length) {
-    return `<section class="block" id="rw-children" tabindex="-1"><h2>${esc2(strings.rwChildrenTitle)}</h2><p class="hint">${esc2(strings.rwChoreopsEmpty)}</p></section>`;
+    return `<section class="block" id="rw-children" tabindex="-1"><h2>${esc3(strings.rwChildrenTitle)}</h2><p class="hint">${esc3(strings.rwChoreopsEmpty)}</p></section>`;
   }
   const rows = page.children.map((child) => {
     var _a6;
     const form = childForm(state, page, child);
     const instance = instanceOf(page, form.entry);
-    const id = ` data-child="${esc2(child.childId)}"`;
-    const pickInstance = page.instances.length > 1 ? `<select data-reward="child-entry"${id}>${page.instances.map((one) => `<option value="${esc2(one.id)}"${one.id === (instance == null ? void 0 : instance.id) ? " selected" : ""}>${esc2(one.title)}</option>`).join("")}</select> ` : "";
+    const id = ` data-child="${esc3(child.childId)}"`;
+    const pickInstance = page.instances.length > 1 ? `<select data-reward="child-entry"${id}>${page.instances.map((one) => `<option value="${esc3(one.id)}"${one.id === (instance == null ? void 0 : instance.id) ? " selected" : ""}>${esc3(one.title)}</option>`).join("")}</select> ` : "";
     return `<tr>
-        <td><strong>${esc2(child.name)}</strong>${child.user ? "" : ` <span class="chip">${esc2(strings.rwNotConnected)}</span>`}</td>
-        <td>${pickInstance}<select data-reward="child-user"${id} aria-label="${esc2(strings.rwUser)}">${options(
+        <td><strong>${esc3(child.name)}</strong>${child.user ? "" : ` <span class="chip">${esc3(strings.rwNotConnected)}</span>`}</td>
+        <td>${pickInstance}<select data-reward="child-user"${id} aria-label="${esc3(strings.rwUser)}">${options(
       (_a6 = instance == null ? void 0 : instance.users) != null ? _a6 : [],
       form.user,
       strings.rwNotConnected
     )}</select></td>
-        <td class="actions"><button class="plain small" data-action="r-connect"${id}${state.busy ? " disabled" : ""}>${esc2(
+        <td class="actions"><button class="plain small" data-action="r-connect"${id}${state.busy ? " disabled" : ""}>${esc3(
       strings.rwConnect
     )}</button></td>
       </tr>`;
   }).join("");
   return `<section class="block" id="rw-children" tabindex="-1">
-      <h2>${esc2(strings.rwChildrenTitle)}</h2>
-      <p class="hint">${esc2(strings.rwChildrenHint)}</p>
+      <h2>${esc3(strings.rwChildrenTitle)}</h2>
+      <p class="hint">${esc3(strings.rwChildrenHint)}</p>
       <div class="scroll"><table>
-        <thead><tr><th>${esc2(strings.child)}</th><th>${esc2(strings.rwUser)}</th><th></th></tr></thead>
+        <thead><tr><th>${esc3(strings.child)}</th><th>${esc3(strings.rwUser)}</th><th></th></tr></thead>
         <tbody>${rows}</tbody>
       </table></div>
     </section>`;
@@ -4960,8 +5381,8 @@ function missing(page, strings) {
   if (!page.installed || !page.instances.length) return "";
   const names2 = page.children.filter((child) => page.bookingChildren.includes(child.childId) && !child.user).map((child) => child.name);
   if (!names2.length) return "";
-  return `<div class="error small" role="status">${esc2(fill(strings.rwMissingChild, { name: names2.join(", ") }))}
-      <button class="plain small" data-action="r-goto-children">${esc2(strings.rwGotoChildren)}</button></div>`;
+  return `<div class="error small" role="status">${esc3(fill(strings.rwMissingChild, { name: names2.join(", ") }))}
+      <button class="plain small" data-action="r-goto-children">${esc3(strings.rwGotoChildren)}</button></div>`;
 }
 function renderRewardPage(view) {
   var _a6;
@@ -4969,19 +5390,19 @@ function renderRewardPage(view) {
   const state = (_a6 = view.rewards) != null ? _a6 : emptyRewards();
   const page = resolution.rewardPage;
   const table = page.items.length ? `<div class="scroll"><table>
-        <thead><tr><th>${esc2(strings.rwName)}</th><th>${esc2(strings.tabExercises)}</th>
-          <th>${esc2(strings.rwChoreops)}</th><th></th></tr></thead>
-        <tbody>${page.items.map((item2) => itemRow2(item2, view, state)).join("")}</tbody>
-      </table></div>` : `<p class="muted">${esc2(strings.rwNone)}</p>`;
-  const create = state.form ? "" : `<div class="exchange-row"><button data-action="r-new">${esc2(strings.rwNew)}</button></div>`;
-  return `${how2(strings, page)}
+        <thead><tr><th>${esc3(strings.rwName)}</th><th>${esc3(strings.tabExercises)}</th>
+          <th>${esc3(strings.rwChoreops)}</th><th></th></tr></thead>
+        <tbody>${page.items.map((item3) => itemRow3(item3, view, state)).join("")}</tbody>
+      </table></div>` : `<p class="muted">${esc3(strings.rwNone)}</p>`;
+  const create = state.form ? "" : `<div class="exchange-row"><button data-action="r-new">${esc3(strings.rwNew)}</button></div>`;
+  return `${how3(strings, page)}
     <section class="block task-sets">
-      <h2>${esc2(strings.rwListTitle)}</h2>
-      ${status2(state)}${missing(page, strings)}${table}${create}${editor2(view, state)}
+      <h2>${esc3(strings.rwListTitle)}</h2>
+      ${status3(state)}${missing(page, strings)}${table}${create}${editor3(view, state)}
     </section>
     ${childrenBlock(view, state)}
-    <details class="block"><summary>${esc2(strings.rwDetails)}</summary>
-      <p class="hint small">${esc2(strings.rwDetailsHint)}</p>
+    <details class="block"><summary>${esc3(strings.rwDetails)}</summary>
+      <p class="hint small">${esc3(strings.rwDetailsHint)}</p>
       ${renderRules(resolution.rules, view)}${renderRewards(resolution.rewards, view)}
       ${renderLinks(resolution.choreopsLinks, view)}${renderChoreOpsRewards(resolution.choreopsRewards, view)}
     </details>`;
@@ -5082,9 +5503,9 @@ function target(entryId) {
 function exportMessage(entryId, format, setId) {
   return __spreadValues(__spreadValues({ type: CMD_EXPORT_TASKS, format }, setId ? { set_id: setId } : {}), target(entryId));
 }
-function importMessage(entryId, text5, dryRun, setId) {
+function importMessage(entryId, text6, dryRun, setId) {
   const set = setId ? { set_id: setId } : {};
-  return __spreadValues(__spreadValues({ type: CMD_IMPORT_TASKS, document: text5, dry_run: dryRun }, set), target(entryId));
+  return __spreadValues(__spreadValues({ type: CMD_IMPORT_TASKS, document: text6, dry_run: dryRun }, set), target(entryId));
 }
 function exportFile(answer, format) {
   var _a6;
@@ -5149,8 +5570,8 @@ var TaskExchange = class {
     this.state = emptyExchange();
   }
   /** The parent typed or picked a document; nothing renders while typing. */
-  setText(text5, rerender = false) {
-    this.state = __spreadProps(__spreadValues({}, this.state), { text: text5 });
+  setText(text6, rerender = false) {
+    this.state = __spreadProps(__spreadValues({}, this.state), { text: text6 });
     if (rerender) this.render();
   }
   async exportTasks(hass, entryId, format, strings, setId) {
@@ -5160,7 +5581,7 @@ var TaskExchange = class {
       const answer = await hass.callWS(exportMessage(entryId, format, setId));
       const file = exportFile(answer, format);
       this.save(file.name, file.content, file.mime);
-      const skipped = ((_a6 = answer.skipped) != null ? _a6 : []).map((item2) => `${item2.task_id}: ${item2.reason}`);
+      const skipped = ((_a6 = answer.skipped) != null ? _a6 : []).map((item3) => `${item3.task_id}: ${item3.reason}`);
       this.state = __spreadProps(__spreadValues({}, this.state), { busy: false, skipped, message: fill(strings.exportDone, { name: file.name }) });
     } catch (error) {
       this.state = __spreadProps(__spreadValues({}, this.state), { busy: false, error: errorText(error) });
@@ -5208,9 +5629,9 @@ var GENERATOR_SUBJECTS = [
 var GENERATOR_LANGUAGES = ["de", "en", "fr", "es", "it", "nl", "pl", "tr", "uk", "ar"];
 var NOTE_KINDS = ["number", "choice", "text", "cloze"];
 function emptyGenerate(language2 = "de") {
-  const lang2 = GENERATOR_LANGUAGES.includes(language2) ? language2 : "en";
+  const lang = GENERATOR_LANGUAGES.includes(language2) ? language2 : "en";
   return {
-    form: { entity: "", subject: "math", grade: 3, count: 5, language: lang2, prompt: "", kinds: [...NOTE_KINDS] },
+    form: { entity: "", subject: "math", grade: 3, count: 5, language: lang, prompt: "", kinds: [...NOTE_KINDS] },
     busy: false,
     dropped: [],
     problems: []
@@ -5235,12 +5656,12 @@ function generateMessage(entryId, form) {
 function noteSummary(note) {
   var _a6, _b2, _c, _d, _e, _f, _g, _h, _i;
   if (note.type === "cloze") {
-    const text5 = (_a6 = note.text) != null ? _a6 : "";
+    const text6 = (_a6 = note.text) != null ? _a6 : "";
     const gaps = [];
     const pattern = /\{\{c\d+::([^:}]+)/g;
-    for (let match = pattern.exec(text5); match; match = pattern.exec(text5)) gaps.push(match[1]);
+    for (let match = pattern.exec(text6); match; match = pattern.exec(text6)) gaps.push(match[1]);
     const solution = gaps.join(", ");
-    return { question: text5.replace(/\{\{c\d+::([^:}]+)(?:::[^}]*)?\}\}/g, "[\u2026]"), solution };
+    return { question: text6.replace(/\{\{c\d+::([^:}]+)(?:::[^}]*)?\}\}/g, "[\u2026]"), solution };
   }
   if (note.type === "choice") {
     const options2 = (_b2 = note.options) != null ? _b2 : [];
@@ -5265,7 +5686,7 @@ function renderGenerate(state, strings, entities, language2, labels) {
   const disabled = state.busy ? " disabled" : "";
   const entityOptions = option("", strings.generateDefault, form.entity) + entities.map((id) => option(id, id, form.entity)).join("");
   const subjects = GENERATOR_SUBJECTS.map(
-    (key) => option(key, subjectLabel(key, language2, labels), form.subject)
+    (key) => option(key, subjectLabel2(key, language2, labels), form.subject)
   ).join("");
   const grades = Array.from(
     { length: 12 },
@@ -5478,8 +5899,8 @@ function matches(task, query, words, offered) {
   if (query.topic && !task.tags.includes(query.topic)) return false;
   if (query.lang === NONE ? task.lang !== "" : query.lang && task.lang !== query.lang) return false;
   if (words.length) {
-    const text5 = haystack(task);
-    if (!words.every((word) => text5.includes(word))) return false;
+    const text6 = haystack(task);
+    if (!words.every((word) => text6.includes(word))) return false;
   }
   return true;
 }
@@ -5651,11 +6072,11 @@ var TaskManager = class {
     } else if (field === "child-math") {
       void this._plan(ctx, { child_id: (_d = target2.dataset.child) != null ? _d : "", generate_math: checked }, "sets");
     } else if (this.state.editor) {
-      const editor4 = __spreadValues({}, this.state.editor);
-      if (field === "editor-name") editor4.name = value;
-      else if (field === "editor-enabled") editor4.enabled = checked;
-      else if (field === "editor-match") editor4.matchGrade = checked;
-      this.state = __spreadProps(__spreadValues({}, this.state), { editor: editor4 });
+      const editor5 = __spreadValues({}, this.state.editor);
+      if (field === "editor-name") editor5.name = value;
+      else if (field === "editor-enabled") editor5.enabled = checked;
+      else if (field === "editor-match") editor5.matchGrade = checked;
+      this.state = __spreadProps(__spreadValues({}, this.state), { editor: editor5 });
     }
   }
   /** A button of the management was pressed (its action starts with ``m-``). */
@@ -5691,10 +6112,10 @@ var TaskManager = class {
       this.state = __spreadProps(__spreadValues({}, this.state), { editor: void 0, confirmSet: void 0 });
       return this.render("sets");
     } else if (action === "m-set-save" && this.state.editor) {
-      const editor4 = this.state.editor;
+      const editor5 = this.state.editor;
       return void this._save(
         ctx,
-        { set_id: editor4.setId, name: editor4.name, enabled: editor4.enabled, match_grade: editor4.matchGrade },
+        { set_id: editor5.setId, name: editor5.name, enabled: editor5.enabled, match_grade: editor5.matchGrade },
         true
       );
     } else if (action === "m-set-delete" && set) {
@@ -5747,8 +6168,8 @@ var TaskManager = class {
     const field = add ? "add_task_ids" : "remove_task_ids";
     const answer = await this._call(ctx, { type: CMD_SAVE_TASK_SET, set_id: set.id, [field]: ids2 }, "results");
     if (!answer) return;
-    const text5 = add ? ctx.strings.addedToSet : ctx.strings.removedFromSet;
-    this.state = __spreadProps(__spreadValues({}, this.state), { message: fill(text5, { count: ids2.length, name: set.name }) });
+    const text6 = add ? ctx.strings.addedToSet : ctx.strings.removedFromSet;
+    this.state = __spreadProps(__spreadValues({}, this.state), { message: fill(text6, { count: ids2.length, name: set.name }) });
     this.changed();
   }
   async _save(ctx, fields, closes) {
@@ -5797,7 +6218,7 @@ function button(action, label, extra = "", disabled = false) {
   const cls = extra.includes('class="danger"') ? "" : ' class="plain small"';
   return `<button${cls} data-action="${action}"${extra}${disabled ? " disabled" : ""}>${escapeHtml(label)}</button>`;
 }
-function status3(state, where) {
+function status4(state, where) {
   if (state.where !== where) return "";
   const message = state.message ? `<p class="ok" role="status">${escapeHtml(state.message)}</p>` : "";
   const error = state.error ? `<pre class="error" role="alert">${escapeHtml(state.error)}</pre>` : "";
@@ -5837,7 +6258,7 @@ function setRow(set, view, state) {
   )}</td>
     </tr>${confirm}`;
 }
-function editor3(view, state) {
+function editor4(view, state) {
   const form = state.editor;
   if (!form) return "";
   const { strings } = view;
@@ -5880,8 +6301,8 @@ function whoGets(view, state) {
   const items = resolution.children.map((child) => {
     const sets = resolution.taskSets.filter((set) => setReaches(set, child.id)).map((set) => set.name);
     const practises = sets.length ? fill(strings.childSets, { sets: sets.join(", ") }) : strings.childNoSets;
-    const count2 = child.setTaskIds.length;
-    const what = count2 ? fill(strings.childCounts, { count: count2, fit: child.taskIds.length }) : strings.childNone;
+    const count3 = child.setTaskIds.length;
+    const what = count3 ? fill(strings.childCounts, { count: count3, fit: child.taskIds.length }) : strings.childNone;
     const show = child.taskIds.length ? ` ${button("filter-child", strings.showTasks, ` data-child="${escapeHtml(child.id)}"`)}` : "";
     const grade = child.grade === void 0 ? "" : ` (${fill(strings.gradeN, { grade: child.grade })})`;
     const math = `<label class="check small">${check(
@@ -5934,8 +6355,8 @@ function renderSetsBlock(view) {
   )}</select></label></div>` : "";
   return `<h2>${escapeHtml(strings.taskSets)}</h2>
     <p class="hint">${escapeHtml(strings.taskSetsHint)}</p>
-    ${status3(state, "sets")}${table}
-    ${state.editor ? editor3(view, state) : `<div class="exchange-row"><button data-action="m-set-new">${escapeHtml(strings.setNew)}</button></div>`}
+    ${status4(state, "sets")}${table}
+    ${state.editor ? editor4(view, state) : `<div class="exchange-row"><button data-action="m-set-new">${escapeHtml(strings.setNew)}</button></div>`}
     ${target2}
     ${whoGets(view, state)}`;
 }
@@ -5943,9 +6364,9 @@ function renderSelectionBar(view, page) {
   var _a6;
   const { strings, resolution } = view;
   const state = (_a6 = view.manage) != null ? _a6 : emptyManage();
-  const count2 = state.selected.length;
-  const matches2 = page.matched > count2 || !page.matchedIds.every((id) => state.selected.includes(id)) ? button("m-select-matches", fill(strings.selectMatches, { count: page.matched })) : "";
-  const tools = count2 ? `<select data-manage="bulk-set" aria-label="${escapeHtml(strings.chooseSet)}">${setOptions(
+  const count3 = state.selected.length;
+  const matches2 = page.matched > count3 || !page.matchedIds.every((id) => state.selected.includes(id)) ? button("m-select-matches", fill(strings.selectMatches, { count: page.matched })) : "";
+  const tools = count3 ? `<select data-manage="bulk-set" aria-label="${escapeHtml(strings.chooseSet)}">${setOptions(
     resolution.taskSets,
     state.bulkSet,
     strings.chooseSet
@@ -5962,8 +6383,8 @@ function renderSelectionBar(view, page) {
       ${button("m-delete", strings.delete, ' class="danger"', state.busy)}
       ${button("m-select-none", strings.selectNone)}` : "";
   return `<div class="bulk exchange-row"><span class="muted">${escapeHtml(
-    fill(strings.selected, { count: count2 })
-  )}</span>${matches2}${tools}</div>${renderDeleteConfirm(view, state)}${status3(state, "results")}`;
+    fill(strings.selected, { count: count3 })
+  )}</span>${matches2}${tools}</div>${renderDeleteConfirm(view, state)}${status4(state, "results")}`;
 }
 function renderDeleteConfirm(view, state) {
   const ids2 = state.confirmDelete;
@@ -6017,7 +6438,7 @@ function select(name, label, options2) {
 function renderTaskToolbar(view, options2) {
   const { strings } = view;
   const query = view.taskQuery;
-  const subjects = option2(ALL, strings.allSubjects, query.subject) + options2.subjects.map((key) => option2(key, subjectLabel(key, view.language, view.labels), query.subject)).join("") + (options2.withoutSubject ? option2(NONE, strings.noSubject, query.subject) : "");
+  const subjects = option2(ALL, strings.allSubjects, query.subject) + options2.subjects.map((key) => option2(key, subjectLabel2(key, view.language, view.labels), query.subject)).join("") + (options2.withoutSubject ? option2(NONE, strings.noSubject, query.subject) : "");
   const grades = option2(ALL, strings.allGrades, query.grade) + options2.grades.map((grade) => option2(String(grade), fill(strings.gradeN, { grade }), query.grade)).join("") + (options2.withoutGrade ? option2(NONE, strings.noGrade, query.grade) : "");
   const kinds = option2(ALL, strings.allKinds, query.kind) + options2.kinds.map((kind) => option2(kind, kindLabel(kind, strings), query.kind)).join("");
   const topics = option2(ALL, strings.allTopics, query.topic) + options2.topics.map((tag) => option2(tag, topicLabel(tag, view.labels), query.topic)).join("");
@@ -6053,7 +6474,7 @@ function groupHeading(group, grouping, view) {
   const { strings } = view;
   let label;
   if (grouping === "subject") {
-    label = group.key === NONE ? strings.noSubject : subjectLabel(group.key, view.language, view.labels);
+    label = group.key === NONE ? strings.noSubject : subjectLabel2(group.key, view.language, view.labels);
   } else if (grouping === "grade") {
     label = group.key === NONE ? strings.noGrade : fill(strings.gradeN, { grade: group.key });
   } else {
@@ -6078,7 +6499,7 @@ function renderTaskResults(view) {
         <td>${renderRowCheckbox(view, task)}</td>
         <td>${escapeHtml(task.question || task.id)}<div class="muted small">${escapeHtml(task.id)}${task.lang ? ` \xB7 ${escapeHtml(languageLabel(task.lang, view.language))}` : ""}</div></td>
         <td>${task.grade === void 0 ? "" : escapeHtml(String(task.grade))}</td>
-        <td>${escapeHtml(task.subject ? subjectLabel(task.subject, view.language, view.labels) : strings.none)}
+        <td>${escapeHtml(task.subject ? subjectLabel2(task.subject, view.language, view.labels) : strings.none)}
           ${task.tags.map((tag) => `<span class="chip">${escapeHtml(topicLabel(tag, view.labels))}</span>`).join("")}</td>
         <td>${escapeHtml(kindLabel(task.kind, strings))}</td>
         <td>${task.privileges.length ? task.privileges.map((name) => `<span class="chip">${escapeHtml(name)}</span>`).join("") : `<span class="muted">${escapeHtml(strings.notUsed)}</span>`}</td>
@@ -6145,7 +6566,15 @@ function renderTaskPage(view) {
 }
 
 // src/panel-view.ts
-var PANEL_TABS = ["overview", "children", "tasks", "exercises", "rewards", "parents"];
+var PANEL_TABS = [
+  "overview",
+  "children",
+  "tasks",
+  "exercises",
+  "assignments",
+  "rewards",
+  "parents"
+];
 function isPanelTab(value) {
   return typeof value === "string" && PANEL_TABS.includes(value);
 }
@@ -6174,6 +6603,7 @@ function counts(resolution) {
     children: resolution.children.length,
     tasks: resolution.tasks.length,
     exercises: resolution.exercisePage.items.length,
+    assignments: resolution.assignmentPage.items.length,
     rewards: resolution.rewardPage.items.length,
     parents: resolution.parents.length + resolution.approvers.length
   };
@@ -6182,6 +6612,7 @@ function tabLabel(tab, strings) {
   if (tab === "overview") return strings.tabOverview;
   if (tab === "rewards") return strings.tabRewards;
   if (tab === "exercises") return strings.tabExercises;
+  if (tab === "assignments") return strings.tabAssignments;
   return strings[tab];
 }
 function renderBody(resolution, view) {
@@ -6191,14 +6622,14 @@ function renderBody(resolution, view) {
     return `<div class="muted">${escapeHtml(strings.noRights)}</div>`;
   }
   const numbers = counts(resolution);
-  const empty = Object.values(numbers).every((count2) => count2 === 0);
+  const empty = Object.values(numbers).every((count3) => count3 === 0);
   if (empty) {
     return `<div class="block"><div class="muted">${escapeHtml(strings.empty)}</div></div>`;
   }
   const active = (_a6 = view.tab) != null ? _a6 : "overview";
   const tabs = PANEL_TABS.map((tab) => {
-    const count2 = tab === "overview" ? "" : `<span class="count">${numbers[tab]}</span>`;
-    return `<button role="tab" data-action="tab" data-tab="${tab}" aria-selected="${tab === active ? "true" : "false"}">${escapeHtml(tabLabel(tab, strings))}${count2}</button>`;
+    const count3 = tab === "overview" ? "" : `<span class="count">${numbers[tab]}</span>`;
+    return `<button role="tab" data-action="tab" data-tab="${tab}" aria-selected="${tab === active ? "true" : "false"}">${escapeHtml(tabLabel(tab, strings))}${count3}</button>`;
   }).join("");
   return `<nav class="tabs" role="tablist" aria-label="${escapeHtml(strings.pages)}">${tabs}</nav>
     ${renderPage(active, resolution, view, numbers)}`;
@@ -6211,6 +6642,8 @@ function renderPage(tab, resolution, view, numbers) {
       return renderTaskPage(view);
     case "exercises":
       return renderExercisePage(view);
+    case "assignments":
+      return renderAssignmentPage(view);
     case "rewards":
       return renderRewardPage(view);
     case "parents":
@@ -6233,7 +6666,7 @@ function renderOverview(resolution, view, numbers) {
 }
 
 // src/panel-strings.ts
-var DE2 = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, TASK_TOOLS_DE), TASK_SETS_DE), REWARDS_DE), NOTES_DE), EXERCISES_DE), {
+var DE2 = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, TASK_TOOLS_DE), TASK_SETS_DE), REWARDS_DE), NOTES_DE), EXERCISES_DE), ASSIGNMENTS_DE), {
   heading: "LernTausch",
   reload: "Neu laden",
   hint: "Diese Seite zeigt, was dieser Eintrag eingerichtet hat.",
@@ -6334,7 +6767,7 @@ var DE2 = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadVal
   exchangeChecked: "Pr\xFCfung bestanden: %tasks% Aufgaben, davon %created% neu und %updated% zum Aktualisieren. Noch nichts gespeichert.",
   exchangeImported: "Importiert: %tasks% Aufgaben, davon %created% neu und %updated% aktualisiert."
 });
-var EN2 = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, TASK_TOOLS_EN), TASK_SETS_EN), REWARDS_EN), NOTES_EN), EXERCISES_EN), {
+var EN2 = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, TASK_TOOLS_EN), TASK_SETS_EN), REWARDS_EN), NOTES_EN), EXERCISES_EN), ASSIGNMENTS_EN), {
   heading: "LernTausch",
   reload: "Reload",
   hint: "This page shows what this entry has set up.",
@@ -6528,9 +6961,13 @@ var LernTauschPanel = class extends i4 {
         if (this._hass) void this._exchange.exportTasks(this._hass, this._entryId(), "json", this._view().strings, setId);
       }
     );
-    /** The rewards and exercises pages: a write reads again. */
+    /** The rewards, exercises and assignments pages: a write reads again. */
     this._rewards = new RewardEditor(() => this._rerender(), () => void this._load(true));
     this._exercises = new ExerciseEditor(() => this._rerender(), () => void this._load(true));
+    this._assignments = new AssignmentEditor(
+      () => this._rerender(),
+      () => void this._load(true)
+    );
   }
   /**
    * The events of the panel come from the shadow root: the page renders its
@@ -6695,7 +7132,8 @@ var LernTauschPanel = class extends i4 {
       imageError: this._imageError,
       manage: this._manager.state,
       rewards: this._rewards.state,
-      exercises: this._exercises.state
+      exercises: this._exercises.state,
+      assignments: this._assignments.state
     };
   }
   /** What the task management needs for an action: the call and the shown tasks. */
@@ -6705,6 +7143,15 @@ var LernTauschPanel = class extends i4 {
   /** What the rewards page needs for an action. */
   _rewardContext() {
     return { hass: this._hass, entryId: this._entryId(), strings: this._view().strings, resolution: this._resolution };
+  }
+  /** What the assignments page needs for an action. */
+  _assignmentContext() {
+    return {
+      hass: this._hass,
+      entryId: this._entryId(),
+      strings: this._view().strings,
+      resolution: this._resolution
+    };
   }
   /** Render the whole panel again, whatever the key says. */
   _rerender() {
@@ -6795,6 +7242,7 @@ var LernTauschPanel = class extends i4 {
     else if ((action == null ? void 0 : action.startsWith("m-")) && element) this._manager.action(action, element, this._manageContext());
     else if ((action == null ? void 0 : action.startsWith("r-")) && element) this._rewards.action(action, element, this._rewardContext());
     else if ((action == null ? void 0 : action.startsWith("x-")) && element) this._exercises.action(action, element, this._rewardContext());
+    else if ((action == null ? void 0 : action.startsWith("z-")) && element) this._assignments.action(action, element, this._assignmentContext());
     else if (action === "filter-child") {
       this._taskQuery = __spreadProps(__spreadValues({}, this._taskQuery), { child: (_a6 = element == null ? void 0 : element.dataset.child) != null ? _a6 : "", page: 1 });
       this._render();
@@ -6836,11 +7284,12 @@ var LernTauschPanel = class extends i4 {
       this._manager.input(manage, target2, this._manageContext(), event.type);
       return;
     }
-    const { reward, exercise } = (_d = target2 == null ? void 0 : target2.dataset) != null ? _d : {};
-    if (target2 && (reward || exercise)) {
+    const { reward, exercise, assignment } = (_d = target2 == null ? void 0 : target2.dataset) != null ? _d : {};
+    if (target2 && (reward || exercise || assignment)) {
       const typing = target2.tagName === "INPUT" && target2.type === "text";
       if (event.type !== (typing ? "input" : "change")) return;
       if (exercise) this._exercises.input(exercise, target2, typing);
+      else if (assignment) this._assignments.input(assignment, target2, typing);
       else if (reward) this._rewards.input(reward, target2, this._rewardContext());
       return;
     }
@@ -6875,7 +7324,7 @@ var LernTauschPanel = class extends i4 {
       this._exchange.setText(String((_a6 = target2.value) != null ? _a6 : ""));
     } else if (field === "file" && type === "change") {
       const file = (_b2 = target2.files) == null ? void 0 : _b2[0];
-      if (file) void file.text().then((text5) => this._exchange.setText(text5, true));
+      if (file) void file.text().then((text6) => this._exchange.setText(text6, true));
     }
   }
 };

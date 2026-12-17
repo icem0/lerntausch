@@ -1,10 +1,10 @@
 """
-The periods of v0.17.1: daily, weekly and monthly exercises and the dates.
+The periods of v0.17.1 and the date window of v0.20.0.
 
 Pinned here: when a period begins (default Monday 00:00, local time), that a
 child passes a weekly exercise once per week, that an open run expires when
 its period ends (neither passed nor failed) and a new one starts, and that the
-start and end dates limit an exercise.
+assignment's start and end dates limit who is due.
 """
 
 from __future__ import annotations
@@ -14,10 +14,18 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from custom_components.lerntausch.logic import Child, State, Task, TaskKind, TaskSet, Workflow
-from custom_components.lerntausch.logic.exercise_periods import in_window, period_start
+from custom_components.lerntausch.logic import (
+    Child,
+    ExerciseAssignment,
+    State,
+    Task,
+    TaskKind,
+    TaskSet,
+    Workflow,
+)
+from custom_components.lerntausch.logic.exercise_periods import period_start
 from custom_components.lerntausch.logic.exercise_runs import (
-    due_exercise,
+    due_assignment,
     ensure_run,
     open_run,
     sync_runs,
@@ -49,11 +57,16 @@ def _berlin() -> object:
 
 def _exercise(**data: object):  # noqa: ANN202 -- the test's builder
     base = {"name": "Mathe", "source": "tasks", "task_ids": ["t1", "t2"], "count": 2,
-            "required": 1, "all_children": True, "repeat": "weekly", **data}
+            "repeat": "weekly", **data}
     return exercise_from_subentry("uebung-mathe", base)
 
 
-def _state(**data: object) -> State:
+def _assignment(**data: object) -> ExerciseAssignment:
+    base = {"exercise_id": "uebung-mathe", "child_id": "anna", "pass_grade": 1, "reward": "Eis"}
+    return ExerciseAssignment(**{"assignment_id": "zuteilung-anna-mathe", **base, **data})
+
+
+def _state(assignment: dict[str, object] | None = None, **data: object) -> State:
     tasks = tuple(
         Task(task_id=f"t{n}", kind=TaskKind.MC,
              payload={"question": f"{n}?", "options": ["a", "b"], "correct": "a", "grade": 3})
@@ -64,22 +77,24 @@ def _state(**data: object) -> State:
         tasks=tasks,
         task_sets=(TaskSet(set_id="s", name="S", all_children=True, task_ids=("t1", "t2")),),
         exercises=(_exercise(**data),),
+        assignments=(_assignment(**(assignment or {})),),
     )
 
 
-def _solve(state: State, answer: str, now: str) -> State:
+def _solve_all(state: State, answer: str, now: str) -> State:
     flow = Workflow()
-    state = flow.start_challenge(state, "anna", now, seed=1, budgets=NO_LOCK)
-    challenge_id = state.challenges[-1].challenge_id
-    return flow.submit_answer(state, challenge_id, answer, now, budgets=NO_LOCK)
+    for _ in range(2):
+        state = flow.start_challenge(state, "anna", now, seed=1, budgets=NO_LOCK)
+        challenge_id = state.challenges[-1].challenge_id
+        state = flow.submit_answer(state, challenge_id, answer, now, budgets=NO_LOCK)
+    return state
 
 
 def test_the_period_fields_are_checked() -> None:
-    """Defaults Monday 00:00; a bad time, day or date order is refused."""
+    """Defaults Monday 00:00; a bad time or day is refused."""
     data = normalise_exercise_data({"name": "M", "repeat": "monthly", "period_time": "7:05"})
     expect(data["period_time"] == "07:05" and data["period_weekday"] == 0, f"{data}")
-    for bad in ({"period_time": "25:00"}, {"period_day": 31},
-                {"start_date": "2026-12-20", "end_date": "2026-12-01"}):
+    for bad in ({"period_time": "25:00"}, {"period_day": 31}):
         with pytest.raises(ValueError):
             normalise_exercise_data({"name": "M", **bad})
 
@@ -97,28 +112,29 @@ def test_a_period_begins_at_the_named_day_and_time_local() -> None:
 
 def test_a_weekly_exercise_is_passed_once_per_week() -> None:
     """After a pass nothing is due until next Monday; then a new run starts."""
-    state = _solve(_state(), "a", WED)
-    expect(due_exercise(state, "anna", "2026-12-18T10:00:00+00:00") is None, "this week done")
+    state = _solve_all(_state(), "a", WED)
+    expect(state.exercise_runs[0].status == "passed", "passed")
+    expect(due_assignment(state, "anna", "2026-12-18T10:00:00+00:00") is None, "this week done")
     monday = "2026-12-20T23:30:00+00:00"  # Monday 00:30 in Berlin
-    expect(due_exercise(state, "anna", monday) is not None, "next week due")
+    expect(due_assignment(state, "anna", monday) is not None, "next week due")
 
 
 def test_an_open_run_expires_with_its_period() -> None:
     """Neither passed nor failed; the next week starts a new run."""
-    state = ensure_run(_state(), "anna", WED, seed=1)
+    state = ensure_run(_state(), "anna", WED)
     monday = "2026-12-20T23:30:00+00:00"
     synced = sync_runs(state, monday)
     expect(synced.exercise_runs[0].status == "expired", f"{synced.exercise_runs}")
-    fresh = ensure_run(synced, "anna", monday, seed=1)
+    fresh = ensure_run(synced, "anna", monday)
     run = open_run(fresh, "anna")
     expect(run is not None and run.run_id.endswith(":2"), f"{run}")
 
 
-def test_the_dates_limit_the_exercise() -> None:
+def test_the_assignment_dates_limit_the_exercise() -> None:
     """Before the start and after the end nothing is due."""
-    exercise = _exercise(start_date="2026-12-17", end_date="2026-12-24")
-    expect(not in_window(exercise, WED), "before the start")
-    expect(in_window(exercise, "2026-12-24T22:30:00+00:00"), "the last day counts")
-    expect(not in_window(exercise, "2026-12-24T23:30:00+00:00"), "after the end (Berlin)")
-    state = _state(start_date="2026-12-17")
-    expect(due_exercise(state, "anna", WED) is None, "not yet")
+    state = _state(assignment={"start_date": "2026-12-17", "end_date": "2026-12-24"})
+    expect(due_assignment(state, "anna", WED) is None, "not yet")
+    inside = "2026-12-18T10:00:00+00:00"
+    expect(due_assignment(state, "anna", inside) is not None, "due inside the window")
+    after = "2026-12-25T10:00:00+00:00"
+    expect(due_assignment(state, "anna", after) is None, "after the end")

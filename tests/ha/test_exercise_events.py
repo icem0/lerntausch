@@ -1,9 +1,9 @@
 """
-The runs of the exercises on the bus and on the sensors (v0.17.2).
+The runs of the exercises on the bus and on the sensors (v0.17.2, v0.20.0).
 
 Pinned here: a started and a passed run fire ``lerntausch_exercise_started`` and
-``lerntausch_exercise_passed`` with counts only, and
-the progress records the sensor reads.
+``lerntausch_exercise_passed`` with counts only, and the progress records the
+sensor reads -- with the grade and the reward of the assignment.
 """
 
 from __future__ import annotations
@@ -13,7 +13,15 @@ from types import SimpleNamespace
 from homeassistant import HomeAssistant
 
 from custom_components.lerntausch.exercise_events import ExerciseWatcher
-from custom_components.lerntausch.logic import Child, State, Task, TaskKind, TaskSet, Workflow
+from custom_components.lerntausch.logic import (
+    Child,
+    ExerciseAssignment,
+    State,
+    Task,
+    TaskKind,
+    TaskSet,
+    Workflow,
+)
 from custom_components.lerntausch.logic.exercise_progress import (
     child_progress,
     exercise_progress,
@@ -40,14 +48,21 @@ def _state() -> State:
     )
     exercise = exercise_from_subentry("uebung-mathe", {
         "name": "Mathe", "source": "tasks", "task_ids": ["t1", "t2"], "count": 2,
-        "required": 1, "all_children": True, "reward": "Tablet", "repeat": "once",
-        "retry_minutes": 30,
+        "repeat": "once", "retry_minutes": 30,
     })
+    assignment = ExerciseAssignment(
+        assignment_id="zuteilung-anna-mathe",
+        exercise_id="uebung-mathe",
+        child_id="anna",
+        pass_grade=3,
+        reward="Tablet",
+    )
     return State(
         children=(Child(child_id="anna", name="Anna", grade=3),),
         tasks=tasks,
         task_sets=(TaskSet(set_id="s", name="S", all_children=True, task_ids=("t1", "t2")),),
         exercises=(exercise,),
+        assignments=(assignment,),
     )
 
 
@@ -66,13 +81,14 @@ def test_the_progress_records_carry_counts_only() -> None:
     exercise = state.exercises[0]
     expect(exercise_progress(state, exercise, "anna", NOW)["status"] == "not_started", "fresh")
     expect(child_progress(state, "anna", NOW) is None, "no run yet")
-    started = ensure_run(state, "anna", NOW, seed=1)
+    started = ensure_run(state, "anna", NOW)
     record = child_progress(started, "anna", NOW)
     expect(record is not None and record["status"] == "open" and record["left"] == 2, f"{record}")
-    passed = _solve(state, "a")
+    passed = _solve(_solve(state, "a"), "a")
     record = child_progress(passed, "anna", NOW)
     expect(record is not None and record["status"] == "passed" and record["reward"] == "Tablet",
            f"{record}")
+    expect(record["grade"] == 1 and record["pass_grade"] == 3, f"{record}")
     expect("t1" not in str(record) and "t2" not in str(record), "no task id travels")
     changes = [what for what, _ in run_changes(state, passed)]
     expect(changes == ["started", "passed"], f"{changes}")
@@ -95,8 +111,8 @@ def test_the_watcher_fires_the_events() -> None:
         hass.bus.async_listen_once(f"lerntausch_exercise_{what}",
                                    lambda data, what=what: fired.__setitem__(what, data))
     watcher = ExerciseWatcher(hass, coordinator)  # type: ignore[arg-type]
-    coordinator.state = _solve(coordinator.state, "a")
+    coordinator.state = _solve(_solve(coordinator.state, "a"), "a")
     watcher.sync()
     expect(set(fired) == {"started", "passed"}, f"{fired}")
-    expect(fired["passed"]["child_id"] == "anna" and fired["passed"]["right"] == 1, f"{fired}")
+    expect(fired["passed"]["child_id"] == "anna" and fired["passed"]["right"] == 2, f"{fired}")
     expect("t1" not in str(fired) and "t2" not in str(fired), "no task id travels")

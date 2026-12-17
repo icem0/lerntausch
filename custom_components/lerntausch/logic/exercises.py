@@ -1,25 +1,23 @@
 """
-The **exercises** (Übungen) of an entry: what a child practises for a reward.
+The **exercises** (Übungssätze) of an entry: which tasks a child practises.
 
-Since v0.17.0 a child no longer collects a reward per solved task. A parent
-sets up an exercise instead:
+An exercise is the task definition only -- *which tasks* (a filter over the
+tasks the child gets, or a fixed list) and *how many* (``count``); *who* gets
+it, *when*, *what for* and *how good* it has to be lives in an **assignment**
+(:mod:`.assignments`):
 
     {"name": "Mathe-Woche", "enabled": true, "source": "filter",
-     "filter_subject": "math", "count": 10, "required": 7,
-     "all_children": false, "child_ids": ["anna"], "reward": "Tablet",
+     "filter_subject": "math", "count": 10,
      "repeat": "once", "retry_minutes": 60}
 
 * **which tasks** -- a filter (Fach, class, tags, task sets, language) over the
   tasks the child gets through its task sets, or a fixed list (``task_ids``);
-* **how many** -- ``count`` (X) tasks per run, ``required`` (Y) of them right on
-  the **first** try to pass;
-* **who** -- ``all_children`` or the ticked ``child_ids``, like a task set;
-* **what for** -- ``reward``, the name of a reward (a privilege); empty is fine;
+* **how many** -- ``count`` tasks per run, drawn live from the filtered pool;
 * **again?** -- ``repeat`` ``once`` (one passed run is enough), ``again`` (a
-  new run starts right after each one) or, since v0.17.1, ``daily``, ``weekly``
-  and ``monthly`` (one pass per period, :mod:`.exercise_periods`), and
-  ``retry_minutes``: after a failed run the child may start again after that
-  wait (with ``once``, 0 = no new run); ``start_date``/``end_date`` limit it;
+  new run starts right after each one) or ``daily``/``weekly``/``monthly``
+  (one pass per period, :mod:`.exercise_periods`), and ``retry_minutes``: after
+  a failed run the child may start again after that wait (with ``once``, 0 = no
+  new run);
 * the budgets of a task (``max_attempts``, ``expiry_minutes``; absent = the
   entry's) and whether a parent confirms each correct answer.
 
@@ -27,6 +25,10 @@ It is a config subentry of the type ``exercise`` (``unique_id`` = the exercise
 id, ``uebung-<slug>``). The coordinator copies the exercises into
 ``State.exercises`` on every derive; they are not stored. The runs of a child
 (:mod:`.exercise_runs`) are.
+
+The legacy fields of v0.17 (``required``, ``reward``, ``child_ids``,
+``all_children``, ``start_date``, ``end_date``) are ignored on load and leave
+the subentry on the next save.
 """
 
 from __future__ import annotations
@@ -34,7 +36,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
-from .exercise_periods import parse_clock, parse_day
+from .exercise_periods import parse_clock
 from .json_helpers import _as_mapping, _require_unique
 from .task_sets import set_id_for_name
 from .validation import validate_text
@@ -49,7 +51,6 @@ __all__ = [
     "Exercise",
     "exercise_from_subentry",
     "exercise_id_for_name",
-    "exercise_reaches",
     "exercise_to_subentry",
     "exercises_from_subentries",
     "normalise_exercise_data",
@@ -62,25 +63,26 @@ MAX_RETRY_MINUTES = 7 * 24 * 60
 SOURCES = ("filter", "tasks")
 REPEAT_MODES = ("once", "again", "daily", "weekly", "monthly")
 
-_LISTS = ("child_ids", "task_ids", "filter_tags", "filter_set_ids")
-_TEXTS = ("reward", "filter_subject", "filter_lang")
-_SWITCHES = {"enabled": True, "all_children": False, "require_approval": False}
+_LISTS = ("task_ids", "filter_tags", "filter_set_ids")
+_TEXTS = ("filter_subject", "filter_lang")
+_SWITCHES = {"enabled": True, "require_approval": False}
 _OPTIONAL_INTS = {"filter_grade": (1, 13), "max_attempts": (1, 20), "expiry_minutes": (1, 10080)}
-_PERIOD = ("period_weekday", "period_day", "period_time", "start_date", "end_date")
+_PERIOD = ("period_weekday", "period_day", "period_time")
 _KEYS = (
-    "name", "source", "count", "required", "repeat", "retry_minutes",
+    "name", "source", "count", "repeat", "retry_minutes",
     *_LISTS, *_TEXTS, *_SWITCHES, *_OPTIONAL_INTS, *_PERIOD,
 )
+#: Fields of the v0.17 definition that now live on an assignment; dropped on load.
+_LEGACY_KEYS = ("required", "reward", "all_children", "child_ids", "start_date", "end_date")
 
 
 @dataclass(frozen=True)
 class Exercise:
-    """One exercise: which tasks, how many right, who, what for, and again or not."""
+    """One exercise: which tasks, how many, and whether/again it starts."""
 
     exercise_id: str
     name: str
     count: int
-    required: int
     enabled: bool = True
     source: str = "filter"
     task_ids: tuple[str, ...] = ()
@@ -89,20 +91,15 @@ class Exercise:
     filter_tags: tuple[str, ...] = ()
     filter_set_ids: tuple[str, ...] = ()
     filter_lang: str = ""
-    all_children: bool = False
-    child_ids: tuple[str, ...] = ()
-    reward: str = ""
     repeat: str = "once"
     retry_minutes: int = 0
     require_approval: bool = False
     max_attempts: int | None = None
     expiry_minutes: int | None = None
-    #: The period of ``daily``/``weekly``/``monthly`` and the dates (v0.17.1).
+    #: The period of ``daily``/``weekly``/``monthly`` (v0.17.1).
     period_weekday: int = 0
     period_day: int = 1
     period_time: str = "00:00"
-    start_date: str = ""
-    end_date: str = ""
 
 
 def _ids(value: object, label: str) -> list[str]:
@@ -136,7 +133,9 @@ def _choice(value: object, label: str, choices: tuple[str, ...]) -> str:
 def normalise_exercise_data(value: object) -> dict[str, object]:
     """Return the complete, validated subentry data of one exercise."""
     mapping = _as_mapping(value, "exercise")
-    unknown = sorted(key for key in mapping if key not in _KEYS)
+    unknown = sorted(
+        key for key in mapping if key not in _KEYS and key not in _LEGACY_KEYS
+    )
     if unknown:
         msg = f"exercise: unknown keys {unknown}"
         raise ValueError(msg)
@@ -165,7 +164,6 @@ def normalise_exercise_data(value: object) -> dict[str, object]:
     count = _int(mapping.get("count", 10), "count", 1, MAX_EXERCISE_COUNT)
     count = _source_count(data, count)
     data["count"] = count
-    data["required"] = _int(mapping.get("required", count), "required", 1, count)
     data["repeat"] = _choice(mapping.get("repeat", "once"), "repeat", REPEAT_MODES)
     retry = mapping.get("retry_minutes", 0)
     data["retry_minutes"] = _int(retry, "retry_minutes", 0, MAX_RETRY_MINUTES)
@@ -192,18 +190,11 @@ def _source_count(data: dict[str, object], count: int) -> int:
 
 
 def _period(mapping: Mapping[str, object], data: dict[str, object]) -> None:
-    """Add the validated period fields and dates (v0.17.1)."""
+    """Add the validated period fields (v0.17.1)."""
     data["period_weekday"] = _int(mapping.get("period_weekday", 0), "period_weekday", 0, 6)
     data["period_day"] = _int(mapping.get("period_day", 1), "period_day", 1, 28)
     hour, minute = parse_clock(mapping.get("period_time") or "00:00")
     data["period_time"] = f"{hour:02d}:{minute:02d}"
-    first = parse_day(mapping.get("start_date"), "start_date")
-    last = parse_day(mapping.get("end_date"), "end_date")
-    if first and last and last < first:
-        msg = "end_date: the end lies before the start"
-        raise ValueError(msg)
-    data["start_date"] = first.isoformat() if first else ""
-    data["end_date"] = last.isoformat() if last else ""
 
 
 def exercise_from_subentry(exercise_id: object, data: object) -> Exercise:
@@ -237,8 +228,8 @@ def reconcile_exercises(
     know -- it was deleted, or it was never configured -- cannot be drawn, so
     the runtime copy leaves it out, the way the task sets leave out a task that
     is gone. An exercise left without any task could not start at all, so it
-    falls back to the **filter** source: it keeps its name, its quota and its
-    reward and draws the tasks that reach the child.
+    falls back to the **filter** source: it keeps its name and its count and
+    draws the tasks that reach the child.
 
     Every step is a named note, the shape the repair summary uses.
     """
@@ -285,8 +276,3 @@ def exercise_id_for_name(name: object, taken: Iterable[str] = ()) -> str:
     while candidate in used:
         candidate, number = f"{base}-{number}", number + 1
     return candidate
-
-
-def exercise_reaches(exercise: Exercise, child_id: str) -> bool:
-    """Return whether an enabled exercise is meant for this child."""
-    return exercise.enabled and (exercise.all_children or child_id in exercise.child_ids)

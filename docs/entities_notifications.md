@@ -169,9 +169,10 @@ config flow refuses it, and the delivery skips it even for an old configuration.
 
 ## 3a. Exercises (v0.18.1)
 
-* `exercise_sensors.py`: one sensor per child and exercise (unique id
+* `exercise_sensors.py`: one sensor per child and **assignment** (unique id
   `<entry>-<child>-exercise-<exercise>`, name "<Übung> Fortschritt"), state = status of
-  the newest run, attributes = `PROGRESS_FIELDS` (counts, reward, moments; no task id).
+  the newest run, attributes = `PROGRESS_FIELDS` (counts, the grade, the pass grade,
+  the reward, the moments; no task id).
   Sensors of removed exercises are removed from the registry on setup.
 * `exercise_events.py`: a state listener fires `lerntausch_exercise_started|passed|failed|expired`
   with the child id and the progress record (counts and names, no task id).

@@ -15,12 +15,23 @@
 import { NOTES_DE, NOTES_EN, type NoteStrings } from "./panel-strings-notes";
 import { REWARDS_DE, REWARDS_EN, type RewardPageStrings } from "./panel-strings-rewards";
 import { EXERCISES_DE, EXERCISES_EN, type ExerciseStrings } from "./panel-strings-exercises";
+import {
+  ASSIGNMENTS_DE,
+  ASSIGNMENTS_EN,
+  type AssignmentStrings,
+} from "./panel-strings-assignments";
 import { TASK_SETS_DE, TASK_SETS_EN, type TaskSetStrings } from "./panel-strings-sets";
 import { TASK_TOOLS_DE, TASK_TOOLS_EN, type TaskToolStrings } from "./panel-strings-tasks";
 
 /** Every string the panel shows. */
 export interface PanelStrings
-  extends TaskToolStrings, TaskSetStrings, RewardPageStrings, ExerciseStrings, NoteStrings {
+  extends
+    TaskToolStrings,
+    TaskSetStrings,
+    RewardPageStrings,
+    ExerciseStrings,
+    AssignmentStrings,
+    NoteStrings {
   /** The heading of the page. */
   heading: string;
   /** The button that reads the document again. */
@@ -195,6 +206,7 @@ const DE: PanelStrings = {
   ...REWARDS_DE,
   ...NOTES_DE,
   ...EXERCISES_DE,
+  ...ASSIGNMENTS_DE,
   heading: "LernTausch",
   reload: "Neu laden",
   hint:
@@ -305,6 +317,7 @@ const EN: PanelStrings = {
   ...REWARDS_EN,
   ...NOTES_EN,
   ...EXERCISES_EN,
+  ...ASSIGNMENTS_EN,
   heading: "LernTausch",
   reload: "Reload",
   hint:

@@ -17,6 +17,15 @@ from __future__ import annotations
 from .approval import Approval, approval_of, is_approved, is_pending
 from .approvals import approve_result, deny_result, pending_approvals
 from .badges import BADGES, Badge, BadgeFacts, badge_catalog, badge_def, new_badges
+from .grades import (
+    DEFAULT_GRADE_WINDOW,
+    GRADE_MAX,
+    GRADE_MIN,
+    GRADE_THRESHOLDS,
+    grade_for,
+    subject_grade,
+    subject_grades,
+)
 from .history import history_days_from_options, prune_history
 from .models import (
     Challenge,
@@ -95,6 +104,10 @@ from .workflow_phases import advance_expiry, is_expiry_miss
 
 __all__ = [
     "BADGES",
+    "DEFAULT_GRADE_WINDOW",
+    "GRADE_MAX",
+    "GRADE_MIN",
+    "GRADE_THRESHOLDS",
     "LEVEL_THRESHOLDS",
     "MAX_GRADE",
     "MAX_LOCKOUT_MINUTES",
@@ -135,6 +148,7 @@ __all__ = [
     "day_streak_update",
     "deny_result",
     "fold_answer",
+    "grade_for",
     "history_days_from_options",
     "is_approved",
     "is_expiry_miss",
@@ -153,6 +167,8 @@ __all__ = [
     "state_from_json_text",
     "state_to_json",
     "state_to_json_text",
+    "subject_grade",
+    "subject_grades",
     "task_from_json",
     "task_result_from_json",
     "to_json",

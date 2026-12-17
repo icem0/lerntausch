@@ -87,6 +87,8 @@ def suggested_defaults(values: dict[str, object]) -> dict[str, object]:
         # A multiple selection is suggested as a **list** (core refuses a
         # string for it).
         "approvers": list(values["approvers"]),  # type: ignore[arg-type]
+        # The grade window is a **text** field: 0 ("all runs") is an empty one.
+        "grade_window": "" if values["grade_window"] == 0 else str(values["grade_window"]),
     }
 
 

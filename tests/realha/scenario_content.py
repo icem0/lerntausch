@@ -11,9 +11,9 @@ v0.18 wrote them and checks on real core:
 * the coordinator still offers the tasks, the child keeps its entities;
 * the integration page offers children and parents only (no "Aufgabe hinzufügen");
 * a task written afterwards lands in the data, not in a subentry, and reloads;
-* an exercise saved over the websocket is answered, and the document the panel
-  reads right afterwards is answered too (the reload of the write must not make
-  the entry unanswerable for a moment);
+* an exercise and an assignment saved over the websocket are answered, and the
+  document the panel reads right afterwards is answered too (the reload of the
+  write must not make the entry unanswerable for a moment);
 * the content survives an unload and a fresh setup.
 """
 
@@ -191,18 +191,12 @@ async def main(config_dir: str) -> None:
             "filter_set_ids": [],
             "filter_lang": "",
             "count": 2,
-            "required": 1,
-            "all_children": True,
-            "child_ids": [],
-            "reward": "",
             "repeat": "once",
             "retry_minutes": 0,
             "require_approval": False,
             "period_weekday": 0,
             "period_day": 1,
             "period_time": "00:00",
-            "start_date": "",
-            "end_date": "",
         },
         {"type": "lerntausch/get_config", "config_entry_id": entry.entry_id},
     )
@@ -211,6 +205,29 @@ async def main(config_dir: str) -> None:
     exercises = document.get("result", {}).get("exercises", [])  # type: ignore[union-attr]
     names = [one.get("name") for one in exercises]
     check("Mathe-Woche" in names, f"the document shows the exercise: {names}")
+
+    # The assignment says who gets the exercise (v0.21.0): the child, the
+    # reward and the pass grade. The document shows it right afterwards.
+    assignment = await connection.call(
+        {
+            "type": "lerntausch/save_assignment",
+            "config_entry_id": entry.entry_id,
+            "exercise_id": "uebung-mathe-woche",
+            "child_id": "ada",
+            "reward": "Tablet",
+            "pass_grade": 3,
+            "start_date": "",
+            "end_date": "",
+            "enabled": True,
+        }
+    )
+    check(assignment.get("success") is True, f"the assignment is saved: {assignment}")
+    document = await connection.call(
+        {"type": "lerntausch/get_config", "config_entry_id": entry.entry_id}
+    )
+    assignments = document.get("result", {}).get("assignments", [])  # type: ignore[union-attr]
+    check(len(assignments) == 1, f"the document shows the assignment: {assignments}")
+    check(assignments[0].get("child_id") == "ada", f"the assignment names the child: {assignments}")
 
     # An exercise of fixed tasks forgets a task the entry does not know any
     # more: the page saves what the document shows, and the child still gets a
@@ -231,18 +248,12 @@ async def main(config_dir: str) -> None:
             "filter_set_ids": [],
             "filter_lang": "",
             "count": 2,
-            "required": 1,
-            "all_children": True,
-            "child_ids": [],
-            "reward": "",
             "repeat": "once",
             "retry_minutes": 0,
             "require_approval": False,
             "period_weekday": 0,
             "period_day": 1,
             "period_time": "00:00",
-            "start_date": "",
-            "end_date": "",
         }
     )
     check(fixed.get("success") is True, f"the exercise of fixed tasks is saved: {fixed}")
@@ -274,14 +285,25 @@ async def main(config_dir: str) -> None:
             "source": shown["Mathe-Fest"].get("source"),
             "task_ids": shown["Mathe-Fest"].get("task_ids"),
             "count": 1,
-            "required": 1,
-            "all_children": True,
-            "child_ids": [],
-            "reward": "",
             "repeat": "once",
         }
     )
     check(saved.get("success") is True, f"the page saves what it shows: {saved}")
+    # The second assignment: the child is due for the exercise of one task.
+    assigned = await connection.call(
+        {
+            "type": "lerntausch/save_assignment",
+            "config_entry_id": entry.entry_id,
+            "exercise_id": shown["Mathe-Fest"].get("exercise_id"),
+            "child_id": "ada",
+            "reward": "",
+            "pass_grade": 3,
+            "start_date": "",
+            "end_date": "",
+            "enabled": True,
+        }
+    )
+    check(assigned.get("success") is True, f"the second assignment is saved: {assigned}")
     await hass.async_block_till_done()
     offered = await connection.call(
         {

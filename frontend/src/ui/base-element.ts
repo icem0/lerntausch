@@ -48,6 +48,8 @@ export interface DashboardDocument {
   goal?: number;
   privileges?: string[];
   exercise?: DashboardExercise;
+  /** The subject grades of the child (v0.20.0): the average of its finished runs. */
+  subjects?: Record<string, DashboardSubject>;
   children?: DashboardDocument[];
   pending_approvals?: DashboardApproval[];
   week?: Record<string, number[]>;
@@ -73,11 +75,28 @@ export interface DashboardExercise {
   exercise_id: string;
   name: string;
   count: number;
-  required: number;
   right: number;
   wrong: number;
   reward: string;
   status: string;
+  /** The grade 1..6 of a finished run (v0.20.0). */
+  grade?: number | null;
+  /** The grade the run had to reach to pass (v0.20.0). */
+  pass_grade?: number | null;
+}
+
+/** One subject grade of a child (v0.20.0). */
+export interface DashboardSubject {
+  /** The average of the finished runs in this subject. */
+  grade: number;
+  /** The grade of the last run. */
+  last_grade?: number | null;
+  /** The grade of the run before it. */
+  previous_grade?: number | null;
+  /** Whether the last run was better than the one before. */
+  improved?: boolean;
+  /** The run the grade comes from. */
+  run_id?: string;
 }
 
 /** One answer that waits for a parent's confirmation. */

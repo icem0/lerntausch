@@ -69,6 +69,11 @@ export interface DashboardStrings {
   exercise: string;
   exerciseProgress: string;
   reward: string;
+  // The subject grades (v0.20.0).
+  grades: string;
+  noGrades: string;
+  grade: string;
+  gradeImproved: string;
   // The parent card.
   approvals: string;
   noApprovals: string;
@@ -139,6 +144,10 @@ const DE: DashboardStrings = {
   exercise: "Übung",
   exerciseProgress: "geschafft",
   reward: "Belohnung",
+  grades: "Noten",
+  noGrades: "Noch keine abgeschlossene Übung: es gibt noch keine Note.",
+  grade: "Note",
+  gradeImproved: "Besser geworden!",
   approvals: "Offene Freigaben",
   noApprovals: "Alles freigegeben – nichts wartet auf dich.",
   approve: "Freigeben",
@@ -194,6 +203,10 @@ const EN: DashboardStrings = {
   exercise: "Exercise",
   exerciseProgress: "done",
   reward: "Reward",
+  grades: "Grades",
+  noGrades: "No finished exercise yet: there is no grade.",
+  grade: "Grade",
+  gradeImproved: "You got better!",
   approvals: "Open approvals",
   noApprovals: "Everything approved – nothing waits for you.",
   approve: "Approve",
@@ -284,6 +297,10 @@ export const STRING_NAMES: Record<keyof DashboardStrings, string> = {
   exercise: "exercise",
   exerciseProgress: "exercise_progress",
   reward: "reward",
+  grades: "grades",
+  noGrades: "no_grades",
+  grade: "grade",
+  gradeImproved: "grade_improved",
   approvals: "approvals",
   noApprovals: "no_approvals",
   approve: "approve",

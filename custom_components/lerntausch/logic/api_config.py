@@ -14,6 +14,22 @@ them from the package alone.
 
 from __future__ import annotations
 
+from .assignments import (
+    ASSIGNMENT_ID_PREFIX,
+    ASSIGNMENT_SUBENTRY_TYPE,
+    DEFAULT_PASS_GRADE,
+    MAX_PASS_GRADE,
+    MIN_PASS_GRADE,
+    ExerciseAssignment,
+    assignment_active,
+    assignment_from_subentry,
+    assignment_id_for,
+    assignment_in_window,
+    assignment_to_subentry,
+    assignments_from_subentries,
+    normalise_assignment_data,
+    reconcile_assignments,
+)
 from .child_reconcile import reconcile_children
 from .children import (
     ALLOWED_TASK_IDS_KEY,
@@ -62,7 +78,6 @@ from .options import (
     approver_ids_from_options,
     badges_enabled_from_options,
     choreops_enabled_from_options,
-    daily_goal_from_options,
     entry_budgets,
     normalise_options,
     notify_allowed,
@@ -81,10 +96,12 @@ from .options_knobs import (
     BADGES_ENABLED_KEY,
     BONUS_FIRST_TRY_KEY,
     DAILY_GOAL_KEY,
+    GRADE_WINDOW_KEY,
     POINTS_PER_CORRECT_KEY,
     STREAK_BONUS_KEY,
     STREAK_BONUS_MAX_KEY,
 )
+from .options_readers import daily_goal_from_options, grade_window_from_options
 from .parents import (
     NOTIFY_ENABLED_KEY,
     OWN_VIEW_KEY,
@@ -141,6 +158,21 @@ from .tasks import (
 
 __all__ = [
     "ALLOWED_TASK_IDS_KEY",
+    "ASSIGNMENT_ID_PREFIX",
+    "ASSIGNMENT_SUBENTRY_TYPE",
+    "DEFAULT_PASS_GRADE",
+    "GRADE_WINDOW_KEY",
+    "MAX_PASS_GRADE",
+    "MIN_PASS_GRADE",
+    "ExerciseAssignment",
+    "assignment_active",
+    "assignment_from_subentry",
+    "assignment_id_for",
+    "assignment_in_window",
+    "assignment_to_subentry",
+    "assignments_from_subentries",
+    "normalise_assignment_data",
+    "reconcile_assignments",
     "ALLOWED_TOPICS_KEY",
     "APPROVERS_KEY",
     "CHOREOPS_ENABLED_KEY",
@@ -227,6 +259,7 @@ __all__ = [
     "parents_from_subentries",
     "parents_without_child_accounts",
     "daily_goal_from_options",
+    "grade_window_from_options",
     "quiet_hours_from_options",
     "scoring_rules_from_options",
     "quiet_window",

@@ -108,7 +108,7 @@ class Workflow:
         """
         advanced = advance_expiry(state, now)
         require_open_child(advanced, child_id, now)
-        if task is None and advanced.exercises:
+        if task is None and advanced.assignments:
             advanced, task = exercise_offer(advanced, child_id, now, rng, seed)
         assignment = pick_assignment(advanced, child_id, now, rng=rng, seed=seed, task=task)
         budgets = exercise_budgets(advanced, child_id, assignment.task, budgets)

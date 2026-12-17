@@ -8,6 +8,31 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-17
+
+### Geändert
+
+- **Neue Seite „Zuteilungen“.** Eine Übung sagt jetzt nur noch, welche
+  Aufgaben dein Kind bekommt und wie viele; wer die Übung bekommt, wie lange,
+  wofür und ab welcher Note sie bestanden ist, steht in einer eigenen
+  Zuteilung (Kind, Übung, Zeitraum, Belohnung, Mindestnote). Ohne Zuteilung
+  bekommt ein Kind keine Übung.
+- **Noten von 1 bis 6 statt „X von Y richtig“.** Jede abgeschlossene Runde
+  bekommt eine Note (90 % richtig oder mehr ist 1, 70 % 2, 50 % 3, 40 % 4,
+  20 % 5, sonst 6). Bestanden ist, wenn die Note gleich oder besser ist als
+  die Mindestnote der Zuteilung; nur beantwortete Aufgaben zählen in den
+  Anteil, abgelaufene kommen später wieder.
+- **Die Fach-Note auf der Kindkarte.** Die Karte zeigt die Noten je Fach
+  (Durchschnitt der letzten abgeschlossenen Übungssätze) und leuchtet auf,
+  wenn eine Note besser geworden ist. Wie viele Läufe einfließen, steht in
+  den Optionen des Eintrags (Standard: 10; leer heißt: alle).
+- **Aufgaben werden live gezogen.** Die nächste Aufgabe der Runde kommt erst
+  dann aus dem Pool, wenn das Kind sie braucht — nie zweimal in derselben
+  Runde.
+- **Alte Übungen werden beim Update umgestellt.** Die alten Felder „davon
+  richtig“, „Belohnung“, „für alle Kinder / einzelne“ und „Ab / Bis“ werden
+  gelesen und in Zuteilungen umgewandelt; die Übung trägt sie nicht mehr.
+
 ## [0.20.0] - 2026-12-17
 
 ### Geändert

@@ -140,6 +140,7 @@ def test_handlers_use_the_core_argument_order() -> None:
     from custom_components.lerntausch import (
         websocket_answers,
         websocket_api,
+        ws_assignments,
         ws_config,
         ws_dashboard,
         ws_exercises,
@@ -182,6 +183,12 @@ def test_handlers_use_the_core_argument_order() -> None:
     # The exercises page of the panel lives in ``ws_exercises``.
     handlers += [
         getattr(ws_exercises, name) for name in ws_exercises.__all__ if name.startswith("handle_")
+    ]
+    # The assignments page of the panel lives in ``ws_assignments`` (v0.20.0).
+    handlers += [
+        getattr(ws_assignments, name)
+        for name in ws_assignments.__all__
+        if name.startswith("handle_")
     ]
     expect(len(handlers) == len(COMMANDS), "every command has a handler")
     for handler in handlers:

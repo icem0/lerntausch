@@ -21,7 +21,12 @@ import type {
   DashboardExercise,
 } from "../ui/base-element";
 import type { PhaseStrings } from "../ui/i18n";
-import { answerText, type CardPhase } from "../child-card/child-view";
+import {
+  answerText,
+  type CardPhase,
+  type SubjectGrade,
+  subjectGrades,
+} from "../child-card/child-view";
 
 /** One answer that waits for a confirmation. */
 export interface ApprovalEntry {
@@ -59,6 +64,8 @@ export interface ParentChildRow {
   locked: boolean;
   lockedUntil?: string | null;
   exercise?: DashboardExercise;
+  /** The subject grades of the child (v0.20.0): the average of its finished runs. */
+  subjects: SubjectGrade[];
   /** The tasks of the last seven days (the oldest first). */
   week: number[];
 }
@@ -142,6 +149,7 @@ function childRow(
     locked: Boolean(child.locked),
     lockedUntil: child.locked_until,
     exercise: child.exercise,
+    subjects: subjectGrades(child.subjects),
     week: week[child.child_id || ""] || [],
   };
 }

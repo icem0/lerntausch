@@ -24,11 +24,29 @@ import type { PanelViewState } from "./panel-view";
 
 const DE = panelStringsFor("de");
 
-type Exercise = { exercise_id: string; name: string; reward: string; all_children?: boolean; child_ids?: string[] };
+type Assignment = {
+  assignment_id: string;
+  exercise_id: string;
+  child_id: string;
+  reward: string;
+};
 
-const ALL: Exercise = { exercise_id: "uebung-mathe", name: "Mathe-Woche", reward: "Tablet", all_children: true };
+/** The assignments of the exercise "Mathe-Woche" (v0.20.0). */
+const ALL: Assignment = {
+  assignment_id: "zuteilung-anna-uebung-mathe",
+  exercise_id: "uebung-mathe",
+  child_id: "anna",
+  reward: "Tablet",
+};
 
-function resolution(withChoreOps = true, exercises: Exercise[] = [ALL]) {
+const BEN: Assignment = {
+  assignment_id: "zuteilung-ben-uebung-mathe",
+  exercise_id: "uebung-mathe",
+  child_id: "ben",
+  reward: "Tablet",
+};
+
+function resolution(withChoreOps = true, assignments: Assignment[] = [ALL, BEN]) {
   return resolvePanel({
     children: [
       { child_id: "anna", name: "Anna" },
@@ -39,7 +57,8 @@ function resolution(withChoreOps = true, exercises: Exercise[] = [ALL]) {
       { task_id: "t2", question: "Zwei?" },
     ],
     reward_defs: ["Tablet", "Eis essen"],
-    exercises,
+    exercises: [{ exercise_id: "uebung-mathe", name: "Mathe-Woche" }],
+    assignments,
     choreops_rewards: [{ privilege: "Tablet", choreops_entry_id: "co", reward_name: "30 Min Tablet", cost_override: 0 }],
     choreops_links: [
       {
@@ -61,11 +80,11 @@ function resolution(withChoreOps = true, exercises: Exercise[] = [ALL]) {
 function view(
   rewards = emptyRewards(),
   withChoreOps = true,
-  exercises: Exercise[] = [ALL],
+  assignments: Assignment[] = [ALL, BEN],
 ): PanelViewState {
   return {
     strings: DE,
-    resolution: resolution(withChoreOps, exercises),
+    resolution: resolution(withChoreOps, assignments),
     loading: false,
     tab: "rewards",
     taskQuery: defaultTaskQuery(),
@@ -117,9 +136,13 @@ describe("the rewards page", () => {
     expect(html).toContain('data-action="r-goto-children"');
     expect(html).toContain('id="rw-children"');
     // Only Anna does the exercise, and Anna is connected: nothing to say.
-    const onlyAnna = renderRewardPage(view(emptyRewards(), true, [{ ...ALL, all_children: false, child_ids: ["anna"] }]));
+    const onlyAnna = renderRewardPage(view(emptyRewards(), true, [ALL]));
     expect(onlyAnna).not.toContain("noch nicht mit ihrem ChoreOps-Konto");
-    // An exercise that gives a reward without ChoreOps booking needs no connection.
+    // Ben does the exercise too, but is not connected: the note names him.
+    const withBen = renderRewardPage(view(emptyRewards(), true, [ALL, BEN]));
+    expect(withBen).toContain("noch nicht mit ihrem ChoreOps-Konto");
+    expect(withBen).toContain("Ben");
+    // An assignment that gives a reward without ChoreOps booking needs no connection.
     const local = renderRewardPage(view(emptyRewards(), true, [{ ...ALL, reward: "Eis essen" }]));
     expect(local).not.toContain("noch nicht mit ihrem ChoreOps-Konto");
     // Without ChoreOps there is nothing to connect.

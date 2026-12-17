@@ -27,6 +27,8 @@ from typing import TYPE_CHECKING, Any
 import probatio
 from homeassistant.components import websocket_api
 
+from .logic import normalise_options
+from .logic.options_knobs import GRADE_WINDOW_KEY
 from .reward_links import choreops_choices, reward_names
 from .services_target import resolve_entry
 from .ws_commands import call_data as message_data
@@ -68,6 +70,7 @@ async def handle_get_config(
     _entry_id, coordinator = resolve_entry(hass, message_data(msg), source="websocket")
     viewer = target_viewer(hass, connection, coordinator)
     require_role(CMD_GET_CONFIG, viewer)
+    window = normalise_options(coordinator.options)[GRADE_WINDOW_KEY]
     document = config_view(
         coordinator.state,
         rewards=coordinator.rewards,
@@ -76,6 +79,7 @@ async def handle_get_config(
         parents=coordinator.parents,
         repair_issues=coordinator.repair_issues,
         approver_ids=approver_ids(hass),
+        grade_window=window if isinstance(window, int) else None,
     )
     entry = hass.config_entries.async_get_entry(_entry_id)
     # The real ChoreOps names, so the rewards page offers dropdowns.
