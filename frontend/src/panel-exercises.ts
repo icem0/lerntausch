@@ -109,7 +109,7 @@ export function exerciseFields(form: ExerciseForm): Record<string, unknown> {
     name: form.name.trim(),
     enabled: form.enabled,
     source: form.source,
-    task_ids: form.taskIds,
+    task_ids: form.source === "tasks" ? form.taskIds : [],
     filter_subject: form.filterSubject,
     filter_grade: grade === "" ? null : whole(grade),
     filter_tags: form.filterTags.split(",").map((one) => one.trim()).filter((one) => one !== ""),
