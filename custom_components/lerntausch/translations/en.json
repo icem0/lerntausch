@@ -560,14 +560,14 @@
     },
     "button": {
       "offer_challenge": {
-        "name": "Offer challenge"
+        "name": "Start next task"
       }
     }
   },
   "services": {
     "lerntausch_offer_challenge": {
-      "name": "Offer challenge",
-      "description": "Offer a child a fresh learning challenge.",
+      "name": "Start next task",
+      "description": "Start the next task for a child, drawn from the child's running exercise.",
       "fields": {
         "child_id": {
           "name": "Child",
@@ -863,7 +863,7 @@
         "no_badges": "No badge yet – the first task brings one.",
         "no_challenge": "No open challenge.",
         "no_children": "No child yet: Settings → Devices & services → LernTausch → add a child.",
-        "offer": "Offer a challenge",
+        "offer": "Start next task",
         "open_tasks": "Open",
         "parent_only": "This card is for parent accounts.",
         "phases_answered": "Answer sent",
@@ -1395,7 +1395,7 @@
       "message": "{name}: no challenge open"
     },
     "notify_offer_message": {
-      "message": "{name} has no open challenge; press the offer button."
+      "message": "{name} has no open challenge; press “Start next task”."
     },
     "notify_answered_title": {
       "message": "LernTausch: an outcome was recorded"

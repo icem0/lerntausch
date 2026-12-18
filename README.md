@@ -117,7 +117,7 @@ The **parent card** (`custom:lerntausch-parent-card`) shows
   unlocks**, with an **approve** and a **deny** button each (and a "approve
   all" button above the list);
 - **every child** with its level, its points, its streak, the tasks of the
-  week and the quick actions (offer a task, clear a lockout).
+  week and the quick actions (start the next task, clear a lockout).
 
 The card needs no selection: it speaks for all the children of the entry. An
 account that is no parent account gets a sentence instead of an empty card.

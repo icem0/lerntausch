@@ -66,7 +66,7 @@ var DE = {
   class: "Klasse",
   schoolType: "Schulart",
   noChallenge: "Keine offene Aufgabe.",
-  offer: "Aufgabe stellen",
+  offer: "N\xE4chste Aufgabe starten",
   answer: "Deine Antwort",
   submit: "Antwort senden",
   correct: "Richtig!",
@@ -124,7 +124,7 @@ var EN = {
   class: "Class",
   schoolType: "School type",
   noChallenge: "No open challenge.",
-  offer: "Offer a challenge",
+  offer: "Start next task",
   answer: "Your answer",
   submit: "Send answer",
   correct: "Correct!",
@@ -2948,7 +2948,8 @@ var LernTauschParentCard = class extends LernTauschElement {
         <div class="actions">
           <button
             class="secondary"
-            ?disabled=${this._busy}
+            ?disabled=${this._busy || ["offered", "answered", "awaiting_approval"].includes(child.phase)}
+            title=${child.exercise ? `${strings.offer}: ${child.exercise.name}` : strings.offer}
             @click=${() => this._offer(child.childId)}
           >
             ${strings.offer}

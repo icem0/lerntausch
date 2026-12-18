@@ -27,6 +27,7 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
   child (`lerntausch/reset_values`, `logic/resets.py`); both ask first, the whole child
   asks for its name. Restarting a running exercise keeps its button on the exercises
   page, now with a question.
+- v0.22.4: **Clearer button wording.** The parent card's "Offer a challenge" is now "Start next task" (disabled while a task is open).
 - v0.22.3: **Documentation.** README rewritten in English with a clear description and
   install steps; new task format reference `docs/task-format.md` with a JSON Schema
   (`docs/tasks.schema.json`) and a complete example (`docs/beispiele/tasks-complete.json`);

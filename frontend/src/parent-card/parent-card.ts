@@ -428,7 +428,8 @@ export class LernTauschParentCard extends LernTauschElement {
         <div class="actions">
           <button
             class="secondary"
-            ?disabled=${this._busy}
+            ?disabled=${this._busy || ["offered", "answered", "awaiting_approval"].includes(child.phase)}
+            title=${child.exercise ? `${strings.offer}: ${child.exercise.name}` : strings.offer}
             @click=${() => this._offer(child.childId)}
           >
             ${strings.offer}
