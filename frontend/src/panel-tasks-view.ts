@@ -140,7 +140,15 @@ export function renderTaskResults(view: PanelViewState): string {
         <td class="pick">${renderRowCheckbox(view, task)}</td>
         <td>${escapeHtml(task.question || task.id)}<div class="muted small">${escapeHtml(task.id)}${
           task.lang ? ` · ${escapeHtml(languageLabel(task.lang, view.language))}` : ""
-        }</div></td>
+        }</div>${
+          task.solutionHint
+            ? `<div class="muted small">${escapeHtml(strings.solutionHint)}: ${escapeHtml(task.solutionHint)}</div>`
+            : ""
+        }${
+          task.tip
+            ? `<div class="muted small">${escapeHtml(strings.tip)}: ${escapeHtml(task.tip)}</div>`
+            : ""
+        }</td>
         <td class="number">${task.grade === undefined ? "" : escapeHtml(String(task.grade))}</td>
         <td>${escapeHtml(task.subject ? subjectLabel(task.subject, view.language, view.labels) : strings.none)}
           ${task.tags.map((tag) => `<span class="chip">${escapeHtml(topicLabel(tag, view.labels))}</span>`).join("")}</td>

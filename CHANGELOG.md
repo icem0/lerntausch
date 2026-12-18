@@ -8,6 +8,19 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-18
+
+### Added
+
+- **Solution hint (`solution_hint`).** An optional text per task that says how the
+  result is to be entered, for example `12,4 g` or `34,34 km`, so answers are easy
+  to verify. It is shown with the question on the child card and in the task list
+  of the panel, and it is part of the JSON format, the JSON Schema, the CSV
+  import/export and the example. A hint that contains the solution is refused.
+- **Tip (`tip`).** An optional nudge per task. If a task has one, the child card
+  shows "Give me a tip"; the tip is only fetched (`lerntausch/get_tip`, own
+  challenge only) when the child presses it and never travels with the task.
+
 ## [0.24.0] - 2026-12-18
 
 ### Changed

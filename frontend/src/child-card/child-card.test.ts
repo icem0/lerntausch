@@ -144,6 +144,31 @@ describe("the card of the child (AP90)", () => {
     expect(markup).toContain("Antwort senden");
   });
 
+  it("shows the solution hint and asks for the tip only on request", async () => {
+    const { card, markup, sent } = await render(
+      childDocument({
+        challenge: {
+          id: "c1",
+          kind: "math",
+          question: "Masse der Probe?",
+          solution_hint: "12,4 g",
+          has_tip: true,
+        },
+      }),
+    );
+    expect(markup).toContain("12,4 g");
+    expect(markup).toContain("Gib mir einen Tipp");
+    const button = card.shadowRoot?.querySelector<HTMLButtonElement>('[data-action="tip"]');
+    button?.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(sent).toContainEqual({ type: "lerntausch/get_tip", challenge_id: "c1" });
+  });
+
+  it("shows no tip button for a task without a tip", async () => {
+    const { markup } = await render(childDocument());
+    expect(markup).not.toContain("Gib mir einen Tipp");
+  });
+
   it("shows the options of a multiple choice task as buttons", async () => {
     const { markup } = await render(
       childDocument({

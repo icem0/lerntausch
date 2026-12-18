@@ -15,6 +15,8 @@ export interface TaskToolStrings {
   noLanguage: string;
   /** The picture of a task. */
   image: string;
+  solutionHint: string;
+  tip: string;
   imageAdd: string;
   imageRemove: string;
   /** A picture over the size limit. */
@@ -58,6 +60,8 @@ export const TASK_TOOLS_DE: TaskToolStrings = {
   allLanguages: "Alle Sprachen",
   noLanguage: "Ohne Sprache",
   image: "Bild",
+  solutionHint: "Lösungshinweis",
+  tip: "Tipp",
   imageAdd: "Bild hochladen",
   imageRemove: "Bild entfernen",
   imageTooLarge: "Das Bild ist größer als 2 MB. Bitte ein kleineres Bild wählen.",
@@ -92,6 +96,8 @@ export const TASK_TOOLS_EN: TaskToolStrings = {
   allLanguages: "All languages",
   noLanguage: "No language",
   image: "Picture",
+  solutionHint: "Solution hint",
+  tip: "Tip",
   imageAdd: "Upload picture",
   imageRemove: "Remove picture",
   imageTooLarge: "The picture is larger than 2 MB. Please choose a smaller one.",

@@ -30,7 +30,7 @@ def test_the_complete_example_uses_every_note_type_and_every_optional_field() ->
     )
     kinds = {task.kind.value for task in tasks}
     keys = {key for task in tasks for key in task.payload}
-    extras = {"grade", "tags", "subject", "lang", "image"}
+    extras = {"grade", "tags", "subject", "lang", "image", "solution_hint", "tip"}
     if kinds != {"math", "mc", "vocab"} or not extras <= keys:
         msg = f"the complete example misses a task kind or an optional field: {kinds} {keys}"
         raise AssertionError(msg)

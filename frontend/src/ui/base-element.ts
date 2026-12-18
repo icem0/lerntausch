@@ -62,6 +62,10 @@ export interface DashboardChallenge {
   question: string;
   options?: string[];
   image?: string;
+  /** How the result is to be entered (``12,4 g``). */
+  solution_hint?: string;
+  /** Whether the child can ask for a tip. */
+  has_tip?: boolean;
 }
 
 /** One badge a child has earned. */

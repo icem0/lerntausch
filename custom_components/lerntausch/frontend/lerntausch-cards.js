@@ -1,6 +1,6 @@
 /*! LernTausch dashboard module -- built from frontend/src by tsup.
- * Version 0.24.0: the integration registers it as
- * /lerntausch/frontend/lerntausch-cards.js?v=0.24.0, and that query is the
+ * Version 0.25.0: the integration registers it as
+ * /lerntausch/frontend/lerntausch-cards.js?v=0.25.0, and that query is the
  * cache handle, since the file is served with long-lived cache headers. */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -25,7 +25,7 @@ var __spreadProps = (a3, b3) => __defProps(a3, __getOwnPropDescs(b3));
 // src/card-model.ts
 var CARD_TYPE = "lerntausch-cards";
 var DOMAIN = "lerntausch";
-var MODULE_VERSION = "0.24.0";
+var MODULE_VERSION = "0.25.0";
 function escapeHtml(value) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
@@ -72,6 +72,7 @@ var DE = {
   correct: "Richtig!",
   wrong: "Leider falsch.",
   tryAgain: "Nochmal versuchen",
+  giveTip: "Gib mir einen Tipp",
   attempts: "Versuch",
   due: "F\xE4llig",
   remaining: "Noch",
@@ -130,6 +131,7 @@ var EN = {
   correct: "Correct!",
   wrong: "Not quite.",
   tryAgain: "Try again",
+  giveTip: "Give me a tip",
   attempts: "Attempt",
   due: "Due",
   remaining: "Left",
@@ -213,6 +215,7 @@ var STRING_NAMES = {
   correct: "correct",
   wrong: "wrong",
   tryAgain: "try_again",
+  giveTip: "give_tip",
   attempts: "attempts",
   due: "due",
   remaining: "remaining",
@@ -1845,6 +1848,22 @@ var cardStyles = i`
       border-radius: var(--lt-radius-small);
     }
 
+    .solution-hint {
+      font-size: 0.95rem;
+      color: var(--lt-text-muted);
+    }
+
+    .tip {
+      padding: 10px 12px;
+      border-radius: var(--lt-radius-small);
+      background: var(--lt-surface);
+      color: var(--lt-text);
+    }
+
+    .tip-button {
+      align-self: flex-start;
+    }
+
     .question {
       font-size: 1.45rem;
       font-weight: 600;
@@ -2255,7 +2274,9 @@ var LernTauschChildCard = class extends LernTauschElement {
       <div class="task">
         ${challenge.image ? b2`<img class="task-image" src=${challenge.image} alt="" />` : A}
         <div class="question">${challenge.question}</div>
+        ${challenge.solution_hint ? b2`<div class="solution-hint">${challenge.solution_hint}</div>` : A}
         ${options2}
+        ${this._renderTip(challenge)}
         <div class="task-meta">
           ${view.attemptsUsed !== void 0 && view.attemptsUsed !== null && view.maxAttempts !== void 0 && view.maxAttempts !== null ? b2`<span
                 >${strings.attempts} ${view.attemptsUsed + 1}/${view.maxAttempts}</span
@@ -2264,6 +2285,33 @@ var LernTauschChildCard = class extends LernTauschElement {
         </div>
       </div>
     `;
+  }
+  /** The "Give me a tip" button, or the tip once the child asked for it. */
+  _renderTip(challenge) {
+    var _a6;
+    if (((_a6 = this._tip) == null ? void 0 : _a6.challenge) === challenge.id) {
+      return b2`<div class="tip" role="note">💡 ${this._tip.text}</div>`;
+    }
+    if (!challenge.has_tip) return A;
+    return b2`<button
+      class="tip-button"
+      data-action="tip"
+      ?disabled=${this._busy}
+      @click=${() => void this._askTip(challenge.id)}
+    >
+      💡 ${this.text.strings.giveTip}
+    </button>`;
+  }
+  /** Fetch the tip of the open challenge; it stays visible until the challenge changes. */
+  async _askTip(challengeId) {
+    const hass = this.hass;
+    if (!hass) return;
+    await this.run(async () => {
+      const result = await hass.callWS(
+        this.message({ type: "lerntausch/get_tip", challenge_id: challengeId })
+      );
+      if (result == null ? void 0 : result.tip) this._tip = { challenge: challengeId, text: result.tip };
+    });
   }
   /** The state of the rotation: what the child waits for. */
   _renderState(view) {
@@ -2502,6 +2550,7 @@ LernTauschChildCard.properties = __spreadProps(__spreadValues({}, LernTauschElem
   _config: { state: true },
   _verdict: { state: true },
   _draft: { state: true },
+  _tip: { state: true },
   _unlocked: { state: true },
   _celebrate: { state: true }
 });
@@ -5428,7 +5477,7 @@ function renderTaskResults(view) {
     (group) => groupHeading(group, view.taskQuery.group, view) + group.rows.map(
       (task) => `<tr>
         <td class="pick">${renderRowCheckbox(view, task)}</td>
-        <td>${escapeHtml(task.question || task.id)}<div class="muted small">${escapeHtml(task.id)}${task.lang ? ` \xB7 ${escapeHtml(languageLabel(task.lang, view.language))}` : ""}</div></td>
+        <td>${escapeHtml(task.question || task.id)}<div class="muted small">${escapeHtml(task.id)}${task.lang ? ` \xB7 ${escapeHtml(languageLabel(task.lang, view.language))}` : ""}</div>${task.solutionHint ? `<div class="muted small">${escapeHtml(strings.solutionHint)}: ${escapeHtml(task.solutionHint)}</div>` : ""}${task.tip ? `<div class="muted small">${escapeHtml(strings.tip)}: ${escapeHtml(task.tip)}</div>` : ""}</td>
         <td class="number">${task.grade === void 0 ? "" : escapeHtml(String(task.grade))}</td>
         <td>${escapeHtml(task.subject ? subjectLabel2(task.subject, view.language, view.labels) : strings.none)}
           ${task.tags.map((tag) => `<span class="chip">${escapeHtml(topicLabel(tag, view.labels))}</span>`).join("")}</td>
@@ -6183,6 +6232,8 @@ function taskRow(task, privileges) {
     tags: list(task.tags).map((tag) => text5(tag)).filter((tag) => tag !== ""),
     lang: text5(task.lang),
     image: text5(task.image),
+    solutionHint: text5(task.solution_hint),
+    tip: text5(task.tip),
     privileges: (_a6 = privileges.get(id)) != null ? _a6 : [],
     sets: ids(task.sets)
   };
@@ -6813,6 +6864,8 @@ var TASK_TOOLS_DE = {
   allLanguages: "Alle Sprachen",
   noLanguage: "Ohne Sprache",
   image: "Bild",
+  solutionHint: "L\xF6sungshinweis",
+  tip: "Tipp",
   imageAdd: "Bild hochladen",
   imageRemove: "Bild entfernen",
   imageTooLarge: "Das Bild ist gr\xF6\xDFer als 2 MB. Bitte ein kleineres Bild w\xE4hlen.",
@@ -6842,6 +6895,8 @@ var TASK_TOOLS_EN = {
   allLanguages: "All languages",
   noLanguage: "No language",
   image: "Picture",
+  solutionHint: "Solution hint",
+  tip: "Tip",
   imageAdd: "Upload picture",
   imageRemove: "Remove picture",
   imageTooLarge: "The picture is larger than 2 MB. Please choose a smaller one.",

@@ -127,6 +127,7 @@ from .ws_tasks import (
     handle_import_tasks,
     handle_set_task_image,
 )
+from .ws_tip import TIP_COMMANDS, TIP_HANDLERS
 
 if TYPE_CHECKING:
     from typing import Any
@@ -203,6 +204,8 @@ COMMANDS: tuple[str, ...] = (
     *ASSIGNMENT_COMMANDS,
     # The reset page of the config panel (v0.23.0).
     *RESET_COMMANDS,
+    # The child's "Give me a tip".
+    *TIP_COMMANDS,
 )
 
 
@@ -369,5 +372,6 @@ def register_commands(hass: HomeAssistant) -> None:
         *EXERCISE_HANDLERS,
         *ASSIGNMENT_HANDLERS,
         *RESET_HANDLERS,
+        *TIP_HANDLERS,
     ):
         websocket_api.async_register_command(hass, command)
