@@ -8,6 +8,17 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
 
 ## [Unreleased]
 
+## [0.22.1] - 2026-12-18
+
+### Behoben
+
+- **Die Mindestnote einer Zuteilung ließ sich nicht ändern.** Die Auswahl
+  „Bestanden ab Note“ im Zuteilungsformular übernahm eine geänderte Note
+  nicht in den Formularzustand; beim Speichern wurde dadurch wieder die alte
+  Note geschickt. Jetzt wird die geänderte Note gespeichert.
+- **Standardnote einer neuen Zuteilung ist 3** statt 4 (im Panel und im
+  Backend).
+
 ## [0.22.0] - 2026-12-17
 
 ### Geändert

@@ -1,6 +1,6 @@
 /*! LernTausch dashboard module -- built from frontend/src by tsup.
- * Version 0.22.0: the integration registers it as
- * /lerntausch/frontend/lerntausch-cards.js?v=0.22.0, and that query is the
+ * Version 0.22.1: the integration registers it as
+ * /lerntausch/frontend/lerntausch-cards.js?v=0.22.1, and that query is the
  * cache handle, since the file is served with long-lived cache headers. */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -25,7 +25,7 @@ var __spreadProps = (a3, b3) => __defProps(a3, __getOwnPropDescs(b3));
 // src/card-model.ts
 var CARD_TYPE = "lerntausch-cards";
 var DOMAIN = "lerntausch";
-var MODULE_VERSION = "0.22.0";
+var MODULE_VERSION = "0.22.1";
 function escapeHtml(value) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
@@ -3077,7 +3077,7 @@ function item(one) {
     exerciseId: text2(one.exercise_id),
     childId: text2(one.child_id),
     reward: text2(one.reward),
-    passGrade: count(one.pass_grade, 4),
+    passGrade: count(one.pass_grade, 3),
     startDate: text2(one.start_date),
     endDate: text2(one.end_date),
     enabled: one.enabled !== false
@@ -5033,7 +5033,7 @@ function assignmentForm(item3) {
     childId: (_c = item3 == null ? void 0 : item3.childId) != null ? _c : "",
     reward: (_d = item3 == null ? void 0 : item3.reward) != null ? _d : "",
     newReward: "",
-    passGrade: String((_e = item3 == null ? void 0 : item3.passGrade) != null ? _e : 4),
+    passGrade: String((_e = item3 == null ? void 0 : item3.passGrade) != null ? _e : 3),
     startDate: (_f = item3 == null ? void 0 : item3.startDate) != null ? _f : "",
     endDate: (_g = item3 == null ? void 0 : item3.endDate) != null ? _g : "",
     enabled: (_h = item3 == null ? void 0 : item3.enabled) != null ? _h : true
@@ -5093,7 +5093,7 @@ var AssignmentEditor = class {
     const form = this.state.form;
     if (!form) return;
     if (TYPED2.includes(field)) {
-      if (typing) this.patchForm({ [field]: value }, false);
+      this.patchForm({ [field]: value }, !typing);
       return;
     }
     if (typing) return;

@@ -50,7 +50,7 @@ ASSIGNMENT_ID_PREFIX = "zuteilung-"
 MAX_REWARD_CHARS = 80
 MIN_PASS_GRADE = 1
 MAX_PASS_GRADE = 6
-DEFAULT_PASS_GRADE = 4
+DEFAULT_PASS_GRADE = 3
 #: The keys of the subentry data, in a fixed order.
 _KEYS = (
     "exercise_id", "child_id", "reward", "pass_grade", "start_date", "end_date", "enabled",
