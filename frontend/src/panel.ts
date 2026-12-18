@@ -117,6 +117,8 @@ export class LernTauschPanel extends LitElement {
   private _tab: PanelTab = readTab();
   /** The search and filters of the task page. */
   private _taskQuery: TaskQuery = defaultTaskQuery();
+  /** The task whose preview is open in the task table (not saved anywhere). */
+  private _previewTask?: string;
   /** The task exchange (AP81): an import that wrote reads the configuration again. */
   private readonly _exchange = new TaskExchange(
     () => this._renderExchange(),
@@ -341,6 +343,7 @@ export class LernTauschPanel extends LitElement {
       aiEntities: aiTaskEntities(this._hass),
       imageError: this._imageError,
       manage: this._manager.state,
+      preview: this._previewTask,
       rewards: this._rewards.state,
       exercises: this._exercises.state,
       assignments: this._assignments.state,
@@ -474,6 +477,12 @@ export class LernTauschPanel extends LitElement {
     else if (action === "filter-child") {
       this._taskQuery = { ...this._taskQuery, child: element?.dataset.child ?? "", page: 1 };
       this._render();
+    } else if (action === "task-preview") {
+      this._previewTask = element?.dataset.task || undefined;
+      this._renderResults();
+    } else if (action === "task-preview-close") {
+      this._previewTask = undefined;
+      this._renderResults();
     } else if (action === "image-remove") void this._setImage(element?.dataset.task ?? "", null);
     else if (action === "tab" && isPanelTab(element?.dataset.tab)) this._showTab(element.dataset.tab);
     else if (action === "page") {
