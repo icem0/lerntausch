@@ -28,6 +28,11 @@ export interface TaskToolStrings {
   tagNewName: string;
   tagMergeInto: string;
   tagApply: string;
+  /** The preview of a task as the child card shows it. */
+  preview: string;
+  previewHint: string;
+  previewAnswer: string;
+  previewClose: string;
   /** A name that is no tag. */
   tagInvalid: string;
   /** Delete question; %tag% and %count% are replaced. */
@@ -92,6 +97,10 @@ export const TASK_TOOLS_DE: TaskToolStrings = {
   tagNewName: "Neuer Name",
   tagMergeInto: "Zusammenführen mit Tag",
   tagApply: "Übernehmen",
+  preview: "Vorschau",
+  previewHint: "So sieht das Kind die Aufgabe auf der Kinderkarte. Nichts wird gespeichert.",
+  previewAnswer: "Antwort des Kindes",
+  previewClose: "Schließen",
   tagInvalid: "Ein Tag besteht aus Buchstaben, Ziffern und _ . - (ohne Leerzeichen, höchstens 40 Zeichen).",
   tagDeleteConfirm: "Tag „%tag%“ von %count% Aufgaben entfernen?",
   tagRenamed: "Tag „%tag%“ heißt jetzt „%target%“.",
@@ -144,6 +153,10 @@ export const TASK_TOOLS_EN: TaskToolStrings = {
   tagNewName: "New name",
   tagMergeInto: "Merge into tag",
   tagApply: "Apply",
+  preview: "Preview",
+  previewHint: "This is how the child sees the task on the child card. Nothing is saved.",
+  previewAnswer: "The child's answer",
+  previewClose: "Close",
   tagInvalid: "A tag has letters, digits and _ . - only (no spaces, at most 40 characters).",
   tagDeleteConfirm: "Remove the tag \"%tag%\" from %count% tasks?",
   tagRenamed: "The tag \"%tag%\" is now \"%target%\".",

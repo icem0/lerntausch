@@ -32,6 +32,7 @@ import {
   renderSetsBlock,
 } from "./panel-sets";
 import type { PanelViewState } from "./panel-view";
+import { renderTaskPreview } from "./panel-task-preview";
 
 function option(value: string, label: string, selected: string): string {
   const mark = value === selected ? " selected" : "";
@@ -166,7 +167,8 @@ export function renderTaskResults(view: PanelViewState): string {
         }</td>
         <td>${renderSetChips(view, task)}</td>
         <td>${imageCell(task.id, task.image, strings)}</td>
-        <td><button class="plain small" data-action="m-delete" data-task="${escapeHtml(task.id)}"
+        <td><button class="plain small" data-action="task-preview" data-task="${escapeHtml(task.id)}">${escapeHtml(strings.preview)}</button>
+          <button class="plain small" data-action="m-delete" data-task="${escapeHtml(task.id)}"
           aria-label="${escapeHtml(`${strings.delete}: ${task.question || task.id}`)}">${escapeHtml(strings.delete)}</button></td>
       </tr>`,
           )
@@ -176,7 +178,9 @@ export function renderTaskResults(view: PanelViewState): string {
   const imageError = view.imageError
     ? `<pre class="error" role="alert">${escapeHtml(view.imageError)}</pre>`
     : "";
-  return `${imageError}<div class="pager"><span class="muted">${escapeHtml(summary)}</span>${reset}</div>
+  const previewed = view.preview ? tasks.find((task) => task.id === view.preview) : undefined;
+  const preview = previewed ? renderTaskPreview(previewed, strings) : "";
+  return `${imageError}${preview}<div class="pager"><span class="muted">${escapeHtml(summary)}</span>${reset}</div>
     ${renderSelectionBar(view, page)}
     <div class="scroll"><table>
       <thead><tr>

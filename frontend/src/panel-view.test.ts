@@ -216,7 +216,14 @@ describe("the markup of the panel (AP21, AP80)", () => {
   });
 
   it("writes only through the task tools and the rewards page (AP81, AP82, AP83, task sets, rewards)", () => {
-    const reading = ['data-action="reload"', 'data-action="tab"', 'data-action="settings"', 'data-action="page"'];
+    const reading = [
+      'data-action="reload"',
+      'data-action="tab"',
+      'data-action="settings"',
+      'data-action="page"',
+      'data-action="task-preview"',
+      'data-action="task-preview-close"',
+    ];
     const exchange = [
       'data-action="filter-child"',
       ...["m-set-new", "m-set-edit", "m-set-export", "m-set-delete", "m-delete", "m-select-matches"].map(

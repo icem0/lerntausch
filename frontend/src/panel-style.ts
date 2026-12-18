@@ -153,6 +153,18 @@ export const PANEL_STYLE = `
   .task-exchange { display: flex; flex-direction: column; gap: var(--lt-gap-small); }
   .task-sets { display: flex; flex-direction: column; gap: var(--lt-gap-small); }
 
+  /* The preview of a task: the card as the child sees it, with the title above it. */
+  .task-preview { display: flex; flex-direction: column; gap: var(--lt-gap-small); margin-bottom: var(--lt-gap-small); }
+  .preview-head { display: flex; justify-content: space-between; align-items: center; }
+  .preview-parent-title { font-weight: 600; }
+  .preview-card { max-width: 420px; padding: 16px; border-radius: 12px; border: 1px solid var(--divider-color, #ddd); display: flex; flex-direction: column; gap: 10px; }
+  .preview-image { max-width: 100%; border-radius: 8px; }
+  .preview-question { font-size: 1.2em; font-weight: 600; }
+  .preview-solution { color: var(--secondary-text-color, #666); font-style: italic; }
+  .preview-answer { display: flex; gap: 8px; }
+  .preview-answer input { flex: 1; min-width: 0; }
+  .preview-tip { align-self: flex-start; }
+
   /* The form that is being filled in: the card says "you are editing this". */
   .set-editor { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border: 1.5px solid var(--lt-primary); border-radius: var(--lt-radius); background: var(--lt-surface-alt); }
   .set-editor h3 { color: var(--lt-text); }
