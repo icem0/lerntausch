@@ -30,6 +30,8 @@ import type { AssignmentState } from "./panel-assignments";
 import { renderAssignmentPage } from "./panel-assignments-view";
 import type { RewardState } from "./panel-rewards";
 import { renderRewardPage } from "./panel-rewards-view";
+import type { ResetState } from "./panel-reset";
+import { renderResetPage } from "./panel-reset-view";
 import { type PanelStrings } from "./panel-strings";
 import { PANEL_STYLE } from "./panel-style";
 import { type TaskQuery } from "./panel-tasks";
@@ -49,12 +51,15 @@ export const PANEL_TABS = [
   "parents",
 ] as const;
 
-/** One page of the panel. */
-export type PanelTab = (typeof PANEL_TABS)[number];
+/** One page of the tab bar. */
+export type BarTab = (typeof PANEL_TABS)[number];
+
+/** One page of the panel: the tab bar's and the reset page, which has no tab (v0.23.0). */
+export type PanelTab = BarTab | "reset";
 
 /** Whether a value names a page of the panel. */
 export function isPanelTab(value: unknown): value is PanelTab {
-  return typeof value === "string" && (PANEL_TABS as readonly string[]).includes(value);
+  return value === "reset" || (typeof value === "string" && (PANEL_TABS as readonly string[]).includes(value));
 }
 
 /** Where the configuration is changed: the integration's page in the settings. */
@@ -97,6 +102,8 @@ export interface PanelViewState {
   exercises?: ExerciseState;
   /** The assignments page (v0.20.0): its form, its question before deleting, its message. */
   assignments?: AssignmentState;
+  /** The reset page (v0.23.0): the child, the subject, the question before a reset. */
+  reset?: ResetState;
 }
 
 /** The key that decides whether the panel has to be rendered again. */
@@ -113,6 +120,7 @@ export function panelRenderKey(view: PanelViewState): string {
     rewards: view.rewards,
     exercises: view.exercises,
     assignments: view.assignments,
+    reset: view.reset,
   });
 }
 
@@ -143,13 +151,14 @@ export function renderPanel(view: PanelViewState): string {
         <button data-action="reload">${escapeHtml(strings.reload)}</button>
       </div>
       <p class="hint">${escapeHtml(strings.hint)}
-        <a class="settings" href="${SETTINGS_PATH}" data-action="settings">${escapeHtml(strings.openSettings)}</a></p>
+        <a class="settings" href="${SETTINGS_PATH}" data-action="settings">${escapeHtml(strings.openSettings)}</a>
+        <button class="plain small" data-action="tab" data-tab="reset">${escapeHtml(strings.resetLink)}</button></p>
       ${error}${loading}${body}
     </div>`;
 }
 
 /** How many entries one page holds -- the number on its tab and its tile. */
-function counts(resolution: PanelResolution): Record<PanelTab, number> {
+function counts(resolution: PanelResolution): Record<BarTab, number> {
   return {
     overview: 0,
     children: resolution.children.length,
@@ -162,7 +171,7 @@ function counts(resolution: PanelResolution): Record<PanelTab, number> {
 }
 
 /** The name of a page. */
-function tabLabel(tab: PanelTab, strings: PanelStrings): string {
+function tabLabel(tab: BarTab, strings: PanelStrings): string {
   if (tab === "overview") return strings.tabOverview;
   if (tab === "rewards") return strings.tabRewards;
   if (tab === "exercises") return strings.tabExercises;
@@ -182,6 +191,7 @@ function renderBody(resolution: PanelResolution, view: PanelViewState): string {
     return `<div class="block"><div class="muted">${escapeHtml(strings.empty)}</div></div>`;
   }
   const active = view.tab ?? "overview";
+  if (active === "reset") return renderResetPage(view);
   const tabs = PANEL_TABS.map((tab) => {
     const count = tab === "overview" ? "" : `<span class="count">${numbers[tab]}</span>`;
     return `<button role="tab" data-action="tab" data-tab="${tab}" aria-selected="${
@@ -197,7 +207,7 @@ function renderPage(
   tab: PanelTab,
   resolution: PanelResolution,
   view: PanelViewState,
-  numbers: Record<PanelTab, number>,
+  numbers: Record<BarTab, number>,
 ): string {
   switch (tab) {
     case "children":
@@ -221,7 +231,7 @@ function renderPage(
 function renderOverview(
   resolution: PanelResolution,
   view: PanelViewState,
-  numbers: Record<PanelTab, number>,
+  numbers: Record<BarTab, number>,
 ): string {
   const { strings } = view;
   const tiles = PANEL_TABS.filter((tab) => tab !== "overview")

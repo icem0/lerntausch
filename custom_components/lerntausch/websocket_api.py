@@ -96,6 +96,7 @@ from .ws_registry import (
     WS_REGISTRY_KEY,
     set_approvers,
 )
+from .ws_reset import RESET_COMMANDS, RESET_HANDLERS
 from .ws_rewards import (
     CMD_DELETE_REWARD,
     CMD_SAVE_CHOREOPS_CHILD,
@@ -200,6 +201,8 @@ COMMANDS: tuple[str, ...] = (
     *EXERCISE_COMMANDS,
     # The assignments page of the config panel (v0.20.0).
     *ASSIGNMENT_COMMANDS,
+    # The reset page of the config panel (v0.23.0).
+    *RESET_COMMANDS,
 )
 
 
@@ -365,5 +368,6 @@ def register_commands(hass: HomeAssistant) -> None:
         handle_save_choreops_child,
         *EXERCISE_HANDLERS,
         *ASSIGNMENT_HANDLERS,
+        *RESET_HANDLERS,
     ):
         websocket_api.async_register_command(hass, command)

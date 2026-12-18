@@ -26,11 +26,13 @@ export function readTab(): PanelTab {
   const hash = typeof location === "undefined" ? "" : location.hash.replace(/^#/, "");
   // The pages of the rules and of ChoreOps became the rewards page (Dec 2026).
   if (hash === "rules" || hash === "choreops") return "rewards";
-  return isPanelTab(hash) ? hash : "overview";
+  // The reset page is reached by its link only, never by a remembered address.
+  return isPanelTab(hash) && hash !== "reset" ? hash : "overview";
 }
 
 /** Remember the page in the URL's hash without a new history entry. */
 export function writeTab(tab: PanelTab): void {
+  if (tab === "reset") return;
   if (typeof history === "undefined" || typeof location === "undefined") return;
   history.replaceState(history.state, "", `${location.pathname}${location.search}#${tab}`);
 }

@@ -8,7 +8,7 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
 
 ## [Unreleased]
 
-## [0.23.0] - 2026-12-18
+## [0.24.0] - 2026-12-18
 
 ### Changed
 
@@ -16,6 +16,31 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
   from the exercises assigned to them, so the card now has one
   "Übungen verwalten" / "Manage exercises" link to the exercises page of the
   panel. The state of the running exercise stays on each child's row.
+
+## [0.23.0] - 2026-12-18
+
+### Hinzugefügt
+
+- **Zurücksetzen für Eltern.** Im Panel führt der kleine Link „Werte zurücksetzen …“
+  neben dem Link zu den Einstellungen auf eine eigene Seite (kein Reiter, damit man
+  sie nicht versehentlich trifft). Dort lässt sich **die Note eines Fachs**
+  zurücksetzen (alle Übungsrunden des Kindes in diesem Fach) und **alles eines
+  Kindes** (Runden, Aufgabenversuche, Punkte, Serien, Abzeichen, Privilegien,
+  Sperren; Name, Klasse, Konto und Zuweisung bleiben). Beides fragt vorher; für das
+  ganze Kind muss der Name des Kindes getippt werden.
+- **Eine laufende Übung neu starten** („Neu starten“ auf der Übungsseite) fragt jetzt
+  nach und entfernt auch die offenen Aufgaben der Runde.
+- Neuer WebSocket-Befehl `lerntausch/reset_values` (nur Eltern).
+
+## [0.22.4] - 2026-12-18
+
+### Changed
+
+- **The parent card's "Aufgabe stellen" / "Offer a challenge" button is now
+  "Nächste Aufgabe starten" / "Start next task".** It starts the next task from
+  the child's running exercise (it never handed out a single free-standing task).
+  It is disabled while a task is already open or waits for approval. The button
+  entity, the action and the child's notification use the same words.
 
 ## [0.22.5] - 2026-12-18
 
@@ -31,16 +56,6 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
   Konten“ sowie das Feld „Elternkonten (auswählen)“ werden nicht mehr
   angezeigt; die Texte zum Eltern-Formular erklären stattdessen, dass jedes
   eingetragene Elternkonto freigeben darf.
-
-## [0.22.4] - 2026-12-18
-
-### Changed
-
-- **The parent card's "Aufgabe stellen" / "Offer a challenge" button is now
-  "Nächste Aufgabe starten" / "Start next task".** It starts the next task from
-  the child's running exercise (it never handed out a single free-standing task).
-  It is disabled while a task is already open or waits for approval. The button
-  entity, the action and the child's notification use the same words.
 
 ## [0.22.3] - 2026-12-18
 

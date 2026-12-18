@@ -441,6 +441,7 @@ assignment, a child is only offered tasks of its open run.
 | `lerntausch/delete_exercise` | `exercise_id`, `config_entry_id` | `exercise_id` |
 | `lerntausch/preview_exercise` | the fields of `save_exercise` | `count`, `children: {child_id: matching tasks}` |
 | `lerntausch/reset_exercise_run` | `exercise_id`, `child_id`, `config_entry_id` | `exercise_id`, `child_id`, `removed` |
+| `lerntausch/reset_values` | `scope` (`subject` or `child`), `child_id`, `subject` (for `subject`), `config_entry_id` | `scope`, `child_id`, `subject`, `removed` (rounds) |
 | `lerntausch/save_assignment` | `assignment_id` (none: new), `exercise_id`, `child_id`, `reward` (a new name creates the reward), `pass_grade` (1..6), `start_date`/`end_date` (`YYYY-MM-DD`, empty: open), `enabled`, `config_entry_id` | `assignment_id` and the stored fields |
 | `lerntausch/delete_assignment` | `assignment_id`, `config_entry_id` | `assignment_id` |
 
