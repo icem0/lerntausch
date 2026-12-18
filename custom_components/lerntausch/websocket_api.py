@@ -110,10 +110,12 @@ from .ws_subscriptions import register_subscription
 from .ws_task_sets import (
     CMD_DELETE_TASK_SET,
     CMD_DELETE_TASKS,
+    CMD_MANAGE_TAGS,
     CMD_SAVE_CHILD_PLAN,
     CMD_SAVE_TASK_SET,
     handle_delete_task_set,
     handle_delete_tasks,
+    handle_manage_tags,
     handle_save_child_plan,
     handle_save_task_set,
 )
@@ -147,6 +149,7 @@ __all__ = [
     "CMD_IMPORT_TASKS",
     "CMD_OFFER_CHALLENGE",
     "CMD_RESET_LOCKOUT",
+    "CMD_MANAGE_TAGS",
     "CMD_SAVE_CHILD_PLAN",
     "CMD_SAVE_TASK_SET",
     "CMD_SAVE_REWARD",
@@ -194,6 +197,7 @@ COMMANDS: tuple[str, ...] = (
     CMD_SAVE_TASK_SET,
     CMD_DELETE_TASK_SET,
     CMD_SAVE_CHILD_PLAN,
+    CMD_MANAGE_TAGS,
     # The rewards page of the config panel.
     CMD_SAVE_REWARD,
     CMD_DELETE_REWARD,
@@ -366,6 +370,7 @@ def register_commands(hass: HomeAssistant) -> None:
         handle_save_task_set,
         handle_delete_task_set,
         handle_save_child_plan,
+        handle_manage_tags,
         handle_save_reward,
         handle_delete_reward,
         handle_save_choreops_child,

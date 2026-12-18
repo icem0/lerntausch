@@ -407,6 +407,21 @@ the class, its `exceptions` and `generate_math`. A one-time migration
 (`entry.data.assignment_version = 2`) puts tasks in no set into "Allgemein"
 (all children) and turns the old child filters into exceptions.
 
+## `manage_tags` (v0.26.0)
+
+The tag management of the panel; **parent-only**.
+
+| Command | Fields | Answer |
+| --- | --- | --- |
+| `lerntausch/manage_tags` | `action` (`rename`, `merge` or `delete`), `tags` (the tags to change; exactly one for `rename`), `target` (the new or the merged-into tag, not for `delete`), `config_entry_id` | `action`, `target`, `tasks_updated`, `exercises_updated` |
+
+The tags are rewritten in every task subentry that carries them; duplicates
+that a merge creates are dropped. The `filter_tags` of exercises follow a rename
+or merge. A `delete` of a tag an exercise still filters by is refused, as is a
+request no task carries the tag for. `get_config` carries per task `title`,
+`school_type`, the merged `tags` and `own_tags` (only the stored ones, the ones
+`manage_tags` changes).
+
 ## `save_reward` / `delete_reward` / `save_choreops_child` (v0.15.0)
 
 The rewards page of the panel; all three are **parent-only**.

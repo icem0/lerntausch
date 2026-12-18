@@ -1,13 +1,24 @@
 """
 The optional fields a note hands on to its tasks.
 
-They are the class, tags, Fach, language, image, solution hint and tip.
+They are the title, class, school type, tags, Fach, language, image, solution
+hint and tip.
 
 None of them takes part in the solution, so none of them is an answer field:
 they travel with the question to the panel and, for the image, to the child's
 card. They live in their own module because the format checks them the same
 way for every note type, and because the panel, the generator and the image
 store all read the same keys.
+
+**The title** (``title``) is a short name for the task in the panel's lists. It
+never reaches the child's card, so it may say what the task is about.
+
+**The school type** (``school_type``) is one of the keys of
+:data:`.school.SCHOOL_TYPES` (``grundschule``, ``mittelschule``, ``realschule``,
+``gymnasium``): the school type the task is written for.
+
+**The tags** are a list of words (``Bruchrechnen``, ``einheiten_umstellen``); a
+document may also give them as one comma-separated text.
 
 **The solution hint** (``solution_hint``) tells the child *how* to enter the
 result -- ``12,4 g`` or ``34,34 km`` -- so the answer can be verified. It is
@@ -36,10 +47,11 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, Any
 
+from .school import SCHOOL_TYPES
 from .validation import MAX_GRADE, MIN_GRADE
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Callable, Mapping, Sequence
 
 __all__ = [
     "EXTRA_KEYS",
@@ -51,6 +63,12 @@ __all__ = [
     "LANG_KEY",
     "MAX_HINT_CHARS",
     "MAX_TIP_CHARS",
+    "MAX_TITLE_CHARS",
+    "SCHOOL_TYPE_KEY",
+    "TITLE_KEY",
+    "validate_tag",
+    "validate_title",
+    "validate_school_type",
     "MAX_IMAGE_BYTES",
     "SUBJECT_KEY",
     "TAGS_KEY",
@@ -65,7 +83,9 @@ __all__ = [
     "validate_subject",
 ]
 
+TITLE_KEY = "title"
 GRADE_KEY = "grade"
+SCHOOL_TYPE_KEY = "school_type"
 TAGS_KEY = "tags"
 SUBJECT_KEY = "subject"
 LANG_KEY = "lang"
@@ -73,12 +93,15 @@ IMAGE_KEY = "image"
 HINT_KEY = "solution_hint"
 TIP_KEY = "tip"
 EXTRA_KEYS: tuple[str, ...] = (
-    GRADE_KEY, TAGS_KEY, SUBJECT_KEY, LANG_KEY, IMAGE_KEY, HINT_KEY, TIP_KEY,
+    TITLE_KEY, GRADE_KEY, SCHOOL_TYPE_KEY, TAGS_KEY, SUBJECT_KEY, LANG_KEY, IMAGE_KEY,
+    HINT_KEY, TIP_KEY,
 )
 
 MAX_TAGS = 10
 #: The longest solution hint (``12,4 g``, ``two words, no article``...).
 MAX_HINT_CHARS = 80
+#: The longest title.
+MAX_TITLE_CHARS = 100
 #: The longest tip: a sentence or two.
 MAX_TIP_CHARS = 200
 #: The largest picture the panel and the import accept (decoded bytes).
@@ -122,6 +145,35 @@ def validate_hint(value: object, label: str = HINT_KEY) -> str:
         msg = f"{label}: expected at most {MAX_HINT_CHARS} characters, got {len(text)}"
         raise ValueError(msg)
     return text
+
+
+def validate_title(value: object, label: str = TITLE_KEY) -> str:
+    """Return a title: one short line that names the task in the panel."""
+    if not isinstance(value, str):
+        msg = f"{label}: expected a short text, got {value!r}"
+        raise ValueError(msg)  # noqa: TRY004 -- the format reports ValueError only
+    text = " ".join(value.split())
+    if len(text) > MAX_TITLE_CHARS:
+        msg = f"{label}: expected at most {MAX_TITLE_CHARS} characters, got {len(text)}"
+        raise ValueError(msg)
+    return text
+
+
+def validate_school_type(value: object, label: str = SCHOOL_TYPE_KEY) -> str:
+    """Return a school type key (``grundschule``, ``mittelschule``, ...)."""
+    keys = [one.key for one in SCHOOL_TYPES]
+    if not isinstance(value, str) or value not in keys:
+        msg = f"{label}: expected one of {keys}, got {value!r}"
+        raise ValueError(msg)
+    return value
+
+
+def validate_tag(value: object, label: str = TAGS_KEY) -> str:
+    """Return one tag: letters, digits and ``_.-``, at most 40 characters, no spaces."""
+    if not isinstance(value, str) or not _TAG.match(value):
+        msg = f"{label}: {value!r} is no tag (letters, digits, '-._', no spaces)"
+        raise ValueError(msg)
+    return value
 
 
 def validate_tip(value: object, label: str = TIP_KEY) -> str:
@@ -181,21 +233,21 @@ def _grade(value: object) -> int:
 
 
 def _tags(value: object) -> list[str]:
+    if isinstance(value, str):
+        value = [part.strip() for part in value.split(",") if part.strip()]
     if not isinstance(value, list) or len(value) > MAX_TAGS:
-        msg = f"tags: expected a list of at most {MAX_TAGS} tags"
+        msg = f"tags: expected a list (or comma-separated text) of at most {MAX_TAGS} tags"
         raise ValueError(msg)
-    for tag in value:
-        if not isinstance(tag, str) or not _TAG.match(tag):
-            msg = f"tags: {tag!r} is no tag (letters, digits, '-._', no spaces)"
-            raise ValueError(msg)
-    return list(dict.fromkeys(value))
+    return list(dict.fromkeys(validate_tag(tag) for tag in value))
 
 
 def note_extras(note: Mapping[str, Any]) -> dict[str, Any]:
     """Return the optional fields of a note, each one checked; absent ones stay absent."""
     extras: dict[str, Any] = {}
-    checks = {
+    checks: dict[str, Callable[[Any], Any]] = {
+        TITLE_KEY: validate_title,
         GRADE_KEY: _grade,
+        SCHOOL_TYPE_KEY: validate_school_type,
         TAGS_KEY: _tags,
         SUBJECT_KEY: validate_subject,
         LANG_KEY: validate_lang,

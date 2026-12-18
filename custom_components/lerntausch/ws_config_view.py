@@ -173,11 +173,14 @@ def _task_view(task: Task, sets: tuple[TaskSet, ...] = ()) -> dict[str, Any]:
         "task_id": task.task_id,
         "kind": task.kind.value,
         "question": str(payload.get("question", "")),
+        "title": _text(task.payload.get("title")),
+        "school_type": _text(task.payload.get("school_type")),
         "grade": grade if isinstance(grade, int) and not isinstance(grade, bool) else None,
         # The grouping keys of the task page: the Fach (a calculation is
         # Mathematik) and the tags (its own plus the catalog's), never the answer.
         "subject": task_subject_of(task.task_id, task.kind.value, task.payload),
         "tags": list(dict.fromkeys([*own_tags, *catalog_topics_of(task.task_id)])),
+        "own_tags": own_tags,
         "lang": _text(task.payload.get("lang")),
         "image": _text(payload.get("image")),
         "solution_hint": _text(payload.get("solution_hint")),

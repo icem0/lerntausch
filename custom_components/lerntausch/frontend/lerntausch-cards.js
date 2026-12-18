@@ -1,6 +1,6 @@
 /*! LernTausch dashboard module -- built from frontend/src by tsup.
- * Version 0.25.0: the integration registers it as
- * /lerntausch/frontend/lerntausch-cards.js?v=0.25.0, and that query is the
+ * Version 0.26.0: the integration registers it as
+ * /lerntausch/frontend/lerntausch-cards.js?v=0.26.0, and that query is the
  * cache handle, since the file is served with long-lived cache headers. */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -25,7 +25,7 @@ var __spreadProps = (a3, b3) => __defProps(a3, __getOwnPropDescs(b3));
 // src/card-model.ts
 var CARD_TYPE = "lerntausch-cards";
 var DOMAIN = "lerntausch";
-var MODULE_VERSION = "0.25.0";
+var MODULE_VERSION = "0.26.0";
 function escapeHtml(value) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
@@ -4563,6 +4563,109 @@ var TaskExchange = class {
   }
 };
 
+// src/panel-tags.ts
+var CMD_MANAGE_TAGS = "lerntausch/manage_tags";
+function emptyTags() {
+  return { target: "", busy: false };
+}
+function tagCounts(tasks) {
+  var _a6;
+  const counts2 = /* @__PURE__ */ new Map();
+  for (const task of tasks) {
+    for (const tag of task.ownTags) counts2.set(tag, ((_a6 = counts2.get(tag)) != null ? _a6 : 0) + 1);
+  }
+  return [...counts2.entries()].map(([tag, count3]) => ({ tag, count: count3 })).sort((a3, b3) => b3.count - a3.count || a3.tag.localeCompare(b3.tag));
+}
+function tagMessage(entryId, mode, tag, target2) {
+  return __spreadValues(__spreadValues({
+    type: CMD_MANAGE_TAGS,
+    action: mode,
+    tags: [tag]
+  }, mode === "delete" ? {} : { target: target2 }), entryId ? { config_entry_id: entryId } : {});
+}
+function validTag(value) {
+  return /^[\p{L}\p{N}_.-]{1,40}$/u.test(value);
+}
+function row(item3, state, strings) {
+  const tag = escapeHtml(item3.tag);
+  const open = state.tag === item3.tag && state.mode;
+  const buttons = ["rename", "merge", "delete"].map((mode) => {
+    const label = { rename: strings.tagRename, merge: strings.tagMerge, delete: strings.delete }[mode];
+    return `<button class="plain small" data-action="t-open" data-mode="${mode}" data-tag="${tag}">${escapeHtml(label)}</button>`;
+  }).join(" ");
+  let form = "";
+  if (open === "delete") {
+    form = `<div class="confirm" role="alertdialog">${escapeHtml(
+      fill(strings.tagDeleteConfirm, { tag: item3.tag, count: item3.count })
+    )} <button class="danger" data-action="t-apply" data-tag="${tag}"${state.busy ? " disabled" : ""}>${escapeHtml(strings.delete)}</button>
+      <button class="plain small" data-action="t-cancel">${escapeHtml(strings.setCancel)}</button></div>`;
+  } else if (open) {
+    const label = open === "rename" ? strings.tagNewName : strings.tagMergeInto;
+    form = `<div class="confirm"><label>${escapeHtml(label)}
+        <input type="text" data-tags="target" maxlength="40" value="${escapeHtml(state.target)}"></label>
+      <button data-action="t-apply" data-tag="${tag}"${state.busy ? " disabled" : ""}>${escapeHtml(strings.tagApply)}</button>
+      <button class="plain small" data-action="t-cancel">${escapeHtml(strings.setCancel)}</button></div>`;
+  }
+  return `<tr><td><span class="chip">${tag}</span></td><td class="number">${item3.count}</td>
+    <td>${buttons}${form}</td></tr>`;
+}
+function renderTags(state, tasks, strings) {
+  const counts2 = tagCounts(tasks);
+  const message = state.message ? `<p class="ok" role="status">${escapeHtml(state.message)}</p>` : "";
+  const error = state.error ? `<pre class="error" role="alert">${escapeHtml(state.error)}</pre>` : "";
+  const body = counts2.length ? `<div class="scroll"><table><thead><tr><th>${escapeHtml(strings.topics)}</th>
+        <th class="number">${escapeHtml(strings.tasks)}</th><th></th></tr></thead>
+        <tbody>${counts2.map((item3) => row(item3, state, strings)).join("")}</tbody></table></div>` : `<p class="muted">${escapeHtml(strings.noTags)}</p>`;
+  return `<h3>${escapeHtml(strings.tagsManage)}</h3>
+    <p class="hint">${escapeHtml(strings.tagsHint)}</p>${message}${error}${body}`;
+}
+var TagManager = class {
+  constructor(render, changed) {
+    this.render = render;
+    this.changed = changed;
+    this.state = emptyTags();
+  }
+  /** The parent typed the new name; nothing renders while typing. */
+  setTarget(value) {
+    this.state = __spreadProps(__spreadValues({}, this.state), { target: value.trim() });
+  }
+  /** A button of the block was pressed (its action starts with ``t-``). */
+  action(action, element, hass, entryId, strings) {
+    var _a6;
+    if (action === "t-cancel") {
+      this.state = __spreadProps(__spreadValues({}, this.state), { tag: void 0, mode: void 0, target: "", error: void 0 });
+    } else if (action === "t-open") {
+      const mode = element.dataset.mode;
+      const tag = (_a6 = element.dataset.tag) != null ? _a6 : "";
+      this.state = __spreadProps(__spreadValues({}, this.state), { tag, mode, target: "", message: void 0, error: void 0 });
+    } else if (action === "t-apply" && hass) {
+      return void this._apply(hass, entryId, strings);
+    }
+    this.render();
+  }
+  async _apply(hass, entryId, strings) {
+    const { tag, mode, target: target2 } = this.state;
+    if (!tag || !mode) return;
+    if (mode !== "delete" && !validTag(target2)) {
+      this.state = __spreadProps(__spreadValues({}, this.state), { error: strings.tagInvalid });
+      return this.render();
+    }
+    this.state = __spreadProps(__spreadValues({}, this.state), { busy: true, error: void 0 });
+    this.render();
+    try {
+      await hass.callWS(tagMessage(entryId, mode, tag, target2));
+      const text6 = { rename: strings.tagRenamed, merge: strings.tagMerged, delete: strings.tagDeleted }[mode];
+      this.state = __spreadProps(__spreadValues({}, emptyTags()), { message: fill(text6, { tag, target: target2 }) });
+      this.render();
+      this.changed();
+      return;
+    } catch (error) {
+      this.state = __spreadProps(__spreadValues({}, this.state), { busy: false, error: errorMessage(error) });
+    }
+    this.render();
+  }
+};
+
 // src/panel-generate.ts
 var CMD_GENERATE_TASKS = "lerntausch/generate_tasks";
 var GENERATOR_SUBJECTS = [
@@ -4968,7 +5071,7 @@ function manageContext(view, hass, entryId) {
     entryId,
     strings: view.strings,
     resolution: view.resolution,
-    pageIds: page.groups.reduce((all, group) => all.concat(group.rows.map((row) => row.id)), []),
+    pageIds: page.groups.reduce((all, group) => all.concat(group.rows.map((row2) => row2.id)), []),
     matchedIds: page.matchedIds
   };
 }
@@ -5387,7 +5490,7 @@ function renderDeleteConfirm(view, state) {
 function renderPageCheckbox(view, page) {
   var _a6;
   const state = (_a6 = view.manage) != null ? _a6 : emptyManage();
-  const ids2 = page.groups.reduce((all2, group) => all2.concat(group.rows.map((row) => row.id)), []);
+  const ids2 = page.groups.reduce((all2, group) => all2.concat(group.rows.map((row2) => row2.id)), []);
   const all = ids2.length > 0 && ids2.every((id) => state.selected.includes(id));
   return `<input type="checkbox" data-manage="select-page" aria-label="${escapeHtml(view.strings.selectPage)}"${all ? " checked" : ""}>`;
 }
@@ -5477,7 +5580,7 @@ function renderTaskResults(view) {
     (group) => groupHeading(group, view.taskQuery.group, view) + group.rows.map(
       (task) => `<tr>
         <td class="pick">${renderRowCheckbox(view, task)}</td>
-        <td>${escapeHtml(task.question || task.id)}<div class="muted small">${escapeHtml(task.id)}${task.lang ? ` \xB7 ${escapeHtml(languageLabel(task.lang, view.language))}` : ""}</div>${task.solutionHint ? `<div class="muted small">${escapeHtml(strings.solutionHint)}: ${escapeHtml(task.solutionHint)}</div>` : ""}${task.tip ? `<div class="muted small">${escapeHtml(strings.tip)}: ${escapeHtml(task.tip)}</div>` : ""}</td>
+        <td>${escapeHtml(task.title || task.question || task.id)}${task.title ? `<div class="muted small">${escapeHtml(task.question)}</div>` : ""}<div class="muted small">${escapeHtml(task.id)}${task.lang ? ` \xB7 ${escapeHtml(languageLabel(task.lang, view.language))}` : ""}${task.schoolType ? ` \xB7 ${escapeHtml(schoolTypeLabel(task.schoolType, view.language))}` : ""}</div>${task.solutionHint ? `<div class="muted small">${escapeHtml(strings.solutionHint)}: ${escapeHtml(task.solutionHint)}</div>` : ""}${task.tip ? `<div class="muted small">${escapeHtml(strings.tip)}: ${escapeHtml(task.tip)}</div>` : ""}</td>
         <td class="number">${task.grade === void 0 ? "" : escapeHtml(String(task.grade))}</td>
         <td>${escapeHtml(task.subject ? subjectLabel2(task.subject, view.language, view.labels) : strings.none)}
           ${task.tags.map((tag) => `<span class="chip">${escapeHtml(topicLabel(tag, view.labels))}</span>`).join("")}</td>
@@ -5526,7 +5629,7 @@ function imageCell(taskId, image, strings) {
     <button class="plain small" data-action="image-remove" data-task="${id}">${escapeHtml(strings.imageRemove)}</button>`;
 }
 function renderTaskPage(view) {
-  var _a6, _b2, _c;
+  var _a6, _b2, _c, _d;
   const { strings } = view;
   const toolbar = view.resolution.tasks.length ? renderTaskToolbar(view, taskOptions(view.resolution.tasks)) : "";
   return `<section class="block task-sets">${renderSetsBlock(view)}</section>
@@ -5542,7 +5645,12 @@ function renderTaskPage(view) {
     view.language,
     view.labels
   )}</section>
-    <section class="block task-exchange">${renderExchange((_c = view.exchange) != null ? _c : emptyExchange(), strings)}</section>`;
+    <section class="block task-tags">${renderTags(
+    (_c = view.tags) != null ? _c : emptyTags(),
+    view.resolution.tasks,
+    strings
+  )}</section>
+    <section class="block task-exchange">${renderExchange((_d = view.exchange) != null ? _d : emptyExchange(), strings)}</section>`;
 }
 
 // src/panel-view.ts
@@ -6226,10 +6334,13 @@ function taskRow(task, privileges) {
   return {
     id,
     question: text5(task.question),
+    title: text5(task.title),
+    schoolType: text5(task.school_type),
     kind: text5(task.kind),
     grade: optionalNumber(task.grade),
     subject: text5(task.subject),
     tags: list(task.tags).map((tag) => text5(tag)).filter((tag) => tag !== ""),
+    ownTags: list(task.own_tags).map((tag) => text5(tag)).filter((tag) => tag !== ""),
     lang: text5(task.lang),
     image: text5(task.image),
     solutionHint: text5(task.solution_hint),
@@ -6866,6 +6977,20 @@ var TASK_TOOLS_DE = {
   image: "Bild",
   solutionHint: "L\xF6sungshinweis",
   tip: "Tipp",
+  title: "Titel",
+  tagsManage: "Tags verwalten",
+  tagsHint: "Tags ordnen Aufgaben zu, z. B. Bruchrechnen. Umbenennen, zusammenf\xFChren oder l\xF6schen gilt f\xFCr alle eigenen Aufgaben (und \xDCbungs-Filter). Die Tags des Katalogs sind fest.",
+  noTags: "Noch keine Tags. Tags stehen im Feld \u201Etags\u201C einer Aufgabe, kommagetrennt.",
+  tagRename: "Umbenennen",
+  tagMerge: "Zusammenf\xFChren",
+  tagNewName: "Neuer Name",
+  tagMergeInto: "Zusammenf\xFChren mit Tag",
+  tagApply: "\xDCbernehmen",
+  tagInvalid: "Ein Tag besteht aus Buchstaben, Ziffern und _ . - (ohne Leerzeichen, h\xF6chstens 40 Zeichen).",
+  tagDeleteConfirm: "Tag \u201E%tag%\u201C von %count% Aufgaben entfernen?",
+  tagRenamed: "Tag \u201E%tag%\u201C hei\xDFt jetzt \u201E%target%\u201C.",
+  tagMerged: "Tag \u201E%tag%\u201C wurde mit \u201E%target%\u201C zusammengef\xFChrt.",
+  tagDeleted: "Tag \u201E%tag%\u201C wurde entfernt.",
   imageAdd: "Bild hochladen",
   imageRemove: "Bild entfernen",
   imageTooLarge: "Das Bild ist gr\xF6\xDFer als 2 MB. Bitte ein kleineres Bild w\xE4hlen.",
@@ -6897,6 +7022,20 @@ var TASK_TOOLS_EN = {
   image: "Picture",
   solutionHint: "Solution hint",
   tip: "Tip",
+  title: "Title",
+  tagsManage: "Manage tags",
+  tagsHint: "Tags group tasks, for example fractions. Rename, merge or delete applies to all your own tasks (and exercise filters). The catalog's tags are fixed.",
+  noTags: 'No tags yet. Tags are the comma-separated "tags" field of a task.',
+  tagRename: "Rename",
+  tagMerge: "Merge",
+  tagNewName: "New name",
+  tagMergeInto: "Merge into tag",
+  tagApply: "Apply",
+  tagInvalid: "A tag has letters, digits and _ . - only (no spaces, at most 40 characters).",
+  tagDeleteConfirm: 'Remove the tag "%tag%" from %count% tasks?',
+  tagRenamed: 'The tag "%tag%" is now "%target%".',
+  tagMerged: 'The tag "%tag%" was merged into "%target%".',
+  tagDeleted: 'The tag "%tag%" was removed.',
   imageAdd: "Upload picture",
   imageRemove: "Remove picture",
   imageTooLarge: "The picture is larger than 2 MB. Please choose a smaller one.",
@@ -7344,6 +7483,11 @@ var LernTauschPanel = class extends i4 {
       }),
       () => void this._load(true)
     );
+    /** The tag management: rename, merge, delete; a write reads again. */
+    this._tags = new TagManager(
+      () => this._renderBlock(".task-tags", () => renderTags(this._tags.state, this._resolution.tasks, this._view().strings)),
+      () => void this._load(true)
+    );
     /** The task management: selection, deleting, task sets; a write reads again. */
     this._manager = new TaskManager(
       (part) => part === "sets" ? this._renderBlock(".task-sets", () => renderSetsBlock(this._view())) : this._renderResults(),
@@ -7519,6 +7663,7 @@ var LernTauschPanel = class extends i4 {
       taskQuery: this._taskQuery,
       labels: this._strings.labels,
       exchange: this._exchange.state,
+      tags: this._tags.state,
       generate: this._generator.state,
       aiEntities: aiTaskEntities(this._hass),
       imageError: this._imageError,
@@ -7632,7 +7777,9 @@ var LernTauschPanel = class extends i4 {
       const target3 = this._manager.target(this._resolution);
       void this._generator.accept(this._hass, this._entryId(), this._view().strings, target3);
     } else if (action === "gen-discard") this._generator.discard();
-    else if ((action == null ? void 0 : action.startsWith("m-")) && element) this._manager.action(action, element, this._manageContext());
+    else if ((action == null ? void 0 : action.startsWith("t-")) && element) {
+      this._tags.action(action, element, this._hass, this._entryId(), this._view().strings);
+    } else if ((action == null ? void 0 : action.startsWith("m-")) && element) this._manager.action(action, element, this._manageContext());
     else if ((action == null ? void 0 : action.startsWith("r-")) && element) this._rewards.action(action, element, this._rewardContext());
     else if ((action == null ? void 0 : action.startsWith("x-")) && element) this._exercises.action(action, element, this._rewardContext());
     else if (action == null ? void 0 : action.startsWith("v-")) this._reset.action(action, __spreadProps(__spreadValues({}, this._rewardContext()), { language: this._language() }));
@@ -7662,24 +7809,28 @@ var LernTauschPanel = class extends i4 {
   }
   /** A filter of the task page changed. */
   _onInput(event) {
-    var _a6, _b2, _c, _d, _e, _f, _g, _h;
+    var _a6, _b2, _c, _d, _e, _f, _g, _h, _i, _j;
     const target2 = event.target;
     const exchange = (_a6 = target2 == null ? void 0 : target2.dataset) == null ? void 0 : _a6.exchange;
     if (target2 && exchange) {
       this._onExchangeInput(exchange, target2, event.type);
       return;
     }
-    const gen = (_b2 = target2 == null ? void 0 : target2.dataset) == null ? void 0 : _b2.gen;
+    if (target2 && ((_b2 = target2.dataset) == null ? void 0 : _b2.tags) === "target") {
+      if (event.type === "input") this._tags.setTarget(String((_c = target2.value) != null ? _c : ""));
+      return;
+    }
+    const gen = (_d = target2 == null ? void 0 : target2.dataset) == null ? void 0 : _d.gen;
     if (target2 && gen) {
       this._generator.set(gen, target2);
       return;
     }
-    const manage = (_c = target2 == null ? void 0 : target2.dataset) == null ? void 0 : _c.manage;
+    const manage = (_e = target2 == null ? void 0 : target2.dataset) == null ? void 0 : _e.manage;
     if (target2 && manage) {
       this._manager.input(manage, target2, this._manageContext(), event.type);
       return;
     }
-    const { reward, exercise, assignment, reset } = (_d = target2 == null ? void 0 : target2.dataset) != null ? _d : {};
+    const { reward, exercise, assignment, reset } = (_f = target2 == null ? void 0 : target2.dataset) != null ? _f : {};
     if (target2 && (reward || exercise || assignment || reset)) {
       const typing = target2.tagName === "INPUT" && target2.type === "text";
       if (event.type !== (typing ? "input" : "change")) return;
@@ -7689,15 +7840,15 @@ var LernTauschPanel = class extends i4 {
       else if (reward) this._rewards.input(reward, target2, this._rewardContext());
       return;
     }
-    const image = (_e = target2 == null ? void 0 : target2.dataset) == null ? void 0 : _e.image;
+    const image = (_g = target2 == null ? void 0 : target2.dataset) == null ? void 0 : _g.image;
     if (target2 && image) {
-      const file = (_f = target2.files) == null ? void 0 : _f[0];
+      const file = (_h = target2.files) == null ? void 0 : _h[0];
       if (event.type === "change" && file) void this._setImage(image, file);
       return;
     }
-    const filter = (_g = target2 == null ? void 0 : target2.dataset) == null ? void 0 : _g.filter;
+    const filter = (_i = target2 == null ? void 0 : target2.dataset) == null ? void 0 : _i.filter;
     if (!target2 || !filter) return;
-    const value = String((_h = target2.value) != null ? _h : "");
+    const value = String((_j = target2.value) != null ? _j : "");
     const query = __spreadProps(__spreadValues({}, this._taskQuery), { page: 1 });
     if (filter === "search") {
       if (event.type !== "input" || value === query.search) return;

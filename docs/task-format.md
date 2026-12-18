@@ -63,8 +63,10 @@ yields **one task per gap**.
 |-------|------|----------|-------------|
 | `id` | string | **yes** | Lowercase letters, digits and `-._:`; starts with a letter or digit; 1-80 characters; unique in the document. Importing the same `id` again **updates** the task. |
 | `type` | string | **yes** | `number`, `choice`, `text` or `cloze`. |
+| `title` | string | no | A short name for the task in the panel's lists, at most 100 characters. Never shown to the child, so it may say what the task is about. |
 | `grade` | integer | no | School grade (Jahrgangsstufe), 1-12. |
-| `tags` | array of strings | no | At most 10; each 1-40 characters of letters, digits, `_`, `.`, `-` (no spaces). |
+| `school_type` | string | no | The school type the task is written for: `grundschule`, `mittelschule`, `realschule` or `gymnasium`. |
+| `tags` | array of strings or comma-separated string | no | At most 10; each 1-40 characters of letters, digits, `_`, `.`, `-` (no spaces). Either a list (`["Bruchrechnen", "einheiten_umstellen"]`) or one text (`"Bruchrechnen, einheiten_umstellen"`); a text is stored as a list. Tags can be renamed, merged and deleted in the panel (see [Tag management](#tag-management)). |
 | `subject` | string | no | Subject key: lowercase, starts with a letter, letters/digits/`_`/`-`, at most 40 characters. Examples: `math`, `german`, `english`, `geography`. |
 | `lang` | string | no | Language of the task as an ISO 639 code of 2-3 lowercase letters: `en`, `de`, `tr`. |
 | `image` | string | no | Picture shown with the question (see [Images](#images)). |
@@ -200,7 +202,7 @@ the task document has 1 problem(s):
 
 The file [`beispiele/tasks-complete.json`](beispiele/tasks-complete.json) is
 tested together with the code. It uses all four note types and all optional
-fields:
+fields (`title`, `school_type`, tags as a list and as comma-separated text, ...):
 
 ```json
 {
@@ -241,11 +243,11 @@ The same notes can be written as a table with Anki-style file headers; see
 ```
 #separator:Semicolon
 #deck:Example grade 5
-id;type;question;answer;options;grade;tags;subject;lang;image;solution_hint;tip
-math-7x8;number;7 · 8 = ?;56;;3;multiplication;math;en;
-geo-capital-fr;choice;What is the capital of France?;Paris;Lyon|Paris|Marseille;4;capitals europe;geography;en;
-english-animals-1;text;English word for 'Hund'?;dog;;5;;english;en;
-geo-cities-de;cloze;{{c1::Berlin}} is the capital of {{c2::Germany}}.;;;;capitals;geography;en;
+id;type;question;answer;options;title;grade;school_type;tags;subject;lang;image;solution_hint;tip
+math-7x8;number;7 · 8 = ?;56;;Times table;3;grundschule;multiplication;math;en;;;
+geo-capital-fr;choice;What is the capital of France?;Paris;Lyon|Paris|Marseille;;4;;capitals, europe;geography;en;;;
+english-animals-1;text;English word for 'Hund'?;dog;;;5;;;english;en;;;
+geo-cities-de;cloze;{{c1::Berlin}} is the capital of {{c2::Germany}}.;;;;;;capitals;geography;en;;;
 ```
 
 | Column | Required | Meaning |
@@ -253,8 +255,8 @@ geo-cities-de;cloze;{{c1::Berlin}} is the capital of {{c2::Germany}}.;;;;capital
 | `id`, `type`, `question` | **yes** | As in JSON. For `cloze`, the cloze text goes in `question`. |
 | `answer` | per type | `number`: the number (decimal comma or point). `choice`: the text of the correct option. `text`: the spellings separated by `\|`. `cloze`: empty. |
 | `options` | `choice` | Options separated by `\|`. |
-| `grade`, `subject`, `lang`, `image`, `solution_hint`, `tip` | no | As in JSON. |
-| `tags` | no | Separated by **spaces**, as in Anki. |
+| `title`, `grade`, `school_type`, `subject`, `lang`, `image`, `solution_hint`, `tip` | no | As in JSON. |
+| `tags` | no | Separated by **commas** (`Bruchrechnen, einheiten_umstellen`); spaces work too, as in Anki. Exports use commas. |
 
 Headers (all optional): `#separator:` (`Semicolon`, `Comma`, `Tab` or the
 character; guessed from the first row if absent), `#deck:` and `#columns:`
@@ -294,6 +296,23 @@ same id.
 "Exchange tasks": download all tasks as JSON or CSV, paste a document or pick a
 file, **Check** (writes nothing) and **Import**. It uses the WebSocket commands
 `lerntausch/export_tasks` and `lerntausch/import_tasks` ([ws_api.md](ws_api.md)).
+
+### Tag management
+
+The block "Manage tags" on the **Tasks** page lists every tag your own tasks
+carry with the number of tasks, and offers three actions per tag:
+
+- **Rename** -- the tag gets a new name in every task. If the new name exists
+  already, both tags become one.
+- **Merge** -- the tag is merged into another tag; a task that carries both
+  keeps the target once.
+- **Delete** -- the tag is removed from every task after one confirmation. A tag
+  that an exercise filters by is **not** deleted (the filter would match every
+  task); change the exercise first. Rename and merge update the exercise
+  filters as well.
+
+The tags the built-in catalog gives its own tasks are fixed and not listed. The
+action is the WebSocket command `lerntausch/manage_tags` ([ws_api.md](ws_api.md)).
 
 ## Differences from Anki
 

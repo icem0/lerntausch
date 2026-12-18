@@ -74,3 +74,24 @@ def test_too_long_texts_are_refused() -> None:
         tasks_from_document(_document(_number(solution_hint="x" * 81)))
     with pytest.raises(TaskDocumentError, match="at most 200"):
         tasks_from_document(_document(_number(tip="x" * 201)))
+
+
+def test_title_and_school_type_travel_and_are_checked() -> None:
+    """Both fields reach the task, survive the export and the CSV, and are validated."""
+    document = _document(_number(title="Masse bestimmen", school_type="gymnasium",
+                                 tags="Bruchrechnen, einheiten_umstellen"))
+    tasks = tasks_from_document(document)
+    expect(tasks[0].payload["title"] == "Masse bestimmen", "title kept")
+    expect(tasks[0].payload["school_type"] == "gymnasium", "school type kept")
+    expect(tasks[0].payload["tags"] == ["Bruchrechnen", "einheiten_umstellen"], "comma tags")
+    exported, _skipped = document_from_tasks(tasks)
+    table = document_to_table(exported)
+    expect("Bruchrechnen, einheiten_umstellen" in table, "tags written with commas")
+    back = document_from_table(table)
+    expect(back["notes"][0]["title"] == "Masse bestimmen", "title read back")
+    expect(back["notes"][0]["school_type"] == "gymnasium", "school type read back")
+    expect(back["notes"][0]["tags"] == ["Bruchrechnen", "einheiten_umstellen"], "tags read back")
+    with pytest.raises(TaskDocumentError, match="school_type"):
+        tasks_from_document(_document(_number(school_type="uni")))
+    with pytest.raises(TaskDocumentError, match="at most 100"):
+        tasks_from_document(_document(_number(title="x" * 101)))
