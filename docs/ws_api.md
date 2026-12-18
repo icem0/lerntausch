@@ -335,7 +335,8 @@ configured object:
                           "reward_name": "Garten", "cost_override": 10} ],
   "parents":    [ {"parent_id": "u-mama", "ha_user_id": "u-mama",
                    "notify_service": "notify.mobile_app_mama",
-                   "notify_enabled": true, "own_view": false} ],
+                   "notify_enabled": true, "notify_active": true,
+                   "own_view": false} ],
   "repair_issues": ["choreops_link_broken: Ada"] }
 ```
 
@@ -346,6 +347,12 @@ an empty page. The **task payload** does not travel -- only the **question**
 surfaces use, so the key that names the right answer cannot leak. The
 **runtime data** (open challenges, results, unlocked privileges) is not part of
 the document either: the panel is a picture of what the entry is set up to do.
+
+A parent carries its **switch** (`notify_enabled`) and the **effect** it has
+(`notify_active`): a switch on a parent without a target delivers nothing
+(§13.4), so the panel shows what really happens -- and not a switch that says
+"on" while no note can reach that parent. `notify_service` is `null` when the
+parent has no target of its own.
 
 ## `export_tasks` / `import_tasks` (**AP81**)
 

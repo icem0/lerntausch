@@ -184,6 +184,8 @@ export interface PanelParent {
   ha_user_id?: string;
   notify_service?: string | null;
   notify_enabled?: boolean;
+  /** Whether a note reaches this parent at all (a switch on a targetless parent does not). */
+  notify_active?: boolean;
   own_view?: boolean;
 }
 
@@ -492,7 +494,9 @@ function parentRow(parent: PanelParent): PanelParentRow {
   return {
     account: text(parent.ha_user_id),
     notify: text(parent.notify_service),
-    notifyEnabled: parent.notify_enabled === true,
+    // The switch on its own would say "on" for a parent without a target, which
+    // reaches nobody -- the backend sends what actually happens.
+    notifyEnabled: parent.notify_active === true,
     ownView: parent.own_view === true,
   };
 }

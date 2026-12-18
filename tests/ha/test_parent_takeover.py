@@ -135,6 +135,28 @@ def test_a_parent_without_a_target_decides_nothing() -> None:
     expect(coordinator.repair_issues == (), "a targetless parent is no inconsistency")
 
 
+def test_a_stored_sentinel_reads_as_no_target() -> None:
+    """
+    An entry that stored the dropdown's sentinel heals itself.
+
+    The parent form once wrote the empty choice verbatim, so a subentry of an
+    older version carries the string ``"none"``. It names no service, so it is
+    read as **no target** -- the entry needs no migration to be right again.
+    """
+    hass, entry = family_entry()
+    hass.config_entries.async_add_subentry(
+        entry,
+        parent_subentry(CEM.id, target="none"),
+    )
+    coordinator = loaded(hass, entry)
+    expect(
+        coordinator.parents[0].notify_service is None,
+        "the sentinel is no target",
+    )
+    expect(coordinator.parent_targets == {}, "so nothing is delivered to it")
+    expect(coordinator.repair_issues == (), "and it is no inconsistency")
+
+
 def test_a_switched_off_parent_decides_nothing() -> None:
     """``notify_enabled`` off means no note, even with a target configured."""
     hass, entry = family_entry()

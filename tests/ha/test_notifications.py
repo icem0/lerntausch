@@ -345,6 +345,35 @@ def test_every_parent_is_told_about_a_new_pending_answer() -> None:
     expect(tags == () and delivered == [], "no new request, no second ping")
 
 
+def test_a_parent_with_a_target_leaves_the_household_alone() -> None:
+    """
+    A parent that has a target is told there -- no generic note for everyone.
+
+    The generic note is a ``persistent_notification``, and core shows it in the
+    sidebar of **every** account, a child included. So it is the last resort:
+    with a target of their own, the parent needs no such note, and the whole
+    household must not be disturbed by one.
+    """
+    hass = HomeAssistant()
+    delivered: list[dict[str, object]] = []
+
+    def deliver(call_data: dict[str, object]) -> None:
+        """Record one notification a fake notify target received."""
+        delivered.append(call_data)
+
+    hass.services.async_register(NOTIFY_DOMAIN, "parent_home", deliver)
+    entry = with_children("ada", "bo", parents={"pap": "parent_home"})
+    setup(hass, entry, LOCKED_STATE)
+    expect(
+        _sidebar(hass, entry.entry_id) == {},
+        "no generic note: the parent has a target of their own",
+    )
+    expect(
+        {service for _, service in _notify_calls(hass)} == {"parent_home"},
+        "the parent with a target is told on their own device -- and nobody else",
+    )
+
+
 def test_an_entry_without_a_parent_target_keeps_the_sidebar_pointer() -> None:
     """**Q15**'s fallback: no parent target means the generic sidebar note only."""
     hass = HomeAssistant()

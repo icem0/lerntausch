@@ -158,6 +158,32 @@ def test_an_admin_gets_the_configuration() -> None:
     )
 
 
+def test_the_document_says_whether_a_parent_is_notified() -> None:
+    """The parent record carries the effect, not the switch alone."""
+    hass = HomeAssistant()
+    coordinator = _setup(hass)
+    coordinator.parents = (
+        Parent(
+            parent_id="u-mama",
+            ha_user_id="u-mama",
+            notify_service="notify.mobile_app_mama",
+            notify_enabled=True,
+            own_view=False,
+        ),
+        Parent(
+            parent_id="u-papa",
+            ha_user_id="u-papa",
+            notify_service=None,
+            notify_enabled=True,
+            own_view=False,
+        ),
+    )
+    document = _ws(hass, ADMIN, CMD_GET_CONFIG)  # type: ignore[assignment]
+    parents = document["parents"]  # type: ignore[index]
+    expect(parents[0]["notify_active"] is True, "the targeted parent is notified")  # type: ignore[index]
+    expect(parents[1]["notify_active"] is False, "the targetless one is not")  # type: ignore[index]
+
+
 def test_the_document_names_the_configuration() -> None:
     """The names the forms use are the names the panel shows."""
     hass = HomeAssistant()

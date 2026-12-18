@@ -37,7 +37,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from .const import DOMAIN, NOTIFY_SERVICE_KEY
+from .const import DOMAIN, NOTIFY_SERVICE_KEY, NOTIFY_TARGET_NONE
 from .content_store import subentries_of
 from .logic import CHILD_SUBENTRY_TYPE
 
@@ -73,6 +73,11 @@ def notify_service_name(value: object) -> str | None:
     ``mobile_app_ada`` name the same service. A value that is no service name
     (blank, a dot in it, a space in it) is refused: a target that cannot be
     called would only hide the fact that the child gets no note.
+
+    The dropdown's empty choice (:data:`NOTIFY_TARGET_NONE`) names no service
+    either, so it is refused as well -- it is the **sentinel** for *no target*,
+    and a stored value that still carries it is read as *no target* rather than
+    as a service nobody registered.
     """
     if not isinstance(value, str):
         return None
@@ -80,6 +85,8 @@ def notify_service_name(value: object) -> str | None:
     if text.startswith("notify."):
         text = text[len("notify.") :].strip()
     if not text or "." in text or " " in text:
+        return None
+    if text == NOTIFY_TARGET_NONE:
         return None
     return text
 

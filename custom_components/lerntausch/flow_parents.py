@@ -38,7 +38,7 @@ import probatio
 from homeassistant.config_entries import ConfigSubentryFlow
 from homeassistant.helpers import selector
 
-from .const import NOTIFY_SERVICE_KEY
+from .const import NOTIFY_SERVICE_KEY, NOTIFY_TARGET_NONE
 from .content_store import subentries_of
 from .flow_errors import PARENT_SCOPE, FormError, form_errors
 from .flow_notify import NO_TARGET, notify_service_options, notify_service_selector
@@ -95,8 +95,15 @@ def _target(value: object, label: str = NOTIFY_SERVICE_KEY) -> str | None:
     the bare name, and so is what an import hands in. A value that is no
     usable service name is refused rather than stored as a target no note can
     reach.
+
+    The dropdown's empty choice carries the sentinel
+    (:data:`NOTIFY_TARGET_NONE`), which names no service: it is read as **no
+    target**, so a parent who picked it is not counted as reachable -- the
+    same rule the child form follows (``flow_schemas.split_notify_target``).
     """
     if value is None or not str(value).strip():
+        return None
+    if str(value).strip() == NOTIFY_TARGET_NONE:
         return None
     name = notify_service_name(value)
     if name is None:

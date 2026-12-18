@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `0.30.0`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `0.31.0`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,6 +22,21 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
+- v0.31.0: **Benachrichtigungen kommen nur noch bei den Richtigen an.** Zwei
+  Fehler zusammen führten dazu, dass **jeder** jede Meldung bekam: Das
+  Eltern-Formular speicherte die leere Auswahl des Notify-Feldes wörtlich
+  (``"none"``) -- das stand als Text in der Spalte *Benachrichtigung* und ließ
+  den Elternteil intern als erreichbar gelten. Und der **generische** Hinweis in
+  der Seitenleiste (``persistent_notification``) wurde **immer** erzeugt, sobald
+  es etwas zu melden gab; Core zeigt ihn in der Seitenleiste **jedes** Kontos,
+  auch das der Kinder. Jetzt gilt: Das Sentinel wird als *kein Ziel* gelesen
+  (``logic/parents.py::_parent_target``), auch in Einträgen mit dem alten Wert --
+  eine Migration ist nicht nötig. Und der generische Hinweis ist der **letzte
+  Ausweg**: Er entsteht nur noch, wenn *kein* Elternteil ein eigenes Ziel hat
+  (``logic/parents.py::generic_note_needed``). Die Elternverwaltung zeigt die
+  **Wirkung** statt des Schalters (``ws_config_view._parent_view`` sendet
+  ``notify_active``): ein Schalter auf *an* ohne Ziel erreicht niemanden, also
+  steht die Spalte *Benachrichtigung aktiv* auf *aus*.
 - v0.27.0: **Die Klassenstufe is configured and counts up on its own.** The child
   form gained a **Klassenstufe** field (a `NumberSelector` 1..12, `flow_selectors.py`):
   a parent names the class the child is in now, and the subentry stores it with the
