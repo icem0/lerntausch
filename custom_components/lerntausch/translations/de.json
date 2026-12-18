@@ -560,14 +560,14 @@
     },
     "button": {
       "offer_challenge": {
-        "name": "Herausforderung anbieten"
+        "name": "Nächste Aufgabe starten"
       }
     }
   },
   "services": {
     "lerntausch_offer_challenge": {
-      "name": "Herausforderung anbieten",
-      "description": "Einem Kind eine neue Lernaufgabe anbieten.",
+      "name": "Nächste Aufgabe starten",
+      "description": "Startet die nächste Aufgabe für ein Kind, aus seiner laufenden Übung.",
       "fields": {
         "child_id": {
           "name": "Kind",
@@ -863,7 +863,7 @@
         "no_badges": "Noch keine Abzeichen – die erste Aufgabe bringt eins.",
         "no_challenge": "Keine offene Aufgabe.",
         "no_children": "Noch kein Kind angelegt: Einstellungen → Geräte & Dienste → LernTausch → Kind hinzufügen.",
-        "offer": "Aufgabe stellen",
+        "offer": "Nächste Aufgabe starten",
         "open_tasks": "Offen",
         "parent_only": "Diese Karte ist für Elternkonten.",
         "phases_answered": "Antwort abgegeben",
@@ -1370,7 +1370,7 @@
       "message": "{name}: keine Aufgabe offen"
     },
     "notify_offer_message": {
-      "message": "{name} hat gerade keine offene Aufgabe; tippe auf „Herausforderung anbieten“."
+      "message": "{name} hat gerade keine offene Aufgabe; tippe auf „Nächste Aufgabe starten“."
     },
     "notify_answered_title": {
       "message": "LernTausch: Ergebnis eingetragen"

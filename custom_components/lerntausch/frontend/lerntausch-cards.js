@@ -1,6 +1,6 @@
 /*! LernTausch dashboard module -- built from frontend/src by tsup.
- * Version 0.22.3: the integration registers it as
- * /lerntausch/frontend/lerntausch-cards.js?v=0.22.3, and that query is the
+ * Version 0.22.4: the integration registers it as
+ * /lerntausch/frontend/lerntausch-cards.js?v=0.22.4, and that query is the
  * cache handle, since the file is served with long-lived cache headers. */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -25,7 +25,7 @@ var __spreadProps = (a3, b3) => __defProps(a3, __getOwnPropDescs(b3));
 // src/card-model.ts
 var CARD_TYPE = "lerntausch-cards";
 var DOMAIN = "lerntausch";
-var MODULE_VERSION = "0.22.3";
+var MODULE_VERSION = "0.22.4";
 function escapeHtml(value) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
@@ -66,7 +66,7 @@ var DE = {
   class: "Klasse",
   schoolType: "Schulart",
   noChallenge: "Keine offene Aufgabe.",
-  offer: "Aufgabe stellen",
+  offer: "N\xE4chste Aufgabe starten",
   answer: "Deine Antwort",
   submit: "Antwort senden",
   correct: "Richtig!",
@@ -124,7 +124,7 @@ var EN = {
   class: "Class",
   schoolType: "School type",
   noChallenge: "No open challenge.",
-  offer: "Offer a challenge",
+  offer: "Start next task",
   answer: "Your answer",
   submit: "Send answer",
   correct: "Correct!",
@@ -2948,7 +2948,8 @@ var LernTauschParentCard = class extends LernTauschElement {
         <div class="actions">
           <button
             class="secondary"
-            ?disabled=${this._busy}
+            ?disabled=${this._busy || ["offered", "answered", "awaiting_approval"].includes(child.phase)}
+            title=${child.exercise ? `${strings.offer}: ${child.exercise.name}` : strings.offer}
             @click=${() => this._offer(child.childId)}
           >
             ${strings.offer}
