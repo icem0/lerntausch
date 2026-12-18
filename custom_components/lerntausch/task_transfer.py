@@ -28,6 +28,7 @@ from .content_store import subentries_of
 from .coordinator_config import configured_tasks
 from .logic.task_exchange import document_from_tasks, tasks_from_document
 from .logic.task_exchange_csv import FORMAT_CSV, document_to_table, task_document_from_text
+from .logic.task_exchange_ids import known_tasks
 from .logic.task_extras import IMAGE_KEY
 from .logic.tasks import PAYLOAD_KEY, TASK_SUBENTRY_TYPE, task_title, task_to_subentry
 from .task_admin import add_tasks_to_set
@@ -98,7 +99,7 @@ async def import_tasks(  # noqa: PLR0913 -- the call's fields, spelled out
     """
     try:
         document = task_document_from_text(text, fmt)
-        tasks = tasks_from_document(document)
+        tasks = tasks_from_document(document, known_tasks(configured_tasks(entry) or ()))
     except ValueError as err:
         raise ServiceValidationError(str(err)) from err
     existing = {

@@ -71,7 +71,7 @@ FORMATS: tuple[str, ...] = (FORMAT_JSON, FORMAT_CSV)
 COLUMNS: tuple[str, ...] = (
     "id", "type", "question", "answer", "options", "grade", "tags", "subject", "lang", "image",
 )
-_REQUIRED_COLUMNS = ("id", "type", "question")
+_REQUIRED_COLUMNS = ("type", "question")
 _SEPARATORS = {"comma": ",", "semicolon": ";", "tab": "\t", ",": ",", ";": ";", "\t": "\t"}
 _NUMBER_POINT = re.compile(r"^[-+]?\d+(?:\.\d+)?$")
 _NUMBER_COMMA = re.compile(r"^[-+]?\d+(?:,\d+)?$")
@@ -103,7 +103,9 @@ def _alternatives(cell: str) -> list[str]:
 
 def _note_from_row(row: Mapping[str, str]) -> dict[str, Any]:
     """Return the note of one table row (the rules are checked by the JSON path)."""
-    note: dict[str, Any] = {"id": row.get("id", "").strip(), "type": row.get("type", "").strip()}
+    note_id = row.get("id", "").strip()
+    note: dict[str, Any] = {"type": row.get("type", "").strip()}
+    note |= {"id": note_id} if note_id else {}
     question = row.get("question", "")
     answer = row.get("answer", "")
     note_type = note["type"]

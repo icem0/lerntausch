@@ -50,6 +50,7 @@ not know is refused, never guessed.
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import re
 from typing import TYPE_CHECKING, Any
@@ -58,6 +59,7 @@ from .checkers import check, normalize_answer_text
 from .models import Task
 from .models_validation import validate_task
 from .task_exchange_cloze import cloze_gaps
+from .task_exchange_ids import KnownTask, content_id, find_known, note_basis
 from .task_exchange_rules import (
     MAX_OPTION_CHARS,
     MAX_QUESTION_CHARS,
@@ -71,7 +73,7 @@ from .task_extras import EXTRA_KEYS, IMAGE_KEY, check_answer_not_in_image, note_
 from .task_kinds import TaskKind
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping
+    from collections.abc import Iterable, Mapping, Sequence
 
 __all__ = [
     "FORMAT_NAME",
@@ -171,14 +173,32 @@ def _choice_payload(note: Mapping[str, Any], question: str) -> dict[str, Any]:
     return {"question": question, "options": texts, "correct": correct}
 
 
-def _note_tasks(value: object) -> list[Task]:
-    """Return the tasks of one note, every rule checked, or raise ``ValueError``."""
+def _note_tasks(value: object, known: Sequence[KnownTask] = ()) -> list[Task]:
+    """
+    Return the tasks of one note, every rule checked, or raise ``ValueError``.
+
+    A note without ``id`` gets one (:mod:`.task_exchange_ids`): the id of the
+    existing task it repeats, else an id derived from its content.
+    """
     note = _mapping(value, "note")
-    note_id = _note_id(note.get("id"))
     note_type = note.get("type")
     if note_type not in _TYPE_KEYS:
         msg = f"type: expected one of {list(NOTE_TYPES)}, got {note_type!r}"
         raise ValueError(msg)
+    raw_id = note.get("id")
+    if raw_id is None or raw_id == "":
+        tasks = _note_tasks_with_id({**note, "id": content_id(*note_basis(dict(note)))})
+        return [
+            dataclasses.replace(task, task_id=found) if (found := find_known(known, task)) else task
+            for task in tasks
+        ]
+    return _note_tasks_with_id(note)
+
+
+def _note_tasks_with_id(note: Mapping[str, Any]) -> list[Task]:
+    """Return the tasks of a note whose ``id`` is set (given or derived)."""
+    note_id = _note_id(note.get("id"))
+    note_type = str(note.get("type"))
     allowed = _COMMON_KEYS + _TYPE_KEYS[note_type]
     unknown = sorted(str(key) for key in note if key not in allowed)
     if unknown:
@@ -241,9 +261,13 @@ def _note_label(index: int, note: object) -> str:
     return f"notes[{index}] ({note_id})" if isinstance(note_id, str) else f"notes[{index}]"
 
 
-def tasks_from_document(value: object) -> tuple[Task, ...]:
+def tasks_from_document(value: object, known: Sequence[KnownTask] = ()) -> tuple[Task, ...]:
     """
     Return every task of a ``lerntausch.tasks`` document, or raise.
+
+    ``known`` are the tasks that exist already
+    (:func:`.task_exchange_ids.known_tasks`); a note without ``id`` that repeats
+    one of them takes its id, so the import updates instead of duplicating.
 
     The whole document is checked before anything is returned. Every problem
     is collected -- per note, with its position and id -- and reported in one
@@ -256,7 +280,7 @@ def tasks_from_document(value: object) -> tuple[Task, ...]:
     for index, note in enumerate(notes):
         label = _note_label(index, note)
         try:
-            produced = _note_tasks(note)
+            produced = _note_tasks(note, known)
             for task in produced:
                 _self_check(task)
         except ValueError as err:

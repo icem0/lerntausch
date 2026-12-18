@@ -61,13 +61,29 @@ yields **one task per gap**.
 
 | Field | Type | Required | Constraints |
 |-------|------|----------|-------------|
-| `id` | string | **yes** | Lowercase letters, digits and `-._:`; starts with a letter or digit; 1-80 characters; unique in the document. Importing the same `id` again **updates** the task. |
+| `id` | string | no | **Optional.** Lowercase letters, digits and `-._:`; starts with a letter or digit; 1-80 characters; unique in the document. See [Ids](#ids). |
 | `type` | string | **yes** | `number`, `choice`, `text` or `cloze`. |
 | `grade` | integer | no | School grade (Jahrgangsstufe), 1-12. |
 | `tags` | array of strings | no | At most 10; each 1-40 characters of letters, digits, `_`, `.`, `-` (no spaces). |
 | `subject` | string | no | Subject key: lowercase, starts with a letter, letters/digits/`_`/`-`, at most 40 characters. Examples: `math`, `german`, `english`, `geography`. |
 | `lang` | string | no | Language of the task as an ISO 639 code of 2-3 lowercase letters: `en`, `de`, `tr`. |
 | `image` | string | no | Picture shown with the question (see [Images](#images)). |
+
+### Ids
+
+You do **not** have to invent ids. Leave `id` out (or `null`, or empty) and the
+import settles it:
+
+| The note ... | What the import does |
+|--------------|----------------------|
+| has **no id** and repeats a task the system already has | Takes that task's id, so the task is **updated**, not duplicated. It is the same task when the **kind and the question are equal** (case, accents and extra spaces ignored) and the **subject** does not contradict: equal, or empty on one side. |
+| has **no id** and is new | Gets a **new id** derived from its content: `t-` plus 10 hex digits of note type, question and subject. The same note always gets the same id, so importing a file twice never duplicates. For a cloze note, each gap adds `-cN`. |
+| has an id the system **knows** | **Updates** that task. |
+| has an id the system **does not know** | Takes the id over as it is. |
+
+Two notes without id and with the same content in one document are refused as a
+duplicate. Give an id (or change the question) when two tasks are meant to
+differ only in the solution. Exported documents always carry ids.
 
 ### `number`
 
@@ -166,7 +182,7 @@ answer (`/local/paris.png` for "capital of France?" is refused).
 | Several correct options are refused | The card offers one choice. |
 | Options that differ only in spelling are refused | The choice would be ambiguous. |
 | Unknown keys, unknown `format`, unknown `version` are refused | Never guess. |
-| Duplicate task ids in one document are refused | Ids identify tasks for updates. |
+| Duplicate task ids (or identical notes without id) in one document are refused | One task would overwrite the other. |
 | After all rules, the task's own checker must accept the stored solution | Final self-check. |
 
 Error messages are in English and name the position and id, for example:
@@ -190,6 +206,8 @@ fields:
   "notes": [
     {"id": "math-7x8", "type": "number", "question": "7 · 8 = ?", "answer": 56,
      "grade": 3, "tags": ["multiplication"], "subject": "math", "lang": "en"},
+    {"type": "number", "question": "12 + 30 = ?", "answer": 42,
+     "grade": 2, "subject": "math", "lang": "en"},
     {"id": "math-quarter", "type": "number", "question": "Write 1/4 as a decimal number.",
      "answer": 0.25, "grade": 5, "subject": "math", "lang": "en"},
     {"id": "geo-capital-fr", "type": "choice", "question": "What is the capital of France?",
@@ -211,7 +229,8 @@ fields:
 }
 ```
 
-It yields 8 tasks (6 plain notes plus 2 cloze gaps).
+It yields 9 tasks (7 plain notes plus 2 cloze gaps). One note leaves out its `id`
+on purpose.
 
 ## CSV (spreadsheet form)
 
@@ -230,7 +249,8 @@ geo-cities-de;cloze;{{c1::Berlin}} is the capital of {{c2::Germany}}.;;;;capital
 
 | Column | Required | Meaning |
 |--------|----------|---------|
-| `id`, `type`, `question` | **yes** | As in JSON. For `cloze`, the cloze text goes in `question`. |
+| `type`, `question` | **yes** | As in JSON. For `cloze`, the cloze text goes in `question`. |
+| `id` | no | As in JSON. The column can be left out, or a cell left empty (see [Ids](#ids)). |
 | `answer` | per type | `number`: the number (decimal comma or point). `choice`: the text of the correct option. `text`: the spellings separated by `\|`. `cloze`: empty. |
 | `options` | `choice` | Options separated by `\|`. |
 | `grade`, `subject`, `lang`, `image` | no | As in JSON. |
@@ -258,9 +278,11 @@ data:
     { "format": "lerntausch.tasks", "version": 1, "notes": [ ... ] }
 ```
 
-The response is `{tasks: 1, created: [...], updated: [...], dry_run: true}`.
+The response is `{tasks: 1, created: [...], updated: [...], dry_run: true}`;
+the lists show the final ids, including the ones the import assigned.
 Without `dry_run`, every task becomes a task subentry: new ids are created,
-existing ids are updated, and **nothing is ever deleted**. If reloading fails
+existing ids (given or matched, see [Ids](#ids)) are updated, and **nothing is
+ever deleted**. If reloading fails
 afterwards, all writes are rolled back.
 
 **Export** -- `lerntausch.lerntausch_export_tasks` (`format: json | csv`, optional

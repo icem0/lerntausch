@@ -8,6 +8,20 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
 
 ## [Unreleased]
 
+## [0.23.1] - 2026-12-18
+
+### Changed
+
+- **The `id` of a task is optional on import.** A note without `id` (missing,
+  `null` or empty; in CSV the column may be left out) no longer needs a unique
+  id invented by the author. The import compares it with the tasks that exist:
+  same kind and question (case and accents ignored) and no contradicting
+  subject means the same task, which is **updated** under its existing id.
+  Otherwise the note gets a **new id derived from its content**, so importing a
+  file twice never creates duplicates. A given id behaves as before (known:
+  update, unknown: taken over). Documented in `docs/task-format.md`; the JSON
+  Schema and the complete example follow.
+
 ## [0.23.0] - 2026-12-18
 
 ### Hinzugefügt
