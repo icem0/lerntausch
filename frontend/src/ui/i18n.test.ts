@@ -52,15 +52,15 @@ function hassWith(options: Record<string, string>): Hass {
 
 describe("the texts of the dashboard (AP89)", () => {
   it("falls back to the built-in trees", () => {
-    expect(textFor("de").strings.offer).toBe("Nächste Aufgabe starten");
-    expect(textFor("en").strings.offer).toBe("Start next task");
+    expect(textFor("de").strings.manageExercises).toBe("Übungen verwalten");
+    expect(textFor("en").strings.manageExercises).toBe("Manage exercises");
     // A language the fallback does not know answers in English.
-    expect(textFor("fr").strings.offer).toBe("Start next task");
+    expect(textFor("fr").strings.manageExercises).toBe("Manage exercises");
   });
 
   it("lets the strings of Home Assistant win", () => {
-    const text = textFor("de", { strings: { offer: "Aufgabe!" } });
-    expect(text.strings.offer).toBe("Aufgabe!");
+    const text = textFor("de", { strings: { manageExercises: "Aufgabe!" } });
+    expect(text.strings.manageExercises).toBe("Aufgabe!");
     // The rest keeps the fallback.
     expect(text.strings.submit).toBe("Antwort senden");
   });
@@ -76,9 +76,9 @@ describe("the texts of the dashboard (AP89)", () => {
 
   it("loads the texts from the backend translations", async () => {
     const overrides = await loadDashboardText(
-      hassWith({ offer: "Aufgabe!", phases_idle: "Bereit!" }),
+      hassWith({ manage_exercises: "Aufgabe!", phases_idle: "Bereit!" }),
     );
-    expect(overrides.strings?.offer).toBe("Aufgabe!");
+    expect(overrides.strings?.manageExercises).toBe("Aufgabe!");
     expect(overrides.phases?.idle).toBe("Bereit!");
   });
 
@@ -93,8 +93,8 @@ describe("the texts of the dashboard (AP89)", () => {
       },
     };
     const overrides = await loadDashboardText(hass);
-    expect(overrides.strings?.offer).toBeUndefined();
-    expect(textFor("en", overrides).strings.offer).toBe("Start next task");
+    expect(overrides.strings?.manageExercises).toBeUndefined();
+    expect(textFor("en", overrides).strings.manageExercises).toBe("Manage exercises");
   });
 
   it("keeps the fallback without the API of Home Assistant", async () => {
@@ -104,7 +104,7 @@ describe("the texts of the dashboard (AP89)", () => {
       callWS: async <T>(_message: Record<string, unknown>): Promise<T> =>
         ({}) as unknown as T,
     });
-    expect(overrides.strings?.offer).toBeUndefined();
+    expect(overrides.strings?.manageExercises).toBeUndefined();
   });
 
   it("asks for every string of the card", () => {

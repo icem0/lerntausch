@@ -174,35 +174,9 @@ describe("the card of the parent (AP91)", () => {
     expect(markup).toContain("Diese Karte ist für Elternkonten.");
   });
 
-  it("shows the refusal of the offer in words", async () => {
-    const card = document.createElement("lerntausch-parent-card") as LernTauschParentCard;
-    document.body.appendChild(card);
-    card.setConfig({});
-    const { hass } = hassWithRefusedOffer(
-      parentDocument({ children: [{ child_id: "ada", name: "Ada", phase: "idle" }] }),
-      "offer_challenge: child 'ada' produced no new challenge",
-    );
-    card.hass = hass;
-    await card.updateComplete;
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    await card.updateComplete;
-    const buttons = card.shadowRoot?.querySelectorAll<HTMLButtonElement>("button") || [];
-    const offer = Array.from(buttons).find((one) => one.textContent?.includes("Nächste Aufgabe starten"));
-    expect(offer).toBeTruthy();
-    offer?.click();
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    await card.updateComplete;
-    const markup = text(card.shadowRoot?.innerHTML || "");
-    expect(markup).toContain("offer_challenge: child 'ada' produced no new challenge");
-    expect(markup).not.toContain("[object Object]");
-  });
-
-  it("keeps the start button off while a task is open", async () => {
-    const { card } = await render(parentDocument());
-    const buttons = card.shadowRoot?.querySelectorAll<HTMLButtonElement>("button") || [];
-    const offer = Array.from(buttons).find((one) =>
-      one.textContent?.includes("Nächste Aufgabe starten"),
-    );
-    expect(offer?.disabled).toBe(true);
+  it("links to the exercises instead of offering single tasks", async () => {
+    const { markup } = await render(parentDocument());
+    expect(markup).toContain("Übungen verwalten");
+    expect(markup).not.toContain("Nächste Aufgabe starten");
   });
 });

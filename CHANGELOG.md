@@ -8,6 +8,15 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-18
+
+### Changed
+
+- **Parent card: the per-child task button is gone.** Children get their tasks
+  from the exercises assigned to them, so the card now has one
+  "Übungen verwalten" / "Manage exercises" link to the exercises page of the
+  panel. The state of the running exercise stays on each child's row.
+
 ## [0.23.0] - 2026-12-18
 
 ### Hinzugefügt

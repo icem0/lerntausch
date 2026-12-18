@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `0.23.0`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `0.24.0`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,6 +22,7 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
+- v0.24.0: **Parent card without single-task button.** "Manage exercises" link instead; exercises are what the child works through.
 - v0.23.0: **Reset functions for parents.** A hidden page "Reset values …" (link next to
   the settings link of the panel) resets the grade of one subject or all values of one
   child (`lerntausch/reset_values`, `logic/resets.py`); both ask first, the whole child
