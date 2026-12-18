@@ -8,6 +8,20 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
 
 ## [Unreleased]
 
+## [0.22.3] - 2026-12-18
+
+### Documentation
+
+- **README rewritten in English** with a short description, a feature list and
+  the Marketplace install steps.
+- **Task format reference** `docs/task-format.md` (replaces
+  `docs/aufgaben_austausch.md`): every field, type, required flag and limit of
+  `lerntausch.tasks`, the validation rules, the CSV form, a JSON Schema
+  (`docs/tasks.schema.json`) and a complete example
+  (`docs/beispiele/tasks-complete.json`), tested with the code.
+- **Screenshots re-made in dark mode** with the English UI; the screenshot
+  script defaults to dark mode and English.
+
 ## [0.22.2] - 2026-12-18
 
 ### Behoben

@@ -1,0 +1,73 @@
+{
+  "format": "lerntausch.tasks",
+  "version": 1,
+  "deck": "Complete example, grade 5",
+  "notes": [
+    {
+      "id": "math-7x8",
+      "type": "number",
+      "question": "7 · 8 = ?",
+      "answer": 56,
+      "grade": 3,
+      "tags": ["multiplication"],
+      "subject": "math",
+      "lang": "en"
+    },
+    {
+      "id": "math-quarter",
+      "type": "number",
+      "question": "Write 1/4 as a decimal number.",
+      "answer": 0.25,
+      "grade": 5,
+      "subject": "math",
+      "lang": "en"
+    },
+    {
+      "id": "geo-capital-fr",
+      "type": "choice",
+      "question": "What is the capital of France?",
+      "options": ["Lyon", "Paris", "Marseille"],
+      "correct": 1,
+      "grade": 4,
+      "tags": ["capitals", "europe"],
+      "subject": "geography",
+      "lang": "en"
+    },
+    {
+      "id": "geo-flag",
+      "type": "choice",
+      "question": "Which country does this flag belong to?",
+      "options": ["Italy", "France", "Ireland"],
+      "correct": "France",
+      "subject": "geography",
+      "lang": "en",
+      "image": "/local/lerntausch/flag-blue-white-red.png"
+    },
+    {
+      "id": "english-animals-1",
+      "type": "text",
+      "question": "What is the English word for the German 'Hund'?",
+      "answers": ["dog"],
+      "grade": 5,
+      "subject": "english",
+      "lang": "en"
+    },
+    {
+      "id": "german-cologne",
+      "type": "text",
+      "question": "Which German city has a famous cathedral on the Rhine and is called 'Cologne' in English?",
+      "answers": ["Köln", "Koeln"],
+      "subject": "geography",
+      "lang": "de"
+    },
+    {
+      "id": "geo-cities-de",
+      "type": "cloze",
+      "text": "{{c1::Berlin}} is the capital of {{c2::Germany::country}}.",
+      "grade": 4,
+      "tags": ["capitals"],
+      "subject": "geography",
+      "lang": "en"
+    }
+  ]
+}

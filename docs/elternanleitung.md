@@ -557,7 +557,7 @@ Tabelle schreiben (Zahl, Auswahl, Kurzantwort oder Lückentext wie
 Aufgabe braucht **genau eine eindeutig prüfbare Lösung**. Ein Stapel mit einer
 mehrdeutigen Aufgabe wird ganz abgelehnt, und die Meldung nennt alle Probleme.
 Mit **Nur prüfen** testest du eine Datei, ohne etwas zu schreiben. Das Format
-und Beispiele stehen in [aufgaben_austausch.md](aufgaben_austausch.md).
+und Beispiele stehen in [task-format.md](task-format.md).
 
 ### Bilder zu Aufgaben
 

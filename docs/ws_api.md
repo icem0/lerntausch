@@ -363,7 +363,7 @@ the document either: the panel is a picture of what the entry is set up to do.
 The task exchange of the config panel's task page. Both commands are
 **parent-only** and answer exactly what the actions
 `lerntausch_export_tasks`/`lerntausch_import_tasks` answer
-(`docs/aufgaben_austausch.md`).
+(`docs/task-format.md`).
 
 | Command | Fields | Answer |
 | --- | --- | --- |
