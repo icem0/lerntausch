@@ -58,6 +58,7 @@ import { renderSetsBlock } from "./panel-sets";
 import { type RewardContext, RewardEditor } from "./panel-rewards";
 import { type AssignmentContext } from "./panel-assignments";
 import { ExerciseEditor } from "./panel-exercises";
+import { ResetEditor } from "./panel-reset";
 import { AssignmentEditor } from "./panel-assignments";
 
 export { PANEL_TYPE };
@@ -145,6 +146,7 @@ export class LernTauschPanel extends LitElement {
   /** The rewards, exercises and assignments pages: a write reads again. */
   private readonly _rewards = new RewardEditor(() => this._rerender(), () => void this._load(true));
   private readonly _exercises = new ExerciseEditor(() => this._rerender(), () => void this._load(true));
+  private readonly _reset = new ResetEditor(() => this._rerender(), () => void this._load(true));
   private readonly _assignments = new AssignmentEditor(
     () => this._rerender(),
     () => void this._load(true),
@@ -335,6 +337,7 @@ export class LernTauschPanel extends LitElement {
       rewards: this._rewards.state,
       exercises: this._exercises.state,
       assignments: this._assignments.state,
+      reset: this._reset.state,
     };
   }
 
@@ -457,6 +460,7 @@ export class LernTauschPanel extends LitElement {
     else if (action?.startsWith("m-") && element) this._manager.action(action, element, this._manageContext());
     else if (action?.startsWith("r-") && element) this._rewards.action(action, element, this._rewardContext());
     else if (action?.startsWith("x-") && element) this._exercises.action(action, element, this._rewardContext());
+    else if (action?.startsWith("v-")) this._reset.action(action, { ...this._rewardContext(), language: this._language() });
     else if (action?.startsWith("z-") && element) this._assignments.action(action, element, this._assignmentContext());
     else if (action === "filter-child") {
       this._taskQuery = { ...this._taskQuery, child: element?.dataset.child ?? "", page: 1 };
@@ -477,6 +481,7 @@ export class LernTauschPanel extends LitElement {
 
   /** Show one page and remember it in the URL's hash. */
   private _showTab(tab: PanelTab): void {
+    if (tab !== "reset") this._reset.leave();
     this._tab = tab;
     writeTab(tab);
     this._render();
@@ -500,12 +505,13 @@ export class LernTauschPanel extends LitElement {
       this._manager.input(manage, target, this._manageContext(), event.type);
       return;
     }
-    const { reward, exercise, assignment } = (target as HTMLElement | null)?.dataset ?? {};
-    if (target && (reward || exercise || assignment)) {
+    const { reward, exercise, assignment, reset } = (target as HTMLElement | null)?.dataset ?? {};
+    if (target && (reward || exercise || assignment || reset)) {
       // A text field changes the state while typing (it keeps its focus); a pick renders.
       const typing = target.tagName === "INPUT" && (target as HTMLInputElement).type === "text";
       if (event.type !== (typing ? "input" : "change")) return;
-      if (exercise) this._exercises.input(exercise, target, typing);
+      if (reset) this._reset.input(reset, target, typing);
+      else if (exercise) this._exercises.input(exercise, target, typing);
       else if (assignment) this._assignments.input(assignment, target, typing);
       else if (reward) this._rewards.input(reward, target, this._rewardContext());
       return;

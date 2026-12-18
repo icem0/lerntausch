@@ -25,6 +25,7 @@ from .logic.exercises import (
     exercise_id_for_name,
     normalise_exercise_data,
 )
+from .logic.resets import reset_run
 from .task_admin import commit_writes
 
 if TYPE_CHECKING:
@@ -130,14 +131,7 @@ async def reset_runs(
     child_id: str,
 ) -> dict[str, object]:
     """Take the open run (and the wait after a failed one) off one child."""
-    kept = tuple(
-        run
-        for run in coordinator.state.exercise_runs
-        if not (run.exercise_id == exercise_id and run.child_id == child_id
-                and run.status in ("open", "failed"))
-    )
-    removed = len(coordinator.state.exercise_runs) - len(kept)
-    coordinator.state = replace(coordinator.state, exercise_runs=kept)
+    coordinator.state, removed = reset_run(coordinator.state, exercise_id, child_id)
     await coordinator.async_save(now=True)
     await coordinator.async_update(entry)
     return {"exercise_id": exercise_id, "child_id": child_id, "removed": removed}

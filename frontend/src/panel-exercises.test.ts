@@ -210,7 +210,11 @@ describe("the exercises page", () => {
     expect(messages[0]).not.toHaveProperty("name");
     expect(renderExercisePage(view(editor.state))).toContain("Ben: 4 passende Aufgaben");
     editor.action("x-reset", element({ exerciseId: "uebung-mathe", child: "anna" }), ctx);
+    expect(renderExercisePage(view(editor.state))).toContain("Übung für Anna wirklich neu starten?");
+    expect(messages).toHaveLength(1);
+    editor.action("x-reset-yes", element({ exerciseId: "uebung-mathe", child: "anna" }), ctx);
     await tick();
+    expect(editor.state.confirmReset).toBeUndefined();
     editor.action("x-delete", element({ exerciseId: "uebung-mathe" }), ctx);
     expect(renderExercisePage(view(editor.state))).toContain("Übung „Mathe-Woche“ löschen?");
     editor.action("x-delete-yes", element({ exerciseId: "uebung-mathe" }), ctx);

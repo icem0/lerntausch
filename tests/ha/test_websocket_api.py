@@ -144,6 +144,7 @@ def test_handlers_use_the_core_argument_order() -> None:
         ws_config,
         ws_dashboard,
         ws_exercises,
+        ws_reset,
         ws_rewards,
         ws_state,
         ws_task_sets,
@@ -189,6 +190,10 @@ def test_handlers_use_the_core_argument_order() -> None:
         getattr(ws_assignments, name)
         for name in ws_assignments.__all__
         if name.startswith("handle_")
+    ]
+    # The reset page of the panel lives in ``ws_reset`` (v0.23.0).
+    handlers += [
+        getattr(ws_reset, name) for name in ws_reset.__all__ if name.startswith("handle_")
     ]
     expect(len(handlers) == len(COMMANDS), "every command has a handler")
     for handler in handlers:

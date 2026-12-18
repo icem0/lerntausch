@@ -14,6 +14,7 @@
 
 import { NOTES_DE, NOTES_EN, type NoteStrings } from "./panel-strings-notes";
 import { REWARDS_DE, REWARDS_EN, type RewardPageStrings } from "./panel-strings-rewards";
+import { RESET_DE, RESET_EN, type ResetStrings } from "./panel-strings-reset";
 import { EXERCISES_DE, EXERCISES_EN, type ExerciseStrings } from "./panel-strings-exercises";
 import {
   ASSIGNMENTS_DE,
@@ -30,6 +31,7 @@ export interface PanelStrings
     TaskSetStrings,
     RewardPageStrings,
     ExerciseStrings,
+    ResetStrings,
     AssignmentStrings,
     NoteStrings {
   /** The heading of the page. */
@@ -206,6 +208,7 @@ const DE: PanelStrings = {
   ...REWARDS_DE,
   ...NOTES_DE,
   ...EXERCISES_DE,
+  ...RESET_DE,
   ...ASSIGNMENTS_DE,
   heading: "LernTausch",
   reload: "Neu laden",
@@ -317,6 +320,7 @@ const EN: PanelStrings = {
   ...REWARDS_EN,
   ...NOTES_EN,
   ...EXERCISES_EN,
+  ...RESET_EN,
   ...ASSIGNMENTS_EN,
   heading: "LernTausch",
   reload: "Reload",

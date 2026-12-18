@@ -8,6 +8,21 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-18
+
+### Hinzugefügt
+
+- **Zurücksetzen für Eltern.** Im Panel führt der kleine Link „Werte zurücksetzen …“
+  neben dem Link zu den Einstellungen auf eine eigene Seite (kein Reiter, damit man
+  sie nicht versehentlich trifft). Dort lässt sich **die Note eines Fachs**
+  zurücksetzen (alle Übungsrunden des Kindes in diesem Fach) und **alles eines
+  Kindes** (Runden, Aufgabenversuche, Punkte, Serien, Abzeichen, Privilegien,
+  Sperren; Name, Klasse, Konto und Zuweisung bleiben). Beides fragt vorher; für das
+  ganze Kind muss der Name des Kindes getippt werden.
+- **Eine laufende Übung neu starten** („Neu starten“ auf der Übungsseite) fragt jetzt
+  nach und entfernt auch die offenen Aufgaben der Runde.
+- Neuer WebSocket-Befehl `lerntausch/reset_values` (nur Eltern).
+
 ## [0.22.3] - 2026-12-18
 
 ### Documentation
