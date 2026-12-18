@@ -8,6 +8,15 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-18
+
+### Hinzugefügt
+
+- **Vorschau einer Aufgabe in der Aufgabentabelle.** Jede Zeile hat jetzt einen Button
+  „Vorschau“. Er zeigt die Aufgabe so, wie das Kind sie auf der Kinderkarte sieht: Bild,
+  Frage, Lösungshinweis, Antwortfeld und den Tipp-Button, wenn die Aufgabe einen Tipp hat.
+  Der Titel steht nur für Eltern über der Karte. Gespeichert wird nichts.
+
 ## [0.28.0] - 2026-12-18
 
 ### Geändert

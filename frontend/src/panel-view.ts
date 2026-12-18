@@ -99,6 +99,8 @@ export interface PanelViewState {
   imageError?: string;
   /** The task management: selection, deleting, task sets. */
   manage?: ManageState;
+  /** The task whose preview (as the child card shows it) is open, if any. */
+  preview?: string;
   /** The rewards page: its form, its question before deleting, its message. */
   rewards?: RewardState;
   /** The exercises page (v0.17.0): its form, its question before deleting, its message. */
