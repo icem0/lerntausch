@@ -73,20 +73,21 @@ def _options(
     """
     Return the dropdown options, keeping a stored target selectable.
 
-    The empty entry comes **last**: the first service stays the default of the
-    dropdown, and the user can still choose *no target* on purpose.
+    The empty entry comes **first**: it is the default of the dropdown, so
+    adding a child needs no notification target chosen. The services follow,
+    and a stored target stays selectable.
     """
-    options: list[selector.SelectOptionDict] = [
-        {"value": value, "label": label} for value, label in services
-    ]
-    known = {option["value"] for option in options}
-    if current and current not in known:
-        options.append({"value": current, "label": f"notify.{current}"})
     # The empty choice: core's schema **requires** a label on every option
     # (``helpers/selector.py``: ``select_option``), so the label is written
     # here -- the frontend replaces it with the translation of the
     # ``translation_key`` of the dropdown when it knows one.
-    options.append({"value": NO_TARGET, "label": NO_TARGET_LABEL})
+    options: list[selector.SelectOptionDict] = [
+        {"value": NO_TARGET, "label": NO_TARGET_LABEL}
+    ]
+    options.extend({"value": value, "label": label} for value, label in services)
+    known = {option["value"] for option in options}
+    if current and current not in known:
+        options.append({"value": current, "label": f"notify.{current}"})
     return options
 
 

@@ -226,6 +226,7 @@ lerntausch_import_catalog_tasks:
           mode: dropdown
           translation_key: catalog_school_type
           options:
+            - grundschule
             - mittelschule
             - realschule
             - gymnasium

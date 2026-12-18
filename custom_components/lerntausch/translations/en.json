@@ -1306,6 +1306,7 @@
     },
     "catalog_school_type": {
       "options": {
+        "grundschule": "Grundschule",
         "mittelschule": "Mittelschule",
         "realschule": "Realschule",
         "gymnasium": "Gymnasium"

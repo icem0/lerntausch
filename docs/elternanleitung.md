@@ -144,7 +144,7 @@ ChoreOps mit `approve_reward` für das ChoreOps-Konto des Kindes.
 |------|------------------|
 | **Home Assistant-Konto des Kindes** | Wähle aus der Liste das **eigene Konto deines Kindes**. Leg es vorher unter *Einstellungen → Personen* an (der Name ist wichtig: er wird zum Namen des Kindes und zu seiner internen ID). Konten mit der Rolle „Elternkonto" sind markiert -- die kannst du hier nicht auswählen. |
 | **Geburtsjahr** | Das Jahr, in dem dein Kind geboren wurde. |
-| **Schulart** | Mittelschule, Realschule oder Gymnasium. |
+| **Schulart** | Grundschule, Mittelschule, Realschule oder Gymnasium. |
 
 **Die Klassenstufe wird nicht abgefragt** — sie folgt aus dem Geburtsjahr:
 Ein Kind, das mit sechs Jahren eingeschult wird, ist im Schuljahr 2025/26 im

@@ -44,7 +44,7 @@ from .const import NOTIFY_SERVICE_KEY
 from .content_store import subentries_of
 from .flow_approvers import approver_conflict, approver_options, child_account_ids
 from .flow_errors import PARENT_SCOPE, FormError, form_errors
-from .flow_notify import notify_service_options, notify_service_selector
+from .flow_notify import NO_TARGET, notify_service_options, notify_service_selector
 from .flow_values import optional_text
 from .logic import (
     HA_USER_ID_KEY,
@@ -147,7 +147,7 @@ def parent_schema(
                     mode=selector.SelectSelectorMode.DROPDOWN,
                 )
             ),
-            probatio.Optional(NOTIFY_SERVICE_KEY, default=""): notify_service_selector(
+            probatio.Optional(NOTIFY_SERVICE_KEY, default=NO_TARGET): notify_service_selector(
                 notify_services, notify_service_name(current_notify)
             ),
             probatio.Required(NOTIFY_ENABLED_KEY, default=True): selector.BooleanSelector(

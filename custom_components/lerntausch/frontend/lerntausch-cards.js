@@ -1,6 +1,6 @@
 /*! LernTausch dashboard module -- built from frontend/src by tsup.
- * Version 0.22.1: the integration registers it as
- * /lerntausch/frontend/lerntausch-cards.js?v=0.22.1, and that query is the
+ * Version 0.22.2: the integration registers it as
+ * /lerntausch/frontend/lerntausch-cards.js?v=0.22.2, and that query is the
  * cache handle, since the file is served with long-lived cache headers. */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -25,7 +25,7 @@ var __spreadProps = (a3, b3) => __defProps(a3, __getOwnPropDescs(b3));
 // src/card-model.ts
 var CARD_TYPE = "lerntausch-cards";
 var DOMAIN = "lerntausch";
-var MODULE_VERSION = "0.22.1";
+var MODULE_VERSION = "0.22.2";
 function escapeHtml(value) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
@@ -1620,6 +1620,7 @@ LernTauschElement.properties = {
 
 // src/card-school.ts
 var SCHOOL_TYPE_LABELS = {
+  grundschule: { de: "Grundschule", en: "Primary school" },
   mittelschule: { de: "Mittelschule", en: "Secondary school" },
   realschule: { de: "Realschule", en: "Realschule" },
   gymnasium: { de: "Gymnasium", en: "Gymnasium" }

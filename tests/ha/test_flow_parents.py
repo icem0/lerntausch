@@ -197,16 +197,16 @@ def test_the_notify_dropdown_lists_the_registered_services() -> None:
     dropdown = _selector_of(step["data_schema"], NOTIFY_SERVICE_KEY)
     expect(
         dropdown.config["options"]
-        == [
+        == [{"value": NO_TARGET, "label": NO_TARGET_LABEL}]
+        + [
             {"value": name, "label": label}
             for name, label in asyncio.run(notify_service_options(hass))
-        ]
-        + [{"value": NO_TARGET, "label": NO_TARGET_LABEL}],
-        "the registered notify services are offered by their call name, "
-        "and the empty choice comes last",
+        ],
+        "the empty choice comes first, then the registered notify services "
+        "by their call name",
     )
     expect(
-        _dropdown_values(dropdown) == ["mobile_app_cem", NO_TARGET],
+        _dropdown_values(dropdown) == [NO_TARGET, "mobile_app_cem"],
         "persistent_notification is not offered, and the empty choice is",
     )
 

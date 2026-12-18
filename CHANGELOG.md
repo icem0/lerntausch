@@ -8,6 +8,21 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
 
 ## [Unreleased]
 
+## [0.22.2] - 2026-12-18
+
+### Behoben
+
+- **Ein Kind lässt sich ohne Notify-Ziel anlegen.** Das Auswahlfeld für die
+  Benachrichtigung startet jetzt mit „Kein Notify-Ziel“ vorausgewählt und ist
+  keine Pflicht mehr — wer keine Benachrichtigung zuweisen will, kann das Kind
+  direkt speichern. Ohne Ziel bekommt das Kind weiterhin keine Notiz.
+
+### Neu
+
+- **Schulart Grundschule.** Das Kind-Formular, die Schulart-Filter und die
+  Anzeige in Karte und Panel kennen jetzt zusätzlich die **Grundschule**
+  (Klassen 1 bis 4).
+
 ## [0.22.1] - 2026-12-18
 
 ### Behoben

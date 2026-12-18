@@ -12,7 +12,7 @@ unlock privileges -- and collect points, levels and badges while they do.
 
 ![The card of the parents](docs/bilder/karte-eltern.png)
 
-> **Status:** v0.22.1. The dashboard has **two cards** -- the card of the
+> **Status:** v0.22.2. The dashboard has **two cards** -- the card of the
 > child (level, points, streak, badges and the open task) and the card of the
 > parent (the open approvals and the state of every child). Setup, options,
 > child/task/rule/parent/reward subentries, per-child entities, the task
@@ -84,7 +84,7 @@ three fields:
 |---|---|
 | **Home Assistant account** | A dropdown of the accounts this Home Assistant knows -- pick the child's own account, so the child logs in and sees only their own data. |
 | **Birth year** | The class (Jahrgangsstufe) is derived from it: a child enters school in the year they turn six, and the school year starts on 1 August. |
-| **School type** | Mittelschule, Realschule or Gymnasium. |
+| **School type** | Grundschule, Mittelschule, Realschule or Gymnasium. |
 
 The name comes with the account, and the child's internal id is derived from
 that name -- so no name and no id are ever typed. The privileges a child has

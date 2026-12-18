@@ -96,16 +96,16 @@ def test_a_birth_year_beyond_the_school_is_refused() -> None:
     raise AssertionError(msg)
 
 
-def test_school_types_are_the_three_german_ones() -> None:
-    """The school types are Mittelschule, Realschule and Gymnasium."""
+def test_school_types_are_the_four_german_ones() -> None:
+    """The school types include Grundschule, Mittelschule, Realschule and Gymnasium."""
     expect(
         [school_type.key for school_type in SCHOOL_TYPES]
-        == ["mittelschule", "realschule", "gymnasium"],
-        "three school types with stable keys",
+        == ["grundschule", "mittelschule", "realschule", "gymnasium"],
+        "four school types with stable keys",
     )
     expect(
         [school_type.label for school_type in SCHOOL_TYPES]
-        == ["Mittelschule", "Realschule", "Gymnasium"],
+        == ["Grundschule", "Mittelschule", "Realschule", "Gymnasium"],
         "the German labels",
     )
     expect(school_type_label("gymnasium") == "Gymnasium", "a key resolves to its label")

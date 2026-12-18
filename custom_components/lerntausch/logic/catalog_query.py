@@ -19,7 +19,13 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from .catalog import CATALOG_TASKS, CATALOG_TOPICS, CatalogTask, catalog_subjects
+from .catalog import (
+    CATALOG_TASKS,
+    CATALOG_TOPICS,
+    CatalogTask,
+    catalog_subjects,
+    school_offers_grade,
+)
 from .validation import validate_grade, validate_school_type
 
 if TYPE_CHECKING:
@@ -89,7 +95,16 @@ def catalog_for(
         entry
         for entry in CATALOG_TASKS
         if (grade is None or grade in entry.grades)
-        and (school_type is None or not entry.school_types or school_type in entry.school_types)
+        and (
+            school_type is None
+            or (
+                school_type in entry.school_types
+                if entry.school_types
+                else any(
+                    school_offers_grade(school_type, grade) for grade in entry.grades
+                )
+            )
+        )
         and (subject is None or entry.subject == subject)
         and (topic is None or topic in entry.topics)
     )

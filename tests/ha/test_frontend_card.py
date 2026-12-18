@@ -173,9 +173,10 @@ def test_the_card_renders_the_class_and_the_school_type() -> None:
 
 
 def test_the_card_translates_the_school_type_keys() -> None:
-    """The three school types are mapped to the names the user reads."""
+    """The four school types are mapped to the names the user reads."""
     text = module_text()
     for key, german, english in (
+        ("grundschule", "Grundschule", "Primary school"),
         ("mittelschule", "Mittelschule", "Secondary school"),
         ("realschule", "Realschule", "Realschule"),
         ("gymnasium", "Gymnasium", "Gymnasium"),
