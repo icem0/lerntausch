@@ -8,6 +8,28 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-18
+
+### Behoben
+
+- **Benachrichtigungen kommen nur noch bei den Richtigen an.** Vorher bekam der
+  ganze Haushalt jede Meldung: Der generische Hinweis in der Seitenleiste wurde
+  **immer** erzeugt, sobald es etwas zu melden gab -- und Core zeigt ihn in der
+  Seitenleiste **jedes** Kontos, auch das der Kinder. Jetzt ist er der letzte
+  Ausweg: Er entsteht nur noch, wenn **kein** Elternteil ein eigenes
+  Notify-Ziel hat. Wer ein Ziel hinterlegt hat, wird auf seinem Gerät erreicht
+  und sonst niemand.
+- **Das Eltern-Formular speichert kein Notify-Ziel als Namen.** Die leere
+  Auswahl („Kein Notify-Ziel“) wurde wörtlich gespeichert, stand so als Text in
+  der Spalte *Benachrichtigung* und ließ den Elternteil intern als erreichbar
+  gelten. Sie wird jetzt als *kein Ziel* gelesen -- auch in Einträgen, die den
+  alten Wert noch gespeichert haben; eine Migration ist nicht nötig.
+- **Die Elternverwaltung zeigt die Wirkung statt des Schalters.** Die Spalte
+  *Benachrichtigung aktiv* steht auf *aus*, wenn ein Elternteil zwar den Schalter
+  auf *an* hat, aber ohne Notify-Ziel keine Meldung erreichen kann. Die Spalte
+  *Benachrichtigung* zeigt bei einem Elternteil ohne Ziel ein „—" statt eines
+  Namens.
+
 ## [0.29.0] - 2026-12-18
 
 ### Hinzugefügt

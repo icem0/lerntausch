@@ -94,6 +94,13 @@ NOTIFICATION_KINDS_EXERCISE: frozenset[str] = frozenset({"exercise"})
 # data to the model (``notify_targets.without_notify_service``).
 NOTIFY_SERVICE_KEY = "notify_service"
 
+# The value the notify dropdown carries for *no target* (AP54/AP55). It is
+# **not** a service name: the dropdown offers it as the empty choice, and the
+# flow maps it back to *no target* -- a stored target is the name of a service
+# or nothing at all. The constant lives here because both layers read it: the
+# flow (which writes it) and the logic layer (which reads a stored value).
+NOTIFY_TARGET_NONE = "none"
+
 # The service names, i.e. the actions of the ``services.yaml`` menu of AP16 and the
 # handlers of ``services.py``: constants since AP17, when the entity surface calls
 # two of them (:mod:`custom_components.lerntausch.button` presses through
@@ -162,7 +169,7 @@ FRONTEND_ASSET_URL_PATHS: tuple[str, ...] = (FRONTEND_MODULE_URL_PATH,)
 # asset is served with long-lived cache headers, so a new build only reaches a
 # browser once this version changes. It is the release version ``manifest.json``
 # ``manifest.json`` carries.
-FRONTEND_VERSION = "0.30.0"
+FRONTEND_VERSION = "0.31.0"
 
 COLORS: list[str] = [
     "#e63946",

@@ -299,6 +299,26 @@ def test_one_account_gives_one_parent_subentry() -> None:
     )
 
 
+def test_the_parent_form_stores_no_target_for_the_empty_choice() -> None:
+    """The dropdown's empty choice means *no target* -- not a service named "none"."""
+    hass, entry = family_entry()
+    step = asyncio.run(
+        parent_flow(hass, entry).async_step_user(
+            {
+                HA_USER_ID_KEY: CEM.id,
+                NOTIFY_SERVICE_KEY: NO_TARGET,
+                NOTIFY_ENABLED_KEY: True,
+                OWN_VIEW_KEY: True,
+            }
+        )
+    )
+    expect(step["type"] == "create_entry", "the form was accepted")
+    expect(
+        step["data"][NOTIFY_SERVICE_KEY] is None,
+        f"no target is stored, not the sentinel: {step['data'][NOTIFY_SERVICE_KEY]!r}",
+    )
+
+
 def test_the_parent_form_only_configures_the_subentry() -> None:
     """The form writes no rights registry; the coordinator applies it on reload."""
     hass, entry = family_entry()

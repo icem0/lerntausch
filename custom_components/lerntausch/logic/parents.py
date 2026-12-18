@@ -30,10 +30,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from ..const import NOTIFY_SERVICE_KEY
+from ..const import NOTIFY_SERVICE_KEY, NOTIFY_TARGET_NONE
 from .children import HA_USER_ID_KEY
 from .json_helpers import _as_mapping, _require_unique
-from .validation import validate_optional_text, validate_text
+from .validation import validate_text
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
@@ -122,6 +122,11 @@ def _parent_config(value: object) -> tuple[str, str | None, bool, bool]:
     form must not invent config the coordinator does not know about. The
     switches default to on: the subentry *is* the opt-in, and a parent without a
     target gets no note, which is the safe direction of §13.4.
+
+    The **notify target** is the name of a service of the notify domain -- or
+    nothing. The dropdown's empty choice carries the sentinel
+    (:data:`NOTIFY_TARGET_NONE`), which is *not* a service name: it is read as
+    **no target**, so a parent who picked it is not treated as reachable.
     """
     mapping = _as_mapping(value, "parent subentry")
     missing = [key for key in PARENT_REQUIRED_KEYS if key not in mapping]
@@ -136,13 +141,33 @@ def _parent_config(value: object) -> tuple[str, str | None, bool, bool]:
     if not account:
         msg = f"{HA_USER_ID_KEY}: an account is required -- the parent is named by it"
         raise ValueError(msg)
-    target = mapping.get(NOTIFY_SERVICE_KEY)
     return (
         account,
-        validate_optional_text(target, NOTIFY_SERVICE_KEY) if target is not None else None,
+        _parent_target(mapping.get(NOTIFY_SERVICE_KEY)),
         _flag(mapping.get(NOTIFY_ENABLED_KEY, True), NOTIFY_ENABLED_KEY),
         _flag(mapping.get(OWN_VIEW_KEY, True), OWN_VIEW_KEY),
     )
+
+
+def _parent_target(value: object) -> str | None:
+    """
+    Return the notify target of a parent subentry, or ``None`` for *no target*.
+
+    The empty choice of the dropdown carries the sentinel
+    (:data:`NOTIFY_TARGET_NONE`), which names no service: it is read as no
+    target at all, so the parent is not counted as reachable. A blank string
+    says the same thing -- an entry configured before the dropdown existed may
+    carry one.
+    """
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        msg = f"{NOTIFY_SERVICE_KEY}: expected a string, got {type(value).__name__}"
+        raise ValueError(msg)
+    text = value.strip()
+    if not text or text == NOTIFY_TARGET_NONE:
+        return None
+    return text
 
 
 def normalise_parent_data(value: object) -> dict[str, object]:
@@ -269,6 +294,19 @@ def parents_without_child_accounts(
     return tuple(parent for parent in parents if parent.ha_user_id not in children)
 
 
+def parent_receives_notes(parent: Parent) -> bool:
+    """
+    Say whether a note can reach this parent at all.
+
+    Two things are needed: a **target** of its own and the switch on. A parent
+    without a target is not reachable -- the notify services of the house are
+    shared, so the note of one parent must never land on the device of another
+    (§13.4's safe default). The switch may only switch off; it never switches
+    on what the target does not carry.
+    """
+    return parent.notify_service is not None and parent.notify_enabled
+
+
 def parent_notify_targets(parents: Sequence[Parent]) -> dict[str, str]:
     """
     Return the notify target of every parent that configures one.
@@ -282,8 +320,21 @@ def parent_notify_targets(parents: Sequence[Parent]) -> dict[str, str]:
     return {
         parent.parent_id: parent.notify_service
         for parent in parents
-        if parent.notify_service is not None and parent.notify_enabled
+        if parent_receives_notes(parent) and parent.notify_service is not None
     }
+
+
+def generic_note_needed(parents: Sequence[Parent]) -> bool:
+    """
+    Say whether the generic sidebar note is the fallback for this entry.
+
+    The generic note (a ``persistent_notification``) is the **last resort**:
+    core's store is read by **every** account, a child included, so it reaches
+    the whole household -- which is why it is placed only when no parent of the
+    entry can be reached through a target of its own. A family that configured
+    a target gets its notes there, and nobody else is disturbed.
+    """
+    return not any(parent_receives_notes(parent) for parent in parents)
 
 
 def parent_conflicts(

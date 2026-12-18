@@ -91,6 +91,7 @@ function configDocument(): PanelDocument {
         ha_user_id: "u-mama",
         notify_service: "notify.mobile_app_mama",
         notify_enabled: true,
+        notify_active: true,
         own_view: false,
       },
     ],
@@ -179,6 +180,25 @@ describe("the resolution of the document (AP21, AP80)", () => {
     expect(parent.notify).toBe("notify.mobile_app_mama");
     expect(parent.notifyEnabled).toBe(true);
     expect(parent.ownView).toBe(false);
+  });
+
+  it("shows a parent without a target as not notified", () => {
+    // The switch may be on, but without a target no note reaches the parent --
+    // the panel shows what happens, not the switch alone.
+    const document = configDocument();
+    document.parents = [
+      {
+        parent_id: "u-papa",
+        ha_user_id: "u-papa",
+        notify_service: null,
+        notify_enabled: true,
+        notify_active: false,
+        own_view: true,
+      },
+    ];
+    const [parent] = resolvePanel(document).parents;
+    expect(parent.notify).toBe("");
+    expect(parent.notifyEnabled).toBe(false);
   });
 
   it("shows an empty configuration for an entry without one", () => {

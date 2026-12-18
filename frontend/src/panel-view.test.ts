@@ -80,6 +80,7 @@ function view(overrides: Partial<PanelViewState> = {}): PanelViewState {
         ha_user_id: "u-mum",
         notify_service: "notify.mobile_app_mum",
         notify_enabled: true,
+        notify_active: true,
         own_view: false,
       },
     ],

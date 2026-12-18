@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import pytest
 
-from custom_components.lerntausch.const import NOTIFY_SERVICE_KEY
+from custom_components.lerntausch.const import NOTIFY_SERVICE_KEY, NOTIFY_TARGET_NONE
 from custom_components.lerntausch.logic import (
     HA_USER_ID_KEY,
     NOTIFY_ENABLED_KEY,
@@ -27,12 +27,14 @@ from custom_components.lerntausch.logic import (
     PARENT_REQUIRED_KEYS,
     PARENT_SUBENTRY_TYPE,
     Parent,
+    generic_note_needed,
     normalise_parent_data,
     parent_account_ids,
     parent_conflicts,
     parent_from_subentry,
     parent_id_for,
     parent_notify_targets,
+    parent_receives_notes,
     parent_to_subentry,
     parents_from_subentries,
     parents_without_child_accounts,
@@ -188,6 +190,58 @@ def test_parent_notify_targets_skips_targetless_and_switched_off() -> None:
         parent_account_ids(parents) == ("u-a", "u-b", "u-c"),
         "the accounts keep the subentry order",
     )
+
+
+def test_the_dropdown_sentinel_is_read_as_no_target() -> None:
+    """The empty choice of the dropdown names no service -- it is *no target*."""
+    data = normalise_parent_data(
+        {
+            HA_USER_ID_KEY: "u-mum",
+            NOTIFY_SERVICE_KEY: NOTIFY_TARGET_NONE,
+            NOTIFY_ENABLED_KEY: True,
+            OWN_VIEW_KEY: True,
+        }
+    )
+    expect(
+        data[NOTIFY_SERVICE_KEY] is None,
+        f"the sentinel is no target, not a service name: {data[NOTIFY_SERVICE_KEY]!r}",
+    )
+    parent = parent_from_subentry("u-mum", data)
+    expect(parent.notify_service is None, "the parent has no target")
+    expect(not parent_receives_notes(parent), "so no note can reach it")
+    expect(
+        parent_notify_targets((parent,)) == {},
+        "and it is not in the mapping of the reachable parents",
+    )
+
+
+def test_a_targetless_parent_is_not_notified() -> None:
+    """A switch on a parent without a target delivers nothing (§13.4)."""
+    with_target = Parent("u-a", "u-a", "mobile_app_a", True, True)
+    without_target = Parent("u-b", "u-b", None, True, True)
+    switched_off = Parent("u-c", "u-c", "mobile_app_c", False, True)
+    expect(parent_receives_notes(with_target), "the targeted parent is notified")
+    expect(not parent_receives_notes(without_target), "the targetless one is not")
+    expect(not parent_receives_notes(switched_off), "the switched-off one is not")
+
+
+def test_the_generic_note_is_the_last_resort() -> None:
+    """The sidebar note is placed only when no parent has a target of their own."""
+    targeted = Parent("u-a", "u-a", "mobile_app_a", True, True)
+    targetless = Parent("u-b", "u-b", None, True, True)
+    expect(
+        not generic_note_needed((targeted,)),
+        "a parent with a target is told there -- no note for the whole household",
+    )
+    expect(
+        generic_note_needed((targetless,)),
+        "without a target the note is the only way left",
+    )
+    expect(
+        not generic_note_needed((targeted, targetless)),
+        "one reachable parent is enough to leave the household alone",
+    )
+    expect(generic_note_needed(()), "an entry without a parent keeps the note")
 
 
 def test_usable_parents_from_subentries_survives_a_broken_document() -> None:

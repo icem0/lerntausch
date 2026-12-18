@@ -12,7 +12,9 @@ the note builder and never in the workflow:
   parent subentries (AP55); the texts stay generic, because a notify service
   of the house may be shared (AP35/F7).
 * the **approver-facing** note is **Q15**'s fallback for a parent without a
-  target, a persistent notification in the sidebar.
+  target, a persistent notification in the sidebar -- and it is placed only
+  when no parent of the entry has a target of their own, because core shows it
+  in the sidebar of **every** account.
 
 The payload is fitted to the service that is about to be called
 (:func:`_service_payload`), and the tag travels as
@@ -22,10 +24,6 @@ payload halves are a whitelist -- no answer, no task id.
 Since **AP101** every parent of an entry may confirm, and each confirms in
 their own name. :func:`push_approval_notifications` tells every parent about a
 new pending answer; there is no approver to name and no cascade to walk.
-
-The asymmetry: the approver half runs on the coordinator's ``@callback``
-push seam, while the notify-service halves need a coroutine and are pushed
-from the async places -- the offer button, the grade knob, the answer of a child.
 """
 
 from __future__ import annotations
@@ -41,7 +39,7 @@ from homeassistant.components.persistent_notification import (
 
 from .const import NOTIFY_DOMAIN, NOTIFY_TAG_PREFIX
 from .coordinator_config import options_from_entry
-from .logic import CHILD_ROLE, PARENT_ROLE, notify_allowed
+from .logic import CHILD_ROLE, PARENT_ROLE, generic_note_needed, notify_allowed
 from .logic.approvals import pending_approvals
 from .notify_notes import (
     CHILD_FACING_KINDS,
@@ -118,10 +116,9 @@ def _service_payload(
 
     The tag travels as ``data[ATTR_NOTIFICATION_ID]``, the one key core's
     ``notify.persistent_notification`` handler reads back
-    (``components/notify/services.py``:42) and hands to
-    :func:`persistent_notification.async_create` as the ``notification_id``:
-    re-using an id is an ``UPDATED``, not an ``ADDED``, which is what keeps the
-    sidebar at one note per kind and child instead of one per push.
+    (``components/notify/services.py``:42): re-using an id is an ``UPDATED``,
+    not an ``ADDED``, which keeps one note per kind and child instead of one
+    per push.
     """
     data = {
         ATTR_NOTIFICATION_ID: note["tag"],
@@ -245,9 +242,9 @@ async def push_parent_notifications(
     the rights-filtered WebSocket view. What the matrix and the parent's
     Ruhefenster decide is only whether the note goes out; the approver pointer on
     the sidebar stays **Q15**'s fallback for a parent without a target and is
-    written by :meth:`LernTauschNotifier.sync`, which also sees the entry's
-    repair notes -- a caller of this half that has none leaves the default, and
-    the parent then is not told about a repair it cannot act on anyway.
+    written by :meth:`LernTauschNotifier.sync` -- it is placed only when no
+    parent of the entry has a target of their own, because core shows it in the
+    sidebar of **every** account.
 
     ``kinds`` narrows the delivery to the named kinds -- the answer that waits
     for a confirmation pushes the ``approval`` note alone (AP101), so a parent
@@ -304,10 +301,6 @@ async def push_approval_notifications(
     them gets the request -- there is no approver to name and no cascade to
     walk. The note goes out only when the transition really brought a **new**
     request, so a parent is not pinged for an answer that is already waiting.
-
-    This is the half of **Q15**'s matrix that the WebSocket answer path
-    missed: a note needs a coroutine to reach a notify service, and the answer
-    of a child comes over the WebSocket.
     """
     waiting = {result.challenge_id for result in pending_approvals(after)}
     known = {result.challenge_id for result in pending_approvals(before)}
@@ -347,9 +340,7 @@ class LernTauschNotifier:
         are callbacks themselves. The listener runs after the assignment, so
         :attr:`custom_components.lerntausch.coordinator.LernTauschCoordinator.state`
         already is the state the note is about, and the entry's repair notes were
-        written before it (``async_new``/``async_update``). Re-creating the tag is
-        core's ``UPDATED`` rather than an ``ADDED``, which is what keeps the
-        sidebar at one notification.
+        written before it (``async_new``/``async_update``).
 
         Since AP56 the note is **Q15**'s parent fallback and is therefore gated
         like a parent note: the ``approval`` switch of the matrix and the parent's
@@ -357,6 +348,12 @@ class LernTauschNotifier:
         options off the coordinator, so a reload re-reads them -- and the text of
         the note itself stays exactly as AP35/F7 pinned it: a constant pointer
         that names no child, no outcome, no attempt count and no time.
+
+        It is placed only when it is the **last resort**: a parent of the entry
+        that no target of their own reaches. Otherwise the parents are told
+        through their own target, and the note -- which core shows in the
+        sidebar of **every** account, a child included -- would disturb the
+        whole household for nothing.
         """
         note = approver_note(
             self._coordinator.state,
@@ -365,6 +362,8 @@ class LernTauschNotifier:
             self._coordinator.repair_issues,
             texts_for(self.hass),
         )
+        if note is not None and not generic_note_needed(self._coordinator.parents):
+            note = None
         if note is not None and not notify_allowed(
             self._coordinator.options,
             "approval",
