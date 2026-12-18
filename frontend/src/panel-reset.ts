@@ -56,9 +56,13 @@ export function roundsOf(resolution: PanelResolution, childId: string, subject: 
   return (child?.runs ?? []).filter((run) => run.subject === subject).length;
 }
 
-/** Whether the typed text names the child (case and outer spaces do not matter). */
+/** Zero-width and other invisible format characters that survive ``String.trim``. */
+const INVISIBLE_CHARS = /[\u200B\u200C\u200D\u200E\u200F]/g;
+
+/** Whether the typed text names the child (case, outer spaces and invisible format characters do not matter). */
 export function namesChild(typed: string, name: string): boolean {
-  return typed.trim().toLocaleLowerCase() === name.trim().toLocaleLowerCase() && name.trim() !== "";
+  const clean = (value: string) => value.replace(INVISIBLE_CHARS, "").trim();
+  return clean(typed).toLocaleLowerCase() === clean(name).toLocaleLowerCase() && clean(name) !== "";
 }
 
 /** The reset page of one panel. */
