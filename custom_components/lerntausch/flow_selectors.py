@@ -80,7 +80,6 @@ from .logic import (
     QUESTION_KEY,
     SCHOOL_TYPE_KEY,
     SCHOOL_TYPES,
-    school_year_start,
 )
 
 if TYPE_CHECKING:
@@ -160,15 +159,15 @@ def birth_year_bounds(today: date | None = None) -> tuple[int, int]:
     """
     Return the ``(oldest, youngest)`` birth year the child form offers.
 
-    The oldest year is the one the logic layer accepts (``MIN_BIRTH_YEAR``).
-    The youngest one is **dynamic**: a child enters school in the year they
-    turn six, so the youngest child that can be in class 1 of the running
-    school year was born in ``school_year - 6`` (``logic/school.py``). A
-    fixed bound would offer years that lie in the future -- the stale
-    ``MAX_BIRTH_YEAR = 2024`` of ``logic/validation.py`` did exactly that.
+    The oldest year is the one the logic layer accepts (``MIN_BIRTH_YEAR``);
+    the youngest one is the year that runs today -- a birth year in the future
+    is none. The bound says nothing about the **class**: since v0.27.0 the class
+    is a field of the form, and the birth year only names the person's birthday
+    year. That is what lets a parent write a child who started school in a
+    school year that is not the one their birth year would put them in.
     """
     moment = today if today is not None else date.today()
-    return MIN_BIRTH_YEAR, school_year_start(moment) - 6
+    return MIN_BIRTH_YEAR, moment.year
 
 
 def _options(
@@ -199,13 +198,17 @@ def child_schema(
     """
     Return the form of one child: the **person's** data.
 
-    Three inputs are the person: the Home Assistant **account**
+    Four inputs are the person: the Home Assistant **account**
     (a dropdown of the accounts this Home Assistant knows, labelled with their
-    names), the **birth year** (a number field with the bounds the school years
-    allow -- the class follows from it, so it is not asked for) and the **school
-    type** (a dropdown of Grundschule, Mittelschule, Realschule and Gymnasium).
-    The name comes
-    with the account and the child id is derived from it -- neither is typed.
+    names), the **class** (a number field of the classes 1..12 -- what class the
+    child is in *now*; the integration counts it up every 1 September, so a
+    parent sets it once and moves it when the school is changed), the **birth
+    year** (a number field with the bounds the logic layer accepts, used only
+    when no class is set -- the way an entry configured before v0.27.0 reads)
+    and the **school type** (a dropdown of Grundschule, Mittelschule, Realschule
+    and Gymnasium).
+    The name comes with the account and the child id is derived from it --
+    neither is typed.
 
     The fourth input is the **notify target** (AP35/F8): a dropdown of the
     notify services this Home Assistant has registered (``flow_notify.py``), not
@@ -228,11 +231,19 @@ def child_schema(
                     mode=selector.SelectSelectorMode.DROPDOWN,
                 )
             ),
+            # The class the child is in **now**. Optional on the same ground as
+            # the birth year: an empty field is not a name for a class, it says
+            # "derive one from the birth year" -- and a form that names neither
+            # is refused by the flow. An empty default keeps the frontend drawing
+            # the input field at all (``checkAllRequiredFields``).
+            probatio.Optional(GRADE_KEY, default=""): number_selector(
+                MIN_GRADE, MAX_GRADE
+            ),
             # The birth year is **optional** in the schema on purpose: a
             # required field with an empty default blocks the submit in the
             # frontend (``checkAllRequiredFields``) without letting the user
-            # fill it in. The flow asks for the number instead and reports a
-            # form error when it is missing.
+            # fill it in. Since v0.27.0 it is only the fallback: a child whose
+            # settings name no class gets the class from it.
             probatio.Optional(BIRTH_YEAR_KEY): number_selector(oldest, youngest),
             probatio.Required(SCHOOL_TYPE_KEY, default="mittelschule"): (
                 selector.SelectSelector(

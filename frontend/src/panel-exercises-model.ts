@@ -29,6 +29,8 @@ export interface ExerciseItem {
   filterSubject: string;
   /** The class of the filter; empty for any class. */
   filterGrade: string;
+  /** The school type of the filter; empty for any school type. */
+  filterSchoolType: string;
   filterTags: string[];
   filterSetIds: string[];
   filterLang: string;
@@ -100,6 +102,7 @@ function item(exercise: PanelExercise): ExerciseItem {
     taskIds: texts(exercise.task_ids),
     filterSubject: text(exercise.filter_subject),
     filterGrade: typeof grade === "number" ? String(grade) : "",
+    filterSchoolType: text(exercise.filter_school_type),
     filterTags: texts(exercise.filter_tags),
     filterSetIds: texts(exercise.filter_set_ids),
     filterLang: text(exercise.filter_lang),

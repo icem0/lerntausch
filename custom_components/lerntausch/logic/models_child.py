@@ -54,7 +54,11 @@ class Child:
     privileges: tuple[str, ...] = ()
     ha_user_id: str | None = None
     locked_until: str | None = None
-    # The person: the class follows the birth year (``logic/school.py``).
+    # The person: the class of v0.27.0 is configured and counts up every 1
+    # September since its anchor school year (``logic/school.py``); the birth
+    # year is the older way of naming a class, kept for an entry that configured
+    # the class that way. ``grade_school_year`` is config, never stored.
+    grade_school_year: int | None = None
     birth_year: int | None = None
     school_type: str | None = None
     # Strikes (the lockout grows with each) and the streak (two equal answers
@@ -121,6 +125,7 @@ def child_from_json(data: object) -> Child:
             "blocked_task_ids",
             "blocked_topics",
             "generate_math",
+            "grade_school_year",
         ),
     )
     child = Child(

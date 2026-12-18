@@ -10,8 +10,9 @@ it, *when*, *what for* and *how good* it has to be lives in an **assignment**
      "filter_subject": "math", "count": 10,
      "repeat": "once", "retry_minutes": 60}
 
-* **which tasks** -- a filter (Fach, class, tags, task sets, language) over the
-  tasks the child gets through its task sets, or a fixed list (``task_ids``);
+* **which tasks** -- a filter (Fach, class, school type, tags, task sets,
+  language) over the tasks the child gets through its task sets, or a fixed list
+  (``task_ids``);
 * **how many** -- ``count`` tasks per run, drawn live from the filtered pool;
 * **again?** -- ``repeat`` ``once`` (one passed run is enough), ``again`` (a
   new run starts right after each one) or ``daily``/``weekly``/``monthly``
@@ -64,7 +65,7 @@ SOURCES = ("filter", "tasks")
 REPEAT_MODES = ("once", "again", "daily", "weekly", "monthly")
 
 _LISTS = ("task_ids", "filter_tags", "filter_set_ids")
-_TEXTS = ("filter_subject", "filter_lang")
+_TEXTS = ("filter_subject", "filter_school_type", "filter_lang")
 _SWITCHES = {"enabled": True, "require_approval": False}
 _OPTIONAL_INTS = {"filter_grade": (1, 13), "max_attempts": (1, 20), "expiry_minutes": (1, 10080)}
 _PERIOD = ("period_weekday", "period_day", "period_time")
@@ -88,6 +89,7 @@ class Exercise:
     task_ids: tuple[str, ...] = ()
     filter_subject: str = ""
     filter_grade: int | None = None
+    filter_school_type: str = ""
     filter_tags: tuple[str, ...] = ()
     filter_set_ids: tuple[str, ...] = ()
     filter_lang: str = ""

@@ -38,9 +38,10 @@
       "step": {
         "user": {
           "title": "Kind hinzufügen",
-          "description": "Wähle das Home Assistant-Konto des Kindes, gib sein Geburtsjahr und seine Schulart an. Die Klassenstufe wird daraus automatisch berechnet. Ein Notify-Ziel benennt das Gerät, auf das die Notizen dieses Kindes gehen. The child can additionally restrict the tasks they are offered via whitelist and blacklist.",
+          "description": "Wähle das Home Assistant-Konto des Kindes, gib seine Klassenstufe und seine Schulart an. Das Schuljahr beginnt am 1. September, deshalb wechselt die Klassenstufe jedes Jahr im September. Die Klassenstufe korrigieren, wenn dein Kind den Jahrgang gewechselt hat. Ein Notify-Ziel benennt das Gerät, auf das die Notizen dieses Kindes gehen. The child can additionally restrict the tasks they are offered via whitelist and blacklist.",
           "data": {
             "ha_user_id": "Home Assistant-Konto des Kindes (auswählen)",
+            "grade": "Klassenstufe",
             "birth_year": "Geburtsjahr",
             "school_type": "Schulart (auswählen)",
             "notify_service": "Notify-Ziel (optional, auswählen)",
@@ -51,7 +52,8 @@
           },
           "data_description": {
             "ha_user_id": "Das Konto, mit dem sich das Kind anmeldet. Wähle hier kein Elternkonto.",
-            "birth_year": "Einschulung mit 6, Schuljahr ab 1. August. Daraus wird die Klassenstufe berechnet.",
+            "grade": "Klasse 1 bis 12. Das Schuljahr beginnt am 1. September, deshalb wechselt die Klassenstufe jedes Jahr im September. Die Klassenstufe korrigieren, wenn dein Kind den Jahrgang gewechselt hat.",
+            "birth_year": "Ohne Klassenstufe: Einschulung mit 6, Schuljahr ab 1. September. Daraus wird die Klassenstufe berechnet. Ein Kind, das mit sechs Jahren eingeschult wird, ist im Schuljahr 2025/26 im zweiten Schuljahr.",
             "school_type": "Die Schule, die das Kind besucht.",
             "notify_service": "Der Dienst, an den die Notizen dieses Kindes gehen. Wähle nur ein Gerät des Kindes -- geteilte Dienste würden die Notizen der Geschwister zeigen. Ohne Ziel bekommt das Kind keine Notiz.",
             "allowed_task_ids": "Du kannst einschränken, was diesem Kind angeboten wird: Sobald du hier eine Aufgabe auswählst, werden nur noch die ausgewählten Aufgaben angeboten. Eine Aufgabe kann auch über ihr Thema erlaubt werden.",
@@ -62,9 +64,10 @@
         },
         "reconfigure": {
           "title": "Kind bearbeiten",
-          "description": "Ändere das Konto, das Geburtsjahr oder die Schulart des Kindes. Die Klassenstufe wird daraus automatisch berechnet. Ein Notify-Ziel benennt das Gerät, auf das die Notizen dieses Kindes gehen. The child can additionally restrict the tasks they are offered via whitelist and blacklist.",
+          "description": "Ändere das Konto, die Klassenstufe oder die Schulart des Kindes. Das Schuljahr beginnt am 1. September, deshalb wechselt die Klassenstufe jedes Jahr im September. Die Klassenstufe korrigieren, wenn dein Kind den Jahrgang gewechselt hat. Ein Notify-Ziel benennt das Gerät, auf das die Notizen dieses Kindes gehen. The child can additionally restrict the tasks they are offered via whitelist and blacklist.",
           "data": {
             "ha_user_id": "Home Assistant-Konto des Kindes (auswählen)",
+            "grade": "Klassenstufe",
             "birth_year": "Geburtsjahr",
             "school_type": "Schulart (auswählen)",
             "notify_service": "Notify-Ziel (optional, auswählen)",
@@ -75,7 +78,8 @@
           },
           "data_description": {
             "ha_user_id": "Das Konto, mit dem sich das Kind anmeldet. Wähle hier kein Elternkonto.",
-            "birth_year": "Einschulung mit 6, Schuljahr ab 1. August. Daraus wird die Klassenstufe berechnet.",
+            "grade": "Klasse 1 bis 12. Das Schuljahr beginnt am 1. September, deshalb wechselt die Klassenstufe jedes Jahr im September. Die Klassenstufe korrigieren, wenn dein Kind den Jahrgang gewechselt hat.",
+            "birth_year": "Ohne Klassenstufe: Einschulung mit 6, Schuljahr ab 1. September. Daraus wird die Klassenstufe berechnet. Ein Kind, das mit sechs Jahren eingeschult wird, ist im Schuljahr 2025/26 im zweiten Schuljahr.",
             "school_type": "Die Schule, die das Kind besucht.",
             "notify_service": "Der Dienst, an den die Notizen dieses Kindes gehen. Wähle nur ein Gerät des Kindes -- geteilte Dienste würden die Notizen der Geschwister zeigen. Ohne Ziel bekommt das Kind keine Notiz.",
             "allowed_task_ids": "Du kannst einschränken, was diesem Kind angeboten wird: Sobald du hier eine Aufgabe auswählst, werden nur noch die ausgewählten Aufgaben angeboten. Eine Aufgabe kann auch über ihr Thema erlaubt werden.",
@@ -96,7 +100,9 @@
         "already_enrolled": "Dieses Kind ist schon eingeschrieben.",
         "parent_account": "Das gewählte Konto ist ein Elternkonto. Wähle das eigene Konto des Kindes.",
         "invalid_task_filter": "Eine hier ausgewählte Aufgabe wird nicht mehr angeboten. Bitte wähle eine der Aufgaben dieses Eintrags.",
-        "invalid_topic_filter": "Dieses Thema kommt im Aufgabenkatalog nicht vor. Bitte wähle eines der angebotenen Themen."
+        "invalid_topic_filter": "Dieses Thema kommt im Aufgabenkatalog nicht vor. Bitte wähle eines der angebotenen Themen.",
+        "class_required": "Gib die Klassenstufe des Kind -- oder das Geburtsjahr. Daraus wird die Klassenstufe berechnet.",
+        "invalid_grade": "Die Klassenstufe muss zwischen Klasse 1 und Klasse 12 liegen."
       },
       "abort": {
         "reconfigure_successful": "Das Kind wurde gespeichert."
