@@ -17,6 +17,25 @@ export interface TaskToolStrings {
   image: string;
   solutionHint: string;
   tip: string;
+  /** The title of a task. */
+  title: string;
+  /** The tag management. */
+  tagsManage: string;
+  tagsHint: string;
+  noTags: string;
+  tagRename: string;
+  tagMerge: string;
+  tagNewName: string;
+  tagMergeInto: string;
+  tagApply: string;
+  /** A name that is no tag. */
+  tagInvalid: string;
+  /** Delete question; %tag% and %count% are replaced. */
+  tagDeleteConfirm: string;
+  /** Done; %tag% and %target% are replaced. */
+  tagRenamed: string;
+  tagMerged: string;
+  tagDeleted: string;
   imageAdd: string;
   imageRemove: string;
   /** A picture over the size limit. */
@@ -62,6 +81,22 @@ export const TASK_TOOLS_DE: TaskToolStrings = {
   image: "Bild",
   solutionHint: "Lösungshinweis",
   tip: "Tipp",
+  title: "Titel",
+  tagsManage: "Tags verwalten",
+  tagsHint:
+    "Tags ordnen Aufgaben zu, z. B. Bruchrechnen. Umbenennen, zusammenführen oder löschen gilt für " +
+    "alle eigenen Aufgaben (und Übungs-Filter). Die Tags des Katalogs sind fest.",
+  noTags: "Noch keine Tags. Tags stehen im Feld „tags“ einer Aufgabe, kommagetrennt.",
+  tagRename: "Umbenennen",
+  tagMerge: "Zusammenführen",
+  tagNewName: "Neuer Name",
+  tagMergeInto: "Zusammenführen mit Tag",
+  tagApply: "Übernehmen",
+  tagInvalid: "Ein Tag besteht aus Buchstaben, Ziffern und _ . - (ohne Leerzeichen, höchstens 40 Zeichen).",
+  tagDeleteConfirm: "Tag „%tag%“ von %count% Aufgaben entfernen?",
+  tagRenamed: "Tag „%tag%“ heißt jetzt „%target%“.",
+  tagMerged: "Tag „%tag%“ wurde mit „%target%“ zusammengeführt.",
+  tagDeleted: "Tag „%tag%“ wurde entfernt.",
   imageAdd: "Bild hochladen",
   imageRemove: "Bild entfernen",
   imageTooLarge: "Das Bild ist größer als 2 MB. Bitte ein kleineres Bild wählen.",
@@ -98,6 +133,22 @@ export const TASK_TOOLS_EN: TaskToolStrings = {
   image: "Picture",
   solutionHint: "Solution hint",
   tip: "Tip",
+  title: "Title",
+  tagsManage: "Manage tags",
+  tagsHint:
+    "Tags group tasks, for example fractions. Rename, merge or delete applies to all your own " +
+    "tasks (and exercise filters). The catalog's tags are fixed.",
+  noTags: "No tags yet. Tags are the comma-separated \"tags\" field of a task.",
+  tagRename: "Rename",
+  tagMerge: "Merge",
+  tagNewName: "New name",
+  tagMergeInto: "Merge into tag",
+  tagApply: "Apply",
+  tagInvalid: "A tag has letters, digits and _ . - only (no spaces, at most 40 characters).",
+  tagDeleteConfirm: "Remove the tag \"%tag%\" from %count% tasks?",
+  tagRenamed: "The tag \"%tag%\" is now \"%target%\".",
+  tagMerged: "The tag \"%tag%\" was merged into \"%target%\".",
+  tagDeleted: "The tag \"%tag%\" was removed.",
   imageAdd: "Upload picture",
   imageRemove: "Remove picture",
   imageTooLarge: "The picture is larger than 2 MB. Please choose a smaller one.",

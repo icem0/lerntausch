@@ -184,9 +184,12 @@ def task_to_subentry(task: Task) -> dict[str, object]:
 
 
 def task_title(data: Mapping[str, object]) -> str:
-    """Return the label one task subentry shows in the UI: its question, else its kind."""
+    """Return the label one task subentry shows in the UI: title, else question, else kind."""
     payload = data.get(PAYLOAD_KEY)
     if isinstance(payload, Mapping):
+        title = payload.get("title")
+        if isinstance(title, str) and title.strip():
+            return title.strip()
         question = payload.get(QUESTION_KEY)
         if isinstance(question, str) and question.strip():
             return question.strip()

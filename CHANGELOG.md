@@ -8,6 +8,23 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-18
+
+### Added
+
+- **Title (`title`) and school type (`school_type`).** Two optional task fields in
+  the JSON format, the JSON Schema, the CSV columns and the example. The title
+  (at most 100 characters) names the task in the panel's lists and never reaches
+  the child; the school type is `grundschule`, `mittelschule`, `realschule` or
+  `gymnasium`.
+- **Tags as comma-separated text.** A document may give `tags` as a list or as
+  one text (`"Bruchrechnen, einheiten_umstellen"`); the CSV column is written with
+  commas and still reads spaces.
+- **Tag management.** The Tasks page lists the tags of your own tasks with their
+  counts and renames, merges or deletes them (`lerntausch/manage_tags`, parent
+  only). Exercise filters follow a rename or merge; a tag an exercise still
+  filters by is not deleted.
+
 ## [0.25.0] - 2026-12-18
 
 ### Added

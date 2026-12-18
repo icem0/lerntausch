@@ -8,6 +8,8 @@
 
 import { escapeHtml } from "./card-model";
 import { emptyExchange, renderExchange } from "./panel-exchange";
+import { emptyTags, renderTags } from "./panel-tags";
+import { schoolTypeLabel } from "./card-school";
 import { emptyGenerate, renderGenerate } from "./panel-generate";
 import { IMAGE_ACCEPT } from "./panel-images";
 import { fill, kindLabel, languageLabel, subjectLabel, topicLabel } from "./panel-labels";
@@ -138,8 +140,12 @@ export function renderTaskResults(view: PanelViewState): string {
           .map(
             (task) => `<tr>
         <td class="pick">${renderRowCheckbox(view, task)}</td>
-        <td>${escapeHtml(task.question || task.id)}<div class="muted small">${escapeHtml(task.id)}${
+        <td>${escapeHtml(task.title || task.question || task.id)}${
+          task.title ? `<div class="muted small">${escapeHtml(task.question)}</div>` : ""
+        }<div class="muted small">${escapeHtml(task.id)}${
           task.lang ? ` · ${escapeHtml(languageLabel(task.lang, view.language))}` : ""
+        }${
+          task.schoolType ? ` · ${escapeHtml(schoolTypeLabel(task.schoolType, view.language))}` : ""
         }</div>${
           task.solutionHint
             ? `<div class="muted small">${escapeHtml(strings.solutionHint)}: ${escapeHtml(task.solutionHint)}</div>`
@@ -221,6 +227,9 @@ export function renderTaskPage(view: PanelViewState): string {
     </section>
     <section class="block task-generate">${renderGenerate(
       view.generate ?? emptyGenerate(), strings, view.aiEntities ?? [], view.language, view.labels,
+    )}</section>
+    <section class="block task-tags">${renderTags(
+      view.tags ?? emptyTags(), view.resolution.tasks, strings,
     )}</section>
     <section class="block task-exchange">${renderExchange(view.exchange ?? emptyExchange(), strings)}</section>`;
 }

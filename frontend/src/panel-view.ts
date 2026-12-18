@@ -36,6 +36,7 @@ import { type PanelStrings } from "./panel-strings";
 import { PANEL_STYLE } from "./panel-style";
 import { type TaskQuery } from "./panel-tasks";
 import type { ExchangeState } from "./panel-exchange";
+import type { TagState } from "./panel-tags";
 import type { GenerateState } from "./panel-generate";
 import type { ManageState } from "./panel-manage";
 import { renderTaskPage } from "./panel-tasks-view";
@@ -88,6 +89,8 @@ export interface PanelViewState {
   labels?: PanelLabels;
   /** The task exchange of the task page (AP81); it renders its own container. */
   exchange?: ExchangeState;
+  /** The tag management of the task page; it renders its own container. */
+  tags?: TagState;
   /** The task generator; it renders its own container. */
   generate?: GenerateState;
   /** The AI Task entities the generator offers. */

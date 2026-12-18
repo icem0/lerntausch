@@ -52,6 +52,7 @@ import { renderTaskResults } from "./panel-tasks-view";
 import { type ExchangeFormat, TaskExchange, renderExchange } from "./panel-exchange";
 import { TaskGenerator, aiTaskEntities, renderGenerate } from "./panel-generate";
 import { setTaskImage } from "./panel-images";
+import { TagManager, renderTags } from "./panel-tags";
 import { type ManageContext, TaskManager, manageContext } from "./panel-manage";
 import { isUnauthorized, navigate, readTab, writeTab } from "./panel-nav";
 import { renderSetsBlock } from "./panel-sets";
@@ -127,6 +128,11 @@ export class LernTauschPanel extends LitElement {
       const view = this._view();
       return renderGenerate(this._generator.state, view.strings, view.aiEntities ?? [], view.language, view.labels);
     }),
+    () => void this._load(true),
+  );
+  /** The tag management: rename, merge, delete; a write reads again. */
+  private readonly _tags = new TagManager(
+    () => this._renderBlock(".task-tags", () => renderTags(this._tags.state, this._resolution.tasks, this._view().strings)),
     () => void this._load(true),
   );
   /** The refusal of the last picture upload. */
@@ -330,6 +336,7 @@ export class LernTauschPanel extends LitElement {
       taskQuery: this._taskQuery,
       labels: this._strings.labels,
       exchange: this._exchange.state,
+      tags: this._tags.state,
       generate: this._generator.state,
       aiEntities: aiTaskEntities(this._hass),
       imageError: this._imageError,
@@ -457,7 +464,9 @@ export class LernTauschPanel extends LitElement {
       const target = this._manager.target(this._resolution);
       void this._generator.accept(this._hass, this._entryId(), this._view().strings, target);
     } else if (action === "gen-discard") this._generator.discard();
-    else if (action?.startsWith("m-") && element) this._manager.action(action, element, this._manageContext());
+    else if (action?.startsWith("t-") && element) {
+      this._tags.action(action, element, this._hass, this._entryId(), this._view().strings);
+    } else if (action?.startsWith("m-") && element) this._manager.action(action, element, this._manageContext());
     else if (action?.startsWith("r-") && element) this._rewards.action(action, element, this._rewardContext());
     else if (action?.startsWith("x-") && element) this._exercises.action(action, element, this._rewardContext());
     else if (action?.startsWith("v-")) this._reset.action(action, { ...this._rewardContext(), language: this._language() });
@@ -493,6 +502,10 @@ export class LernTauschPanel extends LitElement {
     const exchange = (target as HTMLElement | null)?.dataset?.exchange;
     if (target && exchange) {
       this._onExchangeInput(exchange, target as HTMLInputElement, event.type);
+      return;
+    }
+    if (target && (target as HTMLElement).dataset?.tags === "target") {
+      if (event.type === "input") this._tags.setTarget(String(target.value ?? ""));
       return;
     }
     const gen = (target as HTMLElement | null)?.dataset?.gen;
