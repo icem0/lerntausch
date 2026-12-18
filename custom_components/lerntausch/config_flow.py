@@ -20,8 +20,7 @@ AP14 adds the two editable halves of the entry:
   entry is reloaded automatically -- which is why **no** update listener is
   registered anywhere, the two mechanisms being mutually exclusive (core raises
   ``ValueError`` for that combination). The flow itself lives in
-  :mod:`custom_components.lerntausch.flow_options`, next to the approver list
-  it edits since AP36.
+  :mod:`custom_components.lerntausch.flow_options`.
 
 AP15/AP16 add the **config subentries** (``docs/config_ui.md`` §2.2, core 2025.3+),
 which **Q3** of ``docs/WORKINGPLAN.md`` §6 makes the source of truth for everything
@@ -38,9 +37,9 @@ entry types, each backed by its own flow:
 
 AP55 adds the fourth one, the **``parent``** subentry (**Q14** of
 ``docs/WORKINGPLAN.md`` §13), whose ``unique_id`` is the **account id** -- and
-whose flow is the only one that configures nothing the rights model reads: the
-parent role stays an admin account or an account in ``entry.options["approvers"]``,
-so the subentry names the parent's own notify target and its switches only.
+whose account is the parent: every configured parent holds the parent role and
+may approve, admins stay parents. The subentry also names the parent's own
+notify target and its switches.
 
 AP75 adds the **``choreops_link``** subentry, and it is offered **only when
 ChoreOps is installed**: the mapping needs a ChoreOps config entry to map

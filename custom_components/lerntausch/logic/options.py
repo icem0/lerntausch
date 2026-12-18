@@ -19,13 +19,11 @@ Two decisions from ``docs/WORKINGPLAN.md`` §6 pin the shape:
   in ``logic/validation.py``: changing the bounds would invalidate already
   stored ``State`` documents, so they are deliberately **not** knobs here.
 
-**AP36** adds the **approver list** to the same shape: the Home Assistant
-accounts that hold the parent role **without** being an admin (**Q6** of
-``docs/WORKINGPLAN.md`` §6). It is a knob of the *entry* -- the user picks the
-accounts in the Options dialog -- and it is a **list of account ids**, validated
-here like every other value: a non-empty text, no account twice. The list is
-empty by default, which is the safe direction: only admins hold the parent role
-until the user names somebody.
+**Legacy approver option:** entries up to v0.22.3 kept an ``approvers`` list
+in ``entry.options``. The field is gone (every configured parent holds the
+parent role through its ``parent`` subentry), but an old entry still carries
+the key: :func:`normalise_options` reads it, drops it and keeps loading. New
+entries never write it.
 
 **AP56** adds the **notification matrix** and the two **Ruhezeiten** to the
 same shape: which event goes to the
@@ -77,7 +75,6 @@ from .options_knobs import (
     STREAK_BONUS_MAX_KEY,
     scoring_defaults,
     scoring_keys,
-    validate_approvers,
     validate_daily_goal,
     validate_grade_window,
     validate_history_days,
@@ -94,7 +91,6 @@ from .validation import (
 )
 
 __all__ = [
-    "APPROVERS_KEY",
     "BADGES_ENABLED_KEY",
     "BONUS_FIRST_TRY_KEY",
     "CHOREOPS_ENABLED_KEY",
@@ -108,7 +104,6 @@ __all__ = [
     "QUIET_PARENT_KEY",
     "STREAK_BONUS_KEY",
     "STREAK_BONUS_MAX_KEY",
-    "approver_ids_from_options",
     "badges_enabled_from_options",
     "choreops_enabled_from_options",
     "entry_budgets",
@@ -120,7 +115,6 @@ __all__ = [
     "quiet_hours_from_options",
     "scoring_rules_from_options",
     "validate_options",
-    "validate_approvers",
     "validate_history_days",
     "validate_quiet_hours",
     "validate_palette",
@@ -131,10 +125,9 @@ ATTEMPTS_KEY = "max_attempts"
 LOCKOUT_KEY = "lockout_minutes"
 HISTORY_KEY = "history_max_days"
 PALETTE_KEY = "color_palette"
-#: The Home Assistant accounts that hold the parent role without being an admin
-#:. The list lives in the entry's **options** -- it is a setting of the
-#: entry, and the Options dialog is where the user picks the accounts.
-APPROVERS_KEY = "approvers"
+#: The **legacy** key of the old approver list (up to v0.22.3). Read and
+#: dropped: the parent role now belongs to every configured ``parent`` subentry.
+LEGACY_APPROVERS_KEY = "approvers"
 #: The switch of the **optional** ChoreOps link (v0.8.1): off, LernTausch
 #: neither offers the ChoreOps menu points nor watches or calls ChoreOps.
 CHOREOPS_ENABLED_KEY = "choreops_enabled"
@@ -156,7 +149,6 @@ OPTION_KEYS: tuple[str, ...] = (
     LOCKOUT_KEY,
     HISTORY_KEY,
     PALETTE_KEY,
-    APPROVERS_KEY,
     *matrix_keys(),
     QUIET_CHILD_KEY,
     QUIET_PARENT_KEY,
@@ -186,8 +178,6 @@ def _normalise_one(key: str, value: object) -> object:
         return validate_lockout_minutes(value, LOCKOUT_KEY)
     if key == HISTORY_KEY:
         return validate_history_days(value, HISTORY_KEY)
-    if key == APPROVERS_KEY:
-        return validate_approvers(value, APPROVERS_KEY)
     if key in _QUIET_KEYS.values():
         return validate_quiet_hours(value, key)
     if key in _POINTS_KEYS:
@@ -207,8 +197,6 @@ def options_defaults() -> dict[str, object]:
         LOCKOUT_KEY: DEFAULT_LOCKOUT_MIN,
         HISTORY_KEY: HISTORY_MAX_DAYS,
         PALETTE_KEY: tuple(COLORS),
-        # No approver until the user names one: admins only (the safe direction).
-        APPROVERS_KEY: (),
         # **Q15**'s default: every event to both roles, no Ruhefenster -- which
         # is how the entry behaved before the matrix existed. The safety of the
         # layer comes from the targets, not from a switch here (**§13.4**:
@@ -233,7 +221,8 @@ def normalise_options(value: object) -> dict[str, object]:
     ``None`` or a partial mapping fills the missing knobs with the defaults
     (Q4: those knobs are *defaults*), an unknown key is rejected so a typo in
     the Options dialog cannot silently invent a new one, and every present
-    value is validated and normalised.
+    value is validated and normalised. The legacy ``approvers`` key of older
+    entries is accepted and dropped.
     """
     if value is None:
         raw: Mapping[str, object] = {}
@@ -242,13 +231,14 @@ def normalise_options(value: object) -> dict[str, object]:
     else:
         msg = f"options: expected a mapping, got {type(value).__name__}"
         raise ValueError(msg)
-    unknown = sorted(key for key in raw if key not in OPTION_KEYS)
+    current = {key: value for key, value in raw.items() if key != LEGACY_APPROVERS_KEY}
+    unknown = sorted(key for key in current if key not in OPTION_KEYS)
     if unknown:
         msg = f"options: unknown keys {unknown}"
         raise ValueError(msg)
     defaults = options_defaults()
     return {
-        key: _normalise_one(key, raw[key]) if key in raw else defaults[key]
+        key: _normalise_one(key, current[key]) if key in current else defaults[key]
         for key in OPTION_KEYS
     }
 
@@ -293,20 +283,6 @@ def choreops_enabled_from_options(value: object) -> bool:
         return bool(normalise_options(value)[CHOREOPS_ENABLED_KEY])
     except ValueError:
         return True
-
-def approver_ids_from_options(value: object) -> tuple[str, ...]:
-    """
-    Return the approver account ids the entry's options name.
-
-    This is what the coordinator hands to the rights registry
-    (:func:`custom_components.lerntausch.ws_registry.set_approvers`) when the
-    entry is set up or reloaded: the accounts of the Options dialog that hold
-    the parent role without being an admin.
-
-    An options mapping that names no approver gives the empty tuple -- the safe
-    direction, in which only admins hold the parent role.
-    """
-    return validate_approvers(normalise_options(value)[APPROVERS_KEY])
 
 def notify_matrix_from_options(value: object) -> dict[str, dict[str, bool]]:
     """

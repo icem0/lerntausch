@@ -55,7 +55,6 @@ export interface PanelStrings
   choreopsLinks: string;
   choreopsRewards: string;
   parents: string;
-  approvers: string;
   repairIssues: string;
 
   /** The columns. */
@@ -107,7 +106,6 @@ export interface PanelStrings
   noLinks: string;
   noChoreOpsRewards: string;
   noParents: string;
-  noApprovers: string;
 
   /** The pages and the task page (December 2026). */
   /** The tab of the overview page. */
@@ -225,7 +223,6 @@ const DE: PanelStrings = {
   choreopsLinks: "ChoreOps-Zuordnungen",
   choreopsRewards: "ChoreOps-Prämien",
   parents: "Elternteile",
-  approvers: "Freigabeberechtigte Konten",
   repairIssues: "Hinweise",
   name: "Name",
   account: "Konto",
@@ -264,7 +261,6 @@ const DE: PanelStrings = {
   noLinks: "Keine ChoreOps-Zuordnungen eingerichtet.",
   noChoreOpsRewards: "Keine ChoreOps-Prämien eingerichtet.",
   noParents: "Keine Elternteile eingerichtet.",
-  noApprovers: "Keine weiteren freigabeberechtigten Konten.",
   tabOverview: "Übersicht",
   tabChoreops: "ChoreOps",
   pages: "Bereiche",
@@ -334,7 +330,6 @@ const EN: PanelStrings = {
   choreopsLinks: "ChoreOps mappings",
   choreopsRewards: "ChoreOps rewards",
   parents: "Parents",
-  approvers: "Accounts that may approve",
   repairIssues: "Notes",
   name: "Name",
   account: "Account",
@@ -373,7 +368,6 @@ const EN: PanelStrings = {
   noLinks: "No ChoreOps mappings configured.",
   noChoreOpsRewards: "No ChoreOps rewards configured.",
   noParents: "No parents configured.",
-  noApprovers: "No further accounts that may approve.",
   tabOverview: "Overview",
   tabChoreops: "ChoreOps",
   pages: "Sections",

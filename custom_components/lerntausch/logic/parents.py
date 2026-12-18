@@ -1,23 +1,11 @@
 """
 Shape, validation and consistency of the ``parent`` config subentries.
 
-**Q14** of ``docs/WORKINGPLAN.md`` §13 decides what a parent is: a Home Assistant
-account with ``is_admin`` **or** an account the entry names in
-``entry.options["approvers"]`` -- **no new account type**. The approver list
-therefore stays the *only* rights source, and the ``parent`` subentry adds what
-Q14 calls comfort: the parent's own notify **target** plus two **switches**
-(whether the parent gets notes at all, and whether the parent gets their own
-view). A subentry grants no right and never reaches the rights registry
-(:func:`custom_components.lerntausch.ws_registry.set_approvers`), so it cannot
-turn an account into a parent -- the first Leitplanken of §13.4.
-
-Unlike the child subentry, a parent subentry is **not** a ``State`` model: no
-parent is stored in the document, the rights come from the account list and the
-entry's options. The child's split into "the person's data" and one *runtime*
-notify key (**Q13**, AP35/F8) therefore has nothing to protect here -- the whole
-subentry is the parent's own config, its target included. What makes a target
-*deliverable* stays the flow's decision (``flow_notify.py``); this module checks
-its shape only.
+A configured ``parent`` subentry names a Home Assistant account that holds the
+**parent** (privilege-holder) role: every parent account may approve. There is
+no separate approver list any more -- the subentry is the configuration of a
+parent, and the coordinator derives the rights registry from its accounts.
+Admins stay parents as before, and a child's account is never a parent.
 
 What one parent subentry configures:
 
@@ -34,7 +22,7 @@ The module is Home-Assistant-free (**rule 1** of ``docs/WORKINGPLAN.md`` §5): a
 subentry is handled as the ``(unique_id, data)`` pair the flow and the
 coordinator read through core's public ``ConfigSubentry`` attributes
 (``docs/config_ui.md`` §2), and the consistency questions take the child
-accounts, the approver ids and the admin accounts as plain arguments.
+accounts as plain arguments.
 """
 
 from __future__ import annotations
@@ -91,8 +79,8 @@ class Parent:
     One configured parent: its account, its own target and its switches.
 
     This is **config**, not a model of the stored document -- the ``State``
-    knows the children only, so a ``Parent`` is never part of it and
-    never reaches the rights registry.
+    knows the children only, so a ``Parent`` is never part of it. The
+    coordinator derives the rights registry from the parent accounts.
     """
 
     parent_id: str
@@ -301,37 +289,18 @@ def parent_notify_targets(parents: Sequence[Parent]) -> dict[str, str]:
 def parent_conflicts(
     parents: Sequence[Parent],
     child_accounts: Sequence[str],
-    approvers: Sequence[str],
-    admins: Sequence[str],
 ) -> tuple[str, ...]:
     """
     Return the named notes about one entry's parent subentries.
 
-    Two questions matter, and both are **notes**, never a crash: the entry has to
-    load, so an inconsistency is reported the way
-    :func:`logic/children.reconcile_children` reports the drops of rule 5.
-
-    * ``parent_account_is_child`` -- a subentry names an account that belongs to
-      one of the entry's children. A child is never a parent, and
-      :func:`parents_without_child_accounts` drops the subentry, so its target
-      is ignored.
-    * ``parent_without_parent_rights`` -- the account is neither an approver
-      (``entry.options["approvers"]``, **Q14**'s rights source) nor an admin.
-      The subentry is kept, because the parent *role* is the account's and the
-      Options dialog is where the user grants it, and the note names the account
-      so the user can fix the rights side instead of wondering why a note never
-      arrives.
+    The only contradiction is a subentry naming an account that belongs to one
+    of the entry's children: a child is never a parent, and
+    :func:`parents_without_child_accounts` drops the subentry, so its target is
+    ignored. The note is **reported**, never a crash -- an entry has to load.
     """
     issues: list[str] = []
     children = {account for account in child_accounts if account}
     dropped = sorted(parent.ha_user_id for parent in parents if parent.ha_user_id in children)
     if dropped:
         issues.append(f"parent_account_is_child: {dropped}")
-    known = {account for account in approvers if account}
-    known |= {account for account in admins if account}
-    parentless = sorted(
-        parent.ha_user_id for parent in parents if parent.ha_user_id not in known
-    )
-    if parentless:
-        issues.append(f"parent_without_parent_rights: {parentless}")
     return tuple(issues)

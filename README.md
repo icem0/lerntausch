@@ -105,8 +105,9 @@ that name -- so no name and no id are ever typed. The privileges a child has
 come from the **rules** (which tasks unlock which privilege), not from the child
 form.
 
-Parents are Home Assistant users with admin rights; they see every child and can
-offer challenges, change grades and clear lockouts.
+Parents are Home Assistant users with admin rights or configured as a **parent**
+subentry; every configured parent may approve and can see every child, offer
+challenges, change grades and clear lockouts.
 
 ## For parents
 

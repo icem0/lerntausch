@@ -111,7 +111,7 @@
       "step": {
         "user": {
           "title": "Add a parent",
-          "description": "Choose the Home Assistant account of the parent, pick the notify target the parent's own notes go to and set the two switches. The parent role belongs to the account: an admin account, or one the options name as approver. This subentry grants no rights.",
+          "description": "Choose the Home Assistant account of the parent, pick the notify target the parent's own notes go to and set the two switches. Every configured parent account may approve; admin accounts stay parents. Do not choose a child's account.",
           "data": {
             "ha_user_id": "Parent's Home Assistant account (choose)",
             "notify_service": "Notify target (optional, choose)",
@@ -119,7 +119,7 @@
             "own_view": "Own view (switch)"
           },
           "data_description": {
-            "ha_user_id": "The account the parent logs in with. The account already holds the parent role: an admin account, or one the options name as approver. A child's account is not offered here.",
+            "ha_user_id": "The account the parent logs in with. Every configured parent account may approve; a child's account is not offered here.",
             "notify_service": "The service this parent's notes go to. Without a target the parent gets no note at all.",
             "notify_enabled": "Whether this parent gets notes at all. Off means no note, even with a target.",
             "own_view": "Whether the parent gets their own view of the children. It does not decide whether they are a parent."
@@ -127,7 +127,7 @@
         },
         "reconfigure": {
           "title": "Change a parent",
-          "description": "Change the account, the notify target or the switches of one parent. The parent role still belongs to the account: an admin account, or one the options name as approver.",
+          "description": "Change the account, the notify target or the switches of one parent. Every configured parent account may approve.",
           "data": {
             "ha_user_id": "Parent's Home Assistant account (choose)",
             "notify_service": "Notify target (optional, choose)",
@@ -135,7 +135,7 @@
             "own_view": "Own view (switch)"
           },
           "data_description": {
-            "ha_user_id": "The account the parent logs in with. The account already holds the parent role: an admin account, or one the options name as approver. A child's account is not offered here.",
+            "ha_user_id": "The account the parent logs in with. Every configured parent account may approve; a child's account is not offered here.",
             "notify_service": "The service this parent's notes go to. Without a target the parent gets no note at all.",
             "notify_enabled": "Whether this parent gets notes at all. Off means no note, even with a target.",
             "own_view": "Whether the parent gets their own view of the children. It does not decide whether they are a parent."
@@ -490,7 +490,6 @@
           "lockout_minutes": "Lockout (minutes)",
           "history_max_days": "Keep results for (days)",
           "color_palette": "Colour palette",
-          "approvers": "Parent accounts (choose)",
           "notify_offer_child": "Notify: New task (child)",
           "notify_offer_parent": "Notify: New task (parent)",
           "notify_answered_child": "Notify: Outcome recorded (child)",
@@ -515,7 +514,6 @@
           "lockout_minutes": "How long a child is locked out after too many wrong answers. A rule with its own value wins.",
           "history_max_days": "How long the children's results are kept.",
           "color_palette": "The colours of the card as comma separated hex values, e.g. \"#e63946, #f77f00\".",
-          "approvers": "The Home Assistant accounts that hold the parent role, even without admin rights. Do not choose a child's own account here: the child accounts belong to the child subentries. You find an account's user id under Settings → People → [name] → User ID.",
           "notify_offer_child": "Whether the note about new task is sent to the notify targets of this child. The note stays generic: it names no child and no answer, because a notify service can be a shared device.",
           "notify_offer_parent": "Whether the note about new task is sent to the notify targets of the parents of this entry. The note names no child and no answer -- a notify service can be a shared device.",
           "notify_answered_child": "Whether the note about outcome recorded is sent to the notify targets of this child. The note stays generic: it names no child and no answer, because a notify service can be a shared device.",
@@ -541,8 +539,6 @@
       "invalid_budget": "The value has to be a whole number within the given bounds.",
       "invalid_history_days": "The retention period has to be between 1 and 3650 days.",
       "invalid_palette": "Please give the colours as comma separated hex values (e.g. #e63946, #f77f00).",
-      "invalid_approvers": "The list of parent accounts is invalid.",
-      "child_is_approver": "This account belongs to a child. A child's account can never be a parent account.",
       "invalid_notify_switch": "Each notification switch has to be on or off.",
       "invalid_quiet_hours": "Please give the quiet hours as two times, for example 21:00-07:00."
     }
@@ -920,7 +916,6 @@
         "choreops_links": "ChoreOps mappings",
         "choreops_rewards": "ChoreOps rewards",
         "parents": "Parents",
-        "approvers": "Accounts that may approve",
         "repair_issues": "Notes",
         "name": "Name",
         "account": "Account",
@@ -959,7 +954,6 @@
         "no_links": "No ChoreOps mappings configured.",
         "no_choreops_rewards": "No ChoreOps rewards configured.",
         "no_parents": "No parents configured.",
-        "no_approvers": "No further accounts that may approve.",
         "tab_overview": "Overview",
         "tab_choreops": "ChoreOps",
         "pages": "Sections",
@@ -1226,7 +1220,6 @@
         "note_exercise_task_ids_without_task": "An exercise named deleted tasks; they were removed: %detail%",
         "note_unreadable_task_sets": "The task sets could not be read: %detail%",
         "note_unreadable_exercises": "The exercises could not be read: %detail%",
-        "note_parent_without_parent_rights": "These parent accounts have no parent rights (neither administrator nor approver): %detail%",
         "note_parent_account_is_child": "A parent account is also set up as a child and does not count as a parent: %detail%",
         "note_technical": "Technical: %detail%",
         "ex_how_note": "LernTausch draws X tasks per round from them. Only the first try counts. At the end there is a grade from 1 to 6; the assignment says which grade passes.",

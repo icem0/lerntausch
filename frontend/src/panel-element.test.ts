@@ -36,7 +36,6 @@ const configDocument = {
   choreops_links: [],
   choreops_rewards: [],
   parents: [],
-  approvers: [],
 };
 
 if (!customElements.get(PANEL_TYPE)) {

@@ -14,6 +14,7 @@ import asyncio
 import pytest
 from homeassistant import ConfigEntry, HomeAssistant
 from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL
+from homeassistant.config_entries import ConfigSubentry
 
 from custom_components.lerntausch import (
     CONFIG_SCHEMA,
@@ -204,15 +205,29 @@ def test_a_reconfigured_subentry_does_not_reload_twice() -> None:
     expect(hass.config_entries.reloads() == [], "an edit is not a reason to reload")
 
 
-def test_the_setup_registers_the_approvers() -> None:
+def test_the_setup_registers_the_parents() -> None:
     """
-    The entry's approvers reach the rights registry when the entry is set up.
+    Every configured parent reaches the rights registry when the entry is set up.
 
-    The list lives in ``entry.options`` (AP36); the coordinator hands it to the
-    registry, which is what makes a second parent account without admin rights
-    a parent (**Q6**).
+    The parent accounts come from the ``parent`` subentries; the coordinator
+    hands them to the registry, which is what lets a parent account without
+    admin rights approve (**Q6**).
     """
     hass = HomeAssistant()
-    entry = ConfigEntry("eid", {"title": "Fam"}, options={"approvers": ["u-cem"]})
+    entry = ConfigEntry("eid", {"title": "Fam"})
+    hass.config_entries.async_add_subentry(
+        entry,
+        ConfigSubentry(
+            data={
+                "ha_user_id": "u-cem",
+                "notify_service": None,
+                "notify_enabled": True,
+                "own_view": True,
+            },
+            subentry_type="parent",
+            title="Cem",
+            unique_id="u-cem",
+        ),
+    )
     asyncio.run(async_setup_entry(hass, entry))
-    expect(approver_ids(hass) == ("u-cem",), "the approver is registered")
+    expect(approver_ids(hass) == ("u-cem",), "the parent account is registered")

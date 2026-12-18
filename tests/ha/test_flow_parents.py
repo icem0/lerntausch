@@ -1,10 +1,10 @@
 """
 Tests for the parent config-subentry flow (AP55).
 
-**Q14** of ``docs/WORKINGPLAN.md`` §13 gives every parent -- an admin account or
-an account the entry names in ``entry.options["approvers"]`` -- a ``parent``
-**config subentry**: its account, its own notify target and two switches. These
-tests drive the real flow through the Home Assistant shim and pin what the form
+**Q14** of ``docs/WORKINGPLAN.md`` §13 gives every parent a ``parent``
+**config subentry**: its account, its own notify target and two switches. Every
+configured parent account holds the parent role and may approve. These tests
+drive the real flow through the Home Assistant shim and pin what the form
 offers and refuses:
 
 * the account dropdown is the one the Options dialog offers (**Q12**: no id is
@@ -20,9 +20,9 @@ offers and refuses:
 * the ``unique_id`` of the subentry **is** the account id, so reconfiguring keeps
   the handle and tells core to reload the entry.
 
-What the subentry never does is grant a right: it leaves the rights registry
-untouched (**§13.4**'s Leitplanken), which :mod:`test_parent_takeover` checks on
-the coordinator's side.
+The flow only configures the subentry; the coordinator derives the rights
+registry from the subentries on setup and reload, which
+:mod:`test_parent_takeover` checks on the coordinator's side.
 """
 
 from __future__ import annotations
@@ -37,12 +37,12 @@ from homeassistant.helpers import selector
 from custom_components.lerntausch.config_flow import LernTauschConfigFlow
 from custom_components.lerntausch.const import NOTIFY_SERVICE_KEY
 from custom_components.lerntausch.content_store import subentries_of
-from custom_components.lerntausch.flow_approvers import approver_options
 from custom_components.lerntausch.flow_notify import (
     NO_TARGET,
     NO_TARGET_LABEL,
     notify_service_options,
 )
+from custom_components.lerntausch.flow_parent_accounts import parent_account_options
 from custom_components.lerntausch.flow_parents import (
     LernTauschParentSubentryFlow,
     parent_schema,
@@ -110,7 +110,7 @@ def family_entry(
     Cem is the account a parent subentry may name, Ada's account belongs to the
     entry's child -- so it must not be offered as a parent. Cem's notify service
     is registered and ``persistent_notification`` is, too, but must not be
-    offered. The options are what grants the parent role (**Q14**).
+    offered. Every configured parent subentry grants the parent role.
     """
     hass = HomeAssistant()
     entry = ConfigEntry("eid", {"title": "Familie"}, options=options)
@@ -155,16 +155,17 @@ def test_the_parent_form_offers_the_non_child_accounts_only() -> None:
     The account dropdown is the Options dialog's, so a child is not offered.
 
     **Q6**: a child is never a parent, and the parent form reuses
-    :func:`custom_components.lerntausch.flow_approvers.approver_options` -- the
-    accounts this Home Assistant knows minus the accounts of the entry's children.
+    :func:`custom_components.lerntausch.flow_parent_accounts.parent_account_options`
+    -- the accounts this Home Assistant knows minus the accounts of the entry's
+    children.
     """
     hass, entry = family_entry()
     step = asyncio.run(parent_flow(hass, entry).async_step_user(None))
     dropdown = _selector_of(step["data_schema"], HA_USER_ID_KEY)
     expect(
         _dropdown_values(dropdown)
-        == [account for account, _label in asyncio.run(approver_options(hass, entry))],
-        "the same accounts the Options dialog offers are offered here",
+        == [account for account, _label in asyncio.run(parent_account_options(hass, entry))],
+        "the non-child accounts of this Home Assistant are offered here",
     )
     expect(
         dropdown.config.get("custom_value") is not True,
@@ -298,8 +299,8 @@ def test_one_account_gives_one_parent_subentry() -> None:
     )
 
 
-def test_the_parent_subentry_grants_no_right() -> None:
-    """Adding a parent subentry leaves the rights registry untouched (**§13.4**)."""
+def test_the_parent_form_only_configures_the_subentry() -> None:
+    """The form writes no rights registry; the coordinator applies it on reload."""
     hass, entry = family_entry()
     before = approver_ids(hass)
     step = asyncio.run(
@@ -310,11 +311,8 @@ def test_the_parent_subentry_grants_no_right() -> None:
     if step["type"] != "create_entry":
         msg = f"the parent form was rejected: {step}"
         raise AssertionError(msg)
-    expect(approver_ids(hass) == before, "the rights registry was not touched")
-    expect(
-        CEM.id not in approver_ids(hass),
-        "the subentry made Cem no approver: the Options dialog still does",
-    )
+    expect(approver_ids(hass) == before, "the flow itself does not touch the registry")
+    expect(CEM.id not in approver_ids(hass), "the coordinator hands out the right on reload")
 
 
 def test_reconfigure_edits_one_parent() -> None:

@@ -23,7 +23,7 @@
 import { MODULE_VERSION, escapeHtml } from "./card-model";
 import { type PanelLabels } from "./panel-labels";
 import { type PanelResolution } from "./panel-model";
-import { renderApprovers, renderChildren, renderIssues, renderParents } from "./panel-pages";
+import { renderChildren, renderIssues, renderParents } from "./panel-pages";
 import type { ExerciseState } from "./panel-exercises";
 import { renderExercisePage } from "./panel-exercises-view";
 import type { AssignmentState } from "./panel-assignments";
@@ -157,7 +157,7 @@ function counts(resolution: PanelResolution): Record<PanelTab, number> {
     exercises: resolution.exercisePage.items.length,
     assignments: resolution.assignmentPage.items.length,
     rewards: resolution.rewardPage.items.length,
-    parents: resolution.parents.length + resolution.approvers.length,
+    parents: resolution.parents.length,
   };
 }
 
@@ -211,7 +211,7 @@ function renderPage(
     case "rewards":
       return renderRewardPage(view);
     case "parents":
-      return renderParents(resolution.parents, view) + renderApprovers(resolution.approvers, view);
+      return renderParents(resolution.parents, view);
     default:
       return renderOverview(resolution, view, numbers);
   }

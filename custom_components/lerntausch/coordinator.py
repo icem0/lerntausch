@@ -43,18 +43,15 @@ push listeners of the entity/notification surface (:meth:`add_state_listener`):
 the manifest declares ``iot_class: local_push``, so nothing polls a status
 sensor -- the coordinator reporting a new state is what writes its snapshot.
 
-Since AP36 the coordinator also owns the **approver list** of the entry: the
-accounts that hold the parent role without being an admin. They live in
-``entry.options`` under ``approvers`` and the coordinator hands them to the
-rights registry on every setup and every reload.
-
 Since AP55 it also reads the entry's **``parent`` config subentries** (**Q14**
 of ``docs/WORKINGPLAN.md`` §13): the account, the parent's own notify target and
-the two switches -- *config*, so no ``Parent`` joins the stored ``State`` and the
-parent role stays the account's. :meth:`_apply_parents` keeps them in ``parents``
-and ``parent_targets``, and the delivery layer reads the latter as **Q15**'s
-parent half -- which since AP56 is gated by the matrix switches and the two
-Ruhefenster that joined the same ``entry.options``.
+the two switches -- *config*, so no ``Parent`` joins the stored ``State``. Every
+configured parent account holds the parent role: :meth:`_apply_parents` derives
+the rights registry from the usable parent subentries, so every parent may
+approve. It also keeps them in ``parents`` and ``parent_targets``, and the
+delivery layer reads the latter as **Q15**'s parent half -- which since AP56 is
+gated by the matrix switches and the two Ruhefenster that joined
+``entry.options``.
 
 Since AP61 it also owns the **open reward requests** of the entry: the
 privilege, the source and the reason of a reward somebody asked for.
@@ -108,7 +105,6 @@ from .logic import (
     RewardRequests,
     ScoringRules,
     State,
-    approver_ids_from_options,
     choreops_enabled_from_options,
     entry_budgets,
     history_days_from_options,
@@ -118,7 +114,6 @@ from .logic import (
 from .logic import Workflow as Workflow
 from .logic.timestamps import set_default_timezone
 from .storage import async_load_state, async_save_state
-from .ws_registry import set_approvers
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -325,7 +320,6 @@ class LernTauschCoordinator:
     async def async_new(self, entry: ConfigEntry) -> None:
         """Adopt the stored state and the entry's options, seeding on first setup."""
         self.options = options_from_entry(entry)
-        self._apply_approvers()
         stored = await async_load_state(self.hass)
         state, issues = derive_subentries(stored, entry, self.options)
         issues += await self._apply_parents(entry)
@@ -347,7 +341,6 @@ class LernTauschCoordinator:
             self.state = stored
             return
         self.options = options_from_entry(entry)
-        self._apply_approvers()
         # Never the bare stored state, not even while the parents are applied:
         # a command reading it then must see the tasks the entry configures.
         derived, issues = derive_subentries(stored, entry, self.options)
@@ -356,24 +349,6 @@ class LernTauschCoordinator:
         issues += self._apply_rewards(entry)
         issues += await self._apply_choreops(entry)
         self.repair_issues = issues
-
-    def _apply_approvers(self) -> None:
-        """
-        Hand the entry's approver accounts to the rights registry.
-
-        The **approver list** is a setting of the entry (``entry.options``
-        under ``approvers``): it is the second way to hold the parent role
-        -- an admin is a parent anyway, an approver is one without
-        admin rights. The registry is what both rights paths read
-        (:func:`custom_components.lerntausch.ws_payload_filter.resolve_viewer`).
-
-        The list is written on every setup and on every reload, so an edited
-        Options dialog takes effect with the reload core performs for an
-        ``OptionsFlowWithReload``. The registry holds the list of the **entry
-        that is set up last** -- the integration is a single ``device`` entry
-        (``manifest.json``), so there is one list.
-        """
-        set_approvers(self.hass, approver_ids_from_options(self.options))
 
     async def async_save(self, *, now: bool = False) -> None:
         """Persist the current state: bundled with the next ones, or ``now``."""
