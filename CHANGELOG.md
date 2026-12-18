@@ -8,7 +8,17 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
 
 ## [Unreleased]
 
-## [0.27.0] - 2026-12-18
+## [0.28.0] - 2026-12-18
+
+### Geändert
+
+- **Übungs-Filter: Klasse, Schulart, Fach, Tags.** Beim Anlegen einer Übung lässt sich der Filter
+  nun über Dropdowns wählen statt über freie Texteingaben: die Klasse (aus den vorhandenen
+  Aufgaben), die Schulart (neu: Grundschule, Mittelschule, Realschule, Gymnasium), das Fach
+  und die Tags (als auswählbare Themen, nicht mehr als kommaseparierter Text). Leer gelassene
+  Felder schränken nicht ein. Im Backend wertet `exercise_candidates` die Schulart aus
+  (`filter_school_type`).
+
 
 ### Geändert
 
