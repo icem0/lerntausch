@@ -120,4 +120,15 @@ describe("the reset page", () => {
     expect(namesChild("", "")).toBe(false);
     expect(namesChild("An", "Anna")).toBe(false);
   });
+
+  it("matches a name despite invisible zero-width format characters", () => {
+    // Zero-width characters survive String.trim() but must not break name matching.
+    expect(namesChild("Maurice", "Maurice\u200B")).toBe(true); // Zero Width Space
+    expect(namesChild("Maurice", "Maurice\u200C")).toBe(true); // Zero Width Non-Joiner
+    expect(namesChild("Maurice", "Maurice\u200D")).toBe(true); // Zero Width Joiner
+    expect(namesChild("Maurice", "Maurice\u200E")).toBe(true); // Left-to-Right Mark
+    expect(namesChild("Maurice", "Maurice\u200F")).toBe(true); // Right-to-Left Mark
+    // Invisible characters on the typed side are ignored as well
+    expect(namesChild("Mau\u200Brice", "Maurice")).toBe(true);
+  });
 });

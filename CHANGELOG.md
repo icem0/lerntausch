@@ -41,6 +41,16 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
   still read (`CSV_LEGACY_COLUMNS`). The class of a child that names none stays
   out of the document, as it is derived.
 
+## [0.29.0] - 2026-12-18
+
+### Behoben
+
+- **Zurücksetzen der Werte: Name-Bestätigung.** Das Zurücksetzen aller Werte eines Kindes
+  lehnte die Bestätigung ab, wenn der Name des Kindes unsichtbare Formatzeichen enthielt
+  (z. B. Zero-Width-Space durch Copy & Paste). `namesChild` streift solche Zeichen nun
+  vor dem Vergleich, damit „Maurice" auch dann erkannt wird, wenn der gespeicherte Name
+  unsichtbare Zeichen trägt.
+
 ## [0.26.0] - 2026-12-18
 
 ### Added

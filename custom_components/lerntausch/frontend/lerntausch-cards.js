@@ -1,6 +1,6 @@
 /*! LernTausch dashboard module -- built from frontend/src by tsup.
- * Version 0.28.0: the integration registers it as
- * /lerntausch/frontend/lerntausch-cards.js?v=0.28.0, and that query is the
+ * Version 0.29.0: the integration registers it as
+ * /lerntausch/frontend/lerntausch-cards.js?v=0.29.0, and that query is the
  * cache handle, since the file is served with long-lived cache headers. */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -25,7 +25,7 @@ var __spreadProps = (a3, b3) => __defProps(a3, __getOwnPropDescs(b3));
 // src/card-model.ts
 var CARD_TYPE = "lerntausch-cards";
 var DOMAIN = "lerntausch";
-var MODULE_VERSION = "0.28.0";
+var MODULE_VERSION = "0.29.0";
 function escapeHtml(value) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
@@ -4129,8 +4129,10 @@ function roundsOf(resolution, childId, subject) {
   const child = resolution.exercisePage.children.find((one) => one.id === childId);
   return ((_a6 = child == null ? void 0 : child.runs) != null ? _a6 : []).filter((run2) => run2.subject === subject).length;
 }
+var INVISIBLE_CHARS = /[\u200B\u200C\u200D\u200E\u200F]/g;
 function namesChild(typed, name) {
-  return typed.trim().toLocaleLowerCase() === name.trim().toLocaleLowerCase() && name.trim() !== "";
+  const clean = (value) => value.replace(INVISIBLE_CHARS, "").trim();
+  return clean(typed).toLocaleLowerCase() === clean(name).toLocaleLowerCase() && clean(name) !== "";
 }
 var ResetEditor = class {
   constructor(render, changed) {
