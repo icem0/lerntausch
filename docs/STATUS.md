@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `0.26.0`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `0.27.0`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,6 +22,24 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
+- v0.27.0: **Die Klassenstufe is configured and counts up on its own.** The child
+  form gained a **Klassenstufe** field (a `NumberSelector` 1..12, `flow_selectors.py`):
+  a parent names the class the child is in now, and the subentry stores it with the
+  school year it was set for, its **anchor** (`grade`, `grade_school_year`). From the
+  anchor the class is raised by one every school year
+  (`logic/school.py::class_after_school_year_change`), so one setting follows the child
+  through the years at school; `SCHOOL_YEAR_START` moved to `(9, 1)` (1 **September**,
+  not 1 August). The **birth year** stays as the fallback -- a child whose settings
+  name no class still gets it from the birth year, which is what an entry configured
+  before v0.27.0 reads; the **add** step refuses a form naming neither
+  (`flow_errors.py::class_required`). `Child.grade_school_year` is a model field of
+  its own and **config**, never stored in the state document, so the count-up follows
+  `date.today()` and the coordinator needed no change. The **config export** carries
+  both keys now -- JSON (`logic/config_document.py`) and CSV (`CSV_COLUMNS`, plus
+  `CSV_LEGACY_COLUMNS` accepted when reading) -- and pairs the class of **today** with
+  today's anchor, so an import does not count the class up twice. The knob
+  `number.grade` and `lerntausch_set_child_grade` keep working as the correction of
+  one school year. Frontend unchanged -- die card already showed the class.
 - v0.26.0: **Title, school type and tag management.** Optional `title` and `school_type` per task (JSON, schema, CSV, panel); tags may be comma-separated text; the Tasks page has a block to rename, merge and delete tags (`lerntausch/manage_tags`).
 - v0.25.0: **Solution hint and tip.** Optional `solution_hint` (how to enter the result) and `tip` (shown on "Give me a tip") per task, in JSON, schema, CSV, panel and child card.
 - v0.24.0: **Parent card without single-task button.** "Manage exercises" link instead; exercises are what the child works through.

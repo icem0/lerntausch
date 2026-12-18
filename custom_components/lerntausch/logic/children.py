@@ -17,18 +17,15 @@ attributes (``docs/config_ui.md`` §2), never as a core object.
 What one child subentry configures (``docs/config_ui.md`` §3):
 
 * ``name`` -- required, trimmed, non-empty.
-* ``grade`` -- optional school grade (1..12). Absent means "not named by config",
-  which is what keeps a grade changed at runtime through
-  ``lerntausch_set_child_grade`` alive across a reload; an explicitly configured
-  grade still wins (config is the source of truth).
-* ``privileges`` -- optional tuple of privilege ids. Reconciled with the stored
-  document by *union*: the configured ones first, then whatever the workflow already
-  unlocked for that child (``logic/workflow.py`` appends to ``Child.privileges``).
-* ``ha_user_id`` -- optional account link of AP13's rights model; config wins over a
-  link that is already stored.
-* ``pin`` -- reserved placeholder only. It is accepted and kept in the subentry data,
-  never read here and never part of the rights model: the PIN is a card-level gate,
-  not a websocket identity (``docs/config_ui.md`` §5), and rights stay AP13's.
+* ``grade`` and ``grade_school_year`` -- the class (1..12) the parent set and the
+  school year that class belongs to: its **anchor**. From the anchor the class
+  counts up every 1 September (``logic/school.py``), so one setting follows the
+  child as long as they are at school. A child whose settings name no class gets
+  it from the ``birth_year`` -- the older way, and what an entry configured
+  before v0.27.0 reads.
+* ``ha_user_id`` -- optional account link of AP13's rights model; config wins
+  over a link that is already stored. The privileges, the lockout and the PIN
+  are no fields: they are runtime data or the frontend's card gate.
 * ``allowed_task_ids``/``allowed_topics`` and ``blocked_task_ids``/``blocked_topics``
   -- **AP58**: the per-child task filters.
   A non-empty whitelist restricts, the blacklist removes afterwards, and the order
@@ -51,7 +48,7 @@ from .catalog import catalog_topics
 from .json_helpers import _as_mapping, _require_unique
 from .models import Child, State
 from .models_validation import validate_child
-from .school import class_for_birth_year
+from .school import configured_class, effective_grade, school_year_start
 from .task_filters import filter_lists, parse_filter_list
 from .validation import (
     validate_birth_year,
@@ -67,6 +64,8 @@ CHILD_SUBENTRY_TYPE = "child"
 CHILD_ID_KEY = "child_id"
 NAME_KEY = "name"
 GRADE_KEY = "grade"
+#: The school year a configured class belongs to: its anchor (v0.27.0).
+GRADE_SCHOOL_YEAR_KEY = "grade_school_year"
 PRIVILEGES_KEY = "privileges"
 HA_USER_ID_KEY = "ha_user_id"
 PIN_KEY = "pin"
@@ -86,19 +85,19 @@ FILTER_KEYS: tuple[str, ...] = (
 )
 
 # **Q13** of ``docs/WORKINGPLAN.md`` §6: the child subentry carries the
-# **person's** data -- the account, the birth year and the school type. The
-# class (``grade``) is *derived* from the birth year (``logic/school.py``), so it
-# is not configured here any more, and the privileges are runtime data the
-# workflow unlocks (the rules name them), not a form field. The PIN is gone:
-# the card gate is not a right and belongs to the frontend, not to the model.
+# **person's** data -- the account, the class and its anchor school year, the
+# birth year and the school type. Since v0.27.0 the class is **configured** and
+# counts up every 1 September (``logic/school.py``); the birth year is the older
+# way of naming one, used only when the settings leave the class empty.
 #
-# **AP58** adds the four **task filters** of a child. They are
-# not person data -- they say which tasks the child may work on -- so the form
-# draws them as a clearly separated second block of multiple dropdowns, never
-# as typed ids.
+# **AP58** adds the four **task filters** of a child. They are not person data
+# -- they say which tasks the child may work on -- so the form draws them as a
+# clearly separated second block of multiple dropdowns, never as typed ids.
 CHILD_DATA_KEYS: tuple[str, ...] = (
     NAME_KEY,
     HA_USER_ID_KEY,
+    GRADE_KEY,
+    GRADE_SCHOOL_YEAR_KEY,
     BIRTH_YEAR_KEY,
     SCHOOL_TYPE_KEY,
     ALLOWED_TASK_IDS_KEY,
@@ -122,6 +121,7 @@ __all__ = [
     "FILTER_KEYS",
     "CHILD_SUBENTRY_TYPE",
     "GRADE_KEY",
+    "GRADE_SCHOOL_YEAR_KEY",
     "HA_USER_ID_KEY",
     "NAME_KEY",
     "PIN_KEY",
@@ -213,13 +213,25 @@ def _child_config(
     )
 
 
+def _class_config(value: object) -> tuple[int | None, int | None]:
+    """Return the validated ``(grade, grade_school_year)`` of one child subentry."""
+    mapping = _as_mapping(value, "child subentry")
+    return configured_class(
+        mapping.get(GRADE_KEY),
+        mapping.get(GRADE_SCHOOL_YEAR_KEY),
+        date.today(),
+    )
+
+
 def normalise_child_data(value: object) -> dict[str, object]:
     """
     Return the complete, validated config data of one child subentry.
 
     ``ha_user_id``/``birth_year``/``school_type`` stay ``None`` when the form
-    leaves them out. An unknown key is rejected, so a typo in the child form
-    cannot invent config data the reconciliation does not know about.
+    leaves them out; a class a form leaves out stays out altogether -- the
+    subentry says nothing about the class and the birth year gives it. An
+    unknown key is rejected, so a typo cannot invent config data the
+    reconciliation does not know about.
     """
     name, ha_user_id, birth_year, school_type, filters = _child_config(value)
     data: dict[str, object] = {
@@ -228,6 +240,10 @@ def normalise_child_data(value: object) -> dict[str, object]:
         BIRTH_YEAR_KEY: birth_year,
         SCHOOL_TYPE_KEY: school_type,
     }
+    grade, anchor = _class_config(value)
+    if grade is not None:
+        data[GRADE_KEY] = grade
+        data[GRADE_SCHOOL_YEAR_KEY] = anchor
     # A named filter is kept (empty = restricts nothing); an unnamed one stays out.
     data.update({key: names for key, names in filters.items() if names is not None})
     if GENERATE_MATH_KEY in _as_mapping(value, "child subentry"):
@@ -253,11 +269,12 @@ def child_from_subentry(
     Build a validated ``Child`` from one subentry, keeping the stored runtime data.
 
     ``runtime`` is the ``Child`` the same ``child_id`` had in the loaded document, or
-    ``None`` for a newly added child. The **person's** data comes from the subentry:
-    the account, the birth year and the school type. The **class** is
-    derived from the birth year (``logic/school.py``) -- it is no longer a field of
-    the form -- and the privileges and the lockout are runtime data, so they always
-    come from the stored child.
+    ``None`` for a newly added child. The **person's** data -- the account, the
+    class and its anchor school year, the birth year and the school type -- comes
+    from the subentry; the class counts up since its anchor (``logic/school.py``)
+    and falls back to the birth year and then to the class the stored child
+    carries. The anchor stays with the model: it is config, never stored in the
+    state document. The privileges, the lockout and the score are runtime data.
     """
     identifier = validate_text(child_id, "child subentry unique_id")
     name, ha_user_id, birth_year, school_type, filters = _child_config(data)
@@ -286,11 +303,10 @@ def child_from_subentry(
                     f"expected one of {known}"
                 )
                 raise ValueError(msg)
-    grade = (
-        class_for_birth_year(birth_year, date.today())
-        if birth_year is not None
-        else (runtime.grade if runtime is not None else MIN_GRADE)
-    )
+    # The configured class counts up; else the birth year; else the state's.
+    configured, anchor = _class_config(data)
+    stored = runtime.grade if runtime is not None else MIN_GRADE
+    grade = effective_grade(configured, anchor, birth_year, stored, date.today())
     child = Child(
         child_id=identifier,
         name=name,
@@ -300,6 +316,7 @@ def child_from_subentry(
         locked_until=runtime.locked_until if runtime is not None else None,
         birth_year=birth_year,
         school_type=school_type,
+        grade_school_year=anchor,
         lockout_count=runtime.lockout_count if runtime is not None else 0,
         streak=runtime.streak if runtime is not None else 0,
         # **The gamification of AP86 is runtime data** -- like the privileges
@@ -350,15 +367,29 @@ def child_to_subentry(child: Child) -> dict[str, object]:
     Return the config data the child subentry of ``child`` should carry.
 
     The reverse of :func:`child_from_subentry`: every field it names is stored in the
-    subentry, so re-reading it yields the same child again (apart from the class,
-    which is derived from the birth year, and the privileges and the lockout, which
-    are runtime data).
+    subentry, so re-reading it yields the same child again (apart from the privileges
+    and the lockout, which are runtime data). The class is written back together
+    with its anchor school year, so a configured class keeps counting up from the
+    school year it was set for and not from the one it is read in.
     """
     return {
         NAME_KEY: child.name,
         HA_USER_ID_KEY: child.ha_user_id,
         BIRTH_YEAR_KEY: child.birth_year,
         SCHOOL_TYPE_KEY: child.school_type,
+        # Only a class that was configured -- not one that was only ever derived
+        # from the birth year -- is written back. The class that is written is the
+        # one the child is in today, so its anchor is the school year that runs
+        # today: re-reading the subentry derives the same class again and counts
+        # it up in the next one.
+        **(
+            {
+                GRADE_KEY: child.grade,
+                GRADE_SCHOOL_YEAR_KEY: school_year_start(date.today()),
+            }
+            if child.grade_school_year is not None
+            else {}
+        ),
         # Only a filter list that restricts something is written back.
         **{
             key: names

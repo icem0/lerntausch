@@ -147,7 +147,8 @@ renumbering).**
 **Decided by implementation (status 2026-12-15):** Q6-Q13 were asked as open questions
 and answered by the code with the recorded default -- `hacs.json` still names
 `2026.11.0`, `icons.json` came with AP16, the config panel replaced the second parent
-card, every reference is a dropdown, and the child form has the three person fields.
+card, every reference is a dropdown, and the child form has the person fields --
+since v0.27.0 the class among them (``docs/RELEASE-v0.27.0.md``).
 The column "Decision" is what the repository does.
 
 | Q | Question | Why it matters | Decision |
@@ -158,7 +159,7 @@ The column "Decision" is what the repository does.
 | Q9 ✅ | Do we ship `icons.json` (action icons) in AP16 or in AP23? | hassfest cleanliness | AP16 |
 | Q11 ✅ | Where does the **config panel** live in the AP list: replace AP21 content (parent card pt.2) or add AP21b? | AP20/AP21 split | replace: parent editing = panel, one parent **card** (approvals + stats) remains in AP20 |
 | Q12 ✅ | **No manual IDs anywhere** — every user/child reference must be a **dropdown selection**, never a typed ID. | All AP13-AP16 surfaces | Every `ha_user_id`, `child_id`, `task_id`, `rule_id` field that references an existing object becomes a selector/dropdown. `probatio`-based Config Subentry flows keep text fields (probatio limitation) but get clear helper text; all `services.yaml` actions use HA native selectors (`user`, `select` with dynamic options where possible). |
-| Q13 ✅ | **The child form holds the person's data only.** Which fields belong to a child, and which are configured elsewhere? | AP24 | The child subentry form has **three inputs**: the Home Assistant **account** (dropdown, the name comes with it), the **birth year** and the **school type** (dropdown: Mittelschule / Realschule / Gymnasium). The **class is derived** from the birth year (school year starts 1 August, entry at 6) -- no field for it. **Everything else leaves the form**: the privileges come from the rules (the workflow unlocks them, they are runtime data), the card PIN is gone, and the child id is derived from the account name, so no id is ever typed. |
+| Q13 ✅ | **The child form holds the person's data only.** Which fields belong to a child, and which are configured elsewhere? | AP24, v0.27.0 | The child subentry form has **three inputs**: the Home Assistant **account** (dropdown, the name comes with it), the **birth year** and the **school type** (dropdown: Grundschule / Mittelschule / Realschule / Gymnasium). The **class is derived** from the birth year (school year starts 1 August, entry at 6) -- no field for it. **Everything else leaves the form**: the privileges come from the rules (the workflow unlocks them, they are runtime data), the card PIN is gone, and the child id is derived from the account name, so no id is ever typed. **Since v0.27.0 the form has a fourth input, the class itself** (a number field 1..12): a parent names the class the child is in **now**, and it is stored with the school year it was set for, its **anchor**, so the class counts up every 1 September on its own (the school year moved from 1 August to 1 September). The birth year stays as the fallback for a child whose settings leave the class empty, which is what keeps an entry configured before v0.27.0 working. |
 
 ## 7. Risks to watch (research-side, not yet code)
 
@@ -884,3 +885,32 @@ Bedienbarkeit durch klares intuitives design". Read together with
   the Page is not possible again.
 * **A touch gets its size.** At a Screen that gets touched grow the Tick and
   the Buttons of a Row to a touch target.
+
+## 23. Arbeitsplan AP103 -- die Klassenstufe gets configured and counts itself up (2026-12-18)
+
+### 23.1 Ausloeser
+
+The user asked for the class of a child: "das Kind has eine Klassenstufe -- lets
+a parent set the class in the settings of the child, it is raised automatically
+every school year, and the manual adjustment still exists". Read together with
+[dashboard_integration](dashboard_integration.md) and §6 Q13.
+
+| # | Befund | Fundstelle |
+|---|--------|------------|
+| Q1 | The class was **not configurable**: the form asked for the **birth year** only, and the class followed from it. A child that changes school or enters school at another age had no way to say so. | `logic/school.py`, `flow_selectors.py`, §6 Q13 |
+| Q2 | The school year started on **1 August**. German schools start in September, so die Klassenstufe moved one month too early. | `logic/school.py::SCHOOL_YEAR_START` |
+| Q3 | `grade` was **state only**: `lerntausch_set_child_grade` wrote the class into the stored document, and saving the child subentry derived the class from the birth year again -- the correction was lost on the next save. | `logic/children.py`, `logic/config_document.py` |
+
+### 23.2 Das Arbeitspaket
+
+| AP | Inhalt | Dateien | Groesse |
+|----|--------|---------|---------|
+| **AP103** | ✅ **The class is configured and counts up on its own.** `SCHOOL_YEAR_START` becomes `(9, 1)`. One child subentry stores the **class** the parent named together with the **school year it was anchored to**: the effective class is that class plus the school years that elapsed since the anchor, clamped to 1..12 (`logic/school.py::class_after_school_year_change`, `configured_class`, `effective_grade` -- one rule for class and birth year, so the birth year is the fallback of the class). The child form gains a `grade` **NumberSelector** (1..12, `flow_selectors.py`); its anchor is written by the flow (`flow_schemas.py::child_data_from_form`), never typed, and die suggestions show the **effective** class (`child_form_values`). The **add** step refuses a form that names neither class nor birth year (`flow_subentries.py`, `flow_errors.py::class_required`, `invalid_grade`). The birth year stays as the fallback of a child whose settings leave the class empty, so an entry configured before v0.27.0 reads unchanged. The config export writes both keys -- JSON (`config_document.py`) and CSV (`CSV_COLUMNS`, plus `CSV_LEGACY_COLUMNS` accepted when reading) -- and pairs the class of **today** with the anchor of the school year that runs **today**, so an import does not count the class up twice. `Child.grade_school_year` is a model field of its own (`logic/models_child.py`): config, never stored in the state document, so the count-up follows `date.today()` and needs no coordinator change. The knob `number.grade` and `lerntausch_set_child_grade` keep working as the correction of one school year. Frontend unchanged -- die card already showed the class; only rebuilt. | `logic/school.py`, `logic/children.py`, `logic/validation.py`, `logic/models_child.py`, `logic/api_state.py`, `logic/api_config.py`, `logic/config_document.py`, `logic/config_document_csv.py`, `flow_selectors.py`, `flow_schemas.py`, `flow_subentries.py`, `flow_errors.py`, `translations/{en,de}.json`, `number.py`, Tests, Doku | M |
+
+### 23.3 Leitplanken
+
+* **Alte Entries laden unchanged.** A child that names no class still gets it from the birth year; the two class keys stay out of the subentry, and `CONFIG_DOCUMENT_VERSION` stays 1. A CSV with the header of an older version (`CSV_LEGACY_COLUMNS`) is still read.
+* **No double counting.** Every export pairs the class of **today** with the anchor of **today's** school year -- never the stale anchor the settings carried.
+* **Manual adjustment stays.** The knob and the service write the class into the stored state and are read until the subentry is saved again; the wording of both says so.
+* **The class stays in the school.** `class_after_school_year_change` clamps to `MIN_GRADE`..`MAX_GRADE`, and a class without an anchor -- the one a state document carries -- is kept.
+* **The old error strings stay.** "below the lowest class"/"above the highest class" and the `class_out_of_range` key survive unchanged, so an older translation still reads.

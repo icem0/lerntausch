@@ -13,7 +13,8 @@ What they pin:
   children, the tasks and the rules -- and nothing else,
 * the **scope**: the runtime data (the open challenges, the recorded results, the
   unlocked privileges, the streaks, the lockouts) is not in the document, and
-  the class of a child is not in it either: it is derived from the birth year,
+  neither is the class of a child that was configured by its birth year -- since
+  v0.27.0 the class a child's settings **name** is in it, with its anchor,
 * the **roundtrip**: export, import, export yields the same document -- in the
   JSON form and in the CSV form,
 * the **refusals**: a rule naming a task nobody knows is refused with a precise
@@ -25,9 +26,11 @@ What they pin:
 from __future__ import annotations
 
 import json
+from datetime import date
 
 import pytest
 
+from custom_components.lerntausch.logic import school_year_start
 from custom_components.lerntausch.logic.children import child_from_subentry
 from custom_components.lerntausch.logic.config_document import (
     CHILDREN_KEY,
@@ -44,6 +47,7 @@ from custom_components.lerntausch.logic.config_document import (
 )
 from custom_components.lerntausch.logic.config_document_csv import (
     CSV_COLUMNS,
+    CSV_LEGACY_COLUMNS,
     document_from_csv,
     document_from_text,
     document_to_csv,
@@ -154,12 +158,58 @@ def test_the_document_carries_no_runtime_data() -> None:
     )
 
 
-def test_the_class_is_derived_from_the_birth_year() -> None:
-    """A child of that birth year is in that class -- the document says neither."""
+def test_the_class_of_a_birth_year_child_stays_out_of_the_document() -> None:
+    """A child configured by its birth year exports neither class key."""
     doc = document()
     child = doc[CHILDREN_KEY][0]
     expect("grade" not in child, "the document holds no class")
     expect(child["birth_year"] == 2015, "the document holds the birth year")
+
+
+def test_a_configured_class_is_written_with_its_anchor() -> None:
+    """
+    Since v0.27.0 a child whose settings named a class exports it and its anchor.
+
+    The class that is written is the one of **today** -- the child counted up
+    since the anchor the settings carried -- and the anchor that is written next
+    to it is the school year that runs today, so reading the document on another
+    machine starts counting again from there and counts the class up once more.
+    """
+    anchored = Child(
+        child_id="ada",
+        name="Ada",
+        grade=3,
+        ha_user_id="u-ada",
+        grade_school_year=2024,
+    )
+    doc = document_from_config((anchored,), STATE.tasks, STATE.rules)
+    child = doc[CHILDREN_KEY][0]
+    expect(child["grade"] == anchored.grade, "today's class of the child is exported")
+    expect(
+        child["grade_school_year"] == school_year_start(date.today()),
+        "the anchor says which school year that class was read for",
+    )
+    plan = plan_import(doc, ExistingConfig())
+    again = document_of_plan(plan)
+    expect(
+        again[CHILDREN_KEY][0] == child,
+        "the class and its anchor round-trip -- it is not counted up twice",
+    )
+
+
+def test_a_legacy_csv_header_is_still_read() -> None:
+    """A CSV written before v0.27.0, without the two class columns, is read as well."""
+    header = ",".join(CSV_LEGACY_COLUMNS)
+    row = "child,anna,Anna,u-anna,2015,gymnasium" + "," * 12
+    doc = document_from_csv(f"{header}\n{row}\n")
+    child = doc[CHILDREN_KEY][0]
+    expect(child["child_id"] == "anna", "the child of the older file is read")
+    expect(child["birth_year"] == 2015, "the birth year is still what gives the class")
+    expect("grade" not in child, "a file that names no class carries no class")
+    expect(
+        document_from_text(f"{header}\n{row}\n") == doc,
+        "the older header is read without being told",
+    )
 
 
 def test_the_document_round_trips_through_the_import() -> None:

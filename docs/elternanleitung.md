@@ -154,14 +154,20 @@ ChoreOps mit `approve_reward` für das ChoreOps-Konto des Kindes.
 | Feld | Was du einträgst |
 |------|------------------|
 | **Home Assistant-Konto des Kindes** | Wähle aus der Liste das **eigene Konto deines Kindes**. Leg es vorher unter *Einstellungen → Personen* an (der Name ist wichtig: er wird zum Namen des Kindes und zu seiner internen ID). Konten mit der Rolle „Elternkonto" sind markiert -- die kannst du hier nicht auswählen. |
-| **Geburtsjahr** | Das Jahr, in dem dein Kind geboren wurde. |
+| **Klassenstufe** | Klasse 1 bis 12. Das Schuljahr beginnt am 1. September, deshalb wechselt die Klassenstufe jedes Jahr im September. Die Klassenstufe korrigieren, wenn dein Kind den Jahrgang gewechselt hat. |
+| **Geburtsjahr** | Das Jahr, in dem dein Kind geboren wurde. Ohne Klassenstufe: Einschulung mit 6, Schuljahr ab 1. September. Daraus wird die Klassenstufe berechnet. Ein Kind, das mit sechs Jahren eingeschult wird, ist im Schuljahr 2025/26 im zweiten Schuljahr. |
 | **Schulart** | Grundschule, Mittelschule, Realschule oder Gymnasium. |
 
-**Die Klassenstufe wird nicht abgefragt** — sie folgt aus dem Geburtsjahr:
-Ein Kind, das mit sechs Jahren eingeschult wird, ist im Schuljahr 2025/26 im
-zweiten Schuljahr. Das Schuljahr beginnt am 1. August, deshalb wechselt die
-Klassenstufe jedes Jahr im August. Die Klassenstufe steht in der Karte und in
-den Einstellungen.
+**Die Klassenstufe wird abgefragt** — seit v0.27.0 die Config names the class of
+your Kind in den Settings, and LernTausch counts it up automatically every 1
+September: an anchored class is raised by one per school year, so it follows
+the child as long as they are at school. A child that enters school unusually
+early or late or changes school corrects the class itself. Das Schuljahr
+beginnt am 1. September, deshalb wechselt die Klassenstufe jedes Jahr im
+September. Die Klassenstufe steht in der Karte und in den Einstellungen.
+
+Leave the class empty, and the birth year gives it again — that is the old way
+and what an entry configured before v0.27.0 still reads.
 
 > **Ein Kind braucht ein eigenes Home Assistant-Konto.** Ohne Konto kann es sich
 > nicht anmelden und sieht nichts. Das Konto wird nicht für den Internet
@@ -456,7 +462,7 @@ die in Home Assistant eingestellt ist (Deutsch oder Englisch).
 |--------|-----|--------|
 | **Nächste Aufgabe starten** | Aktionen → LernTausch | Die nächste Aufgabe der laufenden Übung starten, auch wenn das Kind sie sich selbst holen kann. |
 | **Prämie anfordern** | Aktionen → LernTausch | Eine Prämie anfordern: das Kind bekommt die Aufgabe des Privilegs (siehe unten). |
-| **Klassenstufe setzen** | Aktionen → LernTausch | Die Klasse korrigieren, wenn dein Kind den Jahrgang gewechselt hat. |
+| **Klassenstufe setzen** | Aktionen → LernTausch | Die Klasse korrigieren, wenn dein Kind den Jahrgang gewechselt hat. Since v0.27.0 the class counts itself up every 1 September, so the action corrects the running school year only — the next time du storest the child, its class of today is written again. |
 | **Sperre zurücksetzen** | Aktionen → LernTausch | Eine Sperre aufheben. |
 | **Kind mit HA-Benutzer verknüpfen** | Aktionen → LernTausch | Ein Kind einem eigenen Home Assistant-Konto zuordnen, ohne das Kind neu anzulegen. |
 | **Zustand reparieren** | Aktionen → LernTausch | Die gespeicherten Daten prüfen und reparieren, falls etwas kaputt ist. |
@@ -550,7 +556,7 @@ abgelehnt.
 | Nicht im Dokument | Warum |
 |-------------------|-------|
 | **Den Fortschritt der Kinder** | Keine offenen Aufgaben, keine Ergebnisse, keine freigeschalteten Privilegien. Das gehört einem frischen Eintrag nicht. |
-| **Die Klassenstufe** | Sie wird aus dem Geburtsjahr berechnet und folgt dem Schuljahr — ein eingefrorener Wert wäre bald falsch. |
+| **Die Klassenstufe of a child that names none** | Without a class in den Settings follows it from the birth year — a class the settings name stays in the document, with its anchor school year, so it keeps counting up every 1 September. |
 | **Eltern-, Prämien- und ChoreOps-Einträge** | Sie nennen Konten, Geräte und Dienste *dieser* Installation. |
 
 > **Wichtig:** Ein umgezogenes Setup muss seine **Konten neu verknüpfen** (die

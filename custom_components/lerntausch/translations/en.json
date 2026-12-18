@@ -38,9 +38,10 @@
       "step": {
         "user": {
           "title": "Add child",
-          "description": "Choose the child's Home Assistant account, give their birth year and their school type. The class is derived from that automatically. A notify target names the device the child's own notes go to. The child may additionally restrict the tasks they are offered with a whitelist and a blacklist.",
+          "description": "Choose the child's Home Assistant account, their class and their school type. The integration raises the class by one every 1 September, so the class follows the child through the years at school. A child who enters school unusually early or late, or who changes school, names the class here. A notify target names the device the child's own notes go to. The child may additionally restrict the tasks they are offered with a whitelist and a blacklist.",
           "data": {
             "ha_user_id": "Child's Home Assistant account (choose)",
+            "grade": "Class",
             "birth_year": "Birth year",
             "school_type": "School type (choose)",
             "notify_service": "Notify target (optional, choose)",
@@ -51,7 +52,8 @@
           },
           "data_description": {
             "ha_user_id": "The account the child logs in with. Do not pick a parent account here.",
-            "birth_year": "School starts at 6, the school year begins on 1 August. The class is derived from this.",
+            "grade": "Which class the child is in now. The integration raises the class by one every 1 September, so one setting is enough for the whole time at school. A child who enters school unusually early or late, or who changes school, names the class here.",
+            "birth_year": "Only used when you leave the class empty: the class then follows from the birth year (school starts at 6, the school year begins on 1 September). A child who enters school at another time should name the class instead.",
             "school_type": "The school the child attends.",
             "notify_service": "The service this child's notes go to. Pick a device that belongs to the child only -- shared services would show the siblings' notes. Without a target the child gets no note.",
             "allowed_task_ids": "Here you can restrict what this child is offered: as soon as you pick one task here, only the picked tasks are still offered. A task can also be allowed by its topic.",
@@ -62,9 +64,10 @@
         },
         "reconfigure": {
           "title": "Edit child",
-          "description": "Change the child's account, birth year or school type. The class is derived from that automatically. A notify target names the device the child's own notes go to. The child may additionally restrict the tasks they are offered with a whitelist and a blacklist.",
+          "description": "Change the child's account, class or school type. The integration raises the class by one every 1 September, so one only corrects it when the child changes school. A notify target names the device the child's own notes go to. The child may additionally restrict the tasks they are offered with a whitelist and a blacklist.",
           "data": {
             "ha_user_id": "Child's Home Assistant account (choose)",
+            "grade": "Class",
             "birth_year": "Birth year",
             "school_type": "School type (choose)",
             "notify_service": "Notify target (optional, choose)",
@@ -75,7 +78,8 @@
           },
           "data_description": {
             "ha_user_id": "The account the child logs in with. Do not pick a parent account here.",
-            "birth_year": "School starts at 6, the school year begins on 1 August. The class is derived from this.",
+            "grade": "Which class the child is in now. The integration raises the class by one every 1 September, so one setting is enough for the whole time at school. A child who enters school unusually early or late, or who changes school, names the class here.",
+            "birth_year": "Only used when you leave the class empty: the class then follows from the birth year (school starts at 6, the school year begins on 1 September). A child who enters school at another time should name the class instead.",
             "school_type": "The school the child attends.",
             "notify_service": "The service this child's notes go to. Pick a device that belongs to the child only -- shared services would show the siblings' notes. Without a target the child gets no note.",
             "allowed_task_ids": "Here you can restrict what this child is offered: as soon as you pick one task here, only the picked tasks are still offered. A task can also be allowed by its topic.",
@@ -90,6 +94,8 @@
         "invalid_account": "This Home Assistant account is not known to the integration.",
         "invalid_birth_year": "This birth year does not exist yet or is too far back.",
         "class_out_of_range": "With this birth year the child would not be in class 1 to 12. Please check the birth year.",
+        "class_required": "Name the class of the child -- or a birth year the class follows from.",
+        "invalid_grade": "The class must be between class 1 and class 12.",
         "invalid_school_type": "Please choose one of the offered school types.",
         "invalid_name": "Please enter a name.",
         "invalid_notify_target": "This notification target is not allowed. Choose a notify service, but not persistent_notification.",

@@ -2,10 +2,12 @@
 Tests for the child config-subentry flow (AP15, person-only form AP24).
 
 **Q13** of ``docs/WORKINGPLAN.md`` §6: the child form carries the **person's**
-data only -- the Home Assistant **account** (a dropdown), the **birth year** and
-the **school type**. The **class** is derived from the birth year, the **name**
-comes with the account and the **child id** is the slug of that name, so neither
-a name nor an id is ever typed.
+data only -- the Home Assistant **account** (a dropdown), the **class** the child
+is in (since v0.27.0, with the school year it was set for written by the flow),
+the **birth year** (the fallback of a child whose settings leave the class empty)
+and the **school type**. The **class** a form leaves out follows from the birth
+year, the **name** comes with the account and the **child id** is the slug of
+that name, so neither a name nor an id is ever typed.
 
 The contract the flow keeps is core's: add through
 ``async_create_entry(title=..., data=..., unique_id=...)``, edit through
@@ -18,6 +20,7 @@ manager, so the dialog stays alive and the user can correct the input.
 from __future__ import annotations
 
 import asyncio
+from datetime import date
 
 import pytest
 from conftest import User
@@ -30,7 +33,10 @@ from homeassistant.config_entries import (
 
 from custom_components.lerntausch.config_flow import LernTauschChildSubentryFlow
 from custom_components.lerntausch.content_store import subentries_of
-from custom_components.lerntausch.logic import CHILD_SUBENTRY_TYPE
+from custom_components.lerntausch.logic import (
+    CHILD_SUBENTRY_TYPE,
+    school_year_start,
+)
 
 #: The account the child form picks, and the name it carries with it.
 ADA = User("user-ada", name="Ada")
@@ -192,13 +198,15 @@ def test_subentry_rejects_a_birth_year_outside_the_school_years() -> None:
     expect(entry.subentries == {}, "nothing was enrolled")
 
 
-def test_subentry_refuses_a_form_without_a_birth_year() -> None:
+def test_subentry_refuses_a_form_that_names_neither_class_nor_birth_year() -> None:
     """
-    A form without a birth year is a form error -- the class follows from it.
+    A form without a class and without a birth year is a form error.
 
-    The field is optional in the schema (a required field with an empty default
-    blocks the submit in the frontend without letting the user fill it in), so
-    the flow asks for the number itself.
+    Since v0.27.0 the class is the field of the form and the birth year only the
+    fallback; a form that names **neither** leaves the child without a class, so
+    the flow refuses it -- the field is optional in the schema (a required field
+    with an empty default blocks the submit in the frontend without letting the
+    user fill it in), which is why the flow asks for the number itself.
     """
     hass = HomeAssistant()
     hass.auth.async_add_user(ADA)
@@ -208,10 +216,72 @@ def test_subentry_refuses_a_form_without_a_birth_year() -> None:
     step = asyncio.run(flow.async_step_user({"ha_user_id": "user-ada"}))
     expect(step["type"] == "form", "the form is shown again")
     expect(
-            step["errors"]["base"] == "invalid_birth_year",
-            "the reason names the birth year",
-        )
+        step["errors"]["base"] == "class_required",
+        "the reason names the class the form has to name",
+    )
     expect(entry.subentries == {}, "nothing was enrolled")
+
+
+def test_a_form_that_names_the_class_only_is_accepted() -> None:
+    """A child may be enrolled by its class alone -- the birth year is the fallback."""
+    hass = HomeAssistant()
+    hass.auth.async_add_user(ADA)
+    entry = ConfigEntry("eid", {"title": "Family"})
+    asyncio.run(hass.config_entries.async_add(entry))
+    step = asyncio.run(
+        subentry_flow(hass, entry).async_step_user(
+            {"ha_user_id": "user-ada", "grade": 3, "school_type": "gymnasium"}
+        )
+    )
+    expect(step["type"] == "create_entry", "the child is enrolled")
+    expect(step["data"]["grade"] == 3, "the class the parent named is stored")
+    expect(step["data"]["birth_year"] is None, "a form that names no birth year stores none")
+    expect(
+        step["data"]["grade_school_year"] == school_year_start(date.today()),
+        "and the class comes with the school year it was set for",
+    )
+
+
+def test_a_reconfigure_re_anchors_the_class_of_the_child() -> None:
+    """
+    Editing a child writes today's class with the school year that runs today.
+
+    A subentry can carry a class of an earlier school year -- that is what one
+    has through every September that passed since it was written. When one edits
+    the child, the flow pairs the class the parent named with the school year
+    that runs today, so the class cannot be counted up a second time.
+    """
+    hass = HomeAssistant()
+    hass.auth.async_add_user(ADA)
+    entry = ConfigEntry("eid", {"title": "Family"})
+    asyncio.run(hass.config_entries.async_add(entry))
+    older = ConfigSubentry(
+        data={
+            "name": "Ada",
+            "ha_user_id": "user-ada",
+            "birth_year": 2016,
+            "grade": 2,
+            "grade_school_year": 2024,
+        },
+        subentry_type=CHILD_SUBENTRY_TYPE,
+        title="Ada",
+        unique_id="ada",
+    )
+    hass.config_entries.async_add_subentry(entry, older)
+    subentry = entry.subentries[older.subentry_id]
+    expect(subentry.data["grade_school_year"] == 2024, "the stored anchor is an old one")
+    flow = subentry_flow(hass, entry)
+    flow.context = {"subentry_id": subentry.subentry_id}
+    step = asyncio.run(flow.async_step_reconfigure({"grade": 4, "birth_year": ""}))
+    edited = entry.subentries[subentry.subentry_id]
+    expect(step["type"] == "abort", "the flow aborts instead of adding a subentry")
+    expect(edited is subentry, "the same subentry was edited, not replaced")
+    expect(edited.data["grade"] == 4, "the class the parent named now is stored")
+    expect(
+        edited.data["grade_school_year"] == school_year_start(date.today()),
+        "and the class comes with the school year that runs today",
+    )
+    expect(edited.data["birth_year"] is None, "an emptied birth year is stored as unset")
 
 
 def test_the_notify_target_of_a_child_is_stored() -> None:

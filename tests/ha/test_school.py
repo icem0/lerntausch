@@ -1,13 +1,14 @@
 """
-The school data of a child: the class derived from the birth year (AP24).
+The school data of a child: the class, its anchor and the school type (AP24).
 
-**Q13** of ``docs/WORKINGPLAN.md`` §6: the child form asks for the **birth
-year** and the **school type**; the **class** (Jahrgangsstufe) follows from the
-birth year, because a child enters school in the year they turn six and the
-school year starts on 1 August.
+**Q13** of ``docs/WORKINGPLAN.md`` §6: since v0.27.0 the child form asks for the
+**class** itself and counts it up on its own, because a child enters school in
+the year they turn six and the **school year starts on 1 September**. The
+**birth year** stays as the older, derived way of naming a class.
 
-These tests pin that rule -- the school year boundary, the class of a birth year
-and the refusal of a birth year that would place a child outside the classes.
+These tests pin the rules -- the school year boundary, the class of a birth year,
+the class that counted up since its anchor and the refusal of a birth year that
+would place a child outside the classes.
 """
 
 from __future__ import annotations
@@ -16,7 +17,9 @@ from datetime import date
 
 from custom_components.lerntausch.logic import (
     SCHOOL_TYPES,
+    class_after_school_year_change,
     class_for_birth_year,
+    effective_grade,
     school_type_label,
     school_year_start,
 )
@@ -29,18 +32,18 @@ def expect(condition: object, message: str) -> None:
         raise AssertionError(msg)
 
 
-def test_school_year_starts_in_august() -> None:
+def test_school_year_starts_in_september() -> None:
     """The school year that runs in December started in the same year."""
     expect(
         school_year_start(date(2026, 12, 7)) == 2026,
         "in December the school year started this year",
     )
     expect(
-        school_year_start(date(2026, 8, 1)) == 2026,
-        "on 1 August the new school year starts",
+        school_year_start(date(2026, 9, 1)) == 2026,
+        "on 1 September the new school year starts",
     )
     expect(
-        school_year_start(date(2026, 7, 31)) == 2025,
+        school_year_start(date(2026, 8, 31)) == 2025,
         "the day before, the school year that began last year still runs",
     )
     expect(
@@ -71,6 +74,55 @@ def test_class_moves_with_the_school_year() -> None:
         class_for_birth_year(2016, date(2026, 12, 7))
         == class_for_birth_year(2016, date(2027, 12, 7)) - 1,
         "a year later the child is one class further",
+    )
+
+
+def test_the_configured_class_counts_up_once_per_school_year() -> None:
+    """A class set for 2025/26 is one higher from 1 September 2026 on (v0.27.0)."""
+    expect(
+        class_after_school_year_change(3, 2025, date(2025, 10, 4)) == 3,
+        "in its own school year the class the parent set stays",
+    )
+    expect(
+        class_after_school_year_change(3, 2025, date(2026, 8, 31)) == 3,
+        "until the day before the next September it is still the same class",
+    )
+    expect(
+        class_after_school_year_change(3, 2025, date(2026, 9, 1)) == 4,
+        "from the next 1 September on the child moved up one class",
+    )
+    expect(
+        class_after_school_year_change(3, 2025, date(2028, 3, 15)) == 5,
+        "two school years later the class moved up twice",
+    )
+
+
+def test_the_counted_up_class_stays_within_the_school() -> None:
+    """A child that would count past the highest class stays in it."""
+    expect(
+        class_after_school_year_change(12, 2025, date(2026, 12, 7)) == 12,
+        "the highest class does not move beyond the school",
+    )
+    expect(
+        class_after_school_year_change(1, None, date(2026, 12, 7)) == 1,
+        "a class without an anchor -- the one of a state document -- is kept",
+    )
+
+
+def test_the_configured_class_wins_over_the_birth_year() -> None:
+    """The class the parent set beats the one the birth year would give."""
+    expect(
+        effective_grade(2, 2025, 2016, 4, date(2026, 12, 7)) == 3,
+        "the configured class counts up since its anchor",
+    )
+    expect(
+        effective_grade(None, None, 2016, 4, date(2026, 12, 7))
+        == class_for_birth_year(2016, date(2026, 12, 7)),
+        "without a class the birth year gives one -- the rule before v0.27.0",
+    )
+    expect(
+        effective_grade(None, None, None, 4, date(2026, 12, 7)) == 4,
+        "a child that names neither keeps the class its document carries",
     )
 
 

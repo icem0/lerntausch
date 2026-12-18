@@ -8,6 +8,29 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-18
+
+### Geändert
+
+- **Die Klassenstufe is configured and counts up on its own.** Im Kind-Formular
+  gets a new Field „Klassenstufe" (1–12): ein Elternteil names the class the child
+  is in **now**. LernTausch stores that class together with the school year it was
+  set for -- its **anchor** -- and raises it by one every school year, so one
+  setting follows the child through the whole time at school. Der Schuljahr starts
+  on 1 **September** now (was 1 August), the German school rhythm.
+- **Das Geburtsjahr stays the fallback.** Leaves the class field empty, and the
+  class follows from the birth year again -- exactly as it did before v0.27.0, so
+  an entry configured the older way reads unchanged. The add step refuses a form
+  that names neither a class nor a birth year.
+- **Manual adjustment stays.** The knob `number.grade` and the action
+  `lerntausch_set_child_grade` correct the class of the running school year; the
+  next time the child subentry is saved, today's class is written again together
+  with the school year that runs today.
+- **Config export carries the class.** JSON and CSV write the class and its anchor
+  (`grade`, `grade_school_year`); a CSV with the header of an older version is
+  still read (`CSV_LEGACY_COLUMNS`). The class of a child that names none stays
+  out of the document, as it is derived.
+
 ## [0.26.0] - 2026-12-18
 
 ### Added
@@ -61,7 +84,6 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
 - **Eine laufende Übung neu starten** („Neu starten“ auf der Übungsseite) fragt jetzt
   nach und entfernt auch die offenen Aufgaben der Runde.
 - Neuer WebSocket-Befehl `lerntausch/reset_values` (nur Eltern).
-
 ## [0.22.4] - 2026-12-18
 
 ### Changed
