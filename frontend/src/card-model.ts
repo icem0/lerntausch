@@ -31,7 +31,7 @@ export const DOMAIN = "lerntausch";
  * (``custom_components/lerntausch/frontend_resources.py``) and the version the
  * picker points its documentation at.
  */
-export const MODULE_VERSION = "0.28.0";
+export const MODULE_VERSION = "0.29.0";
 
 /** The configuration one LernTausch card takes. */
 export interface CardConfig {
