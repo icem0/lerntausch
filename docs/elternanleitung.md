@@ -15,6 +15,17 @@ und ab welcher Note sie bestanden ist. Eine Belohnung ist das, was es für eine
 bestandene Übung bekommt.** Mit ChoreOps wird diese Belohnung direkt in ChoreOps
 gebucht.
 
+**Übungen sind neutral:** Eine Übung gehört keinem Kind. Erst die **Zuteilung**
+verbindet eine Übung mit einem Kind, einem Zeitraum, einer Belohnung und der
+Note zum Bestehen. So kannst du dieselbe Übung mehreren Kindern geben, jedem mit
+eigener Belohnung. Aufgaben stellst du nicht einzeln: das Kind bekommt sie
+automatisch aus seiner Übung.
+
+> **Regeln und Privilegien (Abschnitte 4 und 5) sind die ältere Variante ohne
+> Übungen.** Sie gibt es weiterhin in den Einstellungen, und ohne Zuteilung
+> arbeitet LernTausch noch so. Für den normalen Gebrauch brauchst du sie nicht:
+> lege Aufgaben, Belohnung, Übung und Zuteilung an (Schritte 1 bis 5 unten).
+
 ```
 1. Kind anlegen         (mit eigenem HA-Konto)
 2. Aufgaben anlegen      (die Fragen, die das Kind beantwortet)
@@ -188,7 +199,7 @@ und Dezimalzahlen ab Klasse 8, Prozente ab Klasse 10.
 
 ---
 
-## 4. Regel anlegen
+## 4. Regel anlegen (ältere Variante, ohne Übungen)
 
 *Einstellungen → Geräte & Dienste → LernTausch → Konfigurieren → Regel hinzufügen*
 
@@ -209,7 +220,7 @@ im Formular sind sie auswählbar.
 
 ---
 
-## 5. Prämie anlegen (optional)
+## 5. Prämie anlegen (ältere Variante, optional)
 
 *Einstellungen → Geräte & Dienste → LernTausch → Konfigurieren → Prämie hinzufügen*
 
