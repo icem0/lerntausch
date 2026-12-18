@@ -94,7 +94,6 @@ function configDocument(): PanelDocument {
         own_view: false,
       },
     ],
-    approvers: ["u-papa"],
     repair_issues: ["rule_task_ids_without_task: unknown-task"],
   };
 }
@@ -110,7 +109,6 @@ describe("the resolution of the document (AP21, AP80)", () => {
     expect(resolution.choreopsLinks.length).toBe(1);
     expect(resolution.choreopsRewards.length).toBe(1);
     expect(resolution.parents.length).toBe(1);
-    expect(resolution.approvers).toEqual(["u-papa"]);
   });
 
   it("names the account, the class, the birth year and the school type", () => {
@@ -192,7 +190,6 @@ describe("the resolution of the document (AP21, AP80)", () => {
       choreops_links: [],
       choreops_rewards: [],
       parents: [],
-      approvers: [],
     });
     expect(resolution.isParent).toBe(true);
     expect(resolution.children).toEqual([]);

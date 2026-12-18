@@ -316,39 +316,61 @@ def test_new_entry_seeds_from_subentries_only() -> None:
     expect(reloaded == coordinator.state, "the seeded document was persisted")
 
 
-# --- AP36: the approver list reaches the rights registry ----------------------
+# --- configured parents reach the rights registry ----------------------------
 
 
-def test_the_options_name_the_approvers() -> None:
-    """
-    The coordinator hands the entry's approvers to the rights registry (AP36).
+def parent_subentry(account: str) -> ConfigSubentry:
+    """Return a ``parent`` subentry for ``account``."""
+    return ConfigSubentry(
+        data={
+            "ha_user_id": account,
+            "notify_service": None,
+            "notify_enabled": True,
+            "own_view": True,
+        },
+        subentry_type="parent",
+        title=account,
+        unique_id=account,
+    )
 
-    The approver list lives in ``entry.options``; the registry is what the
-    rights model reads, so without this hand-over a second parent account
-    without admin rights would never hold the parent role (**Q6**).
-    """
+
+def test_the_parent_subentries_name_the_parents() -> None:
+    """The coordinator hands every configured parent account to the registry."""
     hass = HomeAssistant()
-    entry = ConfigEntry("eid", options={"approvers": ["u-cem"]})
+    entry = ConfigEntry("eid")
+    hass.config_entries.async_add_subentry(entry, parent_subentry("u-cem"))
     coordinator = LernTauschCoordinator(hass)
     asyncio.run(coordinator.async_new(entry))
-    expect(approver_ids(hass) == ("u-cem",), "the approver is registered on setup")
+    expect(approver_ids(hass) == ("u-cem",), "the parent account is registered on setup")
 
 
-def test_a_reload_replaces_the_approvers() -> None:
-    """A reload reads the approvers again -- an edited list takes effect."""
+def test_a_reload_replaces_the_parent_accounts() -> None:
+    """A reload reads the parent subentries again -- an edited set takes effect."""
     hass = HomeAssistant()
-    entry = ConfigEntry("eid", options={"approvers": ["u-cem"]})
+    entry = ConfigEntry("eid")
+    hass.config_entries.async_add_subentry(entry, parent_subentry("u-cem"))
     coordinator = LernTauschCoordinator(hass)
     asyncio.run(coordinator.async_new(entry))
-    edited = ConfigEntry("eid", options={"approvers": ["u-ada"]})
+    edited = ConfigEntry("eid")
+    hass.config_entries.async_add_subentry(edited, parent_subentry("u-ada"))
     asyncio.run(coordinator.async_update(edited))
-    expect(approver_ids(hass) == ("u-ada",), "the edited list is registered")
+    expect(approver_ids(hass) == ("u-ada",), "the edited parent set is registered")
 
 
-def test_an_entry_without_approvers_leaves_the_admins_in_charge() -> None:
-    """No approver in the options means "admins only" -- the safe direction."""
+def test_an_entry_without_parents_leaves_the_admins_in_charge() -> None:
+    """No parent subentry means "admins only" -- the safe direction."""
     hass = HomeAssistant()
     entry = ConfigEntry("eid")
     coordinator = LernTauschCoordinator(hass)
     asyncio.run(coordinator.async_new(entry))
-    expect(approver_ids(hass) == (), "no account holds the parent role by name")
+    expect(approver_ids(hass) == (), "no non-admin parent account is registered")
+
+
+def test_a_legacy_approver_option_grants_nothing() -> None:
+    """Old ``options["approvers"]`` load safely but configure no parent."""
+    hass = HomeAssistant()
+    entry = ConfigEntry("eid", options={"approvers": ["u-cem"]})
+    coordinator = LernTauschCoordinator(hass)
+    asyncio.run(coordinator.async_new(entry))
+    expect(approver_ids(hass) == (), "the removed option grants no parent role")
+    expect("approvers" not in coordinator.options, "the legacy key is dropped")

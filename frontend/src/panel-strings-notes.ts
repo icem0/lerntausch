@@ -38,7 +38,6 @@ export interface NoteStrings {
   noteExerciseTaskIdsWithoutTask: string;
   noteUnreadableTaskSets: string;
   noteUnreadableExercises: string;
-  noteParentWithoutParentRights: string;
   noteParentAccountIsChild: string;
   /** Shown under a note in small print: the technical text it came from. */
   noteTechnical: string;
@@ -83,8 +82,6 @@ export const NOTES_DE: NoteStrings = {
     "Eine Übung nannte gelöschte Aufgaben; sie wurden entfernt: %detail%",
   noteUnreadableTaskSets: "Die Aufgabensätze konnten nicht gelesen werden: %detail%",
   noteUnreadableExercises: "Die Übungen konnten nicht gelesen werden: %detail%",
-  noteParentWithoutParentRights:
-    "Diese Elternkonten haben keine Elternrechte (weder Administrator noch Genehmiger): %detail%",
   noteParentAccountIsChild: "Ein Elternkonto ist zugleich als Kind eingetragen und zählt nicht als Elternteil: %detail%",
   noteTechnical: "Technisch: %detail%",
 };
@@ -126,8 +123,6 @@ export const NOTES_EN: NoteStrings = {
     "An exercise named deleted tasks; they were removed: %detail%",
   noteUnreadableTaskSets: "The task sets could not be read: %detail%",
   noteUnreadableExercises: "The exercises could not be read: %detail%",
-  noteParentWithoutParentRights:
-    "These parent accounts have no parent rights (neither administrator nor approver): %detail%",
   noteParentAccountIsChild: "A parent account is also set up as a child and does not count as a parent: %detail%",
   noteTechnical: "Technical: %detail%",
 };

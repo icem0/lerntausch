@@ -14,11 +14,10 @@ Commands:
 * ``lerntausch/submit_answer`` -- grade one attempt on the viewer's own
   open challenge (or any for a parent role).
 * ``lerntausch/get_state`` -- the rights-filtered state view (see
-  :mod:`ws_payload_filter`). A parent gets the whole state (plus the repair
-  notes of the entry) and the ``approvers`` field; a child gets their
-  own status and their own open challenges -- with the options of a
-  multiple-choice task, but never the key that names the right one
-  (AP35/F14).
+  :mod:`ws_payload_filter`). A parent gets the whole state plus the repair
+  notes of the entry; a child gets their own status and their own open
+  challenges -- with the options of a multiple-choice task, but never the key
+  that names the right one (AP35/F14).
 * ``lerntausch/get_dashboard`` -- the **dashboard document** of AP88: what the
   card of the child and the card of the parent read (see
   :mod:`ws_dashboard`).

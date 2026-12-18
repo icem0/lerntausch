@@ -8,9 +8,9 @@ inside ``msg``. Core hands a command handler an ``ActiveConnection`` whose
 ``is_owner``, plus the active state -- see ``docs/config_ui.md`` §2.6), and the
 viewer follows from that record and the optional ``Child.ha_user_id``:
 
-* **parent** (privilege holder) -- ``user.is_admin`` or ``user.id`` in the entry's
-  explicit approver ids; may call every command and sees the whole ``State``
-  (answers, history, rules).
+* **parent** (privilege holder) -- ``user.is_admin`` or ``user.id`` is a
+  configured parent account of the entry; may call every command and sees the
+  whole ``State`` (answers, history, rules).
 * **child** -- ``user.id`` equals a child's ``Child.ha_user_id`` when that account
   link is set, else the child's ``child_id`` (the token a set-up entry without
   account links produces); may only stream their own events, read their own open
@@ -19,11 +19,12 @@ viewer follows from that record and the optional ``Child.ha_user_id``:
 
 The order of the three is the safe one: an admin is a parent even when
 the account is linked to a child, and a **child's** account stays a child even
-when the account id is (wrongly) named as an approver -- a child is never a parent.
+when the account id is (wrongly) listed as a parent account -- a child is never a
+parent.
 
 Core's own gates are the decorators ``require_admin`` (a command needs
 ``user.is_admin``) and ``ws_require_user`` (an active owner/system user);
-neither expresses "admin **or** an explicit approver list", so the check is ours.
+neither expresses "admin **or** a configured parent account", so the check is ours.
 
 Leakage is made impossible *by construction*: every serialiser for a child view
 is a **whitelist** that builds a fresh mapping from a fixed set of scalar fields.
@@ -186,14 +187,13 @@ def resolve_viewer(
 
     ``user`` is ``ActiveConnection.user`` -- it is never a field inside ``msg``.
     An admin is a parent, an account that is linked to a child is that child,
-    and an explicitly approved account id is a parent as well.
+    and a configured parent account is a parent as well.
 
     The order is the safe one: an **admin** stays a parent even when the
     account is linked to a child (an admin has to be able to administer), and a
     **child's** account stays a child even when the account id is (wrongly)
-    named as an approver -- a child is never a parent, and the Options dialog
-    refuses such an account anyway. An account that is neither has no
-    rights at all.
+    listed as a parent account -- a child is never a parent. An account that is
+    neither has no rights at all.
     """
     if user is None:
         msg = "websocket: the connection carries no authenticated user"

@@ -2,10 +2,11 @@
 The account helpers of the LernTausch forms.
 
 The child form picks the **Home Assistant account** the child logs in with, and
-the options form picks the **parent accounts**. Both need the account list of
-this Home Assistant, with the names the user reads -- and the parents have to be
-marked, because the child's name is taken from the account: a parent account
-chosen by mistake would name the child "Admin" and enrol a parent as a child.
+the parent form offers the accounts that are not children. Both need the
+account list of this Home Assistant, with the names the user reads -- and the
+parents have to be marked, because the child's name is taken from the account:
+a parent account chosen by mistake would name the child "Admin" and enrol a
+parent as a child.
 
 
 The list comes from core's public accessor (``auth/__init__.py``:238) and the

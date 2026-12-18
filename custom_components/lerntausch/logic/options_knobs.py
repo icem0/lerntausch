@@ -3,8 +3,8 @@ The **knobs** of the config entry's options: their keys and their validators.
 
 The Options dialog edits one flat mapping of global settings. This module
 owns the *shape* of the knobs that are not the three budgets of the workflow:
-the history window, the colour palette, the approver list, the two quiet
-windows and the four numbers of the gamification. The keys live here so that
+the history window, the colour palette, the two quiet windows and the
+numbers of the gamification. The keys live here so that
 the options module itself stays under the repository's 400-line budget and so
 that every knob has **one** name and **one** validator.
 
@@ -13,7 +13,6 @@ The rules the validators follow:
 * a number is a whole number within its bounds -- a knob that names 5000
   points a day would make the score unreadable;
 * the palette is a list of hex colours;
-* the approver list is a list of **account ids**, without a duplicate;
 * the quiet windows are times, and an empty one means "no window".
 
 The module is Home-Assistant-free: it reads the integration constants but
@@ -43,7 +42,6 @@ __all__ = [
     "STREAK_BONUS_KEY",
     "STREAK_BONUS_MAX_KEY",
     "scoring_keys",
-    "validate_approvers",
     "validate_daily_goal",
     "validate_grade_window",
     "validate_history_days",
@@ -123,37 +121,6 @@ def validate_palette(value: object, label: str = "color_palette") -> tuple[str, 
             raise ValueError(msg)
         palette.append(trimmed)
     return tuple(palette)
-
-
-def validate_approvers(value: object, label: str = "approvers") -> tuple[str, ...]:
-    """
-    Return the approver account ids of the entry, trimmed and without duplicates.
-
-    An approver is a **Home Assistant account**, so its id is a text: it has to
-    be a non-empty string, and the same account may not be listed twice -- the
-    list is what the rights model reads, and a duplicate would only make the
-    Options dialog show the same account twice.
-
-    A **single** string is refused on purpose: it is neither a list nor an
-    account id, and accepting it would hide a mistake in the caller.
-    """
-    if isinstance(value, str) or not isinstance(value, (list, tuple)):
-        msg = f"{label}: expected a list of account ids, got {type(value).__name__}"
-        raise ValueError(msg)
-    accounts: list[str] = []
-    for index, account in enumerate(value):
-        if not isinstance(account, str):
-            msg = f"{label}[{index}]: expected an account id, got {type(account).__name__}"
-            raise ValueError(msg)
-        trimmed = account.strip()
-        if not trimmed:
-            msg = f"{label}[{index}]: an account id must not be empty"
-            raise ValueError(msg)
-        if trimmed in accounts:
-            msg = f"{label}[{index}]: the account id {trimmed!r} is listed twice"
-            raise ValueError(msg)
-        accounts.append(trimmed)
-    return tuple(accounts)
 
 
 def validate_quiet_hours(value: object, label: str = QUIET_CHILD_KEY) -> str:
