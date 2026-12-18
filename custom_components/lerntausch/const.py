@@ -101,6 +101,13 @@ NOTIFY_SERVICE_KEY = "notify_service"
 # flow (which writes it) and the logic layer (which reads a stored value).
 NOTIFY_TARGET_NONE = "none"
 
+# The notify services whose store **every** account may read: core shows the
+# notes of ``persistent_notification`` in the sidebar of every account
+# (``persistent_notification/subscribe`` has no admin gate). A child's note and a
+# parent's note must not go there -- a shared service of the house is not a
+# personal target (AP35/F7/F8).
+SHARED_NOTIFY_SERVICES: frozenset[str] = frozenset({"persistent_notification"})
+
 # The service names, i.e. the actions of the ``services.yaml`` menu of AP16 and the
 # handlers of ``services.py``: constants since AP17, when the entity surface calls
 # two of them (:mod:`custom_components.lerntausch.button` presses through
@@ -169,7 +176,7 @@ FRONTEND_ASSET_URL_PATHS: tuple[str, ...] = (FRONTEND_MODULE_URL_PATH,)
 # asset is served with long-lived cache headers, so a new build only reaches a
 # browser once this version changes. It is the release version ``manifest.json``
 # ``manifest.json`` carries.
-FRONTEND_VERSION = "0.31.0"
+FRONTEND_VERSION = "0.32.0"
 
 COLORS: list[str] = [
     "#e63946",

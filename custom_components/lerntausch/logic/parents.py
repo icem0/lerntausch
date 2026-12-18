@@ -30,7 +30,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from ..const import NOTIFY_SERVICE_KEY, NOTIFY_TARGET_NONE
+from ..const import NOTIFY_SERVICE_KEY, NOTIFY_TARGET_NONE, SHARED_NOTIFY_SERVICES
 from .children import HA_USER_ID_KEY
 from .json_helpers import _as_mapping, _require_unique
 from .validation import validate_text
@@ -304,7 +304,11 @@ def parent_receives_notes(parent: Parent) -> bool:
     (§13.4's safe default). The switch may only switch off; it never switches
     on what the target does not carry.
     """
-    return parent.notify_service is not None and parent.notify_enabled
+    return (
+        parent.notify_service is not None
+        and parent.notify_service not in SHARED_NOTIFY_SERVICES
+        and parent.notify_enabled
+    )
 
 
 def parent_notify_targets(parents: Sequence[Parent]) -> dict[str, str]:

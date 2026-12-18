@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `0.31.0`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `0.32.0`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,6 +22,17 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
+- v0.32.0: **Benachrichtigungen bleiben bei der richtigen Person.** Zwei
+  Fehler führten dazu, dass Meldungen auch bei Nicht-Beteiligten ankamen: Ein
+  Elternteil konnte `persistent_notification` als eigenes Ziel eintragen -- und
+  Core zeigt den generischen Hinweis in der Seitenleiste **jedem** Konto, auch
+  der Nachbarin, die in LernTausch gar nicht registriert ist. Jetzt blockiert
+  der Eltern-Pfad `persistent_notification` (und andere geteilte Dienste) wie
+  schon der Kind-Pfad (`logic/parents.py::parent_receives_notes`). Und ein
+  Notify-Ziel darf nur noch **einem** Kind gehören: Trug dasselbe Ziel mehrere
+  Kinder, sah ein Gerät die Meldungen aller Kinder ohne offene Aufgabe
+  (`coordinator_config.py::configured_children` lehnt ein doppelt vergebenes
+  Ziel ab).
 - v0.31.0: **Benachrichtigungen kommen nur noch bei den Richtigen an.** Zwei
   Fehler zusammen führten dazu, dass **jeder** jede Meldung bekam: Das
   Eltern-Formular speicherte die leere Auswahl des Notify-Feldes wörtlich
