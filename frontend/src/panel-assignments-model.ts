@@ -80,7 +80,7 @@ function item(one: PanelAssignment): AssignmentItem {
     exerciseId: text(one.exercise_id),
     childId: text(one.child_id),
     reward: text(one.reward),
-    passGrade: count(one.pass_grade, 4),
+    passGrade: count(one.pass_grade, 3),
     startDate: text(one.start_date),
     endDate: text(one.end_date),
     enabled: one.enabled !== false,

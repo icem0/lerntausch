@@ -50,7 +50,7 @@ export function assignmentForm(item?: AssignmentItem): AssignmentForm {
     childId: item?.childId ?? "",
     reward: item?.reward ?? "",
     newReward: "",
-    passGrade: String(item?.passGrade ?? 4),
+    passGrade: String(item?.passGrade ?? 3),
     startDate: item?.startDate ?? "",
     endDate: item?.endDate ?? "",
     enabled: item?.enabled ?? true,
@@ -128,7 +128,7 @@ export class AssignmentEditor {
     const form = this.state.form;
     if (!form) return;
     if (TYPED.includes(field)) {
-      if (typing) this.patchForm({ [field]: value } as Partial<AssignmentForm>, false);
+      this.patchForm({ [field]: value } as Partial<AssignmentForm>, !typing);
       return;
     }
     if (typing) return;

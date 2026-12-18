@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `0.22.0`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `0.22.1`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,6 +22,13 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
+- v0.22.1: **Mindestnote einer Zuteilung speichert wirklich, Standard 3.**
+  Das Auswahlfeld „Bestanden ab Note“ im Zuteilungsformular verwarf sein
+  `change`-Ereignis, weil `passGrade` fälschlich als reines Tippfeld behandelt
+  wurde; beim Speichern ging die alte Note zurück an den Server. Jetzt wird
+  die Auswahl übernommen (`frontend/src/panel-assignments.ts`). Der Standard
+  für neue Zuteilungen ist in Backend (`DEFAULT_PASS_GRADE`) und Frontend
+  einheitlich **3**.
 - v0.22.0: **The Panel is easy to read now (AP102).** The Look of the Panel is
   one Stylesheet of its own, der Panel uses the **design tokens** of the two
   Cards of the Dashboard (same Radius, same touch targets, same Colours —

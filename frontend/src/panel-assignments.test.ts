@@ -143,6 +143,24 @@ describe("the assignments page", () => {
     expect(reloaded).toBe(1);
   });
 
+  it("starts a new assignment at grade 3 and saves a changed grade", async () => {
+    const { hass, messages } = fakeHass();
+    const editor = new AssignmentEditor(() => undefined, () => undefined);
+    const ctx = { hass, strings: DE, resolution: resolution() };
+    editor.action("z-new", element({}), ctx);
+    expect(editor.state.form?.passGrade).toBe("3");
+    editor.action("z-cancel", element({}), ctx);
+    editor.action("z-edit", element({ assignmentId: "zuteilung-anna-uebung-mathe" }), ctx);
+    // A select emits "change", so typing is false and the form must still update.
+    editor.input("passGrade", field({}, "5"), false);
+    expect(editor.state.form?.passGrade).toBe("5");
+    editor.action("z-save", element({}), ctx);
+    await tick();
+    expect(messages[0]?.type).toBe(CMD_SAVE_ASSIGNMENT);
+    expect(messages[0]?.assignment_id).toBe("zuteilung-anna-uebung-mathe");
+    expect(messages[0]?.pass_grade).toBe(5);
+  });
+
   it("refuses an incomplete assignment before it calls anything", () => {
     const { hass, messages } = fakeHass();
     const editor = new AssignmentEditor(() => undefined, () => undefined);

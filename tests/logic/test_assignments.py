@@ -12,6 +12,7 @@ import pytest
 
 from custom_components.lerntausch.logic.assignments import (
     ASSIGNMENT_SUBENTRY_TYPE,
+    DEFAULT_PASS_GRADE,
     ExerciseAssignment,
     assignment_active,
     assignment_from_subentry,
@@ -54,6 +55,15 @@ def test_the_subentry_data_is_normalised_and_roundtrips() -> None:
         == "zuteilung-anna-uebung-mathe-2",
         "numbered when taken",
     )
+
+
+def test_the_default_pass_grade_is_three() -> None:
+    """A new assignment passes from grade 3 unless the form says otherwise."""
+    data = normalise_assignment_data({"exercise_id": "uebung-mathe", "child_id": "anna"})
+    expect(DEFAULT_PASS_GRADE == 3, f"{DEFAULT_PASS_GRADE}")
+    expect(data["pass_grade"] == 3, f"{data}")
+    one = assignment_from_subentry("zuteilung-anna-mathe", data)
+    expect(one.pass_grade == 3, f"{one}")
 
 
 def test_bad_assignment_data_is_refused() -> None:
