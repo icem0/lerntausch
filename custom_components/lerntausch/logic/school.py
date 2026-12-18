@@ -20,9 +20,9 @@ The rule this module implements:
 The birth *year* is what the parent knows; the exact day would only move a
 child across the 1 August boundary, and the school year already does that.
 
-The **school type** (Mittelschule, Realschule, Gymnasium) is stored with the
-child because it is a fact about the person -- it is not part of the class
-calculation, which follows from the birth year alone.
+The **school type** (Grundschule, Mittelschule, Realschule, Gymnasium) is stored
+with the child because it is a fact about the person -- it is not part of the
+class calculation, which follows from the birth year alone.
 """
 
 from __future__ import annotations
@@ -54,6 +54,7 @@ class SchoolType:
 #: The school types a child can attend. The keys are what the model stores, the
 #: labels what the user reads in the dropdown.
 SCHOOL_TYPES: tuple[SchoolType, ...] = (
+    SchoolType(key="grundschule", label="Grundschule"),
     SchoolType(key="mittelschule", label="Mittelschule"),
     SchoolType(key="realschule", label="Realschule"),
     SchoolType(key="gymnasium", label="Gymnasium"),

@@ -56,7 +56,7 @@ from homeassistant import data_entry_flow as flow
 from homeassistant.helpers import selector
 
 from .const import NOTIFY_SERVICE_KEY
-from .flow_notify import notify_service_selector
+from .flow_notify import NO_TARGET, notify_service_selector
 from .flow_tasks import (
     ANSWERS_KEY,
     CORRECT_KEY,
@@ -203,15 +203,16 @@ def child_schema(
     (a dropdown of the accounts this Home Assistant knows, labelled with their
     names), the **birth year** (a number field with the bounds the school years
     allow -- the class follows from it, so it is not asked for) and the **school
-    type** (a dropdown of Mittelschule, Realschule and Gymnasium). The name comes
+    type** (a dropdown of Grundschule, Mittelschule, Realschule and Gymnasium).
+    The name comes
     with the account and the child id is derived from it -- neither is typed.
 
     The fourth input is the **notify target** (AP35/F8): a dropdown of the
     notify services this Home Assistant has registered (``flow_notify.py``), not
-    a typed name. It stays optional: a child without a target gets no note, and
-    a shared service would show a sibling's note. ``current_account`` and
-    ``current_notify`` are the stored values, which stay selectable -- re-saving
-    a form must not drop them.
+    a typed name. It is genuinely optional and defaults to *no target*: a child
+    without a target gets no note, and a shared service would show a sibling's
+    note. ``current_account`` and ``current_notify`` are the stored values, which
+    stay selectable -- re-saving a form must not drop them.
 
     The task filters of AP58 left the form with v0.16.0: which tasks a child
     gets is set on the panel (task sets, exceptions), and a reconfigure keeps
@@ -244,7 +245,7 @@ def child_schema(
                     )
                 )
             ),
-            probatio.Optional(NOTIFY_SERVICE_KEY, default=""): (
+            probatio.Optional(NOTIFY_SERVICE_KEY, default=NO_TARGET): (
                 notify_service_selector(notify_services, current_notify)
             ),
         }

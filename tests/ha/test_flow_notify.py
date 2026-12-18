@@ -21,6 +21,7 @@ from custom_components.lerntausch.flow_notify import (
     notify_service_selector,
 )
 from custom_components.lerntausch.flow_schemas import split_notify_target
+from custom_components.lerntausch.flow_selectors import child_schema
 
 pytest.importorskip("homeassistant")
 
@@ -49,12 +50,22 @@ def test_the_empty_choice_is_valid_for_core() -> None:
     )
 
 
-def test_the_services_come_first() -> None:
-    """The first service stays the default of the dropdown."""
+def test_the_empty_choice_comes_first() -> None:
+    """No target is the default of the dropdown, so adding a child needs none."""
     services = [("mobile_app_ada", "notify.mobile_app_ada")]
     options = notify_service_selector(services).config["options"]
-    expect(options[0]["value"] == "mobile_app_ada", "the service comes first")
-    expect(options[-1]["value"] == NO_TARGET, "the empty choice comes last")
+    expect(options[0]["value"] == NO_TARGET, "the empty choice comes first")
+    expect(options[-1]["value"] == "mobile_app_ada", "the service follows")
+
+
+def test_the_child_form_defaults_to_no_target() -> None:
+    """An untouched child form submits no target, never the first service."""
+    schema = child_schema(notify_services=[("mobile_app_ada", "notify.mobile_app_ada")])
+    markers = {
+        getattr(marker, "schema", None): marker for marker in schema.schema
+    }
+    marker = markers["notify_service"]
+    expect(marker.default() == NO_TARGET, "the default is the empty choice")
 
 
 def test_the_sentinel_means_no_target() -> None:

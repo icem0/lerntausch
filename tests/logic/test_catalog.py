@@ -140,6 +140,19 @@ def test_a_school_type_offers_only_its_own_classes() -> None:
     expect("math-8-13" not in ids(eighth), "a Realschule task is not offered there")
 
 
+def test_the_grundschule_offers_only_its_own_classes() -> None:
+    """A Grundschule ends at class 4 and does not get the class 8 tasks."""
+    grundschule = catalog_for(school_type="grundschule")
+    grundschule_ids = ids(grundschule)
+    expect("math-7-4" in grundschule_ids, "the class 1..3 task is offered")
+    expect("vocab-obst-1" in grundschule_ids, "and the class 1..3 vocabulary task")
+    expect("math-24-8" not in grundschule_ids, "a class 8 task fits no Grundschule")
+    expect(
+        all(max(entry.grades) <= 4 for entry in grundschule),
+        "every task of the Grundschule lies in classes 1..4",
+    )
+
+
 def test_a_tag_groups_tasks_of_several_faches() -> None:
     """One tag is no Fach: the sea is a word task and an earth-knowledge task."""
     sea = catalog_for(topic="meer")

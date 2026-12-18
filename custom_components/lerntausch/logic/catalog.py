@@ -101,16 +101,24 @@ CATALOG_TOPICS: tuple[str, ...] = (
     "fluss", "kontinent", "planet", "verb", "plural", "century", "club",
 )
 
-#: The classes each school type of ``SCHOOL_TYPES`` teaches. A Mittelschule
-#: starts at class 1, a Realschule takes over from class 5 and a Gymnasium runs
-#: from class 8 up to class 13, which the model caps at ``MAX_GRADE``. The
-#: school types therefore overlap around class 8 -- which is why an entry may
-#: name no school type at all: it fits every school that has that class.
+#: The classes each school type of ``SCHOOL_TYPES`` teaches. A Grundschule
+#: ends at class 4, a Mittelschule starts at class 1, a Realschule takes over
+#: from class 5 and a Gymnasium runs from class 8 up to class 13, which the
+#: model caps at ``MAX_GRADE``. The school types therefore overlap around
+#: classes 5 to 8 -- which is why an entry may name no school type at all: it
+#: fits every school that has that class.
 _SCHOOL_GRADES: dict[str, tuple[int, int]] = {
+    "grundschule": (MIN_GRADE, 4),
     "mittelschule": (MIN_GRADE, 8),
     "realschule": (5, 9),
     "gymnasium": (8, MAX_GRADE),
 }
+
+
+def school_offers_grade(school_type: str, grade: int) -> bool:
+    """Return whether a school type teaches that class."""
+    low, high = _SCHOOL_GRADES[school_type]
+    return low <= grade <= high
 
 
 def _entry(
@@ -165,7 +173,12 @@ def _grouping(entry: CatalogTask) -> None:
         validate_school_type(school, f"catalog {entry.task_id} school_type")
     for grade in entry.grades:
         validate_grade(grade, f"catalog {entry.task_id} grade")
-        for school in entry.school_types or _SCHOOL_GRADES:
+        if not entry.school_types:
+            if not any(school_offers_grade(school, grade) for school in _SCHOOL_GRADES):
+                msg = f"catalog {entry.task_id}: no school type offers grade {grade}"
+                raise ValueError(msg)
+            continue
+        for school in entry.school_types:
             low, high = _SCHOOL_GRADES[school]
             if not low <= grade <= high:
                 msg = f"catalog {entry.task_id}: {school} offers {low}..{high}, not {grade}"
@@ -206,7 +219,8 @@ _CATALOG: tuple[CatalogTask, ...] = (
     # Einmaleins from class 3 on, division from class 5, a negative result from
     # class 8 (the curriculum of AP37) and the big numbers in the Gymnasium.
     _entry(
-        "math-7-4", TaskKind.MATH, "math", ("plus",), (1, 2, 3), ("mittelschule",),
+        "math-7-4", TaskKind.MATH, "math", ("plus",), (1, 2, 3),
+        ("grundschule", "mittelschule"),
         {"question": "7 + 4 = ?", "operands": [7, 4], "operator": "+", "target": 11},
     ),
     _entry(
@@ -253,7 +267,7 @@ _CATALOG: tuple[CatalogTask, ...] = (
     # and not the word, so the handle a child gets does not spell the answer.
     _entry(
         "vocab-obst-1", TaskKind.VOCAB, "vocabulary", ("obst",), (1, 2, 3),
-        ("mittelschule",),
+        ("grundschule", "mittelschule"),
         {"question": "Which fruit is yellow and long?", "word": "Banane", "answers": ["Banane"]},
     ),
     _entry(

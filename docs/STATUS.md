@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `0.22.1`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `0.22.2`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,6 +22,13 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
+- v0.22.2: **Kind ohne Notify-Ziel anlegen, Schulart Grundschule.** Das
+  Notify-Auswahlfeld im Kind-Formular hat „Kein Notify-Ziel“ jetzt als erste
+  und vorausgewählte Option, sodass das Hinzufügen eines Kindes ohne
+  Benachrichtigungsziel direkt funktioniert (`flow_notify.py`,
+  `flow_selectors.py`). Die Schulart **Grundschule** (Klassen 1 bis 4) kommt
+  in Modell, Katalog, Filtern, Übersetzungen und Frontend dazu
+  (`logic/school.py`, `logic/catalog.py`, `card-school.ts`).
 - v0.22.1: **Mindestnote einer Zuteilung speichert wirklich, Standard 3.**
   Das Auswahlfeld „Bestanden ab Note“ im Zuteilungsformular verwarf sein
   `change`-Ereignis, weil `passGrade` fälschlich als reines Tippfeld behandelt

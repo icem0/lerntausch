@@ -17,11 +17,12 @@
  * The school types a child can attend: the key the model stores and the name
  * the user reads.
  *
- * The same three the Python side knows (``logic/school.py``); the logic layer
+ * The same four the Python side knows (``logic/school.py``); the logic layer
  * has its own label helper, and the browser needs its own map because the
  * frontend never imports the Python one.
  */
 const SCHOOL_TYPE_LABELS: Record<string, { de: string; en: string } | undefined> = {
+  grundschule: { de: "Grundschule", en: "Primary school" },
   mittelschule: { de: "Mittelschule", en: "Secondary school" },
   realschule: { de: "Realschule", en: "Realschule" },
   gymnasium: { de: "Gymnasium", en: "Gymnasium" },

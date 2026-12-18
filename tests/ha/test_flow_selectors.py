@@ -369,12 +369,11 @@ def test_child_form_offers_the_notify_services_as_a_dropdown() -> None:
     expect(
         dropdown.config["options"]
         == [
-            {"value": "mobile_app_ada", "label": "notify.mobile_app_ada"},
             {"value": NO_TARGET, "label": NO_TARGET_LABEL},
+            {"value": "mobile_app_ada", "label": "notify.mobile_app_ada"},
         ],
-        "the notify service is offered by its call name, and the empty "
-        "choice comes last (v0.18.0: without it the form is dead on an "
-        "installation without a notify service)",
+        "the empty choice comes first, so a child needs no notify target; "
+        "the service follows by its call name",
     )
     expect(
         dropdown.config.get("custom_value") is not True,
@@ -440,11 +439,11 @@ def test_child_flow_form_carries_the_notify_dropdown() -> None:
     expect(
         dropdown.config["options"]
         == [
-            {"value": "mobile_app_ada", "label": "notify.mobile_app_ada"},
             {"value": NO_TARGET, "label": NO_TARGET_LABEL},
+            {"value": "mobile_app_ada", "label": "notify.mobile_app_ada"},
         ],
-        "the form lists the notify service by its call name, and the empty "
-        "choice comes last",
+        "the form lists the empty choice first, then the notify service by "
+        "its call name",
     )
 
 

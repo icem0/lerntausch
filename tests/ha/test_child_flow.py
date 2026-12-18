@@ -234,6 +234,18 @@ def test_the_notify_target_of_a_child_is_stored() -> None:
     )
 
 
+def test_a_child_without_a_notify_field_is_stored_without_one() -> None:
+    """Adding a child without choosing a notify target works -- it is no duty."""
+    hass = HomeAssistant()
+    hass.auth.async_add_user(ADA)
+    entry = ConfigEntry("eid", {"title": "Family"})
+    asyncio.run(hass.config_entries.async_add(entry))
+    flow = subentry_flow(hass, entry)
+    step = asyncio.run(flow.async_step_user(child_form()))
+    expect(step["type"] == "create_entry", "the child is enrolled without a target")
+    expect(step["data"]["notify_service"] is None, "the notify target is unset")
+
+
 def test_a_child_without_a_notify_target_is_stored_without_one() -> None:
     """An empty notify target is stored as unset -- the child gets no note."""
     hass = HomeAssistant()
