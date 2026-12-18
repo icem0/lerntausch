@@ -190,8 +190,6 @@ export interface PanelDocument {
   choreops_links?: PanelLink[];
   choreops_rewards?: PanelChoreOpsReward[];
   parents?: PanelParent[];
-  /** The accounts that hold the parent role without being an admin (AP36). */
-  approvers?: string[];
   repair_issues?: string[];
   task_sets?: PanelTaskSet[];
   /** The ChoreOps instances and the names they offer (the rewards page). */
@@ -343,7 +341,6 @@ export interface PanelResolution {
   choreopsLinks: PanelLinkRow[];
   choreopsRewards: PanelChoreOpsRewardRow[];
   parents: PanelParentRow[];
-  approvers: string[];
   repairIssues: string[];
   /** The rewards page: rewards, their ChoreOps reward and the children's connection. */
   rewardPage: RewardPage;
@@ -514,9 +511,6 @@ export function resolvePanel(document?: PanelDocument): PanelResolution {
       choreopsRewardRow,
     ),
     parents: list<PanelParent>(document?.parents).map(parentRow),
-    approvers: list<string>(document?.approvers)
-      .map((id) => text(id))
-      .filter((id) => id !== ""),
     repairIssues: issues.map((issue) => text(issue)).filter((issue) => issue !== ""),
     rewardPage: resolveRewardPage(document),
     exercisePage: resolveExercisePage(document),

@@ -1,11 +1,10 @@
 """
-The Options flow of the LernTausch entry (AP14, approvers AP36).
+The Options flow of the LernTausch entry (AP14).
 
 The Options dialog edits the **global knobs** of an entry: the challenge
-expiry, the attempt budget, the lockout penalty, the history window and the
-colour palette -- plus, since AP36, the **approver list**: the Home Assistant
-accounts that hold the parent role without being an admin (**Q6** of
-``docs/WORKINGPLAN.md`` §6).
+expiry, the attempt budget, the lockout penalty, the history window, the colour
+palette, the notification matrix and the gamification. Parent accounts are
+configured as ``parent`` subentries; every configured parent may approve.
 
 The flow is an :class:`homeassistant.config_entries.OptionsFlowWithReload`: its
 result lands in ``entry.options`` and core reloads the entry afterwards -- which
@@ -27,23 +26,16 @@ from homeassistant.helpers import selector
 
 from .choreops_entities import choreops_installed
 from .content_store import subentries_of
-from .flow_approvers import (
-    approver_conflict,
-    approver_options,
-    child_account_ids,
-)
 from .flow_errors import OPTIONS_SCOPE, form_errors
 from .flow_options_schema import (
+    OPTIONS_SCHEMA,
     options_data_from_form,
     options_form_values,
-    options_schema,
 )
 from .logic import (
-    APPROVERS_KEY,
     CHOREOPS_ENABLED_KEY,
     CHOREOPS_REWARD_SUBENTRY_TYPE,
     CHOREOPS_SUBENTRY_TYPE,
-    approver_ids_from_options,
     choreops_enabled_from_options,
     normalise_options,
     validate_options,
@@ -59,21 +51,10 @@ class LernTauschOptionsFlow(OptionsFlowWithReload):
     """Global knobs of an already-configured entry: reload, never a listener."""
 
     async def _form(self, errors: dict[str, str] | None = None) -> ConfigFlowResult:
-        """
-        Build the options form, suggested by the entry's current options.
-
-        The **approver list** is dynamic: its dropdown lists the
-        accounts this Home Assistant knows, minus the children's own accounts --
-        a child is never a parent. The stored approvers stay
-        selectable, so an account that is not on the list any more is not
-        dropped by re-saving the form.
-        """
+        """Build the options form, suggested by the entry's current options."""
         entry = self.config_entry
         options = entry.options if entry is not None else None
-        schema = options_schema(
-            await approver_options(self.hass, entry),
-            current=approver_ids_from_options(options),
-        )
+        schema = OPTIONS_SCHEMA
         if self._offers_choreops():
             # The switch of the optional ChoreOps link (v0.8.1) -- only where
             # there is a ChoreOps to switch, so the page stays as it was for
@@ -118,15 +99,6 @@ class LernTauschOptionsFlow(OptionsFlowWithReload):
             }
         try:
             data = normalise_options(options_data_from_form(user_input))
-            # A child is never a parent: an account that is linked to a
-            # child of this entry may not be named as an approver.
-            conflict = approver_conflict(
-                data[APPROVERS_KEY],
-                child_account_ids(self.config_entry),
-            )
-            if conflict is not None:
-                msg = f"approvers: the account {conflict!r} belongs to a child"
-                raise ValueError(msg)
         except ValueError as err:
             return await self._form(errors=form_errors(OPTIONS_SCOPE, err))
         return self.async_create_entry(data=validate_options(data))

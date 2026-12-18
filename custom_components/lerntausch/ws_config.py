@@ -36,7 +36,6 @@ from .ws_commands import sends_result
 from .ws_commands import viewer as target_viewer
 from .ws_config_view import config_view
 from .ws_payload_filter import require_role
-from .ws_registry import approver_ids
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -78,7 +77,6 @@ async def handle_get_config(
         choreops_rewards=coordinator.choreops_rewards,
         parents=coordinator.parents,
         repair_issues=coordinator.repair_issues,
-        approver_ids=approver_ids(hass),
         grade_window=window if isinstance(window, int) else None,
     )
     entry = hass.config_entries.async_get_entry(_entry_id)

@@ -158,10 +158,10 @@ den Einstellungen.
 
 ### Wer darf mitsteuern?
 
-Eltern brauchen in Home Assistant **Administratorrechte**, sonst sehen sie die
-Karte nicht. Wenn dein zweites Elternteil-Konto **keine** Adminrechte hat, trage
-es unter *Konfigurieren → Einstellungen → Elternkonten* ein (Mehrfachauswahl).
-Das Konto bekommt dann Elternrechte, ohne Admin zu sein.
+Elternkonten mit **Administratorrechten** sind immer Eltern. Ein Elternteil
+ohne Adminrechte bekommt Elternrechte, sobald du es als **Elternteil** anlegst
+(*Einstellungen → Geräte & Dienste → LernTausch → Konfigurieren → Elternteil
+hinzufügen*). Jedes eingetragene Elternkonto darf freigeben.
 
 **Ein Kind-Konto wird dort abgelehnt** — ein Kind ist nie Elternteil.
 
@@ -498,7 +498,6 @@ musst:
 | **ChoreOps-Zuordnungen** | Welches Kind zu welchem ChoreOps-Nutzer gehört und welche Belohnung |
 | **ChoreOps-Prämien** | Welche ChoreOps-Belohnung welches Privileg erfüllt (und was sie kostet) |
 | **Elternteile** | Das Konto, sein Benachrichtigungsziel und seine Schalter |
-| **Freigabeberechtigte Konten** | Die Konten, die ohne Administratorrechte freigeben dürfen |
 | **Hinweise** | Was beim letzten Laden repariert oder bemängelt wurde |
 
 Die Seite ist **nur lesend**. Geändert wird weiterhin über die Formulare der
@@ -647,7 +646,7 @@ du im Wunsch. Prüfe die Fakten in der Vorschau trotzdem kurz.
 | Rolle | Wer ist das | Was er darf |
 |-------|-------------|-------------|
 | **Kind** | Ein Home Assistant-Benutzer, der einem eingeschriebenen Kind zugeordnet ist | Nur die eigene Karte, die eigene Aufgabe beantworten |
-| **Elternteil** | Ein Home Assistant-Benutzer mit Administratorrechten (oder in der Approver-Liste) | Alle Kinder sehen, Aufgaben stellen, Klassen und Sperren ändern |
+| **Elternteil** | Ein Home Assistant-Benutzer mit Administratorrechten oder als Elternteil angelegt | Alle Kinder sehen, Aufgaben stellen, Klassen und Sperren ändern |
 
 Ein Kind kann **nicht** seine eigene Sperre aufheben, seine Klasse setzen oder
 die Aufgabe eines Geschwisters beantworten — auch nicht über die Aktionen.
@@ -660,7 +659,7 @@ die Aufgabe eines Geschwisters beantworten — auch nicht über die Aktionen.
 |----------|---------------------|
 | Die Karte zeigt „nicht angemeldet" oder „unauthorized" | Das Kind hat **kein** HA-Konto oder es ist keinem Kind zugeordnet. Prüfe: *Konfigurieren → Kind ändern* → Feld „Home Assistant-Benutzer des Kindes". |
 | Das Kind sieht die Karte eines Geschwisters | Die Karte ist noch auf das falsche Kind eingestellt — im Karten-Editor das Kind wählen. |
-| Die Elternkarte bleibt leer | Das Konto ist kein Elternkonto (keine Adminrechte und nicht in den Optionen als Elternkonto eingetragen). Die Karte sagt das in einem Satz. |
+| Die Elternkarte bleibt leer | Das Konto ist kein Elternkonto (weder Administrator noch als Elternteil angelegt). Die Karte sagt das in einem Satz. |
 | Die Punkte bleiben bei 0 | Punkte gibt es erst nach der Freigabe, und es wird nichts nachgerechnet — ein Kind, das schon da war, startet bei 0. |
 | Eine Aufgabe lässt sich nicht speichern | Der Name ist schon vergeben. Nimm einen anderen Namen oder ändere das Kind. |
 | Eine Regel lässt sich nicht speichern | Mindestens eine Aufgabe muss ausgewählt sein (lege zuerst Aufgaben an), und das Privileg darf nicht schon durch eine andere Regel vergeben sein. |

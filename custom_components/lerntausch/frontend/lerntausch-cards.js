@@ -1,6 +1,6 @@
 /*! LernTausch dashboard module -- built from frontend/src by tsup.
- * Version 0.22.4: the integration registers it as
- * /lerntausch/frontend/lerntausch-cards.js?v=0.22.4, and that query is the
+ * Version 0.22.5: the integration registers it as
+ * /lerntausch/frontend/lerntausch-cards.js?v=0.22.5, and that query is the
  * cache handle, since the file is served with long-lived cache headers. */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -25,7 +25,7 @@ var __spreadProps = (a3, b3) => __defProps(a3, __getOwnPropDescs(b3));
 // src/card-model.ts
 var CARD_TYPE = "lerntausch-cards";
 var DOMAIN = "lerntausch";
-var MODULE_VERSION = "0.22.4";
+var MODULE_VERSION = "0.22.5";
 function escapeHtml(value) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
@@ -3605,7 +3605,6 @@ function resolvePanel(document2) {
       choreopsRewardRow
     ),
     parents: list(document2 == null ? void 0 : document2.parents).map(parentRow),
-    approvers: list(document2 == null ? void 0 : document2.approvers).map((id) => text5(id)).filter((id) => id !== ""),
     repairIssues: issues.map((issue) => text5(issue)).filter((issue) => issue !== ""),
     rewardPage: resolveRewardPage(document2),
     exercisePage: resolveExercisePage(document2),
@@ -3641,7 +3640,6 @@ var NOTES_DE = {
   noteExerciseTaskIdsWithoutTask: "Eine \xDCbung nannte gel\xF6schte Aufgaben; sie wurden entfernt: %detail%",
   noteUnreadableTaskSets: "Die Aufgabens\xE4tze konnten nicht gelesen werden: %detail%",
   noteUnreadableExercises: "Die \xDCbungen konnten nicht gelesen werden: %detail%",
-  noteParentWithoutParentRights: "Diese Elternkonten haben keine Elternrechte (weder Administrator noch Genehmiger): %detail%",
   noteParentAccountIsChild: "Ein Elternkonto ist zugleich als Kind eingetragen und z\xE4hlt nicht als Elternteil: %detail%",
   noteTechnical: "Technisch: %detail%"
 };
@@ -3672,7 +3670,6 @@ var NOTES_EN = {
   noteExerciseTaskIdsWithoutTask: "An exercise named deleted tasks; they were removed: %detail%",
   noteUnreadableTaskSets: "The task sets could not be read: %detail%",
   noteUnreadableExercises: "The exercises could not be read: %detail%",
-  noteParentWithoutParentRights: "These parent accounts have no parent rights (neither administrator nor approver): %detail%",
   noteParentAccountIsChild: "A parent account is also set up as a child and does not count as a parent: %detail%",
   noteTechnical: "Technical: %detail%"
 };
@@ -4251,7 +4248,6 @@ var PANEL_STRING_NAMES = __spreadProps(__spreadValues(__spreadValues(__spreadVal
   choreopsLinks: "choreops_links",
   choreopsRewards: "choreops_rewards",
   parents: "parents",
-  approvers: "approvers",
   repairIssues: "repair_issues",
   name: "name",
   account: "account",
@@ -4290,7 +4286,6 @@ var PANEL_STRING_NAMES = __spreadProps(__spreadValues(__spreadValues(__spreadVal
   noLinks: "no_links",
   noChoreOpsRewards: "no_choreops_rewards",
   noParents: "no_parents",
-  noApprovers: "no_approvers",
   tabOverview: "tab_overview",
   tabChoreops: "tab_choreops",
   pages: "pages",
@@ -4552,14 +4547,6 @@ function renderParents(parents, view) {
         </tr></thead>
         <tbody>${rows || emptyRow(4, strings.noParents)}</tbody>
       </table></div>
-    </section>`;
-}
-function renderApprovers(approvers, view) {
-  const { strings } = view;
-  const items = approvers.map((id) => `<li>${escapeHtml(id)}</li>`).join("");
-  return `<section class="block">
-      <h2>${escapeHtml(strings.approvers)}</h2>
-      ${items ? `<ul class="list">${items}</ul>` : `<div class="muted">${escapeHtml(strings.noApprovers)}</div>`}
     </section>`;
 }
 function renderIssues(issues, view) {
@@ -6739,7 +6726,7 @@ function counts(resolution) {
     exercises: resolution.exercisePage.items.length,
     assignments: resolution.assignmentPage.items.length,
     rewards: resolution.rewardPage.items.length,
-    parents: resolution.parents.length + resolution.approvers.length
+    parents: resolution.parents.length
   };
 }
 function tabLabel(tab, strings) {
@@ -6781,7 +6768,7 @@ function renderPage(tab, resolution, view, numbers) {
     case "rewards":
       return renderRewardPage(view);
     case "parents":
-      return renderParents(resolution.parents, view) + renderApprovers(resolution.approvers, view);
+      return renderParents(resolution.parents, view);
     default:
       return renderOverview(resolution, view, numbers);
   }
@@ -6816,7 +6803,6 @@ var DE2 = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadVal
   choreopsLinks: "ChoreOps-Zuordnungen",
   choreopsRewards: "ChoreOps-Pr\xE4mien",
   parents: "Elternteile",
-  approvers: "Freigabeberechtigte Konten",
   repairIssues: "Hinweise",
   name: "Name",
   account: "Konto",
@@ -6855,7 +6841,6 @@ var DE2 = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadVal
   noLinks: "Keine ChoreOps-Zuordnungen eingerichtet.",
   noChoreOpsRewards: "Keine ChoreOps-Pr\xE4mien eingerichtet.",
   noParents: "Keine Elternteile eingerichtet.",
-  noApprovers: "Keine weiteren freigabeberechtigten Konten.",
   tabOverview: "\xDCbersicht",
   tabChoreops: "ChoreOps",
   pages: "Bereiche",
@@ -6917,7 +6902,6 @@ var EN2 = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadVal
   choreopsLinks: "ChoreOps mappings",
   choreopsRewards: "ChoreOps rewards",
   parents: "Parents",
-  approvers: "Accounts that may approve",
   repairIssues: "Notes",
   name: "Name",
   account: "Account",
@@ -6956,7 +6940,6 @@ var EN2 = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadVal
   noLinks: "No ChoreOps mappings configured.",
   noChoreOpsRewards: "No ChoreOps rewards configured.",
   noParents: "No parents configured.",
-  noApprovers: "No further accounts that may approve.",
   tabOverview: "Overview",
   tabChoreops: "ChoreOps",
   pages: "Sections",

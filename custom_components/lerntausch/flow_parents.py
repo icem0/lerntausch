@@ -1,23 +1,20 @@
 """
 The parent form of LernTausch.
 
-**Q14** of ``docs/WORKINGPLAN.md`` §13 gives every parent -- an admin or an
-account the entry names in ``entry.options["approvers"]`` -- an optional
-``parent`` **config subentry**: its **account**, its own **notify target** and
-two **switches** (does the parent get notes at all, and does the parent get
-their own view). The subentry is target and presentation only -- it grants no
-right, and the approver list stays the single rights source (**§13.4**'s first
-Leitplanken).
+A ``parent`` **config subentry** names a parent's **account**, its own
+**notify target** and two **switches** (does the parent get notes at all, and
+does the parent get their own view). The subentry is also the rights source:
+every configured parent account may approve -- there is no separate approver
+list any more.
 
 What the form offers, and why:
 
 * **the account** -- a dropdown of the accounts this Home Assistant knows,
   **minus** the accounts that belong to one of the entry's children: a child is
-  never a parent, and the parent form reuses exactly what
-  :func:`custom_components.lerntausch.flow_approvers.approver_options` offers
-  the Options dialog. ``custom_value`` is **not** set, so an account
-  is picked from the list instead of typed; a stored account stays selectable
-  when it vanished.
+  never a parent, and the form reuses
+  :func:`custom_components.lerntausch.flow_parent_accounts.parent_account_options`.
+  ``custom_value`` is **not** set, so an account is picked from the list
+  instead of typed; a stored account stays selectable when it vanished.
 * **the notify target** -- the dropdown of AP54 (``flow_notify.py``): the
   services of the notify domain this Home Assistant has registered. Shared
   services and the entity service ``send_message`` are not offered, so the
@@ -28,8 +25,9 @@ What the form offers, and why:
 
 The account of a subentry that slipped through (an import, an account that
 became a child's afterwards) is still refused:
-:func:`custom_components.lerntausch.flow_approvers.approver_conflict` answers it
-with a stable form-error key (``flow_errors.py``), never a raw Python message.
+:func:`custom_components.lerntausch.flow_parent_accounts.parent_account_conflict`
+answers it with a stable form-error key (``flow_errors.py``), never a raw
+Python message.
 """
 
 from __future__ import annotations
@@ -42,9 +40,13 @@ from homeassistant.helpers import selector
 
 from .const import NOTIFY_SERVICE_KEY
 from .content_store import subentries_of
-from .flow_approvers import approver_conflict, approver_options, child_account_ids
 from .flow_errors import PARENT_SCOPE, FormError, form_errors
 from .flow_notify import NO_TARGET, notify_service_options, notify_service_selector
+from .flow_parent_accounts import (
+    child_account_ids,
+    parent_account_conflict,
+    parent_account_options,
+)
 from .flow_values import optional_text
 from .logic import (
     HA_USER_ID_KEY,
@@ -127,9 +129,8 @@ def parent_schema(
     Return the form of one parent: account, own target, two switches.
 
     ``accounts`` are the accounts the parent may be -- every account of this
-    Home Assistant that is **not** linked to one of the entry's children, i.e.
-    the same list the Options dialog offers as approvers. A child's account is
-    not offered, and a parent account is labelled as such
+    Home Assistant that is **not** linked to one of the entry's children. A
+    child's account is not offered, and a parent account is labelled as such
     (:func:`custom_components.lerntausch.flow_accounts.account_label`).
 
     ``current_account`` and ``current_notify`` are what a subentry carries
@@ -202,30 +203,28 @@ def parent_target_conflict(
     """
     Return the account a parent subentry may not name, or ``None``.
 
-    A child's account never holds the parent role, and the same check
-    the Options dialog runs (:func:`flow_approvers.approver_conflict`) is what
-    the parent form answers here -- the form is only the second way in. The
-    account is reported, so the user knows which account to unlink.
+    A child's account never holds the parent role:
+    :func:`custom_components.lerntausch.flow_parent_accounts.parent_account_conflict`
+    answers the conflict with the account, so the user knows which account to
+    unlink.
 
     An account that is simply not on the dropdown any more is **not** a
     conflict: the flow keeps a stored account selectable, and Home Assistant
     reads the account list again whenever the form opens.
     """
-    return approver_conflict((account,), child_account_ids(entry))
+    return parent_account_conflict(account, child_account_ids(entry))
 
 
 class LernTauschParentSubentryFlow(ConfigSubentryFlow):
     """
     One parent as an editable subentry of the entry: add it, change it, remove it.
 
-    The subentry is **not** a new way to become a parent (**Q14**, the first
-    Leitplanken of §13.4): the role belongs to the account -- an admin or an
-    account the Options dialog names in ``entry.options["approvers"]`` -- and
-    that list stays the only rights source. What the subentry adds is the
-    comfort Q14 asks for: which **target** the parent's own notes go to and two
-    **switches** (whether the parent gets notes at all, whether the parent gets
-    their own view). Nothing here is handed to
-    :func:`custom_components.lerntausch.ws_registry.set_approvers`.
+    The subentry is the configuration of a parent: its account holds the parent
+    role, and the coordinator hands the accounts of all usable parent
+    subentries to the rights registry. The subentry also carries what a note
+    needs: the **target** the parent's own notes go to and two **switches**
+    (whether the parent gets notes at all, whether the parent gets their own
+    view).
 
     The account is picked from the dropdown of the entry's **non-child**
     accounts, so a child's account is not offered -- and still refused when it
@@ -250,7 +249,7 @@ class LernTauschParentSubentryFlow(ConfigSubentryFlow):
         """Ask for one parent and add it as a ``parent`` subentry of the entry."""
         entry = self._get_entry()
         schema = parent_schema(
-            await approver_options(self.hass, entry),
+            await parent_account_options(self.hass, entry),
             notify_services=await notify_service_options(self.hass),
         )
         if user_input is None:
@@ -302,7 +301,7 @@ class LernTauschParentSubentryFlow(ConfigSubentryFlow):
         entry = self._get_entry()
         subentry = self._get_reconfigure_subentry()
         schema = parent_schema(
-            await approver_options(self.hass, entry),
+            await parent_account_options(self.hass, entry),
             notify_services=await notify_service_options(self.hass),
             current_account=str(subentry.data.get(HA_USER_ID_KEY) or "") or None,
             current_notify=str(subentry.data.get(NOTIFY_SERVICE_KEY) or "") or None,

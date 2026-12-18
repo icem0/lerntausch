@@ -26,7 +26,7 @@ for example screen time or a ChoreOps reward -- and confirm the results with one
 - **Optional [ChoreOps](https://github.com/ccpk1/ChoreOps) link**: a reward the child claims there becomes a learning task.
 - Works with entities (switches, scripts, ...) as rewards, and sends notifications to parents.
 
-> **Status:** v0.22.4. The dashboard has **two cards** -- the card of the
+> **Status:** v0.22.5. The dashboard has **two cards** -- the card of the
 > child (level, points, streak, badges and the open task) and the card of the
 > parent (the open approvals and the state of every child). Setup, options,
 > child/task/rule/parent/reward subentries, per-child entities, the task
@@ -105,8 +105,9 @@ that name -- so no name and no id are ever typed. The privileges a child has
 come from the **rules** (which tasks unlock which privilege), not from the child
 form.
 
-Parents are Home Assistant users with admin rights; they see every child and can
-offer challenges, change grades and clear lockouts.
+Parents are Home Assistant users with admin rights or configured as a **parent**
+subentry; every configured parent may approve and can see every child, offer
+challenges, change grades and clear lockouts.
 
 ## For parents
 

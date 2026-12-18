@@ -192,7 +192,6 @@ _KEYS: Final[dict[str, dict[str, str]]] = {
     },
     OPTIONS_SCOPE: {
         "": "invalid_options",
-        "approvers": "child_is_approver",
         # **Q15**'s matrix is a page of switches, so the label of a rejection is
         # the key of one switch (``notify_offer_child``) and all twelve share one
         # translation key; the two Ruhefenster share another.

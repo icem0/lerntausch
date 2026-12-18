@@ -1,14 +1,14 @@
 """
 Tests for the shape and the consistency of the ``parent`` config subentries (AP55).
 
-**Q14** of ``docs/WORKINGPLAN.md`` §13 gives every parent -- an admin account or
-an account the entry names in ``entry.options["approvers"]`` -- a ``parent``
-subentry that carries its **account**, its own **notify target** and two **switches**.
-The subentry grants **no** right and a ``Parent`` is **config**, never a model of
-the stored document (**Q3**: the ``State`` knows the children only), so these tests
-pin both directions: submitted form data to the mapping core stores as
-``ConfigSubentry.data``, and that mapping back to a validated ``Parent`` -- plus the
-two inconsistencies the coordinator may only **report** (**§13.4**'s Leitplanken).
+**Q14** of ``docs/WORKINGPLAN.md`` §13 gives every parent a ``parent``
+subentry that carries its **account**, its own **notify target** and two
+**switches**. Every configured parent account holds the parent role and may
+approve; a ``Parent`` is **config**, never a model of the stored document
+(**Q3**: the ``State`` knows the children only), so these tests pin both
+directions: submitted form data to the mapping core stores as
+``ConfigSubentry.data``, and that mapping back to a validated ``Parent`` -- plus
+the inconsistency the coordinator may only **report** (**§13.4**'s Leitplanken).
 
 The subentry is handled as the ``(unique_id, data)`` pair, never as a core object,
 so these tests need no Home Assistant shim.
@@ -149,21 +149,15 @@ def test_a_child_account_is_dropped_and_named() -> None:
         tuple(parent.ha_user_id for parent in kept) == ("u-cem",),
         "the child's subentry is dropped",
     )
-    issues = parent_conflicts(parents, ["u-ada"], ("u-cem",), ())
+    issues = parent_conflicts(parents, ["u-ada"])
     expect(
         any(issue.startswith("parent_account_is_child") for issue in issues),
         f"the drop is named: {issues}",
     )
 
 
-def test_a_parent_without_parent_rights_is_only_reported() -> None:
-    """
-    Granting the role is the Options dialog's, so the subentry stays.
-
-    The account is neither an approver nor an admin, so no note can ever reach
-    the parent -- the coordinator says so instead of dropping the config the user
-    configured.
-    """
+def test_a_configured_parent_needs_no_extra_rights() -> None:
+    """Every configured parent is a parent; no separate rights list is checked."""
     parents = (
         Parent(
             parent_id="u-cem",
@@ -173,20 +167,8 @@ def test_a_parent_without_parent_rights_is_only_reported() -> None:
             own_view=True,
         ),
     )
-    issues = parent_conflicts(parents, [], ("u-other",), ("u-admin",))
-    expect(
-        any(issue.startswith("parent_without_parent_rights") for issue in issues),
-        f"the account without rights is named: {issues}",
-    )
+    expect(parent_conflicts(parents, []) == (), "a parent account has no conflict")
     expect(len(parents_without_child_accounts(parents, [])) == 1, "the subentry is kept")
-    expect(
-        parent_conflicts(parents, [], ("u-cem",), ()) == (),
-        "an approver needs no note",
-    )
-    expect(
-        parent_conflicts(parents, [], (), ("u-cem",)) == (),
-        "an admin needs no note either",
-    )
 
 
 def test_parent_notify_targets_skips_targetless_and_switched_off() -> None:

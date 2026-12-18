@@ -9,12 +9,11 @@ v0.19.0, in the content stored in the entry's data (tasks, sets, rules, ...).
 They live in their own module because ``coordinator.py`` had grown past the
 repository's 400-line budget.
 
-A ``parent`` subentry is *config* only: it names the account, the notify target
-and the switches. The parent **role** stays what **Q14** of
-``docs/WORKINGPLAN.md`` §13 says it is -- an admin account or an account the
-entry names in ``entry.options["approvers"]`` -- so nothing here feeds the
-rights registry; :func:`child_account_ids` is only there to answer which
-subentry contradicts **Q6** (a child is never a parent).
+A ``parent`` subentry names the account, the notify target and the switches.
+Its account is the parent: :func:`apply_parents` derives the rights registry
+from the usable parent accounts (admins stay parents, a child's account is
+never a parent). :func:`child_account_ids` answers which subentry contradicts
+**Q6** (a child is never a parent).
 
 Since **AP75** the entry may also carry ``choreops_link`` subentries: the mapping
 of a child, a privilege and a parent into ChoreOps -- *config* as well, naming
@@ -28,7 +27,7 @@ from typing import TYPE_CHECKING
 
 from .const import MIN_GRADE, STORAGE_VERSION
 from .content_store import subentries_of
-from .flow_approvers import child_account_ids
+from .flow_parent_accounts import child_account_ids
 from .logic import (
     CHILD_SUBENTRY_TYPE,
     CHOREOPS_REWARD_SUBENTRY_TYPE,
@@ -45,9 +44,9 @@ from .logic import (
     Rule,
     State,
     Task,
-    approver_ids_from_options,
     children_from_subentries,
     normalise_options,
+    parent_account_ids,
     parent_conflicts,
     parent_notify_targets,
     parents_without_child_accounts,
@@ -63,6 +62,7 @@ from .logic import (
 from .notify_targets import without_notify_service
 from .subentry_ids import subentry_key
 from .task_sets_config import derive_assignments, derive_exercises, derive_task_sets
+from .ws_registry import set_approvers
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -180,9 +180,9 @@ def configured_parents(entry: ConfigEntry) -> tuple[Parent, ...] | None:
     subentry is dropped here rather than raising: the entry has to load, and the
     coordinator reports how many subentries it could not read.
 
-    The subentry is *config*: it names the account, the parent's own notify
-    target and the two switches. It grants no right and reaches no stored
-    ``State``, so a ``Parent`` is never a model of the document.
+    The subentry names the account, the parent's own notify target and the two
+    switches. It reaches no stored ``State``, so a ``Parent`` is never a model
+    of the document; the rights registry is derived from its account.
     """
     subentries = subentries_of(entry, PARENT_SUBENTRY_TYPE)
     if not subentries:
@@ -298,17 +298,18 @@ async def apply_parents(
     """
     Take the entry's ``parent`` subentries over and return the notes on them.
 
-    **Q14** of ``docs/WORKINGPLAN.md`` §13 makes the *account* the parent -- an
-    admin or an account of ``entry.options["approvers"]`` -- so this never
-    touches the rights registry: the approver list stays the only rights path,
-    and a ``Parent`` is config, never part of the stored ``State``.
-    The subentry only says how a parent is reached: the target in
-    ``parent_targets`` and the switches in ``parents``.
+    Every usable parent account is a parent: the coordinator hands the kept
+    accounts to the rights registry (:data:`ws_registry`), so each configured
+    parent may approve -- admins stay parents as before. The registry is set on
+    every setup and reload, including the empty list when no parent subentry is
+    configured.
 
-    An inconsistent subentry is **reported**, never fixed and never a crash
-    -- an entry has to load. :func:`parent_conflicts` explains the two notes
-    it gives and **§13.4**'s Leitplanken why they are notes; a subentry the
-    entry cannot read at all is counted here, so it decides nothing.
+    The subentry also says how a parent is reached: the target in
+    ``parent_targets`` and the switches in ``parents``. A child's account is
+    never a parent and is dropped; :func:`parent_conflicts` reports it. An
+    inconsistent subentry is **reported**, never fixed and never a crash -- an
+    entry has to load. A subentry the entry cannot read at all is counted here,
+    so it decides nothing.
 
     The work lives here so that ``coordinator.py`` stays under the repository's
     400-line budget.
@@ -317,29 +318,18 @@ async def apply_parents(
     if configured is None:
         coordinator.parents = ()
         coordinator.parent_targets = {}
+        set_approvers(coordinator.hass, ())
         return ()
     children = child_account_ids(entry)
     kept = parents_without_child_accounts(configured, children)
-    admins = tuple(
-        user.id
-        for user in await coordinator.hass.auth.async_get_users()
-        if getattr(user, "is_admin", False)
-    )
-    issues = list(
-        parent_conflicts(
-            configured,
-            children,
-            approver_ids_from_options(coordinator.options),
-            admins,
-        )
-    )
+    issues = list(parent_conflicts(configured, children))
     unreadable = len(subentries_of(entry, PARENT_SUBENTRY_TYPE)) - len(configured)
     if unreadable:
         issues.append(f"parent_subentry_unreadable: {unreadable} subentries")
     coordinator.parents = kept
     coordinator.parent_targets = parent_notify_targets(kept)
+    set_approvers(coordinator.hass, parent_account_ids(kept))
     return tuple(issues)
-
 
 def options_from_entry(entry: ConfigEntry) -> dict[str, object]:
     """Return the normalised options a config entry carries, defaults filling in."""

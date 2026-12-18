@@ -1,12 +1,11 @@
 """
 The coordinator taking the ``parent`` config subentries over (AP55).
 
-**Q14** of ``docs/WORKINGPLAN.md`` §13 makes the *account* the parent -- an admin
-account or one the entry names in ``entry.options["approvers"]`` -- so the rights
-chain stays :meth:`LernTauschCoordinator._apply_approvers'` alone:
-``ws_registry.set_approvers`` is never called for a parent subentry, and no
-``Parent`` joins the stored ``State`` (**Q3**). What the subentry decides is only
-how a parent is reached: its own notify target and its switches.
+**Q14** of ``docs/WORKINGPLAN.md`` §13 makes the *account* the parent: every
+configured ``parent`` subentry grants the parent role, admins stay parents, and
+the coordinator derives the rights registry from the usable parent accounts on
+setup and reload. No ``Parent`` joins the stored ``State`` (**Q3**); the subentry
+also decides how a parent is reached: its own notify target and its switches.
 
 The subentries are built the way core stores the ``(unique_id, data)`` pair
 (:mod:`custom_components.lerntausch.logic` validates that shape), so these tests
@@ -99,7 +98,7 @@ def loaded(hass: HomeAssistant, entry: ConfigEntry) -> LernTauschCoordinator:
 
 def test_the_coordinator_loads_the_parent_subentries() -> None:
     """The subentry is taken over: its handle keys its target, its switches stay."""
-    hass, entry = family_entry(options={"approvers": [CEM.id]})
+    hass, entry = family_entry()
     hass.config_entries.async_add_subentry(
         entry,
         parent_subentry(CEM.id, target="mobile_app_cem", own_view=False),
@@ -114,10 +113,10 @@ def test_the_coordinator_loads_the_parent_subentries() -> None:
         tuple(parent.own_view for parent in coordinator.parents) == (False,),
         "the switch of the subentry is the one the coordinator sees",
     )
-    expect(coordinator.repair_issues == (), "an approver is a parent: nothing to report")
+    expect(coordinator.repair_issues == (), "a configured parent is a parent: nothing to report")
     expect(
         approver_ids(hass) == (CEM.id,),
-        "the rights still come from ``entry.options['approvers']``",
+        "the parent account is registered from its parent subentry",
     )
     expect(
         {parent.notify_service for parent in coordinator.parents}
@@ -128,7 +127,7 @@ def test_the_coordinator_loads_the_parent_subentries() -> None:
 
 def test_a_parent_without_a_target_decides_nothing() -> None:
     """Without a target the parent gets no note, which is the safe default."""
-    hass, entry = family_entry(options={"approvers": [CEM.id]})
+    hass, entry = family_entry()
     hass.config_entries.async_add_subentry(entry, parent_subentry(CEM.id))
     coordinator = loaded(hass, entry)
     expect(parent_account_ids(coordinator.parents) == (CEM.id,), "the parent is still taken over")
@@ -138,7 +137,7 @@ def test_a_parent_without_a_target_decides_nothing() -> None:
 
 def test_a_switched_off_parent_decides_nothing() -> None:
     """``notify_enabled`` off means no note, even with a target configured."""
-    hass, entry = family_entry(options={"approvers": [CEM.id]})
+    hass, entry = family_entry()
     hass.config_entries.async_add_subentry(
         entry,
         parent_subentry(CEM.id, target="mobile_app_cem", notify_enabled=False),
@@ -154,7 +153,7 @@ def test_a_switched_off_parent_decides_nothing() -> None:
 
 def test_the_coordinator_reports_a_parent_that_is_a_child() -> None:
     """A subentry naming a child's account is dropped and named, never a crash."""
-    hass, entry = family_entry(options={"approvers": [CEM.id]})
+    hass, entry = family_entry()
     hass.config_entries.async_add_subentry(
         entry,
         parent_subentry(ADA.id, target="mobile_app_cem"),
@@ -166,33 +165,29 @@ def test_the_coordinator_reports_a_parent_that_is_a_child() -> None:
     )
     expect(parent_account_ids(coordinator.parents) == (), "the subentry is dropped")
     expect(coordinator.parent_targets == {}, "and its target is ignored")
+    expect(approver_ids(hass) == (), "a child's account gets no parent rights")
 
 
-def test_the_coordinator_reports_a_parent_without_parent_rights() -> None:
-    """The role belongs to the account, so an account without rights is only named."""
+def test_a_configured_parent_holds_parent_rights_without_being_admin() -> None:
+    """Every configured parent account is a parent; no separate approver list."""
     hass, entry = family_entry()
     hass.config_entries.async_add_subentry(entry, parent_subentry(CEM.id, target="mobile_app_cem"))
     coordinator = loaded(hass, entry)
-    expect(
-        any(
-            issue.startswith("parent_without_parent_rights")
-            for issue in coordinator.repair_issues
-        ),
-        "the account has no parent rights: the Options dialog has to name it",
-    )
+    expect(coordinator.repair_issues == (), "a configured parent is no inconsistency")
     expect(
         parent_account_ids(coordinator.parents) == (CEM.id,),
         "the config the user entered is kept",
     )
+    expect(coordinator.parent_targets == {CEM.id: "mobile_app_cem"}, "the target is taken over")
     expect(
-        coordinator.parent_targets == {CEM.id: "mobile_app_cem"},
-        "the target is still taken over, so fixing the options makes it work",
+        approver_ids(hass) == (CEM.id,),
+        "the non-admin parent account holds the parent role",
     )
 
 
 def test_an_unreadable_parent_subentry_does_not_break_the_entry() -> None:
     """A subentry the entry cannot make sense of is counted, the entry loads."""
-    hass, entry = family_entry(options={"approvers": [CEM.id]})
+    hass, entry = family_entry()
     hass.config_entries.async_add_subentry(
         entry,
         parent_subentry(CEM.id, extra={"name": "Cem"}),
