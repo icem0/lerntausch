@@ -317,11 +317,11 @@ def parent_notify_targets(parents: Sequence[Parent]) -> dict[str, str]:
     children. A parent without a target, or with the switches off, is **not** in
     the mapping: without a target no note, which is §13.4's safe default.
     """
-    return {
-        parent.parent_id: parent.notify_service
-        for parent in parents
-        if parent_receives_notes(parent) and parent.notify_service is not None
-    }
+    targets: dict[str, str] = {}
+    for parent in parents:
+        if parent_receives_notes(parent) and parent.notify_service is not None:
+            targets[parent.parent_id] = parent.notify_service
+    return targets
 
 
 def generic_note_needed(parents: Sequence[Parent]) -> bool:
