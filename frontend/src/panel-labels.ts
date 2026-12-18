@@ -49,6 +49,11 @@ export function topicLabel(key: string, labels?: PanelLabels): string {
   return labels?.("catalog_topic", key) || key;
 }
 
+/** The name of a school type; an unknown key is shown as it is. */
+export function schoolTypeLabel(key: string, labels?: PanelLabels): string {
+  return labels?.("catalog_school_type", key) || key;
+}
+
 /** The name of a task kind. */
 export function kindLabel(kind: string, strings: PanelStrings): string {
   if (kind === "math") return strings.kindMath;

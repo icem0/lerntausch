@@ -95,6 +95,7 @@ export interface PanelExercise {
   task_ids?: string[];
   filter_subject?: string;
   filter_grade?: number | null;
+  filter_school_type?: string;
   filter_tags?: string[];
   filter_set_ids?: string[];
   filter_lang?: string;

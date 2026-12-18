@@ -1,6 +1,6 @@
 /*! LernTausch dashboard module -- built from frontend/src by tsup.
- * Version 0.27.0: the integration registers it as
- * /lerntausch/frontend/lerntausch-cards.js?v=0.27.0, and that query is the
+ * Version 0.28.0: the integration registers it as
+ * /lerntausch/frontend/lerntausch-cards.js?v=0.28.0, and that query is the
  * cache handle, since the file is served with long-lived cache headers. */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -25,7 +25,7 @@ var __spreadProps = (a3, b3) => __defProps(a3, __getOwnPropDescs(b3));
 // src/card-model.ts
 var CARD_TYPE = "lerntausch-cards";
 var DOMAIN = "lerntausch";
-var MODULE_VERSION = "0.27.0";
+var MODULE_VERSION = "0.28.0";
 function escapeHtml(value) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
@@ -2613,6 +2613,9 @@ function languageLabel(code, language2) {
 function topicLabel(key, labels) {
   return (labels == null ? void 0 : labels("catalog_topic", key)) || key;
 }
+function schoolTypeLabel2(key, labels) {
+  return (labels == null ? void 0 : labels("catalog_school_type", key)) || key;
+}
 function kindLabel(kind, strings) {
   if (kind === "math") return strings.kindMath;
   if (kind === "mc") return strings.kindMc;
@@ -2924,6 +2927,7 @@ function item(exercise) {
     taskIds: texts(exercise.task_ids),
     filterSubject: text2(exercise.filter_subject),
     filterGrade: typeof grade === "number" ? String(grade) : "",
+    filterSchoolType: text2(exercise.filter_school_type),
     filterTags: texts(exercise.filter_tags),
     filterSetIds: texts(exercise.filter_set_ids),
     filterLang: text2(exercise.filter_lang),
@@ -2983,7 +2987,7 @@ function emptyExercises() {
   return { busy: false };
 }
 function exerciseForm(item3) {
-  var _a6, _b2, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q;
+  var _a6, _b2, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r;
   return {
     id: (_a6 = item3 == null ? void 0 : item3.id) != null ? _a6 : "",
     name: (_b2 = item3 == null ? void 0 : item3.name) != null ? _b2 : "",
@@ -2992,16 +2996,17 @@ function exerciseForm(item3) {
     taskIds: (_e = item3 == null ? void 0 : item3.taskIds) != null ? _e : [],
     filterSubject: (_f = item3 == null ? void 0 : item3.filterSubject) != null ? _f : "",
     filterGrade: (_g = item3 == null ? void 0 : item3.filterGrade) != null ? _g : "",
-    filterTags: ((_h = item3 == null ? void 0 : item3.filterTags) != null ? _h : []).join(", "),
-    filterSetIds: (_i = item3 == null ? void 0 : item3.filterSetIds) != null ? _i : [],
-    filterLang: (_j = item3 == null ? void 0 : item3.filterLang) != null ? _j : "",
-    count: String((_k = item3 == null ? void 0 : item3.count) != null ? _k : 10),
-    repeat: (_l = item3 == null ? void 0 : item3.repeat) != null ? _l : "once",
-    retryMinutes: String((_m = item3 == null ? void 0 : item3.retryMinutes) != null ? _m : 0),
-    requireApproval: (_n = item3 == null ? void 0 : item3.requireApproval) != null ? _n : false,
-    periodWeekday: String((_o = item3 == null ? void 0 : item3.periodWeekday) != null ? _o : 0),
-    periodDay: String((_p = item3 == null ? void 0 : item3.periodDay) != null ? _p : 1),
-    periodTime: (_q = item3 == null ? void 0 : item3.periodTime) != null ? _q : "00:00",
+    filterSchoolType: (_h = item3 == null ? void 0 : item3.filterSchoolType) != null ? _h : "",
+    filterTags: (_i = item3 == null ? void 0 : item3.filterTags) != null ? _i : [],
+    filterSetIds: (_j = item3 == null ? void 0 : item3.filterSetIds) != null ? _j : [],
+    filterLang: (_k = item3 == null ? void 0 : item3.filterLang) != null ? _k : "",
+    count: String((_l = item3 == null ? void 0 : item3.count) != null ? _l : 10),
+    repeat: (_m = item3 == null ? void 0 : item3.repeat) != null ? _m : "once",
+    retryMinutes: String((_n = item3 == null ? void 0 : item3.retryMinutes) != null ? _n : 0),
+    requireApproval: (_o = item3 == null ? void 0 : item3.requireApproval) != null ? _o : false,
+    periodWeekday: String((_p = item3 == null ? void 0 : item3.periodWeekday) != null ? _p : 0),
+    periodDay: String((_q = item3 == null ? void 0 : item3.periodDay) != null ? _q : 1),
+    periodTime: (_r = item3 == null ? void 0 : item3.periodTime) != null ? _r : "00:00",
     set: ""
   };
 }
@@ -3018,7 +3023,8 @@ function exerciseFields(form) {
     task_ids: form.source === "tasks" ? form.taskIds : [],
     filter_subject: form.filterSubject,
     filter_grade: grade === "" ? null : whole(grade),
-    filter_tags: form.filterTags.split(",").map((one) => one.trim()).filter((one) => one !== ""),
+    filter_school_type: form.filterSchoolType.trim(),
+    filter_tags: form.filterTags.filter((one) => one !== ""),
     filter_set_ids: form.filterSetIds,
     filter_lang: form.filterLang,
     count: whole(form.count),
@@ -3030,7 +3036,7 @@ function exerciseFields(form) {
     period_time: form.periodTime.trim() || "00:00"
   };
 }
-var TYPED = ["name", "filterGrade", "filterTags", "count", "retryMinutes", "periodDay", "periodTime"];
+var TYPED = ["name", "count", "retryMinutes", "periodDay", "periodTime"];
 var ExerciseEditor = class {
   constructor(render, changed) {
     this.render = render;
@@ -3082,11 +3088,12 @@ var ExerciseEditor = class {
     if (typing) return;
     if (field === "task") this.patchForm({ taskIds: toggle(form.taskIds, target2.dataset.task, checked) });
     else if (field === "filterSet") this.patchForm({ filterSetIds: toggle(form.filterSetIds, target2.dataset.set, checked) });
+    else if (field === "filterTag") this.patchForm({ filterTags: toggle(form.filterTags, target2.dataset.tag, checked) });
     else if (field === "enabled") this.patchForm({ enabled: checked });
     else if (field === "approval") this.patchForm({ requireApproval: value === "yes" });
     else if (field === "source") this.patchForm({ source: value === "tasks" ? "tasks" : "filter", set: "" });
     else if (field === "repeat") this.patchForm({ repeat: isRepeatMode(value) ? value : "once" });
-    else if (["filterSubject", "filterLang", "set", "periodWeekday"].includes(field)) {
+    else if (["filterSubject", "filterLang", "filterGrade", "filterSchoolType", "set", "periodWeekday"].includes(field)) {
       this.patchForm({ [field]: value });
     }
   }
@@ -3182,6 +3189,7 @@ function source(item3, view) {
   const parts = [
     item3.filterSubject ? subjectLabel2(item3.filterSubject, view.language, view.labels) : "",
     item3.filterGrade ? `${strings.exGrade} ${item3.filterGrade}` : "",
+    item3.filterSchoolType ? schoolTypeLabel2(item3.filterSchoolType, view.labels) : "",
     item3.filterTags.join(", "),
     sets.join(", "),
     item3.filterLang ? languageLabel(item3.filterLang, view.language) : ""
@@ -3302,9 +3310,19 @@ function unique(values) {
 function filterFields(form, view) {
   const { strings, resolution } = view;
   const subjects = unique(resolution.tasks.map((task) => task.subject));
+  const grades = unique(
+    resolution.tasks.map((task) => typeof task.grade === "number" ? String(task.grade) : "")
+  );
+  const schoolTypes = unique(resolution.tasks.map((task) => task.schoolType));
+  const tags = [];
+  for (const task of resolution.tasks) for (const tag of task.tags) tags.push(tag);
+  const tagList = unique(tags);
   const langs = unique(resolution.tasks.map((task) => task.lang));
   const sets = resolution.taskSets.map(
     (set) => `<label class="check"><input type="checkbox" data-exercise="filterSet" data-set="${esc(set.id)}"${form.filterSetIds.includes(set.id) ? " checked" : ""}> ${esc(set.name)}</label>`
+  ).join(" ");
+  const tagBoxes = tagList.map(
+    (tag) => `<label class="check"><input type="checkbox" data-exercise="filterTag" data-tag="${esc(tag)}"${form.filterTags.includes(tag) ? " checked" : ""}> ${esc(topicLabel(tag, view.labels))}</label>`
   ).join(" ");
   return `<div class="toolbar">
       <label>${esc(strings.subject)}<select data-exercise="filterSubject">${choices(
@@ -3313,8 +3331,19 @@ function filterFields(form, view) {
     (key) => subjectLabel2(key, view.language, view.labels),
     strings.exAny
   )}</select></label>
-      <label>${esc(strings.exGrade)}<input type="text" inputmode="numeric" data-exercise="filterGrade" value="${esc(form.filterGrade)}" placeholder="${esc(strings.exAny)}" style="min-width:60px"></label>
-      <label>${esc(strings.exTags)}<input type="text" data-exercise="filterTags" value="${esc(form.filterTags)}"></label>
+      <label>${esc(strings.exGrade)}<select data-exercise="filterGrade">${choices(
+    grades,
+    form.filterGrade,
+    (grade) => fill(strings.gradeN, { grade }),
+    strings.exAny
+  )}</select></label>
+      <label>${esc(strings.schoolType)}<select data-exercise="filterSchoolType">${choices(
+    schoolTypes,
+    form.filterSchoolType,
+    (key) => schoolTypeLabel2(key, view.labels),
+    strings.exAny
+  )}</select></label>
+      ${tagBoxes ? `<div class="toolbar"><strong>${esc(strings.exTags)}</strong> ${tagBoxes}</div>` : ""}
       <label>${esc(strings.language)}<select data-exercise="filterLang">${choices(
     langs,
     form.filterLang,
@@ -6556,7 +6585,7 @@ var EXERCISES_DE = {
   exSourceTasks: "Feste Aufgaben",
   exAny: "beliebig",
   exGrade: "Klasse",
-  exTags: "Themen (mit Komma getrennt)",
+  exTags: "Themen",
   exSets: "Nur aus diesen S\xE4tzen",
   exFilterHint: "Leer gelassene Felder schr\xE4nken nicht ein. Es kommen nur Aufgaben in Frage, die dem Kind zugewiesen sind.",
   exTasksCount: "%count% Aufgaben gew\xE4hlt",
@@ -6631,7 +6660,7 @@ var EXERCISES_EN = {
   exSourceTasks: "Fixed tasks",
   exAny: "any",
   exGrade: "Class",
-  exTags: "Topics (separated by commas)",
+  exTags: "Topics",
   exSets: "Only from these sets",
   exFilterHint: "Empty fields do not narrow anything. Only tasks assigned to the child qualify.",
   exTasksCount: "%count% tasks chosen",

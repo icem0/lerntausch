@@ -151,7 +151,7 @@ describe("the exercises page", () => {
     expect(renderExercisePage(view(editor.state))).toContain("Name der Übung");
     editor.input("name", field({}, "Deutsch"), true);
     editor.input("filterSubject", field({}, "german"), false);
-    editor.input("filterGrade", field({}, "3"), true);
+    editor.input("filterGrade", field({}, "3"), false);
     editor.input("count", field({}, "5"), true);
     editor.input("repeat", field({}, "again"), false);
     editor.input("retryMinutes", field({}, "60"), true);
@@ -165,6 +165,7 @@ describe("the exercises page", () => {
       task_ids: [],
       filter_subject: "german",
       filter_grade: 3,
+      filter_school_type: "",
       filter_tags: [],
       filter_set_ids: [],
       filter_lang: "",

@@ -18,7 +18,13 @@ import {
   latestRun,
   periodic,
 } from "./panel-exercises-model";
-import { fill, languageLabel, subjectLabel } from "./panel-labels";
+import {
+  fill,
+  languageLabel,
+  schoolTypeLabel,
+  subjectLabel,
+  topicLabel,
+} from "./panel-labels";
 import type { PanelStrings } from "./panel-strings";
 import type { PanelViewState } from "./panel-view";
 
@@ -47,6 +53,7 @@ function source(item: ExerciseItem, view: PanelViewState): string {
   const parts = [
     item.filterSubject ? subjectLabel(item.filterSubject, view.language, view.labels) : "",
     item.filterGrade ? `${strings.exGrade} ${item.filterGrade}` : "",
+    item.filterSchoolType ? schoolTypeLabel(item.filterSchoolType, view.labels) : "",
     item.filterTags.join(", "),
     sets.join(", "),
     item.filterLang ? languageLabel(item.filterLang, view.language) : "",
@@ -198,12 +205,27 @@ function unique(values: string[]): string[] {
 function filterFields(form: ExerciseForm, view: PanelViewState): string {
   const { strings, resolution } = view;
   const subjects = unique(resolution.tasks.map((task) => task.subject));
+  const grades = unique(
+    resolution.tasks
+      .map((task) => (typeof task.grade === "number" ? String(task.grade) : ""))
+  );
+  const schoolTypes = unique(resolution.tasks.map((task) => task.schoolType));
+  const tags: string[] = [];
+  for (const task of resolution.tasks) for (const tag of task.tags) tags.push(tag);
+  const tagList = unique(tags);
   const langs = unique(resolution.tasks.map((task) => task.lang));
   const sets = resolution.taskSets
     .map(
       (set) => `<label class="check"><input type="checkbox" data-exercise="filterSet" data-set="${esc(set.id)}"${
         form.filterSetIds.includes(set.id) ? " checked" : ""
       }> ${esc(set.name)}</label>`,
+    )
+    .join(" ");
+  const tagBoxes = tagList
+    .map(
+      (tag) => `<label class="check"><input type="checkbox" data-exercise="filterTag" data-tag="${esc(tag)}"${
+        form.filterTags.includes(tag) ? " checked" : ""
+      }> ${esc(topicLabel(tag, view.labels))}</label>`,
     )
     .join(" ");
   return `<div class="toolbar">
@@ -213,8 +235,21 @@ function filterFields(form: ExerciseForm, view: PanelViewState): string {
         (key) => subjectLabel(key, view.language, view.labels),
         strings.exAny,
       )}</select></label>
-      <label>${esc(strings.exGrade)}<input type="text" inputmode="numeric" data-exercise="filterGrade" value="${esc(form.filterGrade)}" placeholder="${esc(strings.exAny)}" style="min-width:60px"></label>
-      <label>${esc(strings.exTags)}<input type="text" data-exercise="filterTags" value="${esc(form.filterTags)}"></label>
+      <label>${esc(strings.exGrade)}<select data-exercise="filterGrade">${choices(
+        grades,
+        form.filterGrade,
+        (grade) => fill(strings.gradeN, { grade }),
+        strings.exAny,
+      )}</select></label>
+      <label>${esc(strings.schoolType)}<select data-exercise="filterSchoolType">${choices(
+        schoolTypes,
+        form.filterSchoolType,
+        (key) => schoolTypeLabel(key, view.labels),
+        strings.exAny,
+      )}</select></label>
+      ${tagBoxes
+        ? `<div class="toolbar"><strong>${esc(strings.exTags)}</strong> ${tagBoxes}</div>`
+        : ""}
       <label>${esc(strings.language)}<select data-exercise="filterLang">${choices(
         langs,
         form.filterLang,

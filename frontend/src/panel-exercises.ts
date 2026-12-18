@@ -32,7 +32,8 @@ export interface ExerciseForm {
   taskIds: string[];
   filterSubject: string;
   filterGrade: string;
-  filterTags: string;
+  filterSchoolType: string;
+  filterTags: string[];
   filterSetIds: string[];
   filterLang: string;
   count: string;
@@ -73,7 +74,8 @@ export function exerciseForm(item?: ExerciseItem): ExerciseForm {
     taskIds: item?.taskIds ?? [],
     filterSubject: item?.filterSubject ?? "",
     filterGrade: item?.filterGrade ?? "",
-    filterTags: (item?.filterTags ?? []).join(", "),
+    filterSchoolType: item?.filterSchoolType ?? "",
+    filterTags: item?.filterTags ?? [],
     filterSetIds: item?.filterSetIds ?? [],
     filterLang: item?.filterLang ?? "",
     count: String(item?.count ?? 10),
@@ -102,7 +104,8 @@ export function exerciseFields(form: ExerciseForm): Record<string, unknown> {
     task_ids: form.source === "tasks" ? form.taskIds : [],
     filter_subject: form.filterSubject,
     filter_grade: grade === "" ? null : whole(grade),
-    filter_tags: form.filterTags.split(",").map((one) => one.trim()).filter((one) => one !== ""),
+    filter_school_type: form.filterSchoolType.trim(),
+    filter_tags: form.filterTags.filter((one) => one !== ""),
     filter_set_ids: form.filterSetIds,
     filter_lang: form.filterLang,
     count: whole(form.count),
@@ -124,7 +127,7 @@ export interface ExerciseContext {
 }
 
 /** The fields that change the state while typed, without a render. */
-const TYPED = ["name", "filterGrade", "filterTags", "count", "retryMinutes", "periodDay", "periodTime"];
+const TYPED = ["name", "count", "retryMinutes", "periodDay", "periodTime"];
 
 /** The exercises page of one panel. */
 export class ExerciseEditor {
@@ -181,11 +184,12 @@ export class ExerciseEditor {
     if (typing) return;
     if (field === "task") this.patchForm({ taskIds: toggle(form.taskIds, target.dataset.task, checked) });
     else if (field === "filterSet") this.patchForm({ filterSetIds: toggle(form.filterSetIds, target.dataset.set, checked) });
+    else if (field === "filterTag") this.patchForm({ filterTags: toggle(form.filterTags, target.dataset.tag, checked) });
     else if (field === "enabled") this.patchForm({ enabled: checked });
     else if (field === "approval") this.patchForm({ requireApproval: value === "yes" });
     else if (field === "source") this.patchForm({ source: value === "tasks" ? "tasks" : "filter", set: "" });
     else if (field === "repeat") this.patchForm({ repeat: isRepeatMode(value) ? value : "once" });
-    else if (["filterSubject", "filterLang", "set", "periodWeekday"].includes(field)) {
+    else if (["filterSubject", "filterLang", "filterGrade", "filterSchoolType", "set", "periodWeekday"].includes(field)) {
       this.patchForm({ [field]: value } as Partial<ExerciseForm>);
     }
   }
