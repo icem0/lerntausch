@@ -1,6 +1,6 @@
 /**
  * The task exchange of the task page (AP81): export and import of
- * ``lerntausch.tasks`` documents (``docs/aufgaben_austausch.md``).
+ * ``lerntausch.tasks`` documents (``docs/task-format.md``).
  *
  * The parent exports every task of the entry as a JSON or CSV file, or pastes
  * (or picks) a document, **checks** it -- the backend validates the whole

@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/icem0/lerntausch/blob/main/docs/tasks.schema.json",
+  "title": "LernTausch task document (lerntausch.tasks, version 1)",
+  "description": "Structural schema only. LernTausch applies further rules on import (one unambiguous solution, answer not in question/id/image, ...); see docs/task-format.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "version", "notes"],
+  "properties": {
+    "format": {"const": "lerntausch.tasks"},
+    "version": {"const": 1},
+    "deck": {"type": "string", "maxLength": 200},
+    "notes": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1000,
+      "items": {
+        "oneOf": [
+          {"$ref": "#/$defs/number"},
+          {"$ref": "#/$defs/choice"},
+          {"$ref": "#/$defs/text"},
+          {"$ref": "#/$defs/cloze"}
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._:-]{0,79}$"},
+    "question": {"type": "string", "minLength": 1, "maxLength": 500},
+    "shortAnswer": {"type": "string", "minLength": 1, "maxLength": 50},
+    "grade": {"type": "integer", "minimum": 1, "maximum": 12},
+    "tags": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {"type": "string", "pattern": "^[\\w.-]{1,40}$"}
+    },
+    "subject": {"type": "string", "pattern": "^[a-z][a-z0-9_-]{0,39}$"},
+    "lang": {"type": "string", "pattern": "^[a-z]{2,3}$"},
+    "image": {
+      "type": "string",
+      "description": "/local/<file>, /lerntausch/media/<file>, an https URL or a data:image/(png|jpeg|webp|gif);base64 URL (max. 2 MB decoded).",
+      "pattern": "^(/(local|lerntausch/media)/[A-Za-z0-9_./-]{1,200}\\.(png|jpe?g|webp|gif|svg)|https://[^\\s\"'<>]{4,500}|data:image/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=\\s]+)$"
+    },
+    "number": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "question", "answer"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "type": {"const": "number"},
+        "question": {"$ref": "#/$defs/question"},
+        "answer": {"type": "number"},
+        "grade": {"$ref": "#/$defs/grade"},
+        "tags": {"$ref": "#/$defs/tags"},
+        "subject": {"$ref": "#/$defs/subject"},
+        "lang": {"$ref": "#/$defs/lang"},
+        "image": {"$ref": "#/$defs/image"}
+      }
+    },
+    "choice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "question", "options", "correct"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "type": {"const": "choice"},
+        "question": {"$ref": "#/$defs/question"},
+        "options": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 8,
+          "items": {"type": "string", "minLength": 1, "maxLength": 200}
+        },
+        "correct": {
+          "description": "Index (from 0) or exact text of the one correct option.",
+          "oneOf": [{"type": "integer", "minimum": 0, "maximum": 7}, {"type": "string"}]
+        },
+        "grade": {"$ref": "#/$defs/grade"},
+        "tags": {"$ref": "#/$defs/tags"},
+        "subject": {"$ref": "#/$defs/subject"},
+        "lang": {"$ref": "#/$defs/lang"},
+        "image": {"$ref": "#/$defs/image"}
+      }
+    },
+    "text": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "question", "answers"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "type": {"const": "text"},
+        "question": {"$ref": "#/$defs/question"},
+        "answers": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/shortAnswer"}},
+        "grade": {"$ref": "#/$defs/grade"},
+        "tags": {"$ref": "#/$defs/tags"},
+        "subject": {"$ref": "#/$defs/subject"},
+        "lang": {"$ref": "#/$defs/lang"},
+        "image": {"$ref": "#/$defs/image"}
+      }
+    },
+    "cloze": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "text"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "type": {"const": "cloze"},
+        "text": {"$ref": "#/$defs/question"},
+        "grade": {"$ref": "#/$defs/grade"},
+        "tags": {"$ref": "#/$defs/tags"},
+        "subject": {"$ref": "#/$defs/subject"},
+        "lang": {"$ref": "#/$defs/lang"},
+        "image": {"$ref": "#/$defs/image"}
+      }
+    }
+  }
+}
