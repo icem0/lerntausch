@@ -1707,6 +1707,11 @@ function answerText(given, options2) {
   if (given === null || given === void 0) return "";
   return String(given);
 }
+function taskImage(value) {
+  if (typeof value !== "string") return void 0;
+  const text6 = value.trim();
+  return /^(\/(?!\/)|https:\/\/)/.test(text6) ? text6 : void 0;
+}
 function clamp01(value) {
   if (!Number.isFinite(value)) return 0;
   return Math.max(0, Math.min(1, value));
@@ -4397,6 +4402,18 @@ var PANEL_STYLE = `
   .task-exchange { display: flex; flex-direction: column; gap: var(--lt-gap-small); }
   .task-sets { display: flex; flex-direction: column; gap: var(--lt-gap-small); }
 
+  /* The preview of a task: the card as the child sees it, with the title above it. */
+  .task-preview { display: flex; flex-direction: column; gap: var(--lt-gap-small); margin-bottom: var(--lt-gap-small); }
+  .preview-head { display: flex; justify-content: space-between; align-items: center; }
+  .preview-parent-title { font-weight: 600; }
+  .preview-card { max-width: 420px; padding: 16px; border-radius: 12px; border: 1px solid var(--divider-color, #ddd); display: flex; flex-direction: column; gap: 10px; }
+  .preview-image { max-width: 100%; border-radius: 8px; }
+  .preview-question { font-size: 1.2em; font-weight: 600; }
+  .preview-solution { color: var(--secondary-text-color, #666); font-style: italic; }
+  .preview-answer { display: flex; gap: 8px; }
+  .preview-answer input { flex: 1; min-width: 0; }
+  .preview-tip { align-self: flex-start; }
+
   /* The form that is being filled in: the card says "you are editing this". */
   .set-editor { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border: 1.5px solid var(--lt-primary); border-radius: var(--lt-radius); background: var(--lt-surface-alt); }
   .set-editor h3 { color: var(--lt-text); }
@@ -5541,6 +5558,30 @@ function renderSetChips(view, task) {
   }).join("");
 }
 
+// src/panel-task-preview.ts
+function renderTaskPreview(task, strings) {
+  const image = taskImage(task.image);
+  const title = task.title ? `<div class="preview-parent-title">${escapeHtml(strings.title)}: ${escapeHtml(task.title)}</div>` : "";
+  return `<section class="task-preview" aria-label="${escapeHtml(strings.preview)}">
+      <div class="preview-head">
+        <span class="muted small">${escapeHtml(strings.preview)}</span>
+        <button class="plain small" data-action="task-preview-close">${escapeHtml(strings.previewClose)}</button>
+      </div>
+      <p class="muted small">${escapeHtml(strings.previewHint)}</p>
+      ${title}
+      <div class="preview-card">
+        ${image ? `<img class="preview-image" src="${escapeHtml(image)}" alt="">` : ""}
+        <div class="preview-question">${escapeHtml(task.question || task.title || task.id)}</div>
+        ${task.solutionHint ? `<div class="preview-solution">${escapeHtml(task.solutionHint)}</div>` : ""}
+        <div class="preview-answer">
+          <input disabled aria-label="${escapeHtml(strings.previewAnswer)}" placeholder="${escapeHtml(strings.previewAnswer)}">
+          <button disabled>${escapeHtml(strings.preview)}</button>
+        </div>
+        ${task.tip ? `<button class="preview-tip" disabled>\u{1F4A1} ${escapeHtml(strings.tip)}</button>` : ""}
+      </div>
+    </section>`;
+}
+
 // src/panel-tasks-view.ts
 function option2(value, label, selected) {
   const mark2 = value === selected ? " selected" : "";
@@ -5619,13 +5660,16 @@ function renderTaskResults(view) {
         <td>${task.privileges.length ? task.privileges.map((name) => `<span class="chip">${escapeHtml(name)}</span>`).join("") : `<span class="muted">${escapeHtml(strings.notUsed)}</span>`}</td>
         <td>${renderSetChips(view, task)}</td>
         <td>${imageCell(task.id, task.image, strings)}</td>
-        <td><button class="plain small" data-action="m-delete" data-task="${escapeHtml(task.id)}"
+        <td><button class="plain small" data-action="task-preview" data-task="${escapeHtml(task.id)}">${escapeHtml(strings.preview)}</button>
+          <button class="plain small" data-action="m-delete" data-task="${escapeHtml(task.id)}"
           aria-label="${escapeHtml(`${strings.delete}: ${task.question || task.id}`)}">${escapeHtml(strings.delete)}</button></td>
       </tr>`
     ).join("")
   ).join("");
   const imageError = view.imageError ? `<pre class="error" role="alert">${escapeHtml(view.imageError)}</pre>` : "";
-  return `${imageError}<div class="pager"><span class="muted">${escapeHtml(summary)}</span>${reset}</div>
+  const previewed = view.preview ? tasks.find((task) => task.id === view.preview) : void 0;
+  const preview = previewed ? renderTaskPreview(previewed, strings) : "";
+  return `${imageError}${preview}<div class="pager"><span class="muted">${escapeHtml(summary)}</span>${reset}</div>
     ${renderSelectionBar(view, page)}
     <div class="scroll"><table>
       <thead><tr>
@@ -7017,6 +7061,10 @@ var TASK_TOOLS_DE = {
   tagNewName: "Neuer Name",
   tagMergeInto: "Zusammenf\xFChren mit Tag",
   tagApply: "\xDCbernehmen",
+  preview: "Vorschau",
+  previewHint: "So sieht das Kind die Aufgabe auf der Kinderkarte. Nichts wird gespeichert.",
+  previewAnswer: "Antwort des Kindes",
+  previewClose: "Schlie\xDFen",
   tagInvalid: "Ein Tag besteht aus Buchstaben, Ziffern und _ . - (ohne Leerzeichen, h\xF6chstens 40 Zeichen).",
   tagDeleteConfirm: "Tag \u201E%tag%\u201C von %count% Aufgaben entfernen?",
   tagRenamed: "Tag \u201E%tag%\u201C hei\xDFt jetzt \u201E%target%\u201C.",
@@ -7062,6 +7110,10 @@ var TASK_TOOLS_EN = {
   tagNewName: "New name",
   tagMergeInto: "Merge into tag",
   tagApply: "Apply",
+  preview: "Preview",
+  previewHint: "This is how the child sees the task on the child card. Nothing is saved.",
+  previewAnswer: "The child's answer",
+  previewClose: "Close",
   tagInvalid: "A tag has letters, digits and _ . - only (no spaces, at most 40 characters).",
   tagDeleteConfirm: 'Remove the tag "%tag%" from %count% tasks?',
   tagRenamed: 'The tag "%tag%" is now "%target%".',
@@ -7699,6 +7751,7 @@ var LernTauschPanel = class extends i4 {
       aiEntities: aiTaskEntities(this._hass),
       imageError: this._imageError,
       manage: this._manager.state,
+      preview: this._previewTask,
       rewards: this._rewards.state,
       exercises: this._exercises.state,
       assignments: this._assignments.state,
@@ -7818,6 +7871,12 @@ var LernTauschPanel = class extends i4 {
     else if (action === "filter-child") {
       this._taskQuery = __spreadProps(__spreadValues({}, this._taskQuery), { child: (_a6 = element == null ? void 0 : element.dataset.child) != null ? _a6 : "", page: 1 });
       this._render();
+    } else if (action === "task-preview") {
+      this._previewTask = (element == null ? void 0 : element.dataset.task) || void 0;
+      this._renderResults();
+    } else if (action === "task-preview-close") {
+      this._previewTask = void 0;
+      this._renderResults();
     } else if (action === "image-remove") void this._setImage((_b2 = element == null ? void 0 : element.dataset.task) != null ? _b2 : "", null);
     else if (action === "tab" && isPanelTab(element == null ? void 0 : element.dataset.tab)) this._showTab(element.dataset.tab);
     else if (action === "page") {
