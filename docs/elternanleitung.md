@@ -376,8 +376,9 @@ alle Kinder des Eintrags. Sie zeigt
   dem Zeitpunkt und dem Hinweis, **was die Freigabe auslöst** (den Namen der
   Belohnung),
 - **alle Kinder** mit Level, Punkten, Serie, dem Stand der Übung, den Tasks
-  der Woche und zwei schnellen Aktionen: *Nächste Aufgabe starten* (aus der laufenden Übung des Kindes) und (über die
-  Entitäten) *Sperre zurücksetzen*.
+  der Woche und dem Knopf *Übungen verwalten*, der ins Panel auf die Seite „Übungen“ führt.
+  Aufgaben stellst du nicht einzeln: das Kind bekommt sie automatisch aus der Übung,
+  die ihm per Zuteilung zugewiesen ist.
 
 Bei jeder wartenden Antwort stehen zwei Knöpfe:
 

@@ -42,7 +42,7 @@ export interface DashboardStrings {
   schoolType: string;
   // The task.
   noChallenge: string;
-  offer: string;
+  manageExercises: string;
   answer: string;
   submit: string;
   correct: string;
@@ -119,7 +119,7 @@ const DE: DashboardStrings = {
   class: "Klasse",
   schoolType: "Schulart",
   noChallenge: "Keine offene Aufgabe.",
-  offer: "Nächste Aufgabe starten",
+  manageExercises: "Übungen verwalten",
   answer: "Deine Antwort",
   submit: "Antwort senden",
   correct: "Richtig!",
@@ -178,7 +178,7 @@ const EN: DashboardStrings = {
   class: "Class",
   schoolType: "School type",
   noChallenge: "No open challenge.",
-  offer: "Start next task",
+  manageExercises: "Manage exercises",
   answer: "Your answer",
   submit: "Send answer",
   correct: "Correct!",
@@ -272,7 +272,7 @@ export const STRING_NAMES: Record<keyof DashboardStrings, string> = {
   class: "class",
   schoolType: "school_type",
   noChallenge: "no_challenge",
-  offer: "offer",
+  manageExercises: "manage_exercises",
   answer: "answer",
   submit: "submit",
   correct: "correct",

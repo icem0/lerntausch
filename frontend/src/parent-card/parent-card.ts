@@ -25,6 +25,7 @@ import { css, html, nothing, type TemplateResult } from "lit";
 
 import type { CardConfig } from "../card-model";
 import { subjectLabel } from "../card-subject";
+import { navigate } from "../panel-nav";
 import { parentCardForm } from "../dashboard/dashboard-config";
 import { LernTauschElement, type DashboardApproval } from "../ui/base-element";
 import { base, tokens } from "../ui/theme";
@@ -374,6 +375,11 @@ export class LernTauschParentCard extends LernTauschElement {
     return html`
       <div class="children">
         ${view.children.map((child) => this._renderChild(child))}
+        <div class="actions">
+          <button class="secondary" @click=${() => this._openExercises()}>
+            ${this.text.strings.manageExercises}
+          </button>
+        </div>
       </div>
     `;
   }
@@ -425,16 +431,6 @@ export class LernTauschParentCard extends LernTauschElement {
               </div>
             `
           : nothing}
-        <div class="actions">
-          <button
-            class="secondary"
-            ?disabled=${this._busy || ["offered", "answered", "awaiting_approval"].includes(child.phase)}
-            title=${child.exercise ? `${strings.offer}: ${child.exercise.name}` : strings.offer}
-            @click=${() => this._offer(child.childId)}
-          >
-            ${strings.offer}
-          </button>
-        </div>
       </div>
     `;
   }
@@ -483,12 +479,9 @@ export class LernTauschParentCard extends LernTauschElement {
     });
   }
 
-  /** Offer a child a fresh task. */
-  private async _offer(childId: string): Promise<void> {
-    if (!childId) return;
-    await this.run(async () => {
-      await this.call({ type: "lerntausch/offer_challenge", child_id: childId });
-    });
+  /** Open the exercises page of the panel. */
+  private _openExercises(): void {
+    navigate("/lerntausch#exercises");
   }
 }
 
