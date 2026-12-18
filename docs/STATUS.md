@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `0.22.3`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `0.22.4`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,6 +22,7 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
+- v0.22.4: **Clearer button wording.** The parent card's "Offer a challenge" is now "Start next task" (disabled while a task is open).
 - v0.22.3: **Documentation.** README rewritten in English with a clear description and
   install steps; new task format reference `docs/task-format.md` with a JSON Schema
   (`docs/tasks.schema.json`) and a complete example (`docs/beispiele/tasks-complete.json`);

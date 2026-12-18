@@ -376,7 +376,7 @@ alle Kinder des Eintrags. Sie zeigt
   dem Zeitpunkt und dem Hinweis, **was die Freigabe auslöst** (den Namen der
   Belohnung),
 - **alle Kinder** mit Level, Punkten, Serie, dem Stand der Übung, den Tasks
-  der Woche und zwei schnellen Aktionen: *Aufgabe stellen* und (über die
+  der Woche und zwei schnellen Aktionen: *Nächste Aufgabe starten* (aus der laufenden Übung des Kindes) und (über die
   Entitäten) *Sperre zurücksetzen*.
 
 Bei jeder wartenden Antwort stehen zwei Knöpfe:
@@ -442,7 +442,7 @@ die in Home Assistant eingestellt ist (Deutsch oder Englisch).
 
 | Aktion | Wo | Wofür |
 |--------|-----|--------|
-| **Herausforderung anbieten** | Aktionen → LernTausch | Eine Aufgabe stellen, auch wenn das Kind sie sich selbst holen kann. |
+| **Nächste Aufgabe starten** | Aktionen → LernTausch | Die nächste Aufgabe der laufenden Übung starten, auch wenn das Kind sie sich selbst holen kann. |
 | **Prämie anfordern** | Aktionen → LernTausch | Eine Prämie anfordern: das Kind bekommt die Aufgabe des Privilegs (siehe unten). |
 | **Klassenstufe setzen** | Aktionen → LernTausch | Die Klasse korrigieren, wenn dein Kind den Jahrgang gewechselt hat. |
 | **Sperre zurücksetzen** | Aktionen → LernTausch | Eine Sperre aufheben. |

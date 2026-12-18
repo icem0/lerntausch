@@ -4,7 +4,7 @@
 |-------|-------|
 | [`tasks-complete.json`](tasks-complete.json) | Vollständiges Beispiel mit allen Notiztypen und allen optionalen Feldern. |
 | [`aufgaben.json`](aufgaben.json), [`aufgaben.csv`](aufgaben.csv) | Aufgaben zum Importieren (Format `lerntausch.tasks`, siehe [`../task-format.md`](../task-format.md)). |
-| [`dashboard-eltern.yaml`](dashboard-eltern.yaml) | Eltern-Dashboard: die Elternkarte (offene Freigaben und der Stand aller Kinder), eine Kachel mit Fortschritt je Kind, Klasse und „Aufgabe stellen“. |
+| [`dashboard-eltern.yaml`](dashboard-eltern.yaml) | Eltern-Dashboard: die Elternkarte (offene Freigaben und der Stand aller Kinder), eine Kachel mit Fortschritt je Kind, Klasse und „Nächste Aufgabe starten“. |
 | [`dashboard-kind.yaml`](dashboard-kind.yaml) | Dashboard für ein Kind, z. B. auf einem Tablet: die Kinderkarte mit Level, Punkten, Serie und der offenen Aufgabe. |
 | [`dashboard-mushroom.yaml`](dashboard-mushroom.yaml) | Der Fortschritt in einer Mushroom-Vorlagenkarte (Mushroom aus dem Marketplace nötig). |
 

@@ -52,10 +52,10 @@ function hassWith(options: Record<string, string>): Hass {
 
 describe("the texts of the dashboard (AP89)", () => {
   it("falls back to the built-in trees", () => {
-    expect(textFor("de").strings.offer).toBe("Aufgabe stellen");
-    expect(textFor("en").strings.offer).toBe("Offer a challenge");
+    expect(textFor("de").strings.offer).toBe("Nächste Aufgabe starten");
+    expect(textFor("en").strings.offer).toBe("Start next task");
     // A language the fallback does not know answers in English.
-    expect(textFor("fr").strings.offer).toBe("Offer a challenge");
+    expect(textFor("fr").strings.offer).toBe("Start next task");
   });
 
   it("lets the strings of Home Assistant win", () => {
@@ -94,7 +94,7 @@ describe("the texts of the dashboard (AP89)", () => {
     };
     const overrides = await loadDashboardText(hass);
     expect(overrides.strings?.offer).toBeUndefined();
-    expect(textFor("en", overrides).strings.offer).toBe("Offer a challenge");
+    expect(textFor("en", overrides).strings.offer).toBe("Start next task");
   });
 
   it("keeps the fallback without the API of Home Assistant", async () => {

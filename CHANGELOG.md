@@ -8,6 +8,16 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
 
 ## [Unreleased]
 
+## [0.22.4] - 2026-12-18
+
+### Changed
+
+- **The parent card's "Aufgabe stellen" / "Offer a challenge" button is now
+  "Nächste Aufgabe starten" / "Start next task".** It starts the next task from
+  the child's running exercise (it never handed out a single free-standing task).
+  It is disabled while a task is already open or waits for approval. The button
+  entity, the action and the child's notification use the same words.
+
 ## [0.22.3] - 2026-12-18
 
 ### Documentation

@@ -718,7 +718,7 @@ def test_the_child_note_follows_the_german_setting() -> None:
     """With Home Assistant set to German the child reads German."""
     payload = _pushed_in("de")[-1]
     expect(payload["title"] == "Ada: keine Aufgabe offen", f"German title: {payload['title']}")
-    expect("Herausforderung anbieten" in str(payload["message"]), "names the German button")
+    expect("Nächste Aufgabe starten" in str(payload["message"]), "names the German button")
     expect("press" not in str(payload["message"]), "and no English is left")
 
 
@@ -726,7 +726,7 @@ def test_the_child_note_stays_english_for_english() -> None:
     """English stays as it was."""
     payload = _pushed_in("en")[-1]
     expect(payload["title"] == "Ada: no challenge open", f"English title: {payload['title']}")
-    expect("press the offer button" in str(payload["message"]), "the English text")
+    expect("press “Start next task”" in str(payload["message"]), "the English text")
 
 
 def test_a_regional_code_uses_its_language_and_an_unknown_one_english() -> None:

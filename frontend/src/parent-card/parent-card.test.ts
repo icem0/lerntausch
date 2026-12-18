@@ -179,7 +179,7 @@ describe("the card of the parent (AP91)", () => {
     document.body.appendChild(card);
     card.setConfig({});
     const { hass } = hassWithRefusedOffer(
-      parentDocument(),
+      parentDocument({ children: [{ child_id: "ada", name: "Ada", phase: "idle" }] }),
       "offer_challenge: child 'ada' produced no new challenge",
     );
     card.hass = hass;
@@ -187,7 +187,7 @@ describe("the card of the parent (AP91)", () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     await card.updateComplete;
     const buttons = card.shadowRoot?.querySelectorAll<HTMLButtonElement>("button") || [];
-    const offer = Array.from(buttons).find((one) => one.textContent?.includes("Aufgabe stellen"));
+    const offer = Array.from(buttons).find((one) => one.textContent?.includes("Nächste Aufgabe starten"));
     expect(offer).toBeTruthy();
     offer?.click();
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -195,5 +195,14 @@ describe("the card of the parent (AP91)", () => {
     const markup = text(card.shadowRoot?.innerHTML || "");
     expect(markup).toContain("offer_challenge: child 'ada' produced no new challenge");
     expect(markup).not.toContain("[object Object]");
+  });
+
+  it("keeps the start button off while a task is open", async () => {
+    const { card } = await render(parentDocument());
+    const buttons = card.shadowRoot?.querySelectorAll<HTMLButtonElement>("button") || [];
+    const offer = Array.from(buttons).find((one) =>
+      one.textContent?.includes("Nächste Aufgabe starten"),
+    );
+    expect(offer?.disabled).toBe(true);
   });
 });

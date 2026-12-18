@@ -51,8 +51,8 @@ views:
           - entity: number.lerntausch_anna_klassenstufe
             name: Anna – Klasse
           - entity: button.lerntausch_anna_herausforderung_anbieten
-            name: Anna – Aufgabe stellen
+            name: Anna – Nächste Aufgabe starten
           - entity: number.lerntausch_ben_klassenstufe
             name: Ben – Klasse
           - entity: button.lerntausch_ben_herausforderung_anbieten
-            name: Ben – Aufgabe stellen
+            name: Ben – Nächste Aufgabe starten
