@@ -37,7 +37,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from .const import DOMAIN, NOTIFY_SERVICE_KEY, NOTIFY_TARGET_NONE
+from .const import DOMAIN, NOTIFY_SERVICE_KEY, NOTIFY_TARGET_NONE, SHARED_NOTIFY_SERVICES
 from .content_store import subentries_of
 from .logic import CHILD_SUBENTRY_TYPE
 
@@ -55,14 +55,6 @@ __all__ = [
     "parent_targets_of_entry",
     "without_notify_service",
 ]
-
-#: The notify services whose store **every** account may read: core shows the
-#: notes of ``persistent_notification`` in the sidebar of every account
-#: (``persistent_notification/subscribe`` has no admin gate). A child's note
-#: would be the sibling's leak there again -- the note names the child, the due
-#: window and the attempts -- so it may not be the target of a child
-#: (AP35/F7/F8).
-SHARED_NOTIFY_SERVICES: frozenset[str] = frozenset({"persistent_notification"})
 
 
 def notify_service_name(value: object) -> str | None:

@@ -25,7 +25,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
-from .const import MIN_GRADE, STORAGE_VERSION
+from .const import MIN_GRADE, NOTIFY_SERVICE_KEY, NOTIFY_TARGET_NONE, STORAGE_VERSION
 from .content_store import subentries_of
 from .flow_parent_accounts import child_account_ids
 from .logic import (
@@ -109,20 +109,29 @@ def configured_children(
     """
     Return the children an entry's ``child`` subentries declare, or ``None``.
 
-    ``None`` means the entry has **no** child subentries at all -- the AP07/AP14
-    shape, where ``entry.data`` stays authoritative -- so seeding old entries keeps
-    working. Otherwise every subentry is read through core's public ``ConfigSubentry``
-    attributes (``unique_id`` plus ``data``) and handed to the logic layer together
-    with ``state``, which only contributes the runtime data of a still-configured
-    child (its lockout, the privileges the workflow unlocked).
+    ``None`` means the entry has no child subentries (AP07/AP14 shape), where
+    ``entry.data`` stays authoritative. Otherwise the subentries are handed to
+    the logic layer together with ``state``, which contributes the runtime data
+    (lockout, unlocked privileges) of a still-configured child.
 
-    The notify target of a child (``notify_service``, AP35/F8) is stripped before
-    the data reaches the logic layer: the model knows the person's data only and
-    refuses every other key.
+    A notify target may belong to exactly one child (AP35/F8): a service shared
+    by several children would let one device read a sibling's notes. A duplicate
+    target is refused before the target is stripped away.
     """
     subentries = subentries_of(entry, CHILD_SUBENTRY_TYPE)
     if not subentries:
         return None
+    targets: dict[str, str] = {}
+    for subentry in subentries:
+        target = subentry.data.get(NOTIFY_SERVICE_KEY)
+        if not isinstance(target, str) or not target.strip() or target == NOTIFY_TARGET_NONE:
+            continue
+        if target in targets:
+            raise ValueError(
+                f"child subentry: notify target {target!r} already used by "
+                f"child {targets[target]!r}"
+            )
+        targets[target] = str(subentry.unique_id)
     pairs = tuple(
         (subentry.unique_id, without_notify_service(subentry.data))
         for subentry in subentries

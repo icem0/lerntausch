@@ -8,7 +8,20 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
 
 ## [Unreleased]
 
-## [0.31.0] - 2026-12-18
+## [0.32.0] - 2026-12-18
+
+### Behoben
+
+- **Benachrichtigungen bleiben bei der richtigen Person.** Ein Elternteil konnte
+  `persistent_notification` als eigenes Ziel eintragen -- und Core zeigt den
+  generischen Hinweis in der Seitenleiste **jedem** Konto, auch der Nachbarin,
+  die in LernTausch gar nicht registriert ist. Der Eltern-Pfad blockiert jetzt
+  geteilte Dienste (`persistent_notification`, `send_message`) wie schon der
+  Kind-Pfad (`logic/parents.py::parent_receives_notes`).
+- **Ein Notify-Ziel gehört nur noch einem Kind.** Trug dasselbe Ziel mehrere
+  Kinder, sah ein Gerät die Meldungen aller Kinder ohne offene Aufgabe. Der
+  Eintrag lädt jetzt nicht mehr, wenn ein Ziel doppelt vergeben ist
+  (`coordinator_config.py::configured_children` lehnt ein Duplikat ab).
 
 ### Behoben
 
