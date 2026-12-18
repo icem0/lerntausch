@@ -41,7 +41,7 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
   still read (`CSV_LEGACY_COLUMNS`). The class of a child that names none stays
   out of the document, as it is derived.
 
-## [0.29.0] - 2026-12-18
+## [0.30.0] - 2026-12-18
 
 ### Behoben
 

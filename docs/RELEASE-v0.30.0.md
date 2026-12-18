@@ -1,4 +1,4 @@
-# Release v0.29.0 — Zurücksetzen der Werte: Name-Bestätigung robust gegen unsichtbare Zeichen
+# Release v0.30.0 — Zurücksetzen der Werte: Name-Bestätigung robust gegen unsichtbare Zeichen
 
 ## Was sich ändert
 
@@ -13,7 +13,7 @@
 ## Update
 
 Update über den Marketplace, Home Assistant neu starten und den Browser neu laden.
-**v0.29.0** muss oben neben „LernTausch" im Panel stehen.
+**v0.30.0** muss oben neben „LernTausch" im Panel stehen.
 
 ## Getestet
 
