@@ -37,7 +37,9 @@ from .flow_selectors import (
     child_schema,
 )
 from .logic import (
+    BIRTH_YEAR_KEY,
     CHILD_SUBENTRY_TYPE,
+    GRADE_KEY,
     HA_USER_ID_KEY,
     NAME_KEY,
     child_from_subentry,
@@ -63,10 +65,13 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
 
     The form carries the **person's** data only: the Home Assistant
     **account** (a dropdown of the accounts this Home Assistant knows, labelled
-    with their names), the **birth year** and the **school type**. The **class**
-    is derived from the birth year, the **name** comes with the account and the
-    **child id** is derived from that name -- so no id and no name are ever
-    typed.
+    with their names), the **class** and its **birth year** and the **school
+    type**. The class a parent types is the class of the current school year;
+    the integration counts it up every 1 September (``logic/school.py``), so a
+    child who changes school or started school unusually early gets the class
+    the parent says and not one that was calculated. The **name** comes with
+    the account and the **child id** is derived from that name -- so no id and
+    no name are ever typed.
 
     An account that is not on the list may still be typed in (``custom_value``),
     so a newly created account can be linked right away; such an account has no
@@ -103,6 +108,10 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
 
         try:
             submitted = child_data_from_form(user_input)
+            if submitted.get(GRADE_KEY) is None and submitted.get(BIRTH_YEAR_KEY) is None:
+                # Enrolling a child needs to say what class they are in: either
+                # directly, or by the birth year the class is derived from.
+                raise ValueError("class: a class or a birth year is required")
             account_id = str(submitted.get(HA_USER_ID_KEY) or "")
             if not account_id:
                 raise ValueError("ha_user_id: an account is required")
@@ -121,10 +130,10 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
                 raise ValueError(problem)
             data = normalise_child_data({**person, NAME_KEY: name})
             child_id = child_id_for(None, name)
-            # The class follows from the birth year, so a birth year that would
-            # place the child outside the classes is refused here -- with a
-            # message the user can act on -- and never reaches a subentry the
-            # coordinator could not derive a class from.
+            # The class is read the way the coordinator reads it, so a class
+            # outside 1..12 or a birth year that would name no class is refused
+            # here with a message the user can act on -- and never reaches a
+            # subentry the coordinator could not class.
             child_from_subentry(child_id, data)
         except ValueError as err:
             return self.async_show_form(

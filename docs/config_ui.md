@@ -269,11 +269,13 @@ Config entry  (device, title = "LernTausch", unique_id per group)
 │                 history_max_days, notification_service, notification_importance,
 │                 persistent_parent_notifications, grade bounds, color_palette
 ├── subentries
-│   ├── child     unique_id = child_id; data: name, ha_user_id, birth_year,
-│                 school_type, notify_service   (the class is derived from the
-│                 birth year, the privileges are runtime data, the PIN is gone
-│                 -- Q13; notify_service names the device the child's own
-│                 notes go to -- AP35/F8)
+│   ├── child     unique_id = child_id; data: name, ha_user_id, grade,
+│                 grade_school_year, birth_year, school_type, notify_service
+│                 (since v0.27.0 the class is config with the school year it
+│                 was set for, its anchor, and counts up every 1 September;
+│                 the birth year stays as the fallback -- Q13; the privileges
+│                 are runtime data, the PIN is gone; notify_service names the
+│                 device the child's own notes go to -- AP35/F8)
 │   ├── task      unique_id = task_id; data: kind, payload{}   (payload holds the answer)
 │   └── rule      unique_id = rule_id; data: privilege, task_ids[], max_attempts,
 │                 expiry_minutes, lockout_minutes

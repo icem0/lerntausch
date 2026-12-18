@@ -64,12 +64,13 @@ from custom_components.lerntausch.flow_selectors import (
     task_schema,
 )
 from custom_components.lerntausch.logic import (
+    MAX_GRADE,
     MIN_BIRTH_YEAR,
     MIN_EXPIRY_MINUTES,
+    MIN_GRADE,
     MIN_LOCKOUT_MINUTES,
     MIN_MAX_ATTEMPTS,
     REQUIRE_APPROVAL_KEY,
-    school_year_start,
 )
 
 
@@ -216,12 +217,22 @@ def test_the_birth_year_is_a_number_field_with_its_bounds() -> None:
     expect(field.config["min"] == MIN_BIRTH_YEAR, "the oldest year is the logic bound")
     expect(field.config["max"] == youngest, "the youngest year is the dynamic bound")
     expect(
-        youngest == school_year_start(date.today()) - 6,
-        "the youngest child that can be in class 1 sets the bound",
+        youngest == date.today().year,
+        "since v0.27.0 the class has its own field, so the bound says nothing "
+        "about the class: a birth year in the future is none",
     )
+    expect(oldest == MIN_BIRTH_YEAR, "the oldest year is the logic bound")
+
+
+def test_the_class_is_a_number_field_of_the_school() -> None:
+    """The class is a number field of the classes 1..12 (v0.27.0)."""
+    field = _field_of(child_schema(), "grade")
+    expect(isinstance(field, selector.NumberSelector), "the class is a number selector")
+    expect(field.config["min"] == MIN_GRADE, "the lowest class is the logic bound")
+    expect(field.config["max"] == MAX_GRADE, "the highest class is the logic bound")
     expect(
-        youngest == date.today().year - 6 or youngest == date.today().year - 7,
-        "the bound follows the current year",
+        field.config["mode"] == selector.NumberSelectorMode.BOX,
+        "the class is a box, so the parent types a number",
     )
 
 

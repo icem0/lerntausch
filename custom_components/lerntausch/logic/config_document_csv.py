@@ -13,13 +13,17 @@ The columns that do not belong to a row's kind stay empty; an empty cell means
 
 The header row is::
 
-    record,id,name,ha_user_id,birth_year,school_type,allowed_task_ids,allowed_topics,blocked_task_ids,blocked_topics,kind,payload,privilege,task_ids,max_attempts,expiry_minutes,lockout_minutes,require_approval
+    record,id,name,ha_user_id,grade,grade_school_year,birth_year,school_type,allowed_task_ids,allowed_topics,blocked_task_ids,blocked_topics,kind,payload,privilege,task_ids,max_attempts,expiry_minutes,lockout_minutes,require_approval
 
 One example row per kind::
 
-    child,anna,Anna,u-anna,2015,gymnasium,["math-7-4"],[],[],[],,,,,
-    task,math-7-4,,,,,,,math,"{""question"": ""7 + 4 = ?"", ""target"": 11}",,,,,,
-    rule,garden,,,,,,,,,garden,"[""math-7-4""]",3,45,20,true
+    child,anna,Anna,u-anna,4,2026,2015,gymnasium,"[""math-7-4""]",[],[],[],,,,,,,,
+    task,math-7-4,,,,,,,,,,,math,"{""question"": ""7 + 4 = ?"", ""target"": 11}",,,,,,
+    rule,garden,,,,,,,,,,,garden,"[""math-7-4""]",3,45,20,true,,
+
+Since v0.27.0 the **class** is config and travels with its **anchor school year**
+in the two columns right after the account; the header of an older document
+(:data:`CSV_LEGACY_COLUMNS`) is still read and derives the class again.
 
 The structured cells -- the four filter lists, the task payload and the task ids
 of a rule -- hold **JSON**: a list is a JSON array, the payload a JSON object.
@@ -54,6 +58,8 @@ from .config_document import (
     FORMAT_CSV,
     FORMAT_JSON,
     FORMAT_KEY,
+    GRADE_KEY,
+    GRADE_SCHOOL_YEAR_KEY,
     HA_USER_ID_KEY,
     KIND_KEY,
     LOCKOUT_MINUTES_KEY,
@@ -79,6 +85,7 @@ if TYPE_CHECKING:
 
 __all__ = [
     "CSV_COLUMNS",
+    "CSV_LEGACY_COLUMNS",
     "document_from_csv",
     "document_from_text",
     "document_to_csv",
@@ -90,6 +97,8 @@ CSV_COLUMNS: tuple[str, ...] = (
     "id",
     NAME_KEY,
     HA_USER_ID_KEY,
+    GRADE_KEY,
+    GRADE_SCHOOL_YEAR_KEY,
     BIRTH_YEAR_KEY,
     SCHOOL_TYPE_KEY,
     ALLOWED_TASK_IDS_KEY,
@@ -104,6 +113,11 @@ CSV_COLUMNS: tuple[str, ...] = (
     EXPIRY_MINUTES_KEY,
     LOCKOUT_MINUTES_KEY,
     REQUIRE_APPROVAL_KEY,
+)
+#: The header of a document written before v0.27.0: the same columns without
+#: the two class columns. Such a file is still read and derives the class.
+CSV_LEGACY_COLUMNS: tuple[str, ...] = tuple(
+    column for column in CSV_COLUMNS if column not in (GRADE_KEY, GRADE_SCHOOL_YEAR_KEY)
 )
 #: The values the ``record`` column may hold.
 RECORD_KINDS: tuple[str, ...] = ("child", "task", "rule")
@@ -135,6 +149,8 @@ def _child_row(entry: object) -> list[str]:
             "id": mapping.get(CHILD_ID_KEY),
             NAME_KEY: mapping.get(NAME_KEY),
             HA_USER_ID_KEY: mapping.get(HA_USER_ID_KEY),
+            GRADE_KEY: mapping.get(GRADE_KEY),
+            GRADE_SCHOOL_YEAR_KEY: mapping.get(GRADE_SCHOOL_YEAR_KEY),
             BIRTH_YEAR_KEY: mapping.get(BIRTH_YEAR_KEY),
             SCHOOL_TYPE_KEY: mapping.get(SCHOOL_TYPE_KEY),
             ALLOWED_TASK_IDS_KEY: mapping.get(ALLOWED_TASK_IDS_KEY),
@@ -255,6 +271,11 @@ def _child_entry(values: Mapping[str, str]) -> dict[str, object]:
     account = values[HA_USER_ID_KEY].strip()
     if account:
         entry[HA_USER_ID_KEY] = account
+    # The class columns: a legacy CSV has none, and an empty cell says nothing.
+    for key in (GRADE_KEY, GRADE_SCHOOL_YEAR_KEY):
+        number = _int_cell(values.get(key, ""), key)
+        if number is not None:
+            entry[key] = number
     birth_year = _int_cell(values[BIRTH_YEAR_KEY], "birth_year")
     if birth_year is not None:
         entry[BIRTH_YEAR_KEY] = birth_year
@@ -313,7 +334,9 @@ def document_from_csv(text: str) -> dict[str, object]:
     Return the configuration document of a CSV text, or raise ``ValueError``.
 
     The header row has to be the one this module writes -- a CSV that lost a
-    column would silently lose a field, so the file is refused instead.
+    column would silently lose a field, so the file is refused instead. The one
+    exception is the header of a document written before v0.27.0: it carries no
+    class columns, so nothing is lost and the class is derived again.
     """
     reader = csv.reader(io.StringIO(text.lstrip("\ufeff")))
     rows = list(reader)
@@ -321,22 +344,23 @@ def document_from_csv(text: str) -> dict[str, object]:
         msg = "config document: the CSV document is empty"
         raise ValueError(msg)
     header = tuple(cell.strip() for cell in rows[0])
-    if header != CSV_COLUMNS:
+    if header not in (CSV_COLUMNS, CSV_LEGACY_COLUMNS):
         msg = f"config document: unexpected CSV header {list(header)}; expected {list(CSV_COLUMNS)}"
         raise ValueError(msg)
+    columns = header
     children: list[dict[str, object]] = []
     tasks: list[dict[str, object]] = []
     rules: list[dict[str, object]] = []
     for number, row in enumerate(rows[1:], start=2):
         if not any(cell.strip() for cell in row):
             continue
-        if len(row) != len(CSV_COLUMNS):
+        if len(row) != len(columns):
             msg = (
                 f"config document: the CSV row {number} has {len(row)} cells, "
-                f"expected {len(CSV_COLUMNS)}"
+                f"expected {len(columns)}"
             )
             raise ValueError(msg)
-        values = dict(zip(CSV_COLUMNS, row, strict=True))
+        values = dict(zip(columns, row, strict=True))
         record = values["record"].strip()
         if record == "child":
             children.append(_child_entry(values))

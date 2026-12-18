@@ -26,7 +26,9 @@ from custom_components.lerntausch.logic import (
     FILTER_KEYS,
     GENERATE_MATH_KEY,
     GRADE_KEY,
+    GRADE_SCHOOL_YEAR_KEY,
     HA_USER_ID_KEY,
+    MAX_GRADE,
     MIN_GRADE,
     NAME_KEY,
     PIN_KEY,
@@ -43,9 +45,11 @@ from custom_components.lerntausch.logic import (
     child_id_from_name,
     child_to_subentry,
     children_from_subentries,
+    class_after_school_year_change,
     class_for_birth_year,
     normalise_child_data,
     reconcile_children,
+    school_year_start,
     validate_child,
     validate_state,
 )
@@ -129,8 +133,10 @@ def test_subentry_type_and_keys() -> None:
     """
     The subentry type and the config keys of one child are pinned.
 
-    **Q13**: the config carries the **person's** data -- the account, the birth
-    year and the school type. The class is derived from the birth year, the
+    **Q13**: the config carries the **person's** data -- the account, the class
+    and its anchor school year, the birth year and the school type. Since v0.27.0
+    the class is **configured** and counts up every 1 September; the birth year
+    stays as the older way of naming one, used when the class is left empty. The
     privileges are runtime data and the PIN is gone.
 
     **AP58** adds the four **task filters** of the child, whitelist first, so the
@@ -142,15 +148,22 @@ def test_subentry_type_and_keys() -> None:
         == (
             NAME_KEY,
             HA_USER_ID_KEY,
+            GRADE_KEY,
+            GRADE_SCHOOL_YEAR_KEY,
             BIRTH_YEAR_KEY,
             SCHOOL_TYPE_KEY,
             *FILTER_KEYS,
             GENERATE_MATH_KEY,
         ),
-        "the config keys are name, account link, birth year, school type, filters, math switch",
+        "the config keys are name, account link, class and anchor, birth year, "
+        "school type, filters, math switch",
     )
     expect(CHILD_ID_KEY not in CHILD_DATA_KEYS, "the child id is the subentry's unique_id")
-    expect(GRADE_KEY not in CHILD_DATA_KEYS, "the class is derived, not configured")
+    expect(GRADE_KEY in CHILD_DATA_KEYS, "the class is configured since v0.27.0")
+    expect(
+        GRADE_SCHOOL_YEAR_KEY in CHILD_DATA_KEYS,
+        "the class comes with the school year it was set for",
+    )
     expect(PRIVILEGES_KEY not in CHILD_DATA_KEYS, "the privileges are runtime data")
     expect(PIN_KEY not in CHILD_DATA_KEYS, "the PIN is gone")
 
@@ -181,9 +194,13 @@ def test_normalise_gives_complete_data() -> None:
     """
     data = normalise_child_data({"name": " Ada "})
     expect(
-        set(data) == set(CHILD_DATA_KEYS) - set(FILTER_KEYS) - {GENERATE_MATH_KEY},
-        "the person's complete config shape is stored",
+        set(data)
+        == set(CHILD_DATA_KEYS)
+        - set(FILTER_KEYS)
+        - {GENERATE_MATH_KEY, GRADE_KEY, GRADE_SCHOOL_YEAR_KEY},
+        "the person's complete config shape is stored -- a class it names is not",
     )
+    expect(GRADE_KEY not in data, "a form that names no class stores no class")
     expect(not data.keys() & set(FILTER_KEYS), "a filter that says nothing is not stored")
     expect(data[NAME_KEY] == "Ada", "the name is trimmed")
     expect(data[HA_USER_ID_KEY] is None, "no account link configured")
@@ -197,11 +214,15 @@ def test_normalise_keeps_every_configured_field() -> None:
         {
             "name": "Ada",
             "ha_user_id": " user-1 ",
+            "grade": 3,
+            "grade_school_year": 2024,
             "birth_year": 2016,
             "school_type": "gymnasium",
         }
     )
     expect(data[HA_USER_ID_KEY] == "user-1", "the account link is trimmed")
+    expect(data[GRADE_KEY] == 3, "the class the form named is kept")
+    expect(data[GRADE_SCHOOL_YEAR_KEY] == 2024, "and the school year it belongs to")
     expect(data[BIRTH_YEAR_KEY] == 2016, "the birth year is kept as an int")
     expect(data[SCHOOL_TYPE_KEY] == "gymnasium", "the school type is kept")
 
@@ -216,6 +237,12 @@ def test_normalise_rejects_malformed_input() -> None:
         normalise_child_data({"name": "   "})
     with pytest.raises(ValueError, match="birth year must be between"):
         normalise_child_data({"name": "Ada", "birth_year": 1800})
+    with pytest.raises(ValueError, match="grade must be between"):
+        normalise_child_data({"name": "Ada", "grade": 13})
+    with pytest.raises(ValueError, match="school year must be between"):
+        normalise_child_data({"name": "Ada", "grade": 3, "grade_school_year": 1800})
+    with pytest.raises(ValueError, match="a school year without a class"):
+        normalise_child_data({"name": "Ada", "grade_school_year": 2024})
     with pytest.raises(ValueError, match="unknown school type"):
         normalise_child_data({"name": "Ada", "school_type": "havard"})
 
@@ -244,6 +271,55 @@ def test_the_class_follows_the_birth_year() -> None:
         "the class is the one the birth year gives",
     )
     expect(child.birth_year == 2016, "the birth year is kept with the child")
+    expect(child.grade_school_year is None, "a child that names no class has no anchor")
+
+
+def test_a_configured_class_counts_up_since_its_anchor() -> None:
+    """Since v0.27.0 the class the subentry names moves up every 1 September."""
+    child = child_from_subentry(
+        "ada",
+        {NAME_KEY: "Ada", GRADE_KEY: 2, GRADE_SCHOOL_YEAR_KEY: 2024},
+        None,
+    )
+    expect(
+        child.grade == class_after_school_year_change(2, 2024, date.today()),
+        "the class moved up since the school year it was set for",
+    )
+    expect(
+        child.grade > 2,
+        "the anchor is in the past, so today's class is a higher one",
+    )
+    expect(child.grade_school_year == 2024, "the anchor stays with the config")
+    current = child_from_subentry(
+        "ada",
+        {
+            NAME_KEY: "Ada",
+            GRADE_KEY: 2,
+            GRADE_SCHOOL_YEAR_KEY: school_year_start(date.today()),
+        },
+        None,
+    )
+    expect(current.grade == 2, "a class anchored to the running school year stands")
+    highest = child_from_subentry(
+        "ada",
+        {NAME_KEY: "Ada", GRADE_KEY: MAX_GRADE, GRADE_SCHOOL_YEAR_KEY: 2024},
+        None,
+    )
+    expect(highest.grade == MAX_GRADE, "a child at the highest class stays in it")
+
+
+def test_the_class_the_settings_name_wins_over_the_birth_year() -> None:
+    """The class a parent set beats the one the birth year would give."""
+    child = child_from_subentry(
+        "ada",
+        {NAME_KEY: "Ada", GRADE_KEY: 2, GRADE_SCHOOL_YEAR_KEY: 2025, BIRTH_YEAR_KEY: 2016},
+        None,
+    )
+    expect(
+        child.grade == class_after_school_year_change(2, 2025, date.today()),
+        "the configured class counts up and the birth year is only the fallback",
+    )
+    expect(child.birth_year == 2016, "the birth year is still kept with the child")
 
 
 def test_stored_runtime_data_survives() -> None:

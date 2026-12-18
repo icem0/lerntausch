@@ -26,7 +26,7 @@ for example screen time or a ChoreOps reward -- and confirm the results with one
 - **Optional [ChoreOps](https://github.com/ccpk1/ChoreOps) link**: a reward the child claims there becomes a learning task.
 - Works with entities (switches, scripts, ...) as rewards, and sends notifications to parents.
 
-> **Status:** v0.26.0. The dashboard has **two cards** -- the card of the
+> **Status:** v0.27.0. The dashboard has **two cards** -- the card of the
 > child (level, points, streak, badges and the open task) and the card of the
 > parent (the open approvals and the state of every child). Setup, options,
 > child/task/rule/parent/reward subentries, per-child entities, the task
@@ -92,12 +92,13 @@ Requires Home Assistant 2026.11 or newer and Python 3.13.
 
 Every child is a **Home Assistant user of their own**. Under
 **Settings > Devices & services > LernTausch > Configure**, add a child with
-three fields:
+these fields:
 
 | Field | What it is |
 |---|---|
 | **Home Assistant account** | A dropdown of the accounts this Home Assistant knows -- pick the child's own account, so the child logs in and sees only their own data. |
-| **Birth year** | The class (Jahrgangsstufe) is derived from it: a child enters school in the year they turn six, and the school year starts on 1 August. |
+| **Class** | Which class the child is in now (1 to 12). The integration raises the class by one every 1 September, so one setting is enough for the whole time at school; a child who enters school unusually early or late, or who changes school, corrects it here. |
+| **Birth year** | Only used when you leave the class empty: the class then follows from the birth year (a child enters school in the year they turn six, the school year starts on 1 September). This is how an entry configured before v0.27.0 reads. |
 | **School type** | Grundschule, Mittelschule, Realschule or Gymnasium. |
 
 The name comes with the account, and the child's internal id is derived from

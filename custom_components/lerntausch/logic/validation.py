@@ -60,6 +60,25 @@ def validate_birth_year(year: object, label: str = "birth_year") -> int:
     return value
 
 
+def validate_school_year(year: object, label: str = "grade_school_year") -> int:
+    """
+    Ensure a school-year anchor is a year a school year could have started in.
+
+    A class in the child settings is anchored to the school year it was set for
+    (``logic/school.py`` counts it up every 1 September from there). The anchor
+    may not name a school year in the future and not one before 1900 -- the
+    same bounds a birth year has, since a school year starts a calendar year.
+    """
+    value = _as_int(year, label)
+    if value < MIN_BIRTH_YEAR or value > MAX_BIRTH_YEAR:
+        msg = (
+            f"{label}: school year must be between {MIN_BIRTH_YEAR} and "
+            f"{MAX_BIRTH_YEAR}, got {value}"
+        )
+        raise ValueError(msg)
+    return value
+
+
 def validate_school_type(school_type: object, label: str = "school_type") -> str:
     """Ensure a school type is one of the known ones (Mittelschule et al)."""
     from .school import SCHOOL_TYPES
