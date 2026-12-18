@@ -22,7 +22,6 @@ from __future__ import annotations
 import asyncio
 
 import probatio
-from conftest import User
 from homeassistant import ConfigEntry, HomeAssistant
 from homeassistant.config_entries import ConfigSubentry
 from homeassistant.helpers import selector
@@ -84,9 +83,6 @@ def suggested_defaults(values: dict[str, object]) -> dict[str, object]:
     return {
         **values,
         "color_palette": ", ".join(str(colour) for colour in values["color_palette"]),
-        # A multiple selection is suggested as a **list** (core refuses a
-        # string for it).
-        "approvers": list(values["approvers"]),  # type: ignore[arg-type]
         # The grade window is a **text** field: 0 ("all runs") is an empty one.
         "grade_window": "" if values["grade_window"] == 0 else str(values["grade_window"]),
     }
@@ -285,70 +281,27 @@ def test_options_flow_without_update_listener() -> None:
     expect(entry.update_listeners == [], "the entry carries no update listener")
 
 
-# --- AP36: the approver list of the Options dialog ----------------------------
+# --- no approver field in the Options dialog ---------------------------------
 
 
-def test_the_options_dialog_offers_the_parent_accounts() -> None:
-    """
-    The approver dropdown lists the accounts that are **not** a child (AP36).
-
-    A child's own account is the account the child logs in with -- it belongs
-    to the child subentry, and a child is never a parent (**Q6**). The dialog
-    therefore offers the other accounts, and the selection is a **multiple**
-    one (core's ``DROPDOWN`` plus ``multiple=True``).
-    """
+def test_the_options_dialog_offers_no_approver_field() -> None:
+    """Parents are configured as parent subentries; the options have no list."""
     hass = HomeAssistant()
-    hass.auth.async_add_user(User("u-ada", name="Ada"))
-    hass.auth.async_add_user(User("u-cem", name="Cem"))
     entry = ConfigEntry("eid", {"title": "Family"})
-    hass.config_entries.async_add_subentry(entry, child_subentry("u-ada"))
     step = asyncio.run(options_flow(hass, entry).async_step_init(None))
-    dropdown = select_of(step["data_schema"], "approvers")
-    values = [option["value"] for option in dropdown.config["options"]]
-    expect(values == ["u-cem"], "the child's own account is not offered")
-    expect(dropdown.config["multiple"] is True, "several accounts can be picked")
-    expect(
-        dropdown.config["mode"] == selector.SelectSelectorMode.DROPDOWN,
-        "the mode is one core knows",
-    )
+    fields = form_defaults(step["data_schema"])
+    expect("approvers" not in fields, "the Options dialog has no approver field")
+    expect("approvers" not in DEFAULTS, "and no approver knob exists")
 
 
-def test_the_options_dialog_keeps_a_stored_approver_selectable() -> None:
-    """An approver that is not on the list any more stays selectable."""
+def test_the_options_flow_drops_a_legacy_approver_option() -> None:
+    """An old entry carrying ``options["approvers"]`` saves cleanly once more."""
     hass = HomeAssistant()
     entry = ConfigEntry("eid", {"title": "Family"}, options={"approvers": ["u-gone"]})
-    step = asyncio.run(options_flow(hass, entry).async_step_init(None))
-    dropdown = select_of(step["data_schema"], "approvers")
-    values = [option["value"] for option in dropdown.config["options"]]
-    expect("u-gone" in values, "the stored account is still selectable")
-
-
-def test_the_options_flow_stores_the_approvers() -> None:
-    """The picked accounts are stored in the entry's options (AP36)."""
-    hass = HomeAssistant()
-    entry = ConfigEntry("eid", {"title": "Family"})
-    step = asyncio.run(
-        options_flow(hass, entry).async_step_init({"approvers": ["u-cem"]})
-    )
-    expect(step["type"] == "create_entry", "the options are stored")
-    expect(step["data"]["approvers"] == ("u-cem",), "the account is stored")
-
-
-def test_the_options_flow_refuses_a_child_account_as_approver() -> None:
-    """
-    A child's account may not be named as an approver (AP36).
-
-    A child is never a parent (**Q6**), so the form refuses the account and
-    names the reason -- the options are not stored.
-    """
-    hass = HomeAssistant()
-    entry = ConfigEntry("eid", {"title": "Family"})
-    hass.config_entries.async_add_subentry(entry, child_subentry("u-ada"))
-    step = asyncio.run(
-        options_flow(hass, entry).async_step_init({"approvers": ["u-ada"]})
-    )
-    expect(step["type"] == "form", "the form is shown again")
-    expect(step["errors"]["base"] == "child_is_approver", "the reason is named")
+    step = asyncio.run(options_flow(hass, entry).async_step_init({"max_attempts": 4}))
+    expect(step["type"] == "create_entry", "the legacy entry still saves")
+    expect("approvers" not in step["data"], "the legacy key is dropped")
+    expect(step["data"]["max_attempts"] == 4, "the edited knob is stored")
 
 
 def test_entry_supports_two_subentry_types() -> None:

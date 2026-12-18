@@ -236,18 +236,6 @@ export function renderParents(parents: PanelParentRow[], view: PanelViewState): 
     </section>`;
 }
 
-/** The accounts that hold the parent role without being an admin (AP36). */
-export function renderApprovers(approvers: string[], view: PanelViewState): string {
-  const { strings } = view;
-  const items = approvers
-    .map((id) => `<li>${escapeHtml(id)}</li>`)
-    .join("");
-  return `<section class="block">
-      <h2>${escapeHtml(strings.approvers)}</h2>
-      ${items ? `<ul class="list">${items}</ul>` : `<div class="muted">${escapeHtml(strings.noApprovers)}</div>`}
-    </section>`;
-}
-
 /** The repair notes of the entry, if the coordinator found any. */
 export function renderIssues(issues: string[], view: PanelViewState): string {
   if (!issues.length) return "";

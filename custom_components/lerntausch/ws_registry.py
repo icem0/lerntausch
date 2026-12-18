@@ -10,15 +10,15 @@ Two things live here, and both are needed by **both** rights paths:
   role **without** being an admin (Q6 of ``docs/WORKINGPLAN.md`` §6: both are
   supported).
 
-The approver list used to live in :mod:`custom_components.lerntausch.websocket_api`,
+The list used to live in :mod:`custom_components.lerntausch.websocket_api`,
 which the service path cannot import -- that module imports the service
 handlers, so the dependency would be a cycle. AP31 therefore reads the *same*
-list from the service path, and a non-admin parent that is listed as an approver
-holds the parent role in both paths instead of only in the WebSocket one.
+list from the service path, so a non-admin parent holds the parent role in both
+paths instead of only in the WebSocket one.
 
-The list is empty until a config surface writes it
-(:func:`custom_components.lerntausch.websocket_api.set_approvers`); the default
-is therefore "admins only", which is the safe direction.
+The coordinator derives the list from the entry's configured ``parent``
+subentries on every setup and reload (:func:`set_approvers`); the default is
+"admins only" until a parent subentry exists, which is the safe direction.
 """
 
 from __future__ import annotations
@@ -45,10 +45,11 @@ WS_APPROVERS_KEY = "approvers"
 
 def approver_ids(hass: HomeAssistant) -> tuple[str, ...]:
     """
-    Return the explicitly approved (parent-role) user ids recorded on ``hass``.
+    Return the configured parent-account ids recorded on ``hass``.
 
-    A malformed registry is read as "no approvers" rather than as an error: the
-    safe direction is the one in which only admins hold the parent role.
+    A malformed registry is read as "no parent accounts" rather than as an
+    error: the safe direction is the one in which only admins hold the parent
+    role.
     """
     bucket = hass.data.setdefault(WS_REGISTRY_KEY, {})
     recorded = bucket.get(WS_APPROVERS_KEY, ())
@@ -59,11 +60,12 @@ def approver_ids(hass: HomeAssistant) -> tuple[str, ...]:
 
 def set_approvers(hass: HomeAssistant, user_ids: tuple[str, ...]) -> None:
     """
-    Record the explicit parent/approver Home Assistant user ids for this run.
+    Record the configured parent-account Home Assistant user ids for this run.
 
     ``ws_payload_filter`` grants the parent role to those ids as well as to every
-    ``user.is_admin``. The config surface that stores such links writes through
-    this hook; reading it back defaults to the empty tuple, i.e. admins only.
+    ``user.is_admin``. The coordinator writes the accounts of the usable
+    ``parent`` subentries through this hook; reading it back defaults to the
+    empty tuple, i.e. admins only.
     """
     bucket = hass.data.setdefault(WS_REGISTRY_KEY, {})
     bucket[WS_APPROVERS_KEY] = tuple(user_id for user_id in user_ids if user_id.strip())

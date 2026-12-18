@@ -8,10 +8,9 @@ layer that validates it.
 
 Every field carries a **selector**, because that is what the frontend draws
 as an input field (the trap of **AP24**). The twelve switches of **Q15**'s
-matrix, the two quiet windows, the palette, the approver list and the six
-knobs of the gamification (**AP87**) are all fields of their own -- the
-frontend draws one input per schema key, so a nested mapping would be drawn
-as static text.
+matrix, the two quiet windows, the palette and the six knobs of the
+gamification (**AP87**) are all fields of their own -- the frontend draws one
+input per schema key, so a nested mapping would be drawn as static text.
 """
 
 from __future__ import annotations
@@ -27,7 +26,6 @@ from .const import (
     DEFAULT_MAX_ATTEMPTS,
     HISTORY_MAX_DAYS,
 )
-from .flow_approvers import approvers_selector
 from .flow_selectors import (
     MAX_EXPIRY_MINUTES,
     MAX_HISTORY_DAYS,
@@ -38,7 +36,6 @@ from .flow_selectors import (
 )
 from .flow_values import optional_int, optional_text, text_list
 from .logic import (
-    APPROVERS_KEY,
     CHOREOPS_ENABLED_KEY,
     MIN_EXPIRY_MINUTES,
     MIN_HISTORY_DAYS,
@@ -70,13 +67,12 @@ from .logic.options_knobs import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Mapping
 
 __all__ = [
     "OPTIONS_SCHEMA",
     "options_data_from_form",
     "options_form_values",
-    "options_schema",
 ]
 
 #: The options that are switches rather than numbers: the twelve of **Q15**'s
@@ -139,11 +135,6 @@ OPTIONS_SCHEMA = probatio.Schema(
         probatio.Required(QUIET_CHILD_KEY, default=""): text_selector(),
         probatio.Required(QUIET_PARENT_KEY, default=""): text_selector(),
         probatio.Required(PALETTE_KEY, default=_default_palette()): text_selector(),
-        # The approver list: the accounts that hold the parent role
-        # without being an admin. The options here are empty on
-        # purpose -- the real ones are the accounts this Home Assistant knows,
-        # which only the flow can read; :func:`options_schema` fills them in.
-        probatio.Required(APPROVERS_KEY, default=list): approvers_selector(),
         # The gamification (AP87, AP94): what a right answer is worth, what
         # the first try is worth extra, what a day of the streak is worth (and
         # the ceiling of that bonus), whether the badges are shown at all and
@@ -182,28 +173,6 @@ OPTIONS_SCHEMA = probatio.Schema(
 )
 
 
-def options_schema(
-    accounts: Sequence[tuple[str, str]] = (),
-    current: Sequence[str] = (),
-) -> probatio.Schema:
-    """
-    Return the options form with the approver dropdown filled in.
-
-    The approver list is **dynamic**: its options are the accounts this Home
-    Assistant knows, minus the children's own accounts (a child is never a
-    parent). The static :data:`OPTIONS_SCHEMA` carries the field with an empty
-    list, so the shape of the form is known without a Home Assistant; the flow
-    replaces the field with the dropdown of the real accounts.
-    """
-    return OPTIONS_SCHEMA.extend(
-        {
-            probatio.Required(APPROVERS_KEY, default=list): approvers_selector(
-                accounts, current
-            ),
-        }
-    )
-
-
 def options_data_from_form(user_input: Mapping[str, Any]) -> dict[str, object]:
     """Convert one submitted options form to the ``normalise_options`` shape."""
     unknown = sorted(key for key in user_input if key not in OPTION_KEYS)
@@ -214,12 +183,8 @@ def options_data_from_form(user_input: Mapping[str, Any]) -> dict[str, object]:
     for key in OPTION_KEYS:
         if key not in user_input:
             continue
-        if key in {PALETTE_KEY, APPROVERS_KEY}:
-            # Both are **lists**: the palette arrives as a comma-separated
-            # string, the approvers as the list of the selected accounts (a
-            # multiple selection travels as a list, ``helpers/selector.py``:
-            # 2020-2027). A comma-separated string is accepted as well, because
-            # that is what an import hands in.
+        if key == PALETTE_KEY:
+            # A **list**: the palette arrives as a comma-separated string.
             data[key] = text_list(user_input[key])
         elif switch_of(key) is not None or key in _SWITCH_KEYS:
             # A switch of **Q15**'s matrix: a ``BooleanSelector`` gives a real
@@ -256,10 +221,6 @@ def options_form_values(options: object) -> dict[str, object]:
         value = values[key]
         if key == PALETTE_KEY:
             suggested[key] = _palette_text(value)
-        elif key == APPROVERS_KEY:
-            # A multiple selection is suggested as a **list** -- core refuses a
-            # string for it ("Value should be a list").
-            suggested[key] = list(value) if isinstance(value, (list, tuple)) else []
         elif key == GRADE_WINDOW_KEY:
             # A **text** field: 0 ("all runs") is shown as an empty field.
             suggested[key] = "" if value == 0 else str(value)

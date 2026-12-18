@@ -23,8 +23,7 @@ record per configured object, in the order the entry configures them:
 * a **ChoreOps mapping** by its child, its privilege and the ChoreOps names;
 * a **ChoreOps reward** by its privilege and the ChoreOps reward it names;
 * a **parent** by its account, its own notify target and its switches;
-* the **approvers** -- the accounts that hold the parent role without being an
-  admin -- and the **repair notes** of the entry.
+* the **repair notes** of the entry.
 
 The document is built **by construction**: every record is a fresh mapping from
 a fixed set of fields, so nothing but those fields can travel with it. It is
@@ -269,7 +268,6 @@ def config_view(
     choreops_rewards: Iterable[ChoreOpsReward] = (),
     parents: Iterable[Parent] = (),
     repair_issues: Iterable[str] = (),
-    approver_ids: Iterable[str] = (),
     grade_window: int | None = None,
 ) -> dict[str, Any]:
     """
@@ -297,6 +295,5 @@ def config_view(
         "choreops_links": [_link_view(link) for link in choreops_links],
         "choreops_rewards": [_choreops_reward_view(reward) for reward in choreops_rewards],
         "parents": [_parent_view(parent) for parent in parents],
-        "approvers": list(approver_ids),
         "repair_issues": list(repair_issues),
     }

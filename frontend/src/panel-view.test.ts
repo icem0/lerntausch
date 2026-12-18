@@ -83,7 +83,6 @@ function view(overrides: Partial<PanelViewState> = {}): PanelViewState {
         own_view: false,
       },
     ],
-    approvers: ["u-dad"],
   };
   return {
     strings: panelStringsFor("en"),
@@ -165,7 +164,6 @@ describe("the markup of the panel (AP21, AP80)", () => {
           choreops_links: [],
           choreops_rewards: [],
           parents: [],
-          approvers: [],
         }),
       }),
     );
@@ -194,7 +192,6 @@ describe("the markup of the panel (AP21, AP80)", () => {
           choreops_links: [],
           choreops_rewards: [],
           parents: [],
-          approvers: [],
         }),
       }),
     );

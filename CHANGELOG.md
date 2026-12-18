@@ -33,6 +33,21 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
   It is disabled while a task is already open or waits for approval. The button
   entity, the action and the child's notification use the same words.
 
+## [0.22.5] - 2026-12-18
+
+### Geändert
+
+- **Kein Genehmiger-Feld mehr: Jedes Elternkonto darf freigeben.** Die
+  Auswahl „Elternkonten“ in den Optionen entfällt; jedes über die
+  Eltern-Subentries eingetragene Elternkonto bekommt automatisch die
+  Elternrechte und darf bestätigen. Administratorkonten bleiben weiterhin
+  Eltern. Alte Einträge mit gespeicherter `approvers`-Option laden sicher und
+  verlieren den veralteten Schlüssel beim nächsten Speichern.
+- **Panel und Übersetzungen bereinigt:** Der Abschnitt „Freigabeberechtigte
+  Konten“ sowie das Feld „Elternkonten (auswählen)“ werden nicht mehr
+  angezeigt; die Texte zum Eltern-Formular erklären stattdessen, dass jedes
+  eingetragene Elternkonto freigeben darf.
+
 ## [0.22.3] - 2026-12-18
 
 ### Documentation

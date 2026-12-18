@@ -27,6 +27,10 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
   child (`lerntausch/reset_values`, `logic/resets.py`); both ask first, the whole child
   asks for its name. Restarting a running exercise keeps its button on the exercises
   page, now with a question.
+- v0.22.5: **Jedes Elternkonto darf freigeben.** Das Genehmiger-Feld in den
+  Optionen und der Panel-Abschnitt „Freigabeberechtigte Konten“ sind entfernt.
+  Die Elternrechte werden aus den `parent`-Subentries abgeleitet; alte
+  `approvers`-Optionen laden sicher und werden verworfen.
 - v0.22.4: **Clearer button wording.** The parent card's "Offer a challenge" is now "Start next task" (disabled while a task is open).
 - v0.22.3: **Documentation.** README rewritten in English with a clear description and
   install steps; new task format reference `docs/task-format.md` with a JSON Schema
