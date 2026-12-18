@@ -68,6 +68,8 @@ yields **one task per gap**.
 | `subject` | string | no | Subject key: lowercase, starts with a letter, letters/digits/`_`/`-`, at most 40 characters. Examples: `math`, `german`, `english`, `geography`. |
 | `lang` | string | no | Language of the task as an ISO 639 code of 2-3 lowercase letters: `en`, `de`, `tr`. |
 | `image` | string | no | Picture shown with the question (see [Images](#images)). |
+| `solution_hint` | string | no | How the result is to be entered, at most 80 characters, e.g. `12,4 g` or `34,34 km`. Shown with the question so the answer can be verified. Must not contain the solution (see [Solution hint and tip](#solution-hint-and-tip)). |
+| `tip` | string | no | A small nudge toward the solution, at most 200 characters. Shown only when the child presses "Give me a tip" (see [Solution hint and tip](#solution-hint-and-tip)). |
 
 ### `number`
 
@@ -156,6 +158,23 @@ under `/config/www/lerntausch/` and keeps only the path. The path may not
 contain `..`. Because the path reaches the child, it may not spell out the
 answer (`/local/paris.png` for "capital of France?" is refused).
 
+### Solution hint and tip
+
+Both are optional texts that belong to the whole note (for `cloze`, to every gap).
+
+- `solution_hint` tells the child **how to enter the result**: unit, number of
+  decimals, spelling. Examples: `12,4 g`, `34,34 km`, `one word, lowercase`. It is
+  shown together with the question.
+- `tip` is a small nudge toward the solution. The child's card shows a button
+  "Give me a tip" only for tasks that have one; the tip is not sent to the card
+  until the child asks for it.
+
+Neither field may contain the solution: for `number` notes every number in the
+text is compared by value with the answer (`12,40` equals `12.4`), for the other
+types the answers are matched word by word like in the question. A hint such as
+`12,4 g` is therefore fine for the answer `56` but refused for the answer `12.4`.
+The newline and repeated spaces of both texts are folded into single spaces.
+
 ## Validation rules
 
 | Rule | Why |
@@ -163,6 +182,7 @@ answer (`/local/paris.png` for "capital of France?" is refused).
 | The answer may not appear **in the question** (also not in a cloze hint) | Otherwise it is no task. |
 | The answer may not appear **in the task id** (`capital-paris`), matched word by word | The id reaches the child's card. |
 | The answer may not appear in the **image path** | Same reason. |
+| The answer may not appear in the **solution hint** or the **tip** | Both reach the child. |
 | Several correct options are refused | The card offers one choice. |
 | Options that differ only in spelling are refused | The choice would be ambiguous. |
 | Unknown keys, unknown `format`, unknown `version` are refused | Never guess. |
@@ -221,7 +241,7 @@ The same notes can be written as a table with Anki-style file headers; see
 ```
 #separator:Semicolon
 #deck:Example grade 5
-id;type;question;answer;options;grade;tags;subject;lang;image
+id;type;question;answer;options;grade;tags;subject;lang;image;solution_hint;tip
 math-7x8;number;7 · 8 = ?;56;;3;multiplication;math;en;
 geo-capital-fr;choice;What is the capital of France?;Paris;Lyon|Paris|Marseille;4;capitals europe;geography;en;
 english-animals-1;text;English word for 'Hund'?;dog;;5;;english;en;
@@ -233,7 +253,7 @@ geo-cities-de;cloze;{{c1::Berlin}} is the capital of {{c2::Germany}}.;;;;capital
 | `id`, `type`, `question` | **yes** | As in JSON. For `cloze`, the cloze text goes in `question`. |
 | `answer` | per type | `number`: the number (decimal comma or point). `choice`: the text of the correct option. `text`: the spellings separated by `\|`. `cloze`: empty. |
 | `options` | `choice` | Options separated by `\|`. |
-| `grade`, `subject`, `lang`, `image` | no | As in JSON. |
+| `grade`, `subject`, `lang`, `image`, `solution_hint`, `tip` | no | As in JSON. |
 | `tags` | no | Separated by **spaces**, as in Anki. |
 
 Headers (all optional): `#separator:` (`Semicolon`, `Comma`, `Tab` or the

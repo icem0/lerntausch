@@ -37,6 +37,7 @@ import { pinUnlocked, rememberUnlock } from "../card-pin";
 import {
   LernTauschElement,
   type DashboardBadge,
+  type DashboardChallenge,
   type DashboardDocument,
 } from "../ui/base-element";
 import { base, tokens } from "../ui/theme";
@@ -184,6 +185,22 @@ const cardStyles = css`
       max-height: 240px;
       object-fit: contain;
       border-radius: var(--lt-radius-small);
+    }
+
+    .solution-hint {
+      font-size: 0.95rem;
+      color: var(--lt-text-muted);
+    }
+
+    .tip {
+      padding: 10px 12px;
+      border-radius: var(--lt-radius-small);
+      background: var(--lt-surface);
+      color: var(--lt-text);
+    }
+
+    .tip-button {
+      align-self: flex-start;
     }
 
     .question {
@@ -417,6 +434,7 @@ export class LernTauschChildCard extends LernTauschElement {
     _config: { state: true },
     _verdict: { state: true },
     _draft: { state: true },
+    _tip: { state: true },
     _unlocked: { state: true },
     _celebrate: { state: true },
   };
@@ -429,6 +447,9 @@ export class LernTauschChildCard extends LernTauschElement {
 
   /** What the child has typed so far. */
   private _draft = "";
+
+  /** The tip the child asked for, with the challenge it belongs to. */
+  private _tip?: { challenge: string; text: string };
 
   /** Whether the PIN gate is open. */
   private _unlocked = true;
@@ -648,7 +669,11 @@ export class LernTauschChildCard extends LernTauschElement {
           ? html`<img class="task-image" src=${challenge.image} alt="" />`
           : nothing}
         <div class="question">${challenge.question}</div>
+        ${challenge.solution_hint
+          ? html`<div class="solution-hint">${challenge.solution_hint}</div>`
+          : nothing}
         ${options}
+        ${this._renderTip(challenge)}
         <div class="task-meta">
           ${view.attemptsUsed !== undefined &&
           view.attemptsUsed !== null &&
@@ -664,6 +689,34 @@ export class LernTauschChildCard extends LernTauschElement {
         </div>
       </div>
     `;
+  }
+
+  /** The "Give me a tip" button, or the tip once the child asked for it. */
+  private _renderTip(challenge: DashboardChallenge): TemplateResult | typeof nothing {
+    if (this._tip?.challenge === challenge.id) {
+      return html`<div class="tip" role="note">💡 ${this._tip.text}</div>`;
+    }
+    if (!challenge.has_tip) return nothing;
+    return html`<button
+      class="tip-button"
+      data-action="tip"
+      ?disabled=${this._busy}
+      @click=${() => void this._askTip(challenge.id)}
+    >
+      💡 ${this.text.strings.giveTip}
+    </button>`;
+  }
+
+  /** Fetch the tip of the open challenge; it stays visible until the challenge changes. */
+  private async _askTip(challengeId: string): Promise<void> {
+    const hass = this.hass;
+    if (!hass) return;
+    await this.run(async () => {
+      const result = (await hass.callWS(
+        this.message({ type: "lerntausch/get_tip", challenge_id: challengeId }),
+      )) as { tip?: string } | undefined;
+      if (result?.tip) this._tip = { challenge: challengeId, text: result.tip };
+    });
   }
 
   /** The state of the rotation: what the child waits for. */

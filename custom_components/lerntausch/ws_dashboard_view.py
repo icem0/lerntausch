@@ -203,6 +203,11 @@ def _challenge_view(challenge: Any | None) -> dict[str, Any] | None:
     image = payload.get("image")
     if isinstance(image, str) and image:
         view["image"] = image
+    hint = payload.get("solution_hint")
+    if isinstance(hint, str) and hint:
+        view["solution_hint"] = hint
+    if payload.get("tip"):
+        view["has_tip"] = True
     return view
 
 

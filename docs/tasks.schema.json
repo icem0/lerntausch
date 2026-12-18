@@ -41,6 +41,16 @@
       "description": "/local/<file>, /lerntausch/media/<file>, an https URL or a data:image/(png|jpeg|webp|gif);base64 URL (max. 2 MB decoded).",
       "pattern": "^(/(local|lerntausch/media)/[A-Za-z0-9_./-]{1,200}\\.(png|jpe?g|webp|gif|svg)|https://[^\\s\"'<>]{4,500}|data:image/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=\\s]+)$"
     },
+    "solution_hint": {
+      "type": "string",
+      "maxLength": 80,
+      "description": "How the child enters the result, e.g. \"12,4 g\" or \"34,34 km\". Shown with the question; may not contain the solution."
+    },
+    "tip": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "A small nudge the child can ask for (\"Give me a tip\"). May not contain the solution."
+    },
     "number": {
       "type": "object",
       "additionalProperties": false,
@@ -54,7 +64,9 @@
         "tags": {"$ref": "#/$defs/tags"},
         "subject": {"$ref": "#/$defs/subject"},
         "lang": {"$ref": "#/$defs/lang"},
-        "image": {"$ref": "#/$defs/image"}
+        "image": {"$ref": "#/$defs/image"},
+        "solution_hint": {"$ref": "#/$defs/solution_hint"},
+        "tip": {"$ref": "#/$defs/tip"}
       }
     },
     "choice": {
@@ -79,7 +91,9 @@
         "tags": {"$ref": "#/$defs/tags"},
         "subject": {"$ref": "#/$defs/subject"},
         "lang": {"$ref": "#/$defs/lang"},
-        "image": {"$ref": "#/$defs/image"}
+        "image": {"$ref": "#/$defs/image"},
+        "solution_hint": {"$ref": "#/$defs/solution_hint"},
+        "tip": {"$ref": "#/$defs/tip"}
       }
     },
     "text": {
@@ -95,7 +109,9 @@
         "tags": {"$ref": "#/$defs/tags"},
         "subject": {"$ref": "#/$defs/subject"},
         "lang": {"$ref": "#/$defs/lang"},
-        "image": {"$ref": "#/$defs/image"}
+        "image": {"$ref": "#/$defs/image"},
+        "solution_hint": {"$ref": "#/$defs/solution_hint"},
+        "tip": {"$ref": "#/$defs/tip"}
       }
     },
     "cloze": {
@@ -110,7 +126,9 @@
         "tags": {"$ref": "#/$defs/tags"},
         "subject": {"$ref": "#/$defs/subject"},
         "lang": {"$ref": "#/$defs/lang"},
-        "image": {"$ref": "#/$defs/image"}
+        "image": {"$ref": "#/$defs/image"},
+        "solution_hint": {"$ref": "#/$defs/solution_hint"},
+        "tip": {"$ref": "#/$defs/tip"}
       }
     }
   }

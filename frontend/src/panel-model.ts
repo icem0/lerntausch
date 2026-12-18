@@ -124,6 +124,10 @@ export interface PanelTask {
   lang?: string | null;
   /** The picture of the task (a path or an https URL). */
   image?: string | null;
+  /** How the result is to be entered (``12,4 g``). */
+  solution_hint?: string | null;
+  /** The tip the child can ask for. */
+  tip?: string | null;
   /** The task sets the task belongs to. */
   sets?: string[];
 }
@@ -269,6 +273,10 @@ export interface PanelTaskRow {
   lang: string;
   /** The picture of the task -- empty when it has none. */
   image: string;
+  /** How the result is to be entered -- empty when the task has no hint. */
+  solutionHint: string;
+  /** The tip the child can ask for -- empty when the task has none. */
+  tip: string;
   /** The privileges of the rules that name this task. */
   privileges: string[];
   /** The ids of the task sets the task belongs to. */
@@ -401,6 +409,8 @@ function taskRow(task: PanelTask, privileges: Map<string, string[]>): PanelTaskR
       .filter((tag) => tag !== ""),
     lang: text(task.lang),
     image: text(task.image),
+    solutionHint: text(task.solution_hint),
+    tip: text(task.tip),
     privileges: privileges.get(id) ?? [],
     sets: ids(task.sets),
   };

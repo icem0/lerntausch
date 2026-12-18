@@ -180,6 +180,8 @@ def _task_view(task: Task, sets: tuple[TaskSet, ...] = ()) -> dict[str, Any]:
         "tags": list(dict.fromkeys([*own_tags, *catalog_topics_of(task.task_id)])),
         "lang": _text(task.payload.get("lang")),
         "image": _text(payload.get("image")),
+        "solution_hint": _text(payload.get("solution_hint")),
+        "tip": _text(payload.get("tip")),
         "sets": [one.set_id for one in sets_of_task(sets, task.task_id)],
     }
 

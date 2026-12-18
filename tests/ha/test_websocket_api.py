@@ -149,6 +149,7 @@ def test_handlers_use_the_core_argument_order() -> None:
         ws_state,
         ws_task_sets,
         ws_tasks,
+        ws_tip,
     )
 
     handlers = [
@@ -195,6 +196,8 @@ def test_handlers_use_the_core_argument_order() -> None:
     handlers += [
         getattr(ws_reset, name) for name in ws_reset.__all__ if name.startswith("handle_")
     ]
+    # The child's "Give me a tip" lives in ``ws_tip``.
+    handlers += [getattr(ws_tip, name) for name in ws_tip.__all__ if name.startswith("handle_")]
     expect(len(handlers) == len(COMMANDS), "every command has a handler")
     for handler in handlers:
         parameters = list(inspect.signature(handler).parameters)

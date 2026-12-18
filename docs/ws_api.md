@@ -371,7 +371,11 @@ Both are **parent-only**.
 | `lerntausch/set_task_image` | `task_id`, `image` (`data:image/...;base64,...` or `null` to remove), `config_entry_id` | `task_id`, `image` (the stored path `/lerntausch/media/<hash>.<ext>` or `null`) |
 | `lerntausch/generate_tasks` | `subject`, `grade`, `count` (1-20, default 5), `language` (default `de`), `prompt` (≤ 500 chars), `kinds` (`number`/`choice`/`text`/`cloze`), `entity_id` (an `ai_task.*` entity, optional), `config_entry_id` | `document` (a `lerntausch.tasks` preview, nothing saved), `problems`, `rounds` |
 
-A child view carries the `image` of an open challenge next to its question.
+A child view carries the `image` and the `solution_hint` of an open challenge next to its question, and `has_tip: true` when the task has a tip.
+
+| Command | Fields | Result |
+| --- | --- | --- |
+| `lerntausch/get_tip` | `challenge_id`, `config_entry_id` | `challenge_id`, `tip` (empty text when the task has none). A child may ask for their own open challenge only; the tip never travels with the challenge itself. |
 
 ## `delete_tasks` / `save_task_set` / `delete_task_set` (v0.14.0)
 

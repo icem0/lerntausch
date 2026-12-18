@@ -20,7 +20,9 @@
       "answer": 0.25,
       "grade": 5,
       "subject": "math",
-      "lang": "en"
+      "lang": "en",
+      "solution_hint": "Decimal number with a point or a comma, e.g. 0,5",
+      "tip": "A quarter is half of a half."
     },
     {
       "id": "geo-capital-fr",

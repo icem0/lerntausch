@@ -17,6 +17,7 @@ import asyncio
 import json
 from itertools import count
 
+import pytest
 from homeassistant import HomeAssistant
 from homeassistant.components.websocket_api import Connection, User
 
@@ -263,3 +264,45 @@ def test_an_account_that_is_no_child_is_refused() -> None:
     except PermissionsRequired:
         return
     raise AssertionError("an account that is no child got a document")
+
+
+def _tip_state() -> State:
+    """Return a state in which Ada has an open task with a hint and a tip."""
+    task = Task(
+        task_id="mass-1",
+        kind=TaskKind.MATH,
+        payload={
+            "question": "Mass?",
+            "target": 12.4,
+            "solution_hint": "Number and unit, e.g. 5,5 g",
+            "tip": "Weigh twice.",
+        },
+    )
+    state = State(children=(ADA, BO), tasks=(task,), rules=(_rule("lab", task, False),))
+    return Workflow().start_challenge(state, "ada", T1, task=task)
+
+
+def test_the_child_gets_the_hint_but_the_tip_only_on_request() -> None:
+    """The hint travels with the task; the tip stays behind until the child asks."""
+    from custom_components.lerntausch.ws_tip import CMD_GET_TIP
+
+    hass = HomeAssistant()
+    state = _tip_state()
+    _setup(hass, state)
+    document = _ws(hass, ADA_USER, CMD_GET_DASHBOARD)
+    challenge = document["challenge"]
+    expect(challenge["solution_hint"] == "Number and unit, e.g. 5,5 g", "the hint")  # type: ignore[index]
+    expect(challenge["has_tip"] is True, "the card learns that a tip exists")  # type: ignore[index]
+    expect("Weigh twice." not in json.dumps(document), "the tip does not travel")
+    challenge_id = state.challenges[-1].challenge_id
+    message: dict[str, object] = {
+        "id": next(_MESSAGE_IDS),
+        "type": CMD_GET_TIP,
+        "challenge_id": challenge_id,
+    }
+    reply = asyncio.run(hass.websocket.async_handle_message(hass, message, Connection(ADA_USER)))
+    expect(isinstance(reply, dict) and reply["tip"] == "Weigh twice.", f"the tip: {reply}")
+    bo_message = {**message, "id": next(_MESSAGE_IDS)}
+    bo = Connection(User("u-bo", name="Bo"))
+    with pytest.raises(PermissionsRequired):
+        asyncio.run(hass.websocket.async_handle_message(hass, bo_message, bo))

@@ -48,6 +48,7 @@ export interface DashboardStrings {
   correct: string;
   wrong: string;
   tryAgain: string;
+  giveTip: string;
   attempts: string;
   due: string;
   remaining: string;
@@ -125,6 +126,7 @@ const DE: DashboardStrings = {
   correct: "Richtig!",
   wrong: "Leider falsch.",
   tryAgain: "Nochmal versuchen",
+  giveTip: "Gib mir einen Tipp",
   attempts: "Versuch",
   due: "Fällig",
   remaining: "Noch",
@@ -184,6 +186,7 @@ const EN: DashboardStrings = {
   correct: "Correct!",
   wrong: "Not quite.",
   tryAgain: "Try again",
+  giveTip: "Give me a tip",
   attempts: "Attempt",
   due: "Due",
   remaining: "Left",
@@ -278,6 +281,7 @@ export const STRING_NAMES: Record<keyof DashboardStrings, string> = {
   correct: "correct",
   wrong: "wrong",
   tryAgain: "try_again",
+  giveTip: "give_tip",
   attempts: "attempts",
   due: "due",
   remaining: "remaining",
