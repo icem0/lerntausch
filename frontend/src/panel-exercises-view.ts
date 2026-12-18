@@ -60,7 +60,8 @@ function gradeOf(run: RunRow): string {
 }
 
 /** Where one child stands in one exercise, with its restart button. */
-function standing(item: ExerciseItem, child: ExerciseChild, strings: PanelStrings, busy: boolean): string {
+function standing(item: ExerciseItem, child: ExerciseChild, strings: PanelStrings, state: ExerciseState): string {
+  const busy = state.busy;
   const run = latestRun(child, item.id);
   const values = run && {
     name: child.name,
@@ -85,12 +86,20 @@ function standing(item: ExerciseItem, child: ExerciseChild, strings: PanelString
           busy ? " disabled" : ""
         }>${esc(strings.exReset)}</button>`
       : "";
+  const asking = state.confirmReset?.exerciseId === item.id && state.confirmReset.childId === child.id;
+  const confirm = asking
+    ? `<div class="confirm" role="alertdialog"><span>${esc(fill(strings.exResetConfirm, { name: child.name }))}</span>
+        <span class="buttons">
+          <button class="danger small" data-action="x-reset-yes" data-exercise-id="${esc(item.id)}" data-child="${esc(child.id)}"${busy ? " disabled" : ""}>${esc(strings.resetYes)}</button>
+          <button class="plain small" data-action="x-reset-no">${esc(strings.resetCancel)}</button>
+        </span></div>`
+    : "";
   const short = item.enabled && (item.available[child.id] ?? item.count) < item.count
     ? `<div class="error small">${esc(
         fill(strings.exShort, { name: child.name, available: item.available[child.id] ?? 0, count: item.count }),
       )}</div>`
     : "";
-  return `<div>${esc(line)}${reset}${short}</div>`;
+  return `<div>${esc(line)}${reset}${confirm}${short}</div>`;
 }
 
 /** A day or a moment in the viewer's language; the text itself when it is not one. */
@@ -167,7 +176,7 @@ function itemRow(item: ExerciseItem, page: ExercisePage, view: PanelViewState, s
       <td><strong>${esc(item.name)}</strong>${item.enabled ? "" : ` <span class="chip">${esc(strings.exPaused)}</span>`}</td>
       <td>${esc(source(item, view))}</td>
       <td>${esc(scope)}<div class="muted small">${esc(schedule(item, view))}</div></td>
-      <td>${children.map((child) => standing(item, child, strings, state.busy)).join("")}${historyBlock(item, children, view)}</td>
+      <td>${children.map((child) => standing(item, child, strings, state)).join("")}${historyBlock(item, children, view)}</td>
       <td class="actions"><button class="plain small" data-action="x-edit"${id}>${esc(strings.exEdit)}</button><button class="plain small" data-action="x-delete"${id}>${esc(
         strings.exDelete,
       )}</button></td>

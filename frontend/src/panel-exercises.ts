@@ -50,6 +50,8 @@ export interface ExerciseForm {
 export interface ExerciseState {
   form?: ExerciseForm;
   confirmDelete?: string;
+  /** The restart of a run waits for the parent's yes. */
+  confirmReset?: { exerciseId: string; childId: string };
   /** The last count of matching tasks, per child. */
   preview?: Record<string, number>;
   busy: boolean;
@@ -153,14 +155,17 @@ export class ExerciseEditor {
     else if (action === "x-edit") {
       const item = ctx.resolution.exercisePage.items.find((one) => one.id === id);
       if (item) this.set({ form: exerciseForm(item), ...fresh });
-    } else if (action === "x-cancel") this.set({ form: undefined, confirmDelete: undefined, preview: undefined });
-    else if (action === "x-take-set") this.takeSet(ctx);
+    } else if (action === "x-cancel") {
+      this.set({ form: undefined, confirmDelete: undefined, confirmReset: undefined, preview: undefined });
+    } else if (action === "x-take-set") this.takeSet(ctx);
     else if (action === "x-clear") this.patchForm({ taskIds: [] });
     else if (action === "x-save") void this.save(ctx);
     else if (action === "x-preview") void this.preview(ctx);
     else if (action === "x-delete") this.set({ confirmDelete: id });
     else if (action === "x-delete-yes") void this.remove(ctx, id);
-    else if (action === "x-reset") void this.reset(ctx, id, element.dataset.child ?? "");
+    else if (action === "x-reset") this.set({ confirmReset: { exerciseId: id, childId: element.dataset.child ?? "" } });
+    else if (action === "x-reset-no") this.set({ confirmReset: undefined });
+    else if (action === "x-reset-yes") void this.reset(ctx, id, element.dataset.child ?? "");
   }
 
   /** A field of the page changed; ``typing`` is an input event of a text field. */
@@ -248,7 +253,7 @@ export class ExerciseEditor {
   private async reset(ctx: ExerciseContext, id: string, childId: string): Promise<void> {
     const child = ctx.resolution.exercisePage.children.find((one) => one.id === childId);
     if (await this.call(ctx, { type: CMD_RESET_EXERCISE_RUN, exercise_id: id, child_id: childId })) {
-      this.set({ message: fill(ctx.strings.exResetDone, { name: child?.name ?? childId }) });
+      this.set({ confirmReset: undefined, message: fill(ctx.strings.exResetDone, { name: child?.name ?? childId }) });
       this.changed();
     }
   }

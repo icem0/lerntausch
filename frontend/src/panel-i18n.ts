@@ -27,6 +27,7 @@ import { type PanelStrings } from "./panel-strings";
 import { NOTE_STRING_NAMES } from "./panel-strings-notes";
 import { REWARD_STRING_NAMES } from "./panel-strings-rewards";
 import { EXERCISE_STRING_NAMES } from "./panel-strings-exercises";
+import { RESET_STRING_NAMES } from "./panel-strings-reset";
 import { ASSIGNMENT_STRING_NAMES } from "./panel-strings-assignments";
 import { TASK_SET_STRING_NAMES } from "./panel-strings-sets";
 import { TASK_TOOL_STRING_NAMES } from "./panel-strings-tasks";
@@ -62,6 +63,7 @@ export const PANEL_STRING_NAMES: Record<keyof PanelStrings, string> = {
   ...TASK_SET_STRING_NAMES,
   ...REWARD_STRING_NAMES,
   ...EXERCISE_STRING_NAMES,
+  ...RESET_STRING_NAMES,
   ...ASSIGNMENT_STRING_NAMES,
   ...NOTE_STRING_NAMES,
   heading: "heading",

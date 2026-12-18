@@ -1,6 +1,6 @@
 /*! LernTausch dashboard module -- built from frontend/src by tsup.
- * Version 0.22.5: the integration registers it as
- * /lerntausch/frontend/lerntausch-cards.js?v=0.22.5, and that query is the
+ * Version 0.23.0: the integration registers it as
+ * /lerntausch/frontend/lerntausch-cards.js?v=0.23.0, and that query is the
  * cache handle, since the file is served with long-lived cache headers. */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -25,7 +25,7 @@ var __spreadProps = (a3, b3) => __defProps(a3, __getOwnPropDescs(b3));
 // src/card-model.ts
 var CARD_TYPE = "lerntausch-cards";
 var DOMAIN = "lerntausch";
-var MODULE_VERSION = "0.22.5";
+var MODULE_VERSION = "0.23.0";
 function escapeHtml(value) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
@@ -3942,6 +3942,69 @@ var EXERCISE_STRING_NAMES = Object.keys(EXERCISES_EN).reduce(
   {}
 );
 
+// src/panel-strings-reset.ts
+var RESET_DE = {
+  resetLink: "Werte zur\xFCcksetzen \u2026",
+  resetTitle: "Werte zur\xFCcksetzen",
+  resetHint: "Hier setzt du Werte eines Kindes zur\xFCck, zum Beispiel nach einem Test, um frisch zu beginnen. Einstellungen, Kinder, Aufgaben, \xDCbungen und Zuteilungen bleiben. Das Zur\xFCcksetzen l\xE4sst sich nicht r\xFCckg\xE4ngig machen.",
+  resetChild: "Kind",
+  resetPickChild: "Kind w\xE4hlen",
+  resetNoChildren: "Es gibt noch kein Kind.",
+  resetSubjectTitle: "Note eines Fachs zur\xFCcksetzen",
+  resetSubjectText: "Entfernt alle \xDCbungsrunden des Kindes in diesem Fach, auch die laufende. Damit beginnt die Fachnote neu. Punkte und Abzeichen bleiben.",
+  resetSubject: "Fach",
+  resetPickSubject: "Fach w\xE4hlen",
+  resetNoSubjects: "Dieses Kind hat noch keine \xDCbungsrunden in einem Fach.",
+  resetSubjectButton: "Note zur\xFCcksetzen \u2026",
+  resetSubjectConfirm: "Note von %name% im Fach \u201E%subject%\u201C wirklich zur\xFCcksetzen? %count% Runden werden gel\xF6scht.",
+  resetSubjectDone: "Note von %name% im Fach \u201E%subject%\u201C zur\xFCckgesetzt (%count% Runden entfernt).",
+  resetAllTitle: "Alle Werte eines Kindes zur\xFCcksetzen",
+  resetAllText: "Entfernt alle \xDCbungsrunden, Aufgabenversuche, Punkte, Level, Serien, Abzeichen, freigeschaltete Privilegien und Sperren des Kindes. Name, Klasse, Konto und Aufgabenzuweisung bleiben. Belohnungen, die schon in ChoreOps stehen, bleiben dort unver\xE4ndert.",
+  resetAllButton: "Alles zur\xFCcksetzen \u2026",
+  resetAllConfirm: "Wirklich ALLE Werte von %name% zur\xFCcksetzen? Zur Best\xE4tigung tippe den Namen des Kindes.",
+  resetAllTyped: "Name des Kindes",
+  resetAllMismatch: "Der Name stimmt nicht. Tippe \u201E%name%\u201C, um das Zur\xFCcksetzen zu best\xE4tigen.",
+  resetAllDone: "Alle Werte von %name% zur\xFCckgesetzt (%count% Runden entfernt).",
+  resetYes: "Ja, zur\xFCcksetzen",
+  resetCancel: "Abbrechen",
+  resetBack: "Zur\xFCck",
+  exResetConfirm: "\xDCbung f\xFCr %name% wirklich neu starten? Die laufende Runde und ihre Antworten gehen verloren."
+};
+var RESET_EN = {
+  resetLink: "Reset values \u2026",
+  resetTitle: "Reset values",
+  resetHint: "Reset values of a child here, for example after a test, to start fresh. Settings, children, tasks, exercises and assignments stay. A reset cannot be undone.",
+  resetChild: "Child",
+  resetPickChild: "Choose a child",
+  resetNoChildren: "There is no child yet.",
+  resetSubjectTitle: "Reset the grade of a subject",
+  resetSubjectText: "Removes all exercise rounds of the child in this subject, including the running one. The subject grade starts over. Points and badges stay.",
+  resetSubject: "Subject",
+  resetPickSubject: "Choose a subject",
+  resetNoSubjects: "This child has no exercise rounds in a subject yet.",
+  resetSubjectButton: "Reset grade \u2026",
+  resetSubjectConfirm: "Really reset the grade of %name% in \u201C%subject%\u201D? %count% rounds will be deleted.",
+  resetSubjectDone: "Grade of %name% in \u201C%subject%\u201D reset (%count% rounds removed).",
+  resetAllTitle: "Reset all values of a child",
+  resetAllText: "Removes all exercise rounds, task attempts, points, level, streaks, badges, unlocked privileges and lockouts of the child. Name, class, account and task assignment stay. Rewards already in ChoreOps stay there unchanged.",
+  resetAllButton: "Reset everything \u2026",
+  resetAllConfirm: "Really reset ALL values of %name%? To confirm, type the child's name.",
+  resetAllTyped: "Name of the child",
+  resetAllMismatch: "The name does not match. Type \u201C%name%\u201D to confirm the reset.",
+  resetAllDone: "All values of %name% reset (%count% rounds removed).",
+  resetYes: "Yes, reset",
+  resetCancel: "Cancel",
+  resetBack: "Back",
+  exResetConfirm: "Restart the exercise for %name%? The running round and its answers are lost."
+};
+function snake4(field) {
+  return field.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+}
+var RESET_STRING_NAMES = Object.keys(RESET_EN).reduce(
+  (names2, field) => __spreadProps(__spreadValues({}, names2), { [field]: snake4(field) }),
+  {}
+);
+
 // src/panel-strings-assignments.ts
 var ASSIGNMENTS_DE = {
   tabAssignments: "Zuteilungen",
@@ -4019,11 +4082,11 @@ var ASSIGNMENTS_EN = {
   asUntil: "until %date%",
   asNoGrades: "No finished exercise yet: there is no grade."
 };
-function snake4(field) {
+function snake5(field) {
   return field.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 }
 var ASSIGNMENT_STRING_NAMES = Object.keys(ASSIGNMENTS_EN).reduce(
-  (names2, field) => __spreadProps(__spreadValues({}, names2), { [field]: snake4(field) }),
+  (names2, field) => __spreadProps(__spreadValues({}, names2), { [field]: snake5(field) }),
   {}
 );
 
@@ -4150,11 +4213,11 @@ var TASK_SETS_EN = {
   shownFor: "Saved for %name%.",
   planSaved: "Saved."
 };
-function snake5(field) {
+function snake6(field) {
   return field.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 }
 var TASK_SET_STRING_NAMES = Object.keys(TASK_SETS_EN).reduce(
-  (names2, field) => __spreadProps(__spreadValues({}, names2), { [field]: snake5(field) }),
+  (names2, field) => __spreadProps(__spreadValues({}, names2), { [field]: snake6(field) }),
   {}
 );
 
@@ -4217,11 +4280,11 @@ var TASK_TOOLS_EN = {
   solution: "Solution",
   kindCloze: "Gap text"
 };
-function snake6(field) {
+function snake7(field) {
   return field.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 }
 var TASK_TOOL_STRING_NAMES = Object.keys(TASK_TOOLS_EN).reduce(
-  (names2, field) => __spreadProps(__spreadValues({}, names2), { [field]: snake6(field) }),
+  (names2, field) => __spreadProps(__spreadValues({}, names2), { [field]: snake7(field) }),
   {}
 );
 
@@ -4232,7 +4295,7 @@ var PANEL_BLOCK = "panel";
 function panelKey(name) {
   return `component.${PANEL_DOMAIN}.${PANEL_CATEGORY}.${PANEL_BLOCK}.options.${name}`;
 }
-var PANEL_STRING_NAMES = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, TASK_TOOL_STRING_NAMES), TASK_SET_STRING_NAMES), REWARD_STRING_NAMES), EXERCISE_STRING_NAMES), ASSIGNMENT_STRING_NAMES), NOTE_STRING_NAMES), {
+var PANEL_STRING_NAMES = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, TASK_TOOL_STRING_NAMES), TASK_SET_STRING_NAMES), REWARD_STRING_NAMES), EXERCISE_STRING_NAMES), RESET_STRING_NAMES), ASSIGNMENT_STRING_NAMES), NOTE_STRING_NAMES), {
   heading: "heading",
   reload: "reload",
   hint: "hint",
@@ -4650,21 +4713,24 @@ var ExerciseEditor = class {
   }
   /** A button of the page. */
   action(action, element, ctx) {
-    var _a6, _b2;
+    var _a6, _b2, _c;
     const id = (_a6 = element.dataset.exerciseId) != null ? _a6 : "";
     const fresh = { message: void 0, error: void 0, preview: void 0 };
     if (action === "x-new") this.set(__spreadValues({ form: exerciseForm() }, fresh));
     else if (action === "x-edit") {
       const item3 = ctx.resolution.exercisePage.items.find((one) => one.id === id);
       if (item3) this.set(__spreadValues({ form: exerciseForm(item3) }, fresh));
-    } else if (action === "x-cancel") this.set({ form: void 0, confirmDelete: void 0, preview: void 0 });
-    else if (action === "x-take-set") this.takeSet(ctx);
+    } else if (action === "x-cancel") {
+      this.set({ form: void 0, confirmDelete: void 0, confirmReset: void 0, preview: void 0 });
+    } else if (action === "x-take-set") this.takeSet(ctx);
     else if (action === "x-clear") this.patchForm({ taskIds: [] });
     else if (action === "x-save") void this.save(ctx);
     else if (action === "x-preview") void this.preview(ctx);
     else if (action === "x-delete") this.set({ confirmDelete: id });
     else if (action === "x-delete-yes") void this.remove(ctx, id);
-    else if (action === "x-reset") void this.reset(ctx, id, (_b2 = element.dataset.child) != null ? _b2 : "");
+    else if (action === "x-reset") this.set({ confirmReset: { exerciseId: id, childId: (_b2 = element.dataset.child) != null ? _b2 : "" } });
+    else if (action === "x-reset-no") this.set({ confirmReset: void 0 });
+    else if (action === "x-reset-yes") void this.reset(ctx, id, (_c = element.dataset.child) != null ? _c : "");
   }
   /** A field of the page changed; ``typing`` is an input event of a text field. */
   input(field, target2, typing) {
@@ -4747,7 +4813,7 @@ var ExerciseEditor = class {
     var _a6;
     const child = ctx.resolution.exercisePage.children.find((one) => one.id === childId);
     if (await this.call(ctx, { type: CMD_RESET_EXERCISE_RUN, exercise_id: id, child_id: childId })) {
-      this.set({ message: fill(ctx.strings.exResetDone, { name: (_a6 = child == null ? void 0 : child.name) != null ? _a6 : childId }) });
+      this.set({ confirmReset: void 0, message: fill(ctx.strings.exResetDone, { name: (_a6 = child == null ? void 0 : child.name) != null ? _a6 : childId }) });
       this.changed();
     }
   }
@@ -4789,8 +4855,9 @@ function source(item3, view) {
 function gradeOf(run2) {
   return run2.grade === void 0 ? "" : String(run2.grade);
 }
-function standing(item3, child, strings, busy) {
-  var _a6, _b2, _c;
+function standing(item3, child, strings, state) {
+  var _a6, _b2, _c, _d;
+  const busy = state.busy;
   const run2 = latestRun(child, item3.id);
   const values = run2 && {
     name: child.name,
@@ -4810,10 +4877,16 @@ function standing(item3, child, strings, busy) {
     line = fill(template, values);
   }
   const reset = run2 && run2.status !== "passed" ? ` <button class="plain small" data-action="x-reset" data-exercise-id="${esc(item3.id)}" data-child="${esc(child.id)}"${busy ? " disabled" : ""}>${esc(strings.exReset)}</button>` : "";
-  const short = item3.enabled && ((_b2 = item3.available[child.id]) != null ? _b2 : item3.count) < item3.count ? `<div class="error small">${esc(
-    fill(strings.exShort, { name: child.name, available: (_c = item3.available[child.id]) != null ? _c : 0, count: item3.count })
+  const asking = ((_b2 = state.confirmReset) == null ? void 0 : _b2.exerciseId) === item3.id && state.confirmReset.childId === child.id;
+  const confirm = asking ? `<div class="confirm" role="alertdialog"><span>${esc(fill(strings.exResetConfirm, { name: child.name }))}</span>
+        <span class="buttons">
+          <button class="danger small" data-action="x-reset-yes" data-exercise-id="${esc(item3.id)}" data-child="${esc(child.id)}"${busy ? " disabled" : ""}>${esc(strings.resetYes)}</button>
+          <button class="plain small" data-action="x-reset-no">${esc(strings.resetCancel)}</button>
+        </span></div>` : "";
+  const short = item3.enabled && ((_c = item3.available[child.id]) != null ? _c : item3.count) < item3.count ? `<div class="error small">${esc(
+    fill(strings.exShort, { name: child.name, available: (_d = item3.available[child.id]) != null ? _d : 0, count: item3.count })
   )}</div>` : "";
-  return `<div>${esc(line)}${reset}${short}</div>`;
+  return `<div>${esc(line)}${reset}${confirm}${short}</div>`;
 }
 function when(value, language2, time = true) {
   const moment = new Date(time ? value : `${value}T12:00:00`);
@@ -4877,7 +4950,7 @@ function itemRow(item3, page, view, state) {
       <td><strong>${esc(item3.name)}</strong>${item3.enabled ? "" : ` <span class="chip">${esc(strings.exPaused)}</span>`}</td>
       <td>${esc(source(item3, view))}</td>
       <td>${esc(scope)}<div class="muted small">${esc(schedule(item3, view))}</div></td>
-      <td>${children.map((child) => standing(item3, child, strings, state.busy)).join("")}${historyBlock(item3, children, view)}</td>
+      <td>${children.map((child) => standing(item3, child, strings, state)).join("")}${historyBlock(item3, children, view)}</td>
       <td class="actions"><button class="plain small" data-action="x-edit"${id}>${esc(strings.exEdit)}</button><button class="plain small" data-action="x-delete"${id}>${esc(
     strings.exDelete
   )}</button></td>
@@ -5399,6 +5472,157 @@ function renderRewardPage(view) {
       ${renderRules(resolution.rules, view)}${renderRewards(resolution.rewards, view)}
       ${renderLinks(resolution.choreopsLinks, view)}${renderChoreOpsRewards(resolution.choreopsRewards, view)}
     </details>`;
+}
+
+// src/panel-reset.ts
+var CMD_RESET_VALUES = "lerntausch/reset_values";
+function emptyReset() {
+  return { childId: "", subject: "", typed: "", busy: false };
+}
+function subjectsOf(resolution, childId) {
+  var _a6;
+  const child = resolution.exercisePage.children.find((one) => one.id === childId);
+  return [...new Set(((_a6 = child == null ? void 0 : child.runs) != null ? _a6 : []).map((run2) => {
+    var _a7;
+    return (_a7 = run2.subject) != null ? _a7 : "";
+  }).filter((one) => one !== ""))].sort();
+}
+function roundsOf(resolution, childId, subject) {
+  var _a6;
+  const child = resolution.exercisePage.children.find((one) => one.id === childId);
+  return ((_a6 = child == null ? void 0 : child.runs) != null ? _a6 : []).filter((run2) => run2.subject === subject).length;
+}
+function namesChild(typed, name) {
+  return typed.trim().toLocaleLowerCase() === name.trim().toLocaleLowerCase() && name.trim() !== "";
+}
+var ResetEditor = class {
+  constructor(render, changed) {
+    this.render = render;
+    this.changed = changed;
+    this.state = emptyReset();
+  }
+  set(patch) {
+    this.state = __spreadValues(__spreadValues({}, this.state), patch);
+    this.render();
+  }
+  /** Leave the page: a question left open is dropped. */
+  leave() {
+    this.state = __spreadProps(__spreadValues({}, emptyReset()), { childId: this.state.childId });
+  }
+  /** A button of the page. */
+  action(action, ctx) {
+    if (action === "v-subject") this.set({ ask: "subject", typed: "", message: void 0, error: void 0 });
+    else if (action === "v-child") this.set({ ask: "child", typed: "", message: void 0, error: void 0 });
+    else if (action === "v-cancel") this.set({ ask: void 0, typed: "" });
+    else if (action === "v-yes") void this.confirm(ctx);
+  }
+  /** A field of the page changed; ``typing`` is an input event of a text field. */
+  input(field, target2, typing) {
+    var _a6;
+    const value = String((_a6 = target2.value) != null ? _a6 : "");
+    if (field === "typed") {
+      this.state = __spreadProps(__spreadValues({}, this.state), { typed: value });
+      return;
+    }
+    if (typing) return;
+    if (field === "child") this.set({ childId: value, subject: "", ask: void 0, typed: "" });
+    else if (field === "subject") this.set({ subject: value, ask: void 0 });
+  }
+  async confirm(ctx) {
+    var _a6;
+    const { childId, subject, ask, typed } = this.state;
+    const child = ctx.resolution.exercisePage.children.find((one) => one.id === childId);
+    if (!ctx.hass || !child || this.state.busy) return;
+    if (ask === "child" && !namesChild(typed, child.name)) {
+      return this.set({ error: fill(ctx.strings.resetAllMismatch, { name: child.name }) });
+    }
+    if (ask === "subject" && !subject) return;
+    const message = ask === "subject" ? { type: CMD_RESET_VALUES, scope: "subject", child_id: childId, subject } : { type: CMD_RESET_VALUES, scope: "child", child_id: childId };
+    if (ctx.entryId) message.config_entry_id = ctx.entryId;
+    this.set({ busy: true, message: void 0, error: void 0 });
+    try {
+      const answer = await ctx.hass.callWS(message);
+      const values = { name: child.name, count: (_a6 = answer == null ? void 0 : answer.removed) != null ? _a6 : 0, subject: subjectLabel2(subject, ctx.language) };
+      const done = ask === "subject" ? ctx.strings.resetSubjectDone : ctx.strings.resetAllDone;
+      this.state = __spreadProps(__spreadValues({}, this.state), { busy: false, ask: void 0, typed: "", subject: "" });
+      this.set({ message: fill(done, values) });
+      this.changed();
+    } catch (error) {
+      this.set({ busy: false, error: errorMessage(error) });
+    }
+  }
+};
+
+// src/panel-reset-view.ts
+function esc4(value) {
+  return escapeHtml(value);
+}
+function renderResetPage(view) {
+  var _a6;
+  const { strings, resolution } = view;
+  const state = (_a6 = view.reset) != null ? _a6 : emptyReset();
+  const children = resolution.exercisePage.children;
+  const child = children.find((one) => one.id === state.childId);
+  const message = state.message ? `<p class="ok" role="status">${esc4(state.message)}</p>` : "";
+  const error = state.error ? `<pre class="error" role="alert">${esc4(state.error)}</pre>` : "";
+  const options2 = children.map((one) => `<option value="${esc4(one.id)}"${one.id === state.childId ? " selected" : ""}>${esc4(one.name)}</option>`).join("");
+  const picker = children.length ? `<label>${esc4(strings.resetChild)}
+        <select data-reset="child"><option value="">${esc4(strings.resetPickChild)}</option>${options2}</select></label>` : `<p class="muted">${esc4(strings.resetNoChildren)}</p>`;
+  return `<section class="block">
+      <h2>${esc4(strings.resetTitle)}</h2>
+      <p class="hint">${esc4(strings.resetHint)}</p>
+      ${message}${error}${picker}
+    </section>${child ? renderChild(view, state, child.name) : ""}
+    <p><button class="plain" data-action="tab" data-tab="overview">${esc4(strings.resetBack)}</button></p>`;
+}
+function renderChild(view, state, name) {
+  return renderSubject(view, state, name) + renderAll(view, state, name);
+}
+function confirmBox(text6, strings, yes, extra, ready, busy) {
+  return `<div class="confirm" role="alertdialog"><span>${esc4(text6)}</span>${extra}
+      <span class="buttons">
+        <button class="danger small" data-action="${yes}"${!busy ? "" : " disabled"}>${esc4(strings.resetYes)}</button>
+        <button class="plain small" data-action="v-cancel">${esc4(strings.resetCancel)}</button>
+      </span></div>`;
+}
+function renderSubject(view, state, name) {
+  const { strings, resolution } = view;
+  const subjects = subjectsOf(resolution, state.childId);
+  const options2 = subjects.map(
+    (one) => `<option value="${esc4(one)}"${one === state.subject ? " selected" : ""}>${esc4(
+      subjectLabel2(one, view.language, view.labels)
+    )}</option>`
+  ).join("");
+  const body = subjects.length ? `<label>${esc4(strings.resetSubject)}
+        <select data-reset="subject"><option value="">${esc4(strings.resetPickSubject)}</option>${options2}</select></label>
+       <button data-action="v-subject"${state.subject && !state.busy ? "" : " disabled"}>${esc4(strings.resetSubjectButton)}</button>` : `<p class="muted">${esc4(strings.resetNoSubjects)}</p>`;
+  const ask = state.ask === "subject" && state.subject ? confirmBox(
+    fill(strings.resetSubjectConfirm, {
+      name,
+      subject: subjectLabel2(state.subject, view.language, view.labels),
+      count: roundsOf(resolution, state.childId, state.subject)
+    }),
+    strings,
+    "v-yes",
+    "",
+    true,
+    state.busy
+  ) : "";
+  return `<section class="block">
+      <h2>${esc4(strings.resetSubjectTitle)}</h2>
+      <p class="hint">${esc4(strings.resetSubjectText)}</p>${body}${ask}
+    </section>`;
+}
+function renderAll(view, state, name) {
+  const { strings } = view;
+  const field = `<label>${esc4(strings.resetAllTyped)}
+      <input type="text" data-reset="typed" value="${esc4(state.typed)}" autocomplete="off"></label>`;
+  const ask = state.ask === "child" ? confirmBox(fill(strings.resetAllConfirm, { name }), strings, "v-yes", field, true, state.busy) : "";
+  return `<section class="block">
+      <h2>${esc4(strings.resetAllTitle)}</h2>
+      <p class="hint">${esc4(strings.resetAllText)}</p>
+      <button class="danger" data-action="v-child"${state.busy ? " disabled" : ""}>${esc4(strings.resetAllButton)}</button>${ask}
+    </section>`;
 }
 
 // src/panel-style.ts
@@ -6697,7 +6921,7 @@ var PANEL_TABS = [
   "parents"
 ];
 function isPanelTab(value) {
-  return typeof value === "string" && PANEL_TABS.includes(value);
+  return value === "reset" || typeof value === "string" && PANEL_TABS.includes(value);
 }
 var SETTINGS_PATH = "/config/integrations/integration/lerntausch";
 function renderPanel(view) {
@@ -6714,7 +6938,8 @@ function renderPanel(view) {
         <button data-action="reload">${escapeHtml(strings.reload)}</button>
       </div>
       <p class="hint">${escapeHtml(strings.hint)}
-        <a class="settings" href="${SETTINGS_PATH}" data-action="settings">${escapeHtml(strings.openSettings)}</a></p>
+        <a class="settings" href="${SETTINGS_PATH}" data-action="settings">${escapeHtml(strings.openSettings)}</a>
+        <button class="plain small" data-action="tab" data-tab="reset">${escapeHtml(strings.resetLink)}</button></p>
       ${error}${loading}${body}
     </div>`;
 }
@@ -6748,6 +6973,7 @@ function renderBody(resolution, view) {
     return `<div class="block"><div class="muted">${escapeHtml(strings.empty)}</div></div>`;
   }
   const active = (_a6 = view.tab) != null ? _a6 : "overview";
+  if (active === "reset") return renderResetPage(view);
   const tabs = PANEL_TABS.map((tab) => {
     const count3 = tab === "overview" ? "" : `<span class="count">${numbers[tab]}</span>`;
     return `<button role="tab" data-action="tab" data-tab="${tab}" aria-selected="${tab === active ? "true" : "false"}">${escapeHtml(tabLabel(tab, strings))}${count3}</button>`;
@@ -6787,7 +7013,7 @@ function renderOverview(resolution, view, numbers) {
 }
 
 // src/panel-strings.ts
-var DE2 = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, TASK_TOOLS_DE), TASK_SETS_DE), REWARDS_DE), NOTES_DE), EXERCISES_DE), ASSIGNMENTS_DE), {
+var DE2 = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, TASK_TOOLS_DE), TASK_SETS_DE), REWARDS_DE), NOTES_DE), EXERCISES_DE), RESET_DE), ASSIGNMENTS_DE), {
   heading: "LernTausch",
   reload: "Neu laden",
   hint: "Diese Seite zeigt, was dieser Eintrag eingerichtet hat.",
@@ -6886,7 +7112,7 @@ var DE2 = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadVal
   exchangeChecked: "Pr\xFCfung bestanden: %tasks% Aufgaben, davon %created% neu und %updated% zum Aktualisieren. Noch nichts gespeichert.",
   exchangeImported: "Importiert: %tasks% Aufgaben, davon %created% neu und %updated% aktualisiert."
 });
-var EN2 = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, TASK_TOOLS_EN), TASK_SETS_EN), REWARDS_EN), NOTES_EN), EXERCISES_EN), ASSIGNMENTS_EN), {
+var EN2 = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, TASK_TOOLS_EN), TASK_SETS_EN), REWARDS_EN), NOTES_EN), EXERCISES_EN), RESET_EN), ASSIGNMENTS_EN), {
   heading: "LernTausch",
   reload: "Reload",
   hint: "This page shows what this entry has set up.",
@@ -7009,9 +7235,10 @@ function isUnauthorized(error) {
 function readTab() {
   const hash = typeof location === "undefined" ? "" : location.hash.replace(/^#/, "");
   if (hash === "rules" || hash === "choreops") return "rewards";
-  return isPanelTab(hash) ? hash : "overview";
+  return isPanelTab(hash) && hash !== "reset" ? hash : "overview";
 }
 function writeTab(tab) {
+  if (tab === "reset") return;
   if (typeof history === "undefined" || typeof location === "undefined") return;
   history.replaceState(history.state, "", `${location.pathname}${location.search}#${tab}`);
 }
@@ -7081,6 +7308,7 @@ var LernTauschPanel = class extends i4 {
     /** The rewards, exercises and assignments pages: a write reads again. */
     this._rewards = new RewardEditor(() => this._rerender(), () => void this._load(true));
     this._exercises = new ExerciseEditor(() => this._rerender(), () => void this._load(true));
+    this._reset = new ResetEditor(() => this._rerender(), () => void this._load(true));
     this._assignments = new AssignmentEditor(
       () => this._rerender(),
       () => void this._load(true)
@@ -7250,7 +7478,8 @@ var LernTauschPanel = class extends i4 {
       manage: this._manager.state,
       rewards: this._rewards.state,
       exercises: this._exercises.state,
-      assignments: this._assignments.state
+      assignments: this._assignments.state,
+      reset: this._reset.state
     };
   }
   /** What the task management needs for an action: the call and the shown tasks. */
@@ -7359,6 +7588,7 @@ var LernTauschPanel = class extends i4 {
     else if ((action == null ? void 0 : action.startsWith("m-")) && element) this._manager.action(action, element, this._manageContext());
     else if ((action == null ? void 0 : action.startsWith("r-")) && element) this._rewards.action(action, element, this._rewardContext());
     else if ((action == null ? void 0 : action.startsWith("x-")) && element) this._exercises.action(action, element, this._rewardContext());
+    else if (action == null ? void 0 : action.startsWith("v-")) this._reset.action(action, __spreadProps(__spreadValues({}, this._rewardContext()), { language: this._language() }));
     else if ((action == null ? void 0 : action.startsWith("z-")) && element) this._assignments.action(action, element, this._assignmentContext());
     else if (action === "filter-child") {
       this._taskQuery = __spreadProps(__spreadValues({}, this._taskQuery), { child: (_a6 = element == null ? void 0 : element.dataset.child) != null ? _a6 : "", page: 1 });
@@ -7378,6 +7608,7 @@ var LernTauschPanel = class extends i4 {
   }
   /** Show one page and remember it in the URL's hash. */
   _showTab(tab) {
+    if (tab !== "reset") this._reset.leave();
     this._tab = tab;
     writeTab(tab);
     this._render();
@@ -7401,11 +7632,12 @@ var LernTauschPanel = class extends i4 {
       this._manager.input(manage, target2, this._manageContext(), event.type);
       return;
     }
-    const { reward, exercise, assignment } = (_d = target2 == null ? void 0 : target2.dataset) != null ? _d : {};
-    if (target2 && (reward || exercise || assignment)) {
+    const { reward, exercise, assignment, reset } = (_d = target2 == null ? void 0 : target2.dataset) != null ? _d : {};
+    if (target2 && (reward || exercise || assignment || reset)) {
       const typing = target2.tagName === "INPUT" && target2.type === "text";
       if (event.type !== (typing ? "input" : "change")) return;
-      if (exercise) this._exercises.input(exercise, target2, typing);
+      if (reset) this._reset.input(reset, target2, typing);
+      else if (exercise) this._exercises.input(exercise, target2, typing);
       else if (assignment) this._assignments.input(assignment, target2, typing);
       else if (reward) this._rewards.input(reward, target2, this._rewardContext());
       return;
