@@ -49,8 +49,11 @@ if TYPE_CHECKING:
 __all__ = [
     "NOTIFY_SERVICE_KEY",
     "SHARED_NOTIFY_SERVICES",
+    "child_notify_targets",
     "notify_service_name",
     "notify_target_error",
+    "notify_target_issues",
+    "notify_target_owner",
     "notify_targets",
     "parent_targets_of_entry",
     "without_notify_service",
@@ -110,27 +113,93 @@ def notify_target_error(value: object) -> str | None:
     return None
 
 
-def notify_targets(entry: ConfigEntry | None) -> dict[str, str]:
+def child_notify_targets(
+    entry: ConfigEntry | None,
+) -> tuple[dict[str, str], tuple[str, ...]]:
     """
-    Return the notify service of every child subentry that configures one.
+    Return the usable target per child and the notes on shared targets.
 
-    The key is the ``unique_id`` of the subentry, which **is** the
+    The key is the ``unique_id`` of the child subentry, which **is** the
     ``Child.child_id`` (``logic/children.py``), so the caller can address the
     target of the child a note belongs to. A child without a target is not in
     the mapping -- that child gets no note. A target in
     :data:`SHARED_NOTIFY_SERVICES` is skipped as well: its store is read by
     every account, so the note would be the sibling's leak again.
+
+    A target may belong to **one** child (AP35/F8). The first child in subentry
+    order keeps a target several children name; the others get no target and
+    are reported in the second half of the result. A duplicate is a repair
+    note, never an exception: an entry has to load and the first child's note
+    still reaches the device, while no sibling's note does.
     """
     if entry is None:
-        return {}
+        return {}, ()
     targets: dict[str, str] = {}
+    owners: dict[str, str] = {}
+    shared: dict[str, list[str]] = {}
     for subentry in subentries_of(entry, CHILD_SUBENTRY_TYPE):
         name = notify_service_name(subentry.data.get(NOTIFY_SERVICE_KEY))
         if name is None or name in SHARED_NOTIFY_SERVICES:
             continue
-        if subentry.unique_id is not None:
-            targets[subentry.unique_id] = name
+        if subentry.unique_id is None:
+            continue
+        child_id = str(subentry.unique_id)
+        owner = owners.get(name)
+        if owner is not None:
+            shared.setdefault(name, [owner]).append(child_id)
+            continue
+        owners[name] = child_id
+        targets[child_id] = name
+    issues = tuple(
+        f"child_notify_target_shared: {name} ({', '.join(children)})"
+        for name, children in shared.items()
+    )
+    return targets, issues
+
+
+def notify_targets(entry: ConfigEntry | None) -> dict[str, str]:
+    """
+    Return the notify service of every child subentry that may use one.
+
+    This is :func:`child_notify_targets` without its notes, for the delivery
+    paths: a shared target stays with its first child only, so one device
+    never receives the notes of two children.
+    """
+    targets, _ = child_notify_targets(entry)
     return targets
+
+
+def notify_target_issues(entry: ConfigEntry | None) -> tuple[str, ...]:
+    """Return one repair note per notify target several children claim."""
+    _, issues = child_notify_targets(entry)
+    return issues
+
+
+def notify_target_owner(
+    entry: ConfigEntry | None,
+    target: object,
+    excluding: object = None,
+) -> str | None:
+    """
+    Return the child that already uses ``target``, or ``None``.
+
+    Both sides are compared as service names, so ``notify.mobile_app_ada`` and
+    ``mobile_app_ada`` are the same target. ``excluding`` is the child a
+    reconfigure is editing: its own target is no conflict with itself.
+    """
+    name = notify_service_name(target)
+    if entry is None or name is None or name in SHARED_NOTIFY_SERVICES:
+        return None
+    own = str(excluding) if excluding is not None else None
+    for subentry in subentries_of(entry, CHILD_SUBENTRY_TYPE):
+        if subentry.unique_id is None:
+            continue
+        child_id = str(subentry.unique_id)
+        if child_id == own:
+            continue
+        if notify_service_name(subentry.data.get(NOTIFY_SERVICE_KEY)) == name:
+            return child_id
+    return None
 
 
 def parent_targets_of_entry(hass: HomeAssistant, entry_id: str) -> dict[str, str]:

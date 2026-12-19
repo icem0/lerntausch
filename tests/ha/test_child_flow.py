@@ -346,6 +346,92 @@ def test_the_shared_notification_store_is_refused_as_a_target() -> None:
     expect(entry.subentries == {}, "and nothing was enrolled")
 
 
+def test_a_notify_target_cannot_be_used_by_two_children() -> None:
+    """A duplicate target is refused as a form error, never stored for a reload crash."""
+    hass, entry, _ = enrolled_entry(notify_service="notify.mobile_app_ada")
+    hass.auth.async_add_user(User("user-bo", name="Bo"))
+    step = asyncio.run(
+        subentry_flow(hass, entry).async_step_user(
+            {
+                "ha_user_id": "user-bo",
+                "birth_year": 2015,
+                "school_type": "gymnasium",
+                # The same service without the optional prefix is still the same target.
+                "notify_service": "mobile_app_ada",
+            }
+        )
+    )
+    expect(step["type"] == "form", "the second child is not enrolled")
+    expect(
+        step["errors"]["base"] == "notify_target_taken",
+        "the duplicate is explained with a stable key",
+    )
+    expect(len(entry.subentries) == 1, "only the first child remains")
+
+
+def test_reconfigure_refuses_another_childs_notify_target() -> None:
+    """Changing a child to a target that belongs to a sibling is a form error."""
+    hass, entry, _ = enrolled_entry(notify_service="notify.mobile_app_ada")
+    hass.auth.async_add_user(User("user-bo", name="Bo"))
+    step = asyncio.run(
+        subentry_flow(hass, entry).async_step_user(
+            {
+                "ha_user_id": "user-bo",
+                "birth_year": 2015,
+                "school_type": "gymnasium",
+                "notify_service": "mobile_app_bo",
+            }
+        )
+    )
+    bo = ConfigSubentry(
+        data=step["data"],
+        subentry_type=CHILD_SUBENTRY_TYPE,
+        title=step["title"],
+        unique_id=step["unique_id"],
+    )
+    hass.config_entries.async_add_subentry(entry, bo)
+    flow = subentry_flow(hass, entry)
+    flow.context = {"subentry_id": bo.subentry_id}
+    changed = asyncio.run(flow.async_step_reconfigure({"notify_service": "mobile_app_ada"}))
+    expect(changed["type"] == "form", "the duplicate target is refused")
+    expect(
+        changed["errors"]["base"] == "notify_target_taken",
+        "the reason names the taken target",
+    )
+    expect(
+        entry.subentries[bo.subentry_id].data["notify_service"] == "mobile_app_bo",
+        "the child keeps its previous target",
+    )
+    expect(hass.config_entries.reloads() == [], "no reload was scheduled")
+
+
+def test_an_existing_duplicate_stays_editable() -> None:
+    """A child whose stored target is shared can still be edited to clear it later."""
+    hass, entry, _ = enrolled_entry(notify_service="notify.mobile_app_ada")
+    duplicate = ConfigSubentry(
+        data={
+            "name": "Bo",
+            "ha_user_id": "user-bo",
+            "birth_year": 2015,
+            "school_type": "gymnasium",
+            "notify_service": "notify.mobile_app_ada",
+        },
+        subentry_type=CHILD_SUBENTRY_TYPE,
+        title="Bo",
+        unique_id="bo",
+    )
+    hass.config_entries.async_add_subentry(entry, duplicate)
+    flow = subentry_flow(hass, entry)
+    flow.context = {"subentry_id": duplicate.subentry_id}
+    step = asyncio.run(flow.async_step_reconfigure({"birth_year": 2014}))
+    expect(step["type"] == "abort", "an unrelated edit is saved")
+    expect(
+        entry.subentries[duplicate.subentry_id].data["birth_year"] == 2014,
+        "the edit is stored",
+    )
+    expect(hass.config_entries.reloads() == ["eid"], "the entry reloads once")
+
+
 def test_subentry_reconfigure_edits_one_child() -> None:
     """Editing a child keeps its ``unique_id`` and its untouched fields, then reloads."""
     hass, entry, subentry = enrolled_entry()

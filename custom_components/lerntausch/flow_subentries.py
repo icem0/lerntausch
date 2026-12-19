@@ -25,6 +25,7 @@ from .content_store import subentries_of
 from .flow_accounts import account_options, is_parent_account
 from .flow_errors import (
     CHILD_SCOPE,
+    FormError,
     form_errors,
 )
 from .flow_notify import notify_service_options
@@ -46,7 +47,11 @@ from .logic import (
     child_id_for,
     normalise_child_data,
 )
-from .notify_targets import notify_target_error
+from .notify_targets import (
+    notify_service_name,
+    notify_target_error,
+    notify_target_owner,
+)
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import SubentryFlowResult
@@ -106,6 +111,7 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
         if user_input is None:
             return self.async_show_form(step_id="user", data_schema=schema)
 
+        entry = self._get_entry()
         try:
             submitted = child_data_from_form(user_input)
             if submitted.get(GRADE_KEY) is None and submitted.get(BIRTH_YEAR_KEY) is None:
@@ -128,6 +134,13 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
             person, target = split_notify_target(submitted)
             if (problem := notify_target_error(target)) is not None:
                 raise ValueError(problem)
+            # A target belongs to one child only (AP35/F8). Refuse a duplicate
+            # as a form error instead of letting the reload crash on it.
+            if (owner := notify_target_owner(entry, target)) is not None:
+                raise FormError(
+                    "notify_target_taken",
+                    f"notify_service: {target!r} is already used by child {owner!r}",
+                )
             data = normalise_child_data({**person, NAME_KEY: name})
             child_id = child_id_for(None, name)
             # The class is read the way the coordinator reads it, so a class
@@ -144,7 +157,7 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
 
         configured = {
             subentry.unique_id
-            for subentry in subentries_of(self._get_entry(), CHILD_SUBENTRY_TYPE)
+            for subentry in subentries_of(entry, CHILD_SUBENTRY_TYPE)
         }
         if child_id in configured:
             return self.async_show_form(
@@ -190,6 +203,22 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
             person, target = split_notify_target(merged)
             if (problem := notify_target_error(target)) is not None:
                 raise ValueError(problem)
+            # A conflict with another child is refused only when the target
+            # actually changes: an existing duplicate stays editable, so one
+            # can clear the second child without touching anything else.
+            current = split_notify_target(subentry.data)[1]
+            if notify_service_name(target) != notify_service_name(current):
+                if (
+                    owner := notify_target_owner(
+                        entry,
+                        target,
+                        excluding=subentry.unique_id,
+                    )
+                ) is not None:
+                    raise FormError(
+                        "notify_target_taken",
+                        f"notify_service: {target!r} is already used by child {owner!r}",
+                    )
             data = normalise_child_data({**person, NAME_KEY: name})
             child_from_subentry(subentry.unique_id, data)
         except ValueError as err:

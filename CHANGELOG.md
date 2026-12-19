@@ -8,6 +8,19 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
 
 ## [Unreleased]
 
+## [0.33.1] - 2026-12-19
+
+### Behoben
+
+- **Ein doppeltes Notify-Ziel blockiert den Eintrag nicht mehr.** Ein Ziel,
+  das zwei Kind-Subentries trugen, ließ die Einrichtung mit einem
+  `ValueError` abbrechen; der ganze Eintrag war nicht mehr ladbar. Jetzt lädt
+  der Eintrag wieder, das Ziel bleibt beim ersten Kind in Subentry-Reihenfolge,
+  weitere Kinder bekommen keine Notiz dorthin, und ein Reparaturhinweis
+  (`child_notify_target_shared`) meldet den Konflikt. Das Kind-Formular lehnt
+  ein bereits vergebenes Ziel mit dem Formfehler `notify_target_taken` ab,
+  statt es erneut zu speichern.
+
 ## [0.33.0] - 2026-12-19
 
 ### Behoben
