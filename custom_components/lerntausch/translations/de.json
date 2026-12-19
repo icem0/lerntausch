@@ -98,6 +98,7 @@
         "invalid_name": "Bitte gib einen Namen ein.",
         "invalid_notify_target": "Dieses Benachrichtigungsziel ist nicht erlaubt. Wähle einen notify-Dienst, aber nicht persistent_notification.",
         "already_enrolled": "Dieses Kind ist schon eingeschrieben.",
+        "notify_target_taken": "Dieses Benachrichtigungsziel gehört schon einem anderen Kind. Jedes Kind braucht ein eigenes Ziel.",
         "parent_account": "Das gewählte Konto ist ein Elternkonto. Wähle das eigene Konto des Kindes.",
         "invalid_task_filter": "Eine hier ausgewählte Aufgabe wird nicht mehr angeboten. Bitte wähle eine der Aufgaben dieses Eintrags.",
         "invalid_topic_filter": "Dieses Thema kommt im Aufgabenkatalog nicht vor. Bitte wähle eines der angebotenen Themen.",

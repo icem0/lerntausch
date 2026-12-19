@@ -25,7 +25,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
-from .const import MIN_GRADE, NOTIFY_SERVICE_KEY, NOTIFY_TARGET_NONE, STORAGE_VERSION
+from .const import MIN_GRADE, STORAGE_VERSION
 from .content_store import subentries_of
 from .flow_parent_accounts import child_account_ids
 from .logic import (
@@ -59,7 +59,7 @@ from .logic import (
     usable_parents_from_subentries,
     usable_rewards_from_subentries,
 )
-from .notify_targets import without_notify_service
+from .notify_targets import notify_target_issues, without_notify_service
 from .subentry_ids import subentry_key
 from .task_sets_config import derive_assignments, derive_exercises, derive_task_sets
 from .ws_registry import set_approvers
@@ -115,23 +115,14 @@ def configured_children(
     (lockout, unlocked privileges) of a still-configured child.
 
     A notify target may belong to exactly one child (AP35/F8): a service shared
-    by several children would let one device read a sibling's notes. A duplicate
-    target is refused before the target is stripped away.
+    by several children would let one device read a sibling's notes. A shared
+    target is resolved when notes are delivered (:mod:`notify_targets`) and
+    reported as a repair note by :func:`derive_children`; it never stops the
+    entry from loading.
     """
     subentries = subentries_of(entry, CHILD_SUBENTRY_TYPE)
     if not subentries:
         return None
-    targets: dict[str, str] = {}
-    for subentry in subentries:
-        target = subentry.data.get(NOTIFY_SERVICE_KEY)
-        if not isinstance(target, str) or not target.strip() or target == NOTIFY_TARGET_NONE:
-            continue
-        if target in targets:
-            raise ValueError(
-                f"child subentry: notify target {target!r} already used by "
-                f"child {targets[target]!r}"
-            )
-        targets[target] = str(subentry.unique_id)
     pairs = tuple(
         (subentry.unique_id, without_notify_service(subentry.data))
         for subentry in subentries
@@ -360,7 +351,8 @@ def derive_children(state: State, entry: ConfigEntry) -> tuple[State, tuple[str,
         if state.children:
             return state, ()
         return State(version=STORAGE_VERSION, children=children_from_entry(entry)), ()
-    return reconcile_children(state, configured)
+    derived, issues = reconcile_children(state, configured)
+    return derived, issues + notify_target_issues(entry)
 
 
 def derive_tasks_and_rules(

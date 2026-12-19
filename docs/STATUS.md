@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `0.33.0`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `0.33.1`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,6 +22,12 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
+- v0.33.1: **Ein doppeltes Notify-Ziel blockiert den Eintrag nicht mehr.**
+  Hatten zwei Kinder dasselbe Ziel gespeichert, brach schon das Laden mit
+  `ValueError` ab. Jetzt lädt der Eintrag, das Ziel bleibt beim ersten Kind,
+  die übrigen bekommen keine Notiz, und ein Reparaturhinweis
+  (`child_notify_target_shared`) nennt das Ziel. Das Kind-Formular lehnt ein
+  bereits vergebenes Ziel als Formfehler (`notify_target_taken`) ab.
 - v0.33.0: **Aktive Zuteilungen liefern die Aufgabe automatisch.** Eine
   Zuteilung mit heutigem Datum im Fenster öffnet ohne Eltern-Button die
   konkrete Aufgabe auf der Kinderkarte (`auto_offer.py`), beim Laden, Speichern,

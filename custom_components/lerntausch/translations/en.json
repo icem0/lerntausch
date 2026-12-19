@@ -100,6 +100,7 @@
         "invalid_name": "Please enter a name.",
         "invalid_notify_target": "This notification target is not allowed. Choose a notify service, but not persistent_notification.",
         "already_enrolled": "This child is already enrolled.",
+        "notify_target_taken": "This notification target is already used by another child. Each child needs its own target.",
         "parent_account": "The chosen account is a parent account. Please pick the child's own account.",
         "invalid_task_filter": "A task you picked here is no longer offered. Please choose one of the tasks of this entry.",
         "invalid_topic_filter": "This topic is not part of the task catalog. Please choose one of the offered topics."
