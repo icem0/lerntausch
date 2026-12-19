@@ -2,14 +2,16 @@
 Push the moments the state turns over on its own.
 
 An open challenge expires at its deadline and a lockout ends at
-``locked_until`` without any transition writing the state. Without a timer,
-``phase``, ``locked`` and ``expired`` of the status sensor stayed stale until
-something unrelated happened -- and an automation on them never fired.
+``locked_until`` without any transition writing the state; likewise an
+assignment window or retry wait opens, a period turns over and the next task
+of an active assignment becomes due. Without a timer, ``phase``, ``locked`` and
+``expired`` stayed stale and the child's card stayed empty until something
+unrelated happened.
 
 :class:`WakeupTimer` listens to the coordinator's state changes, plans one
 timer for the earliest such moment (:func:`logic.wakeups.next_wakeup`) and,
-when it fires, re-renders every listener and plans the next one. The entry
-cancels it on unload.
+when it fires, offers the due tasks, re-renders every listener and plans the
+next one. The entry cancels it on unload.
 """
 
 from __future__ import annotations
@@ -70,11 +72,11 @@ class WakeupTimer:
         self.planned = at
         self._cancel = async_track_point_in_utc_time(self._hass, self._fire, at)
 
-    @callback
-    def _fire(self, _now: datetime) -> None:
-        """Re-render the views at the planned moment, then plan the next one."""
+    async def _fire(self, _now: datetime) -> None:
+        """Offer due tasks at the planned moment, re-render, then plan the next one."""
         self._cancel = None
         self.planned = None
+        await self._coordinator.async_auto_offer()
         self._coordinator.publish()
         self.schedule()
 

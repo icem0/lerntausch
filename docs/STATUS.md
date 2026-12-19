@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `0.32.0`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `0.33.0`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,6 +22,12 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
+- v0.33.0: **Aktive Zuteilungen liefern die Aufgabe automatisch.** Eine
+  Zuteilung mit heutigem Datum im Fenster öffnet ohne Eltern-Button die
+  konkrete Aufgabe auf der Kinderkarte (`auto_offer.py`), beim Laden, Speichern,
+  nach Antworten/Freigaben und über den Weck-Timer (Fensterbeginn/-ende,
+  Wiederholung nach Fehlversuch, Periodengrenzen). Ohne aktive Zuteilung gibt
+  es weiterhin keine freien Aufgaben.
 - v0.32.0: **Benachrichtigungen bleiben bei der richtigen Person.** Zwei
   Fehler führten dazu, dass Meldungen auch bei Nicht-Beteiligten ankamen: Ein
   Elternteil konnte `persistent_notification` als eigenes Ziel eintragen -- und

@@ -49,9 +49,11 @@ async def handle_get_state(
     coordinator = target(hass, msg)
     viewer = target_viewer(hass, connection, coordinator)
     require_role(CMD_GET_STATE, viewer)
+    now = coordinator.clock()
+    await coordinator.async_auto_offer(now)
     return filter_payload(
         viewer,
         coordinator.state,
-        coordinator.clock(),
+        now,
         coordinator.repair_issues,
     )

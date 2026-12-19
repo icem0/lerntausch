@@ -153,6 +153,7 @@ async def svc_approve_answer(
         coordinator.state,
         granted=True,
     )
+    await coordinator.async_auto_offer(broadcast_events=False)
     return "granted"
 
 
@@ -211,4 +212,5 @@ async def svc_deny_answer(
         coordinator.state,
         granted=False,
     )
+    await coordinator.async_auto_offer(broadcast_events=False)
     return "denied"
