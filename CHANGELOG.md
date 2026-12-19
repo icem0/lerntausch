@@ -8,6 +8,22 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-19
+
+### Behoben
+
+- **Aktive Zuteilungen liefern die Aufgabe automatisch.** Eine Zuteilung
+  (Übung, Kind, Datumsfenster) legte zwar beim Bearbeiten den Lauf an, öffnete
+  aber nie die erste Aufgabe: Die Kinderkarte blieb leer, bis ein Elternteil
+  manuell eine Aufgabe anbot. Jetzt wird die fällige Aufgabe beim Laden, beim
+  Speichern einer Zuteilung, nach jeder beantworteten/freigegebenen Aufgabe,
+  beim Öffnen der Karte und über den Weck-Timer automatisch geöffnet
+  (`auto_offer.py`, `logic/wakeups.py`). Der Weck-Timer plant zusätzlich
+  Fensterbeginn/-ende, Wartezeit nach einem Fehlversuch und Periodengrenzen.
+- **Keine freien Aufgaben ohne Zuteilung.** Ohne aktive Zuteilung bleibt die
+  Kinderkarte wie bisher leer; ein Geschwisterkind ohne Zuteilung bekommt
+  keine Aufgabe des anderen Kindes.
+
 ## [0.32.0] - 2026-12-18
 
 ### Behoben

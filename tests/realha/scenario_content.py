@@ -305,14 +305,22 @@ async def main(config_dir: str) -> None:
     )
     check(assigned.get("success") is True, f"the second assignment is saved: {assigned}")
     await hass.async_block_till_done()
-    offered = await connection.call(
-        {
-            "type": "lerntausch/offer_challenge",
-            "config_entry_id": entry.entry_id,
-            "child_id": "ada",
-        }
+    # The active assignment delivers the task on its own; no offer command is
+    # needed. The dashboard shows the concrete task of the child.
+    dashboard = await connection.call(
+        {"type": "lerntausch/get_dashboard", "config_entry_id": entry.entry_id}
     )
-    check(offered.get("success") is True, f"the child gets a task: {offered}")
+    shown_dashboard = dashboard.get("result", {})
+    children = shown_dashboard.get("children", []) if isinstance(shown_dashboard, dict) else []
+    child_view = next(
+        (one for one in children if isinstance(one, dict) and one.get("child_id") == "ada"),
+        {},
+    )
+    check(
+        dashboard.get("success") is True
+        and isinstance(child_view.get("challenge"), dict),
+        f"the active assignment delivers a task automatically: {dashboard}",
+    )
 
     # A refusal reaches the browser with its text: Home Assistant hides the
     # message of an unknown error, so the card would show "unknown_error".

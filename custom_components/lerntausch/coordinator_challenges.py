@@ -84,6 +84,7 @@ async def request_challenge(
     fire_scoring(coordinator.hass, before_state, coordinator.state)
     await coordinator.async_save()
     await coordinator.async_apply_rewards(before_state)
+    await coordinator.async_auto_offer(broadcast_events=False)
     return challenge_id
 
 
@@ -120,7 +121,9 @@ async def submit_answer(
         coordinator.state = err.state
         await coordinator.async_save()
         await coordinator.async_apply_rewards(before)
+        await coordinator.async_auto_offer(broadcast_events=False)
         raise
     fire_scoring(coordinator.hass, before, coordinator.state)
     await coordinator.async_save()
     await coordinator.async_apply_rewards(before)
+    await coordinator.async_auto_offer(broadcast_events=False)

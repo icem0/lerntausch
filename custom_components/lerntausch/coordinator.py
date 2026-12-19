@@ -80,6 +80,7 @@ from typing import TYPE_CHECKING
 
 from homeassistant.util import dt as dt_util
 
+from .auto_offer import offer_due_tasks
 from .choreops_support import apply_choreops
 from .coordinator_challenges import request_challenge, submit_answer
 from .coordinator_config import (
@@ -333,6 +334,7 @@ class LernTauschCoordinator:
         # them as the ``repair`` notification).
         self.repair_issues = issues
         self.state = state
+        await offer_due_tasks(self)
 
     async def async_update(self, entry: ConfigEntry | None = None) -> None:
         """Reload the state from storage and re-read ``entry.options`` when given."""
@@ -349,6 +351,16 @@ class LernTauschCoordinator:
         issues += self._apply_rewards(entry)
         issues += await self._apply_choreops(entry)
         self.repair_issues = issues
+        await offer_due_tasks(self)
+
+    async def async_auto_offer(
+        self,
+        now: str | None = None,
+        *,
+        broadcast_events: bool = True,
+    ) -> bool:
+        """Offer the next task of active assignments; return whether state changed."""
+        return await offer_due_tasks(self, now, broadcast_events=broadcast_events)
 
     async def async_save(self, *, now: bool = False) -> None:
         """Persist the current state: bundled with the next ones, or ``now``."""
