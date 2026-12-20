@@ -221,7 +221,6 @@ def test_the_setup_registers_the_parents() -> None:
             data={
                 "ha_user_id": "u-cem",
                 "notify_service": None,
-                "notify_enabled": True,
                 "own_view": True,
             },
             subentry_type="parent",

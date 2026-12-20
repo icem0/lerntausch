@@ -259,16 +259,14 @@ def _parent_view(parent: Parent) -> dict[str, Any]:
     """
     Return the record of one parent: the account, its target and its switches.
 
-    ``notify_enabled`` is the **switch** as it is configured; ``notify_active``
-    says whether a note can reach this parent at all -- a switch on a parent
-    without a target delivers nothing (§13.4), so the panel shows the effect
-    and not the setting alone.
+    ``notify_active`` says whether a note can reach this parent at all -- a
+    parent without a notify target delivers nothing (§13.4), so the panel
+    shows the effect and not a switch that does not exist.
     """
     return {
         "parent_id": parent.parent_id,
         "ha_user_id": parent.ha_user_id,
         "notify_service": parent.notify_service,
-        "notify_enabled": parent.notify_enabled,
         "notify_active": parent_receives_notes(parent),
         "own_view": parent.own_view,
     }

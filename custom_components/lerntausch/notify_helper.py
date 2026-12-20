@@ -209,12 +209,12 @@ async def push_parent_notifications(
     a parent-side meaning (``answered``, ``approval``, ``expired``, ``lockout``)
     through the target the parent's own config subentry names -- the mapping
     AP55 put on the coordinator (:attr:`LernTauschCoordinator.parent_targets`),
-    which already leaves out a parent without a target and a parent whose
-    ``notify_enabled`` switch is off, which is **§13.4**'s "without a target no
-    note". One entry with several parents puts one note per target, never on a
-    shared service. The name is read the same tolerant way as a child's
-    (:func:`notify_service_name`), so ``notify.parent_home`` and
-    ``parent_home`` name one service.
+    which already leaves out a parent without a target, which is **§13.4**'s
+    "without a target no note". There is no separate switch for a parent:
+    no notify target, no notification. One entry with several parents puts one
+    note per target, never on a shared service. The name is read the same
+    tolerant way as a child's (:func:`notify_service_name`), so
+    ``notify.parent_home`` and ``parent_home`` name one service.
 
     The texts stay **generic** (AP35/F7): a parent's notify target is a notify
     service of the house, so the outcome, the attempts and the child's name stay

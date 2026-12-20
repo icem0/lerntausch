@@ -330,7 +330,6 @@ def parent_subentry(account: str) -> ConfigSubentry:
         data={
             "ha_user_id": account,
             "notify_service": None,
-            "notify_enabled": True,
             "own_view": True,
         },
         subentry_type="parent",
