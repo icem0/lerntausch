@@ -101,9 +101,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     coordinator and the child devices have to exist before the platforms are
     forwarded, since an entity resolves its coordinator from ``entry.runtime_data``
     and hangs below the device AP15 created for the same child subentry. The
-    notification listener is registered before the first push so a later
-    transition is seen by the sidebar, and the child-facing notifications come
-    last, once the sensors exist and a child has something to act on. The
+    child-facing notifications come last, once the sensors exist and a child has
+    something to act on. The
     frontend module of AP18 is registered next to the entry -- serving its
     snapshot and loading it on the frontend -- and it is idempotent, so a
     second entry of one run adds neither a second static path nor a second
@@ -122,7 +121,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     from .devices import register_child_devices
     from .entry_guard import ensure_store_owner
     from .frontend_resources import async_register_frontend
-    from .notify_helper import LernTauschNotifier, push_child_notifications
+    from .notify_helper import push_child_notifications
     from .panel_registration import async_register_config_panel
     from .subentry_reload import async_reload_on_subentry_change
     from .task_images import async_register_media
@@ -163,9 +162,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     hass.data.get(RELOADING_KEY, {}).pop(entry.entry_id, None)
     # The texts of the notifications, in the language Home Assistant is set to.
     await async_load_texts(hass)
-    notifier = LernTauschNotifier(hass, entry.entry_id, coordinator)
-    coordinator.add_state_listener(notifier.sync)
-    notifier.sync()
     # v0.17.2: the runs of the exercises on the bus.
     from .exercise_events import ExerciseWatcher
 
@@ -227,12 +223,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
     The platforms are unloaded first, so the entities -- and their listener
     clean-up -- are gone before the coordinator they hold is saved and dropped, and
-    the entry's notification listener is cleared with them
-    (:meth:`LernTauschCoordinator.clear_state_listeners`); core's raising variant
-    means an unload that did not work out raises. The entry's
-    notifications are dismissed by tag prefix, which is the entry id's contribution
-    to every tag (:func:`notify_helper.dismiss_entry_notifications`), so one unload
-    leaves no notification of this entry on the approver's sidebar. The
+    core's raising variant means an unload that did not work out raises. The entry's
+    notifications are sent only through the targets its subentries name, so nothing
+    is left on any sidebar when the entry unloads. The
     frontend module of AP18 is unloaded with the entry: its module URL comes
     off the frontend, so no dashboard keeps a LernTausch card, while the asset
     snapshot it was served from stays for the rest of the run -- core has no
@@ -244,11 +237,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     from the exceptions it raises, not from a boolean.
     """
     from .frontend_resources import remove_frontend
-    from .notify_helper import dismiss_entry_notifications
     from .panel_registration import remove_config_panel
 
     await hass.config_entries.async_unload_platforms_or_raise(entry, PLATFORMS)
-    dismiss_entry_notifications(hass, entry.entry_id)
     remove_frontend(hass)
     # The config panel of AP21 leaves the frontend with the entry.
     remove_config_panel(hass, entry)

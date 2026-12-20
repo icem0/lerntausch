@@ -21,9 +21,9 @@ in the parent's own ``parent`` subentry -- and the entry's coordinator
 already keeps the validated mapping, so :func:`parent_targets_of_entry` hands it
 over. Note the asymmetry with :data:`SHARED_NOTIFY_SERVICES`: a *child* may never
 point at ``persistent_notification``, because its store is read by every account
-and the child's note names the child; for a **parent** that same store is
-**Q15**'s documented fallback -- " Eltern (eigenes Ziel, sonst generische
-persistent_notification)" -- and the note in it stays generic (AP35/F7).
+and the child's note names the child; for a **parent** the same store is not a
+target either -- there is no persistent-notification fallback any more, and a
+note must reach only the targets the subentries name.
 
 The key is a **runtime** key of the subentry: the Home-Assistant-free logic
 layer knows the person's data only (name, account, birth year, school type)

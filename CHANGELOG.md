@@ -6,6 +6,18 @@ Alle nennenswerten Änderungen an LernTausch. Format nach
 Version stehen in `docs/RELEASE-v<version>.md` und auf der
 [Release-Seite](https://github.com/icem0/lerntausch/releases).
 
+## [1.0.1] - 2026-12-20
+
+### Geändert
+
+- **Benachrichtigungen nur noch bei den Richtigen.** Der generische
+  ``persistent_notification``-Hinweis in der Seitenleiste entfällt komplett –
+  er war in der Seitenleiste jedes Kontos sichtbar, auch Kinder und
+  unbeteiligte User. Ein Kind bekommt Notes nur über den unter den
+  Kindereinstellungen eingestellten Notify-Dienst, ein Elternteil nur über sein
+  eigenes eingestelltes Ziel. Ohne Ziel keine Note, lieber gar keine Nachricht
+  als eine an alle.
+
 ## [1.0.0] - 2026-12-20
 
 ### Geändert
