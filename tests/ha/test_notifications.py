@@ -155,7 +155,6 @@ def with_children(
             data={
                 "ha_user_id": f"user-{parent_id}",
                 "notify_service": parent_target,
-                "notify_enabled": True,
                 "own_view": True,
             },
             subentry_type="parent",

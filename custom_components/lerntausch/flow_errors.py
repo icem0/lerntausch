@@ -128,7 +128,6 @@ _KEYS: Final[dict[str, dict[str, str]]] = {
     PARENT_SCOPE: {
         "": "invalid_parent",
         "ha_user_id": "invalid_account",
-        "notify_enabled": "invalid_switch",
         "notify_service": "invalid_notify_target",
         "own_view": "invalid_switch",
         "parent subentry": "invalid_parent",

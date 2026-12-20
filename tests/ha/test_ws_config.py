@@ -110,7 +110,6 @@ def _setup(hass: HomeAssistant) -> LernTauschCoordinator:
             parent_id="u-mama",
             ha_user_id="u-mama",
             notify_service="notify.mobile_app_mama",
-            notify_enabled=True,
             own_view=False,
         ),
     )
@@ -167,14 +166,12 @@ def test_the_document_says_whether_a_parent_is_notified() -> None:
             parent_id="u-mama",
             ha_user_id="u-mama",
             notify_service="notify.mobile_app_mama",
-            notify_enabled=True,
             own_view=False,
         ),
         Parent(
             parent_id="u-papa",
             ha_user_id="u-papa",
             notify_service=None,
-            notify_enabled=True,
             own_view=False,
         ),
     )

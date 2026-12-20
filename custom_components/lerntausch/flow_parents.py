@@ -2,10 +2,13 @@
 The parent form of LernTausch.
 
 A ``parent`` **config subentry** names a parent's **account**, its own
-**notify target** and two **switches** (does the parent get notes at all, and
-does the parent get their own view). The subentry is also the rights source:
-every configured parent account may approve -- there is no separate approver
-list any more.
+**notify target** and one **switch** (does the parent get their own view). The
+subentry is also the rights source: every configured parent account may approve
+-- there is no separate approver list any more.
+
+There is **no separate switch for notifications**: a parent without a notify
+target gets no notification -- there is nothing to switch off. The only choice
+is the target the parent's own notifications go to.
 
 What the form offers, and why:
 
@@ -50,7 +53,6 @@ from .flow_parent_accounts import (
 from .flow_values import optional_text
 from .logic import (
     HA_USER_ID_KEY,
-    NOTIFY_ENABLED_KEY,
     OWN_VIEW_KEY,
     PARENT_SUBENTRY_TYPE,
     normalise_parent_data,
@@ -74,7 +76,7 @@ __all__ = [
 #: The switch labels the parent form offers. Their keys are the subentry's data
 #: keys, so the labels of the logic layer's rejections map onto them
 #: (``flow_errors.py``).
-_SWITCHES: tuple[str, ...] = (NOTIFY_ENABLED_KEY, OWN_VIEW_KEY)
+_SWITCHES: tuple[str, ...] = (OWN_VIEW_KEY,)
 
 
 def _flag(value: object, label: str) -> bool:
@@ -158,9 +160,6 @@ def parent_schema(
             probatio.Optional(NOTIFY_SERVICE_KEY, default=NO_TARGET): notify_service_selector(
                 notify_services, notify_service_name(current_notify)
             ),
-            probatio.Required(NOTIFY_ENABLED_KEY, default=True): selector.BooleanSelector(
-                selector.BooleanSelectorConfig()
-            ),
             probatio.Required(OWN_VIEW_KEY, default=True): selector.BooleanSelector(
                 selector.BooleanSelectorConfig()
             ),
@@ -229,9 +228,9 @@ class LernTauschParentSubentryFlow(ConfigSubentryFlow):
     The subentry is the configuration of a parent: its account holds the parent
     role, and the coordinator hands the accounts of all usable parent
     subentries to the rights registry. The subentry also carries what a note
-    needs: the **target** the parent's own notes go to and two **switches**
-    (whether the parent gets notes at all, whether the parent gets their own
-    view).
+    needs: the **target** the parent's own notes go to and one **switch**
+    (whether the parent gets their own view). There is no separate switch for
+    notifications: no target, no notification.
 
     The account is picked from the dropdown of the entry's **non-child**
     accounts, so a child's account is not offered -- and still refused when it

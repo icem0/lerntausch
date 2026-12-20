@@ -6,6 +6,16 @@ Alle nennenswerten Änderungen an LernTausch. Format nach
 Version stehen in `docs/RELEASE-v<version>.md` und auf der
 [Release-Seite](https://github.com/icem0/lerntausch/releases).
 
+## [1.0.2] - 2026-12-20
+
+### Geändert
+
+- **Kein überflüssiger Schalter mehr bei den Eltern.** Der Schalter
+  „Benachrichtigung ein/aus" bei den Elterneinstellungen entfällt – er hatte
+  keine Bedeutung. Ob ein Elternteil eine Benachrichtigung bekommt, entscheidet
+  allein das eingetragene Notify-Ziel: Ziel eingetragen, Benachrichtigung geht
+  raus; kein Ziel, keine Benachrichtigung. Einfach so.
+
 ## [1.0.1] - 2026-12-20
 
 ### Geändert

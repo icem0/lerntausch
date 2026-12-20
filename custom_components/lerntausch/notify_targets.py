@@ -208,10 +208,11 @@ def parent_targets_of_entry(hass: HomeAssistant, entry_id: str) -> dict[str, str
 
     **Q15**'s second recipient half. The mapping is the coordinator's --
     AP55 built it from the ``parent`` config subentries and already left out a
-    parent without a target and a parent whose ``notify_enabled`` switch is off,
-    which is **§13.4**'s "without a target no note". An entry whose coordinator
-    is not on the ``hass.data`` bucket (unloaded, or a hand-built test entry)
-    simply has no parent target here, and no note is claimed for it.
+    parent without a target, which is **§13.4**'s "without a target no note".
+    There is no separate switch for a parent: no notify target, no
+    notification. An entry whose coordinator is not on the ``hass.data`` bucket
+    (unloaded, or a hand-built test entry) simply has no parent target here,
+    and no note is claimed for it.
     """
     coordinator = (hass.data.get(DOMAIN) or {}).get(entry_id)
     if coordinator is None:

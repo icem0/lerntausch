@@ -101,13 +101,11 @@ from .options_knobs import (
 )
 from .options_readers import daily_goal_from_options, grade_window_from_options
 from .parents import (
-    NOTIFY_ENABLED_KEY,
     OWN_VIEW_KEY,
     PARENT_DATA_KEYS,
     PARENT_REQUIRED_KEYS,
     PARENT_SUBENTRY_TYPE,
     Parent,
-    generic_note_needed,
     normalise_parent_data,
     parent_account_ids,
     parent_conflicts,
@@ -195,7 +193,6 @@ __all__ = [
     "MAX_ATTEMPTS_KEY",
     "MIN_HISTORY_DAYS",
     "NAME_KEY",
-    "NOTIFY_ENABLED_KEY",
     "OPTION_KEYS",
     "OWN_VIEW_KEY",
     "PARENT_DATA_KEYS",
@@ -259,7 +256,6 @@ __all__ = [
     "parents_from_subentries",
     "parents_without_child_accounts",
     "daily_goal_from_options",
-    "generic_note_needed",
     "grade_window_from_options",
     "quiet_hours_from_options",
     "scoring_rules_from_options",
