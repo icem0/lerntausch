@@ -196,15 +196,22 @@ function renderBody(resolution: PanelResolution, view: PanelViewState): string {
     return `<div class="block"><div class="muted">${escapeHtml(strings.empty)}</div></div>`;
   }
   const active = view.tab ?? "overview";
-  if (active === "reset") return renderResetPage(view);
+  if (active === "reset") {
+    return `<div class="tabpanel" role="tabpanel" id="panel-page">${renderResetPage(view)}</div>`;
+  }
   const tabs = PANEL_TABS.map((tab) => {
     const count = tab === "overview" ? "" : `<span class="count">${numbers[tab]}</span>`;
+    const selected = tab === active;
     return `<button role="tab" data-action="tab" data-tab="${tab}" aria-selected="${
-      tab === active ? "true" : "false"
-    }">${escapeHtml(tabLabel(tab, strings))}${count}</button>`;
+      selected ? "true" : "false"
+    }" id="tab-${tab}" aria-controls="panel-page" tabindex="${selected ? "0" : "-1"}">${escapeHtml(
+      tabLabel(tab, strings),
+    )}${count}</button>`;
   }).join("");
   return `<nav class="tabs" role="tablist" aria-label="${escapeHtml(strings.pages)}">${tabs}</nav>
-    ${renderPage(active, resolution, view, numbers)}`;
+    <div class="tabpanel" role="tabpanel" id="panel-page" aria-labelledby="tab-${active}" tabindex="0">
+      ${renderPage(active, resolution, view, numbers)}
+    </div>`;
 }
 
 /** One page of the panel. */

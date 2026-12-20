@@ -159,8 +159,7 @@ export function renderGenerate(
   const missing = entities.length
     ? ""
     : `<p class="muted" role="note">${escapeHtml(strings.generateNoEntity)}</p>`;
-  return `<h3>${escapeHtml(strings.generate)}</h3>
-    <p class="hint">${escapeHtml(strings.generateHint)}</p>${missing}
+  return `<p class="hint">${escapeHtml(strings.generateHint)}</p>${missing}
     <div class="toolbar">
       <label>${escapeHtml(strings.generateEntity)}<select data-gen="entity">${entityOptions}</select></label>
       <label>${escapeHtml(strings.subject)}<select data-gen="subject">${subjects}</select></label>

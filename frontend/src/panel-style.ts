@@ -52,12 +52,17 @@ export const PANEL_STYLE = `
 
   .panel { max-width: 1120px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: var(--lt-gap); }
   .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  /* Reload repeats a read that failed; it is a quiet secondary action, not the page's main button. */
+  .head button[data-action="reload"] { min-height: 36px; padding: 6px 12px; background: transparent; border-color: var(--lt-border); color: var(--lt-text); font-weight: 500; }
+  .head button[data-action="reload"]:hover:not(:disabled) { border-color: var(--lt-primary); color: var(--lt-primary); box-shadow: none; }
 
   /* The type: a heading per area, one readable size in the tables. */
   h1 { font-size: 1.4rem; font-weight: 700; margin: 0; }
   h2 { font-size: 1.15rem; font-weight: 600; margin: 0 0 6px; }
   h3 { font-size: 1.02rem; font-weight: 600; margin: 0 0 6px; }
   .hint { color: var(--lt-text-muted); font-size: 0.92rem; margin: 0; }
+  /* The way to the destructive reset page is kept quiet, but visible as a warning. */
+  .hint button[data-tab="reset"] { color: var(--lt-error); margin-left: 8px; }
   .small { font-size: 0.8rem; }
   .muted { color: var(--lt-text-muted); }
   .count { color: var(--lt-text-muted); font-weight: 500; margin-left: 8px; font-variant-numeric: tabular-nums; }
@@ -69,8 +74,9 @@ export const PANEL_STYLE = `
 
   /* The blocks: a card per area, so the page has a shape of its own. */
   .block { background: var(--lt-surface); border: 1px solid var(--lt-border); border-radius: var(--lt-radius); padding: 14px 16px; box-shadow: var(--lt-shadow); }
-  details.block summary { cursor: pointer; font-weight: 600; }
+  details.block summary { cursor: pointer; font-weight: 600; min-height: 32px; display: flex; align-items: center; }
   details.block { padding: 12px 16px; }
+  details.block[open] summary { margin-bottom: 10px; }
   .scroll { overflow-x: auto; overscroll-behavior-x: contain; }
 
   /* The tables: even rows are tinted and the row under the pointer is
@@ -188,7 +194,8 @@ export const PANEL_STYLE = `
   .chip.off { opacity: 0.55; text-decoration: line-through; }
 
   /* The pages: the tab bar is the address of the page the parent is on. */
-  .tabs { display: flex; flex-wrap: wrap; gap: 2px 4px; align-items: center; border-bottom: 1px solid var(--lt-border); }
+  .tabs { display: flex; flex-wrap: nowrap; gap: 2px 4px; align-items: center; border-bottom: 1px solid var(--lt-border); overflow-x: auto; scrollbar-width: thin; }
+  .tabpanel:focus-visible { outline: 2px solid var(--lt-accent); outline-offset: 4px; border-radius: var(--lt-radius-small); }
   .tabs button { min-height: 40px; padding: 6px 14px; background: transparent; border: none; border-bottom: 3px solid transparent; border-radius: var(--lt-radius-small) var(--lt-radius-small) 0 0; color: var(--lt-text-muted); font-weight: 500; }
   .tabs button:hover { color: var(--lt-text); background: var(--lt-tint); }
   .tabs button[aria-selected="true"] { color: var(--lt-primary); border-bottom-color: var(--lt-primary); font-weight: 700; }
@@ -238,7 +245,7 @@ export const PANEL_STYLE = `
      back, so a finger does not aim at a 20px box. */
   @media (pointer: coarse) {
     input[type="checkbox"] { width: 26px; min-width: 26px; height: 26px; min-height: 26px; }
-    td button { min-height: 36px; }
+    td button, button.small { min-height: var(--lt-touch); }
     .tabs button { min-height: var(--lt-touch); }
   }
 `;

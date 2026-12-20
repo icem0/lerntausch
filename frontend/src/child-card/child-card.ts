@@ -557,11 +557,11 @@ export class LernTauschChildCard extends LernTauschElement {
           ${this._renderHead(view)}
           ${this._renderProgress(view)}
           ${this._renderTask(view)}
+          ${this._renderFeedback()}
           ${this._renderState(view)}
           ${this._renderExercise(view)}
           ${this._renderGrades(view)}
           ${this._renderBadges(view)}
-          ${this._renderFeedback()}
         </div>
       </ha-card>
       ${this._celebrate ? html`<div class="celebrate" aria-hidden="true"></div>` : nothing}
@@ -626,9 +626,10 @@ export class LernTauschChildCard extends LernTauschElement {
   private _renderTask(view: ChildView): TemplateResult {
     const { strings } = this.text;
     const challenge = view.challenge;
-    if (!challenge) {
-      return html`<div class="muted">${strings.noChallenge}</div>`;
-    }
+    // The state below says what the child waits for ("all done", a lockout,
+    // a waiting approval). A second "no open task" line above it only spoke
+    // against the real state.
+    if (!challenge) return html``;
     const options = challenge.options?.length
       ? html`
           <div class="options">
@@ -651,8 +652,12 @@ export class LernTauschChildCard extends LernTauschElement {
           <form class="answer" @submit=${(event: Event) => this._onSubmit(event)}>
             <input
               data-input="answer"
-              inputmode="numeric"
+              inputmode=${challenge.kind === "math" ? "numeric" : "text"}
+              enterkeyhint="send"
               autocomplete="off"
+              autocapitalize="off"
+              autocorrect="off"
+              spellcheck="false"
               aria-label=${strings.answer}
               placeholder=${strings.answer}
               .value=${this._draft}
@@ -848,8 +853,8 @@ export class LernTauschChildCard extends LernTauschElement {
       <div class="badges">
         ${view.badges.map(
           (badge) => html`
-            <span class="badge" title=${badge.id}>
-              <ha-icon icon=${badge.icon}></ha-icon>
+            <span class="badge" title=${badge.id} role="img" aria-label=${badge.id}>
+              <ha-icon icon=${badge.icon} aria-hidden="true"></ha-icon>
             </span>
           `,
         )}

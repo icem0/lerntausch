@@ -839,6 +839,8 @@
         "approvals": "Offene Freigaben",
         "approve": "Freigeben",
         "approve_all": "Alle freigeben",
+        "approve_all_confirm": "Alle %count% offenen Antworten freigeben?",
+        "cancel": "Abbrechen",
         "approved": "Antwort freigegeben.",
         "attempts": "Versuch",
         "awaiting_approval": "Deine Antwort wartet auf die Freigabe.",

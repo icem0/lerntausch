@@ -109,8 +109,7 @@ export function renderTags(state: TagState, tasks: PanelTaskRow[], strings: Pane
         <th class="number">${escapeHtml(strings.tasks)}</th><th></th></tr></thead>
         <tbody>${counts.map((item) => row(item, state, strings)).join("")}</tbody></table></div>`
     : `<p class="muted">${escapeHtml(strings.noTags)}</p>`;
-  return `<h3>${escapeHtml(strings.tagsManage)}</h3>
-    <p class="hint">${escapeHtml(strings.tagsHint)}</p>${message}${error}${body}`;
+  return `<p class="hint">${escapeHtml(strings.tagsHint)}</p>${message}${error}${body}`;
 }
 
 /** The state of the tag block and its calls. */

@@ -169,6 +169,30 @@ describe("the card of the parent (AP91)", () => {
     expect((decisions[0] as { challenge_id?: string }).challenge_id).toBe("c1");
   });
 
+  it("asks once before approving every waiting answer", async () => {
+    const { card, sent } = await render(parentDocument());
+    const buttons = card.shadowRoot?.querySelectorAll<HTMLButtonElement>("button") || [];
+    const start = Array.from(buttons).find((one) => one.textContent?.includes("Alle freigeben"));
+    expect(start).toBeTruthy();
+    start?.click();
+    await card.updateComplete;
+    expect(sent.filter((message) => (message as { type?: string })?.type === "lerntausch/approve_answer")).toHaveLength(0);
+    const markup = text(card.shadowRoot?.innerHTML || "");
+    expect(markup).toContain("Alle 1 offenen Antworten freigeben?");
+    const confirm = Array.from(
+      card.shadowRoot?.querySelectorAll<HTMLButtonElement>('[role="alertdialog"] button') || [],
+    ).find((one) => one.textContent?.includes("Alle freigeben"));
+    confirm?.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await card.updateComplete;
+    expect(sent.filter((message) => (message as { type?: string })?.type === "lerntausch/approve_answer")).toHaveLength(1);
+  });
+
+  it("gives the week bars a readable summary", async () => {
+    const { markup } = await render(parentDocument());
+    expect(markup).toContain('role="img" aria-label="Diese Woche: 1 / 0 / 2 / 1 / 3 / 0 / 2"');
+  });
+
   it("says that it is for parents when the account is no parent", async () => {
     const { markup } = await render(parentDocument({ role: "child" }));
     expect(markup).toContain("Diese Karte ist für Elternkonten.");

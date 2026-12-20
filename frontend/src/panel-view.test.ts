@@ -260,6 +260,13 @@ describe("the markup of the panel (AP21, AP80)", () => {
     expect(html).not.toContain('data-tab="children" aria-selected="true"');
   });
 
+  it("names the page each tab controls and wraps the page in a tabpanel", () => {
+    const html = renderPanel(view({ tab: "tasks" }));
+    expect(html).toContain('id="tab-tasks" aria-controls="panel-page" tabindex="0"');
+    expect(html).toContain('role="tabpanel" id="panel-page" aria-labelledby="tab-tasks"');
+    expect(html).toContain('<details class="block">');
+  });
+
   it("gives the columns of ticks and numbers a class to keep them narrow (AP102)", () => {
     const html = renderPanel(view({ tab: "tasks" }));
     expect(html).toContain('<td class="pick">');

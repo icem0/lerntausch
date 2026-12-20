@@ -145,6 +145,32 @@ describe("the config panel element (AP21, AP80, AP93b)", () => {
     expect(markupOf(panel)).toContain("No tasks configured.");
   });
 
+  it("connects each tab to its panel and walks the tabs with the arrow keys", async () => {
+    const { hass } = hassWithDocument(configDocument);
+    const panel = await build(hass);
+    await clickTab(panel, "children");
+    const tab = panel.shadowRoot?.querySelector<HTMLButtonElement>('[role="tab"][data-tab="children"]');
+    expect(tab?.getAttribute("aria-controls")).toBe("panel-page");
+    expect(tab?.getAttribute("tabindex")).toBe("0");
+    expect(panel.shadowRoot?.querySelector('[role="tabpanel"]#panel-page')).toBeTruthy();
+    tab?.focus();
+    tab?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    await settle(panel);
+    expect(location.hash).toContain("tasks");
+    const focused = panel.shadowRoot?.querySelector<HTMLButtonElement>('[role="tab"][data-tab="tasks"]');
+    expect(focused?.getAttribute("aria-selected")).toBe("true");
+    expect(focused?.getAttribute("tabindex")).toBe("0");
+  });
+
+  it("folds the task tools away so the table stays the first thing on the page", async () => {
+    const { hass } = hassWithDocument(configDocument);
+    const panel = await build(hass);
+    await clickTab(panel, "tasks");
+    const details = panel.shadowRoot?.querySelectorAll("details.block") || [];
+    expect(details.length).toBe(3);
+    expect(panel.shadowRoot?.querySelector(".task-exchange textarea")).toBeTruthy();
+  });
+
   it("offers the task exchange on the task page and imports through it (AP81)", async () => {
     const { hass, messages } = hassWithDocument(configDocument);
     const panel = await build(hass);

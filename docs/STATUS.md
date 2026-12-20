@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `0.33.2`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `0.34.0`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,6 +22,16 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
+- v0.34.0: **Feinschliff an Bedienung und Barrierefreiheit der Karten und des
+  Panels.** Die Kinderkarte öffnet bei Textaufgaben die Text- statt der
+  Zifferntastatur, die Antwort steht direkt unter der Aufgabe statt unten
+  hinter Noten und Abzeichen, und Abzeichen tragen einen Namen für
+  Screenreader. Die Elternkarte fragt vor „Alle freigeben" einmal nach und
+  fasst die Wochenbalken in einer lesbaren Beschreibung zusammen. Im Panel
+  sind die Tabs per `aria-controls`/`aria-labelledby` mit der Seite verbunden
+  und lassen sich mit den Pfeiltasten wechseln; KI-Generator, Tags und
+  Austausch klappen unter die Tabelle, und auf Touch-Geräten erreichen die
+  Tabellenknöpfe 44 px.
 - v0.33.2: **Abgelaufene Aufgaben werden auch ohne Zuteilung als verpasst
   gespeichert.** Der Weck-Timer und der Dashboard-Abruf räumten offene
   Challenges ohne Zuteilungen vorher nicht auf. Jetzt wird der Ablauf zuerst

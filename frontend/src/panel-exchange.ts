@@ -120,8 +120,7 @@ export function renderExchange(state: ExchangeState, strings: PanelStrings): str
     ? `<p class="muted">${escapeHtml(fill(strings.exchangeSkipped, { count: state.skipped.length }))}</p>
        <ul class="list">${state.skipped.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>`
     : "";
-  return `<h3>${escapeHtml(strings.exchange)}</h3>
-    <p class="hint">${escapeHtml(strings.exchangeHint)}</p>
+  return `<p class="hint">${escapeHtml(strings.exchangeHint)}</p>
     <div class="exchange-row">
       <button class="plain" data-action="export-tasks" data-format="json"${disabled}>${escapeHtml(strings.exportJson)}</button>
       <button class="plain" data-action="export-tasks" data-format="csv"${disabled}>${escapeHtml(strings.exportCsv)}</button>

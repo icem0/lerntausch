@@ -1,6 +1,6 @@
 /*! LernTausch dashboard module -- built from frontend/src by tsup.
- * Version 0.33.2: the integration registers it as
- * /lerntausch/frontend/lerntausch-cards.js?v=0.33.2, and that query is the
+ * Version 0.34.0: the integration registers it as
+ * /lerntausch/frontend/lerntausch-cards.js?v=0.34.0, and that query is the
  * cache handle, since the file is served with long-lived cache headers. */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -25,7 +25,7 @@ var __spreadProps = (a3, b3) => __defProps(a3, __getOwnPropDescs(b3));
 // src/card-model.ts
 var CARD_TYPE = "lerntausch-cards";
 var DOMAIN = "lerntausch";
-var MODULE_VERSION = "0.33.2";
+var MODULE_VERSION = "0.34.0";
 function escapeHtml(value) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
@@ -103,6 +103,8 @@ var DE = {
   approved: "Antwort freigegeben.",
   denied_answer: "Antwort abgelehnt.",
   approveAll: "Alle freigeben",
+  approveAllConfirm: "Alle %count% offenen Antworten freigeben?",
+  cancel: "Abbrechen",
   parentOnly: "Diese Karte ist f\xFCr Elternkonten.",
   chooseChild: "Welches Kind soll diese Karte zeigen? Bearbeite die Karte und w\xE4hle das Kind aus der Liste.",
   unknownChild: "Diese Entit\xE4t gibt es nicht. Bearbeite die Karte und w\xE4hle das Kind aus der Liste.",
@@ -162,6 +164,8 @@ var EN = {
   approved: "Answer approved.",
   denied_answer: "Answer denied.",
   approveAll: "Approve all",
+  approveAllConfirm: "Approve all %count% waiting answers?",
+  cancel: "Cancel",
   parentOnly: "This card is for parent accounts.",
   chooseChild: "Which child should this card show? Edit the card and pick the child from the list.",
   unknownChild: "This entity does not exist. Edit the card and pick the child from the list.",
@@ -246,6 +250,8 @@ var STRING_NAMES = {
   approved: "approved",
   denied_answer: "denied_answer",
   approveAll: "approve_all",
+  approveAllConfirm: "approve_all_confirm",
+  cancel: "cancel",
   parentOnly: "parent_only",
   chooseChild: "choose_child",
   unknownChild: "unknown_child",
@@ -2180,11 +2186,11 @@ var LernTauschChildCard = class extends LernTauschElement {
           ${this._renderHead(view)}
           ${this._renderProgress(view)}
           ${this._renderTask(view)}
+          ${this._renderFeedback()}
           ${this._renderState(view)}
           ${this._renderExercise(view)}
           ${this._renderGrades(view)}
           ${this._renderBadges(view)}
-          ${this._renderFeedback()}
         </div>
       </ha-card>
       ${this._celebrate ? b2`<div class="celebrate" aria-hidden="true"></div>` : A}
@@ -2241,9 +2247,7 @@ var LernTauschChildCard = class extends LernTauschElement {
     var _a6;
     const { strings } = this.text;
     const challenge = view.challenge;
-    if (!challenge) {
-      return b2`<div class="muted">${strings.noChallenge}</div>`;
-    }
+    if (!challenge) return b2``;
     const options2 = ((_a6 = challenge.options) == null ? void 0 : _a6.length) ? b2`
           <div class="options">
             ${challenge.options.map(
@@ -2264,8 +2268,12 @@ var LernTauschChildCard = class extends LernTauschElement {
           <form class="answer" @submit=${(event) => this._onSubmit(event)}>
             <input
               data-input="answer"
-              inputmode="numeric"
+              inputmode=${challenge.kind === "math" ? "numeric" : "text"}
+              enterkeyhint="send"
               autocomplete="off"
+              autocapitalize="off"
+              autocorrect="off"
+              spellcheck="false"
               aria-label=${strings.answer}
               placeholder=${strings.answer}
               .value=${this._draft}
@@ -2436,8 +2444,8 @@ var LernTauschChildCard = class extends LernTauschElement {
       <div class="badges">
         ${view.badges.map(
       (badge) => b2`
-            <span class="badge" title=${badge.id}>
-              <ha-icon icon=${badge.icon}></ha-icon>
+            <span class="badge" title=${badge.id} role="img" aria-label=${badge.id}>
+              <ha-icon icon=${badge.icon} aria-hidden="true"></ha-icon>
             </span>
           `
     )}
@@ -4301,12 +4309,17 @@ var PANEL_STYLE = `
 
   .panel { max-width: 1120px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: var(--lt-gap); }
   .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  /* Reload repeats a read that failed; it is a quiet secondary action, not the page's main button. */
+  .head button[data-action="reload"] { min-height: 36px; padding: 6px 12px; background: transparent; border-color: var(--lt-border); color: var(--lt-text); font-weight: 500; }
+  .head button[data-action="reload"]:hover:not(:disabled) { border-color: var(--lt-primary); color: var(--lt-primary); box-shadow: none; }
 
   /* The type: a heading per area, one readable size in the tables. */
   h1 { font-size: 1.4rem; font-weight: 700; margin: 0; }
   h2 { font-size: 1.15rem; font-weight: 600; margin: 0 0 6px; }
   h3 { font-size: 1.02rem; font-weight: 600; margin: 0 0 6px; }
   .hint { color: var(--lt-text-muted); font-size: 0.92rem; margin: 0; }
+  /* The way to the destructive reset page is kept quiet, but visible as a warning. */
+  .hint button[data-tab="reset"] { color: var(--lt-error); margin-left: 8px; }
   .small { font-size: 0.8rem; }
   .muted { color: var(--lt-text-muted); }
   .count { color: var(--lt-text-muted); font-weight: 500; margin-left: 8px; font-variant-numeric: tabular-nums; }
@@ -4318,8 +4331,9 @@ var PANEL_STYLE = `
 
   /* The blocks: a card per area, so the page has a shape of its own. */
   .block { background: var(--lt-surface); border: 1px solid var(--lt-border); border-radius: var(--lt-radius); padding: 14px 16px; box-shadow: var(--lt-shadow); }
-  details.block summary { cursor: pointer; font-weight: 600; }
+  details.block summary { cursor: pointer; font-weight: 600; min-height: 32px; display: flex; align-items: center; }
   details.block { padding: 12px 16px; }
+  details.block[open] summary { margin-bottom: 10px; }
   .scroll { overflow-x: auto; overscroll-behavior-x: contain; }
 
   /* The tables: even rows are tinted and the row under the pointer is
@@ -4437,7 +4451,8 @@ var PANEL_STYLE = `
   .chip.off { opacity: 0.55; text-decoration: line-through; }
 
   /* The pages: the tab bar is the address of the page the parent is on. */
-  .tabs { display: flex; flex-wrap: wrap; gap: 2px 4px; align-items: center; border-bottom: 1px solid var(--lt-border); }
+  .tabs { display: flex; flex-wrap: nowrap; gap: 2px 4px; align-items: center; border-bottom: 1px solid var(--lt-border); overflow-x: auto; scrollbar-width: thin; }
+  .tabpanel:focus-visible { outline: 2px solid var(--lt-accent); outline-offset: 4px; border-radius: var(--lt-radius-small); }
   .tabs button { min-height: 40px; padding: 6px 14px; background: transparent; border: none; border-bottom: 3px solid transparent; border-radius: var(--lt-radius-small) var(--lt-radius-small) 0 0; color: var(--lt-text-muted); font-weight: 500; }
   .tabs button:hover { color: var(--lt-text); background: var(--lt-tint); }
   .tabs button[aria-selected="true"] { color: var(--lt-primary); border-bottom-color: var(--lt-primary); font-weight: 700; }
@@ -4487,7 +4502,7 @@ var PANEL_STYLE = `
      back, so a finger does not aim at a 20px box. */
   @media (pointer: coarse) {
     input[type="checkbox"] { width: 26px; min-width: 26px; height: 26px; min-height: 26px; }
-    td button { min-height: 36px; }
+    td button, button.small { min-height: var(--lt-touch); }
     .tabs button { min-height: var(--lt-touch); }
   }
 `;
@@ -4537,8 +4552,7 @@ function renderExchange(state, strings) {
   const error = state.error ? `<pre class="error" role="alert">${escapeHtml(state.error)}</pre>` : "";
   const skipped = state.skipped.length ? `<p class="muted">${escapeHtml(fill(strings.exchangeSkipped, { count: state.skipped.length }))}</p>
        <ul class="list">${state.skipped.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>` : "";
-  return `<h3>${escapeHtml(strings.exchange)}</h3>
-    <p class="hint">${escapeHtml(strings.exchangeHint)}</p>
+  return `<p class="hint">${escapeHtml(strings.exchangeHint)}</p>
     <div class="exchange-row">
       <button class="plain" data-action="export-tasks" data-format="json"${disabled}>${escapeHtml(strings.exportJson)}</button>
       <button class="plain" data-action="export-tasks" data-format="csv"${disabled}>${escapeHtml(strings.exportCsv)}</button>
@@ -4664,8 +4678,7 @@ function renderTags(state, tasks, strings) {
   const body = counts2.length ? `<div class="scroll"><table><thead><tr><th>${escapeHtml(strings.topics)}</th>
         <th class="number">${escapeHtml(strings.tasks)}</th><th></th></tr></thead>
         <tbody>${counts2.map((item3) => row(item3, state, strings)).join("")}</tbody></table></div>` : `<p class="muted">${escapeHtml(strings.noTags)}</p>`;
-  return `<h3>${escapeHtml(strings.tagsManage)}</h3>
-    <p class="hint">${escapeHtml(strings.tagsHint)}</p>${message}${error}${body}`;
+  return `<p class="hint">${escapeHtml(strings.tagsHint)}</p>${message}${error}${body}`;
 }
 var TagManager = class {
   constructor(render, changed) {
@@ -4803,8 +4816,7 @@ function renderGenerate(state, strings, entities, language2, labels) {
     (kind) => `<label class="check"><input type="checkbox" data-gen="kind" value="${kind}"${form.kinds.includes(kind) ? " checked" : ""}> ${escapeHtml(kindOf(kind, strings))}</label>`
   ).join("");
   const missing2 = entities.length ? "" : `<p class="muted" role="note">${escapeHtml(strings.generateNoEntity)}</p>`;
-  return `<h3>${escapeHtml(strings.generate)}</h3>
-    <p class="hint">${escapeHtml(strings.generateHint)}</p>${missing2}
+  return `<p class="hint">${escapeHtml(strings.generateHint)}</p>${missing2}
     <div class="toolbar">
       <label>${escapeHtml(strings.generateEntity)}<select data-gen="entity">${entityOptions}</select></label>
       <label>${escapeHtml(strings.subject)}<select data-gen="subject">${subjects}</select></label>
@@ -5713,19 +5725,28 @@ function renderTaskPage(view) {
       ${toolbar}
       <div class="task-results">${renderTaskResults(view)}</div>
     </section>
-    <section class="block task-generate">${renderGenerate(
+    <details class="block">
+      <summary>${escapeHtml(strings.generate)}</summary>
+      <div class="task-generate">${renderGenerate(
     (_a6 = view.generate) != null ? _a6 : emptyGenerate(),
     strings,
     (_b2 = view.aiEntities) != null ? _b2 : [],
     view.language,
     view.labels
-  )}</section>
-    <section class="block task-tags">${renderTags(
+  )}</div>
+    </details>
+    <details class="block">
+      <summary>${escapeHtml(strings.tagsManage)}</summary>
+      <div class="task-tags">${renderTags(
     (_c = view.tags) != null ? _c : emptyTags(),
     view.resolution.tasks,
     strings
-  )}</section>
-    <section class="block task-exchange">${renderExchange((_d = view.exchange) != null ? _d : emptyExchange(), strings)}</section>`;
+  )}</div>
+    </details>
+    <details class="block">
+      <summary>${escapeHtml(strings.exchange)}</summary>
+      <div class="task-exchange">${renderExchange((_d = view.exchange) != null ? _d : emptyExchange(), strings)}</div>
+    </details>`;
 }
 
 // src/panel-view.ts
@@ -5791,13 +5812,20 @@ function renderBody(resolution, view) {
     return `<div class="block"><div class="muted">${escapeHtml(strings.empty)}</div></div>`;
   }
   const active = (_a6 = view.tab) != null ? _a6 : "overview";
-  if (active === "reset") return renderResetPage(view);
+  if (active === "reset") {
+    return `<div class="tabpanel" role="tabpanel" id="panel-page">${renderResetPage(view)}</div>`;
+  }
   const tabs = PANEL_TABS.map((tab) => {
     const count3 = tab === "overview" ? "" : `<span class="count">${numbers[tab]}</span>`;
-    return `<button role="tab" data-action="tab" data-tab="${tab}" aria-selected="${tab === active ? "true" : "false"}">${escapeHtml(tabLabel(tab, strings))}${count3}</button>`;
+    const selected = tab === active;
+    return `<button role="tab" data-action="tab" data-tab="${tab}" aria-selected="${selected ? "true" : "false"}" id="tab-${tab}" aria-controls="panel-page" tabindex="${selected ? "0" : "-1"}">${escapeHtml(
+      tabLabel(tab, strings)
+    )}${count3}</button>`;
   }).join("");
   return `<nav class="tabs" role="tablist" aria-label="${escapeHtml(strings.pages)}">${tabs}</nav>
-    ${renderPage(active, resolution, view, numbers)}`;
+    <div class="tabpanel" role="tabpanel" id="panel-page" aria-labelledby="tab-${active}" tabindex="0">
+      ${renderPage(active, resolution, view, numbers)}
+    </div>`;
 }
 function renderPage(tab, resolution, view, numbers) {
   switch (tab) {
@@ -6098,12 +6126,27 @@ var cardStyles2 = i`
     font-weight: 700;
     text-align: center;
   }
+
+  .confirm {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    border: 1px solid var(--lt-primary);
+    border-radius: var(--lt-radius-small);
+    background: color-mix(in srgb, var(--lt-primary) 10%, var(--lt-surface));
+    font-weight: 600;
+  }
 `;
 var LernTauschParentCard = class extends LernTauschElement {
   constructor() {
     super(...arguments);
     /** The configuration of the card. */
     this._config = {};
+    /** Whether "approve all" waits for a second click. */
+    this._confirmAll = false;
   }
   /** The card is asked for its configuration by the editor. */
   static getConfigForm() {
@@ -6134,6 +6177,7 @@ var LernTauschParentCard = class extends LernTauschElement {
       <ha-card>
         <div class="lt">
           ${this._renderHead(view)}
+          ${this._renderConfirmAll(view)}
           ${this._renderApprovals(view)}
           ${this._renderChildren(view)}
           ${this._renderDecision()}
@@ -6152,13 +6196,31 @@ var LernTauschParentCard = class extends LernTauschElement {
         <div class="name">${this._config.title || strings.children}</div>
         <span class="counter">${view.pending}</span>
         <span class="grow"></span>
-        ${view.pending > 0 ? b2`<button
+        ${view.pending > 0 && !this._confirmAll ? b2`<button
               class="secondary"
               ?disabled=${this._busy}
-              @click=${() => this._approveAll(view)}
+              @click=${() => this._confirmAll = true}
             >
               ${strings.approveAll}
             </button>` : A}
+      </div>
+    `;
+  }
+  /** A bulk approval asks once before approving every waiting answer. */
+  _renderConfirmAll(view) {
+    if (!this._confirmAll || view.pending <= 0) return A;
+    const { strings } = this.text;
+    return b2`
+      <div class="confirm" role="alertdialog" aria-live="polite">
+        <span>${fill(strings.approveAllConfirm, { count: view.pending })}</span>
+        <span class="actions">
+          <button ?disabled=${this._busy} @click=${() => void this._approveAll(view)}>
+            ${strings.approveAll}
+          </button>
+          <button class="secondary" ?disabled=${this._busy} @click=${() => this._confirmAll = false}>
+            ${strings.cancel}
+          </button>
+        </span>
       </div>
     `;
   }
@@ -6251,13 +6313,18 @@ var LernTauschParentCard = class extends LernTauschElement {
     )}
         </div>
         ${child.week.length ? b2`
-              <div class="week" aria-label=${strings.week}>
+              <div
+                class="week"
+                role="img"
+                aria-label="${strings.week}: ${child.week.join(" / ")}"
+              >
                 ${child.week.map(
       (count3) => b2`
                     <span
                       class="day ${count3 ? "" : "empty"}"
                       style="--lt-day: ${Math.round(100 * count3 / max)}%"
                       title=${String(count3)}
+                      aria-hidden="true"
                     ></span>
                   `
     )}
@@ -6294,6 +6361,7 @@ var LernTauschParentCard = class extends LernTauschElement {
     if (!entries.length) return;
     const hass = this.hass;
     if (!hass) return;
+    this._confirmAll = false;
     await this.run(async () => {
       for (const entry of entries) {
         await hass.callWS(
@@ -6315,7 +6383,8 @@ var LernTauschParentCard = class extends LernTauschElement {
 /** The reactive properties of the card. */
 LernTauschParentCard.properties = __spreadProps(__spreadValues({}, LernTauschElement.properties), {
   _config: { state: true },
-  _decision: { state: true }
+  _decision: { state: true },
+  _confirmAll: { state: true }
 });
 LernTauschParentCard.styles = [tokens, base, cardStyles2];
 function formatTime3(value) {
@@ -7603,6 +7672,7 @@ var LernTauschPanel = class extends i4 {
     root.addEventListener("click", (event) => this._onClick(event));
     root.addEventListener("input", (event) => this._onInput(event));
     root.addEventListener("change", (event) => this._onInput(event));
+    root.addEventListener("keydown", (event) => this._onKeyDown(event));
   }
   /**
    * The panel was attached (again).
@@ -7891,6 +7961,30 @@ var LernTauschPanel = class extends i4 {
       event.preventDefault();
       navigate(SETTINGS_PATH);
     }
+  }
+  /** The arrow keys walk the tab bar, as a tab list is expected to. */
+  _onKeyDown(event) {
+    const key = event.key;
+    if (key !== "ArrowLeft" && key !== "ArrowRight" && key !== "Home" && key !== "End") return;
+    const target2 = event.target;
+    const tab = target2 == null ? void 0 : target2.closest('[role="tab"]');
+    if (!tab) return;
+    const tabs = Array.from(this.renderRoot.querySelectorAll('[role="tab"]'));
+    const index = tabs.indexOf(tab);
+    if (index < 0) return;
+    event.preventDefault();
+    let next = index;
+    if (key === "ArrowLeft") next = (index - 1 + tabs.length) % tabs.length;
+    else if (key === "ArrowRight") next = (index + 1) % tabs.length;
+    else if (key === "Home") next = 0;
+    else next = tabs.length - 1;
+    const name = tabs[next].dataset.tab;
+    if (!isPanelTab(name) || name === "reset") return;
+    this._showTab(name);
+    void this.updateComplete.then(() => {
+      var _a6;
+      (_a6 = this.renderRoot.querySelector(`[role="tab"][data-tab="${name}"]`)) == null ? void 0 : _a6.focus();
+    });
   }
   /** Show one page and remember it in the URL's hash. */
   _showTab(tab) {

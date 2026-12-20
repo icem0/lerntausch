@@ -26,6 +26,7 @@ import { css, html, nothing, type TemplateResult } from "lit";
 import type { CardConfig } from "../card-model";
 import { subjectLabel } from "../card-subject";
 import { navigate } from "../panel-nav";
+import { fill } from "../panel-labels";
 import { parentCardForm } from "../dashboard/dashboard-config";
 import { LernTauschElement, type DashboardApproval } from "../ui/base-element";
 import { base, tokens } from "../ui/theme";
@@ -221,6 +222,19 @@ const cardStyles = css`
     font-weight: 700;
     text-align: center;
   }
+
+  .confirm {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    border: 1px solid var(--lt-primary);
+    border-radius: var(--lt-radius-small);
+    background: color-mix(in srgb, var(--lt-primary) 10%, var(--lt-surface));
+    font-weight: 600;
+  }
 `;
 
 /**
@@ -235,6 +249,7 @@ export class LernTauschParentCard extends LernTauschElement {
     ...LernTauschElement.properties,
     _config: { state: true },
     _decision: { state: true },
+    _confirmAll: { state: true },
   };
 
   /** The configuration of the card. */
@@ -242,6 +257,9 @@ export class LernTauschParentCard extends LernTauschElement {
 
   /** The announced outcome of the last decision. */
   private _decision?: string;
+
+  /** Whether "approve all" waits for a second click. */
+  private _confirmAll = false;
 
   static override styles = [tokens, base, cardStyles];
 
@@ -277,6 +295,7 @@ export class LernTauschParentCard extends LernTauschElement {
       <ha-card>
         <div class="lt">
           ${this._renderHead(view)}
+          ${this._renderConfirmAll(view)}
           ${this._renderApprovals(view)}
           ${this._renderChildren(view)}
           ${this._renderDecision()}
@@ -298,15 +317,34 @@ export class LernTauschParentCard extends LernTauschElement {
         <div class="name">${this._config.title || strings.children}</div>
         <span class="counter">${view.pending}</span>
         <span class="grow"></span>
-        ${view.pending > 0
+        ${view.pending > 0 && !this._confirmAll
           ? html`<button
               class="secondary"
               ?disabled=${this._busy}
-              @click=${() => this._approveAll(view)}
+              @click=${() => (this._confirmAll = true)}
             >
               ${strings.approveAll}
             </button>`
           : nothing}
+      </div>
+    `;
+  }
+
+  /** A bulk approval asks once before approving every waiting answer. */
+  private _renderConfirmAll(view: ParentView): TemplateResult | typeof nothing {
+    if (!this._confirmAll || view.pending <= 0) return nothing;
+    const { strings } = this.text;
+    return html`
+      <div class="confirm" role="alertdialog" aria-live="polite">
+        <span>${fill(strings.approveAllConfirm, { count: view.pending })}</span>
+        <span class="actions">
+          <button ?disabled=${this._busy} @click=${() => void this._approveAll(view)}>
+            ${strings.approveAll}
+          </button>
+          <button class="secondary" ?disabled=${this._busy} @click=${() => (this._confirmAll = false)}>
+            ${strings.cancel}
+          </button>
+        </span>
       </div>
     `;
   }
@@ -418,13 +456,18 @@ export class LernTauschParentCard extends LernTauschElement {
         </div>
         ${child.week.length
           ? html`
-              <div class="week" aria-label=${strings.week}>
+              <div
+                class="week"
+                role="img"
+                aria-label="${strings.week}: ${child.week.join(" / ")}"
+              >
                 ${child.week.map(
                   (count) => html`
                     <span
                       class="day ${count ? "" : "empty"}"
                       style="--lt-day: ${Math.round((100 * count) / max)}%"
                       title=${String(count)}
+                      aria-hidden="true"
                     ></span>
                   `,
                 )}
@@ -465,6 +508,7 @@ export class LernTauschParentCard extends LernTauschElement {
     if (!entries.length) return;
     const hass = this.hass;
     if (!hass) return;
+    this._confirmAll = false;
     await this.run(async () => {
       for (const entry of entries) {
         await hass.callWS(
