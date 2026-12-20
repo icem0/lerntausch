@@ -50,30 +50,31 @@ async def offer_due_tasks(
 ) -> bool:
     """Open the next due task per child; return whether the state changed."""
     before = coordinator.state
-    if not before.assignments:
-        # Entries without assignments keep the old rotation: no free tasks.
-        return False
     moment = now or coordinator.clock()
+    # Settle expiry and runs first: even an entry without assignments must
+    # record an expired challenge instead of leaving it open forever.
     state = sync_runs(advance_expiry(before, moment), moment)
     workflow = Workflow()
     budgets = coordinator.budgets()
     history_days = coordinator.history_days()
-    for child in state.children:
-        if not _eligible(state, child.child_id, moment):
-            continue
-        try:
-            offered = workflow.start_challenge(
-                state,
-                child.child_id,
-                moment,
-                budgets=budgets,
-                history_days=history_days,
-            )
-        except ValueError:
-            # Locked out, waiting for an approval, nothing due or no task
-            # left: the child simply has no new task right now.
-            continue
-        state = offered
+    if state.assignments:
+        # Entries without assignments keep the old rotation: no free tasks.
+        for child in state.children:
+            if not _eligible(state, child.child_id, moment):
+                continue
+            try:
+                offered = workflow.start_challenge(
+                    state,
+                    child.child_id,
+                    moment,
+                    budgets=budgets,
+                    history_days=history_days,
+                )
+            except ValueError:
+                # Locked out, waiting for an approval, nothing due or no task
+                # left: the child simply has no new task right now.
+                continue
+            state = offered
     if state == before:
         return False
     coordinator.state = state

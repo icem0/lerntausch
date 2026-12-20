@@ -15,9 +15,11 @@ from __future__ import annotations
 
 import asyncio
 import json
+from datetime import UTC, datetime
 from itertools import count
 
 import pytest
+from conftest import dt_set_default_time_zone, freeze_now
 from homeassistant import HomeAssistant
 from homeassistant.components.websocket_api import Connection, User
 
@@ -74,6 +76,16 @@ ADMIN = User("u-admin", name="Admin User", is_admin=True)
 ADA_USER = User("u-ada", name="Ada")
 
 _MESSAGE_IDS = count(1)
+
+
+@pytest.fixture(autouse=True)
+def _clock() -> object:
+    """Run at the fixed moment the fixtures were written for."""
+    dt_set_default_time_zone(UTC)
+    freeze_now(datetime(2026, 12, 15, 16, 1, tzinfo=UTC))
+    yield
+    freeze_now(None)
+    dt_set_default_time_zone(UTC)
 
 
 def expect(condition: object, message: str) -> None:

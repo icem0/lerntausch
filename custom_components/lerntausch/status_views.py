@@ -99,6 +99,8 @@ def entity_status_view(state: State, child: Child, now: str) -> dict[str, Any]:
                 "expired": is_expired(challenge, now),
             }
         )
+    elif view["phase"] == "expired":
+        view["expired"] = True
     return view
 
 

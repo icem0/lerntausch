@@ -369,6 +369,13 @@ def child_phase(state: State, child_id: str, now: str) -> ChallengePhase:
     for result in state.results:
         if result.child_id == child_id and result.correct and is_pending(result.approval):
             return ChallengePhase.AWAITING_APPROVAL
+    for c in reversed(state.challenges):
+        if c.child_id != child_id:
+            continue
+        miss = next((r for r in state.results if r.challenge_id == c.challenge_id), None)
+        if miss is not None and is_expiry_miss(c, miss):
+            return ChallengePhase.EXPIRED
+        break
     for child in state.children:
         if child.child_id == child_id:
             if child_locked(child, now):
