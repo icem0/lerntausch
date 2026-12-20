@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `0.33.1`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `0.33.2`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,6 +22,11 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
+- v0.33.2: **Abgelaufene Aufgaben werden auch ohne Zuteilung als verpasst
+  gespeichert.** Der Weck-Timer und der Dashboard-Abruf räumten offene
+  Challenges ohne Zuteilungen vorher nicht auf. Jetzt wird der Ablauf zuerst
+  verbucht (`auto_offer.py`), der Status-Sensor meldet `expired` weiterhin,
+  und die Karte zeigt den abgelaufenen Zustand statt „Alles erledigt".
 - v0.33.1: **Ein doppeltes Notify-Ziel blockiert den Eintrag nicht mehr.**
   Hatten zwei Kinder dasselbe Ziel gespeichert, brach schon das Laden mit
   `ValueError` ab. Jetzt lädt der Eintrag, das Ziel bleibt beim ersten Kind,

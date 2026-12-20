@@ -30,7 +30,10 @@ from custom_components.lerntausch.logic import CHILD_SUBENTRY_TYPE, TASK_SUBENTR
 from custom_components.lerntausch.logic.timestamps import set_default_timezone
 from custom_components.lerntausch.wakeup_timer import WakeupTimer
 from custom_components.lerntausch.websocket_answers import CMD_APPROVE_ANSWER
-from custom_components.lerntausch.websocket_api import register_commands
+from custom_components.lerntausch.websocket_api import (
+    CMD_OFFER_CHALLENGE,
+    register_commands,
+)
 from custom_components.lerntausch.ws_dashboard import CMD_GET_DASHBOARD
 
 ADMIN = User("u-admin", name="Parent", is_admin=True)
@@ -164,6 +167,22 @@ def test_no_assignment_creates_no_free_task() -> None:
     coordinator = _ready(_entry(hass, assignment=None), hass)
     expect(not coordinator.state.challenges, "no free challenge")
     expect(not coordinator.state.exercise_runs, "no free run")
+
+
+def test_expired_challenge_without_assignments_is_recorded() -> None:
+    """Without assignments the timer still records an expired challenge as a miss."""
+    hass = HomeAssistant()
+    coordinator = _ready(_entry(hass, assignment=None), hass)
+    offer = _ws(hass, ADMIN, CMD_OFFER_CHALLENGE, child_id="anna")
+    challenge_id = str(offer["challenge_id"])
+    later = NOW + timedelta(minutes=31)
+    freeze_now(later)
+    document = _ws(hass, ANNA_USER, CMD_GET_DASHBOARD)
+    expect(document["challenge"] is None, f"the expired task is gone: {document}")
+    results = [r for r in coordinator.state.results if r.challenge_id == challenge_id]
+    expect(len(results) == 1, f"the expired challenge is resolved: {results}")
+    expect(results[0].correct is False, "the expiry is a miss")
+    expect(not _open_challenges(coordinator, "anna"), "no challenge stays open")
 
 
 def test_saving_an_assignment_opens_the_task_immediately() -> None:

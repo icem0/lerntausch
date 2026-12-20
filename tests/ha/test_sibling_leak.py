@@ -25,9 +25,11 @@ from __future__ import annotations
 import asyncio
 import json
 from dataclasses import replace
+from datetime import UTC, datetime
 from itertools import count
 from typing import TYPE_CHECKING
 
+from conftest import freeze_now
 from homeassistant import ConfigEntry, HomeAssistant
 from homeassistant.components.websocket_api import Connection, User
 from homeassistant.config_entries import ConfigSubentry
@@ -308,40 +310,44 @@ def test_the_child_view_carries_no_answer_field() -> None:
 
 def test_the_approver_note_carries_no_result_data() -> None:
     """The persistent note names no child, no outcome and no attempt count."""
-    hass = HomeAssistant()
-    entry = with_children("ada", "bo")
-    coordinator = setup_entry(hass, entry)
-    challenge_id = asyncio.run(
-        hass.services.async_call(
-            DOMAIN,
-            SERVICE_OFFER_CHALLENGE,
-            {"child_id": "ada", "now": T0, "config_entry_id": entry.entry_id},
-            blocking=True,
-        )
-    )
-    # Two wrong answers exhaust the attempt budget: the second one is graded.
-    for _ in range(2):
-        asyncio.run(
+    freeze_now(datetime(2026, 12, 3, 16, 0, tzinfo=UTC))
+    try:
+        hass = HomeAssistant()
+        entry = with_children("ada", "bo")
+        coordinator = setup_entry(hass, entry)
+        challenge_id = asyncio.run(
             hass.services.async_call(
                 DOMAIN,
-                SERVICE_SUBMIT_ANSWER,
-                {
-                    "challenge_id": challenge_id,
-                    "answer": 999999,
-                    "now": T0,
-                    "config_entry_id": entry.entry_id,
-                },
+                SERVICE_OFFER_CHALLENGE,
+                {"child_id": "ada", "now": T0, "config_entry_id": entry.entry_id},
                 blocking=True,
             )
         )
-    expect(coordinator.state.results, "the outcome is in the state")
-    sidebar = _sidebar(hass, entry.entry_id)
-    expect(bool(sidebar), "the approver is pointed at the card")
-    for notification_id, message in sidebar.items():
-        expect("Ada" not in message, "the note names no child")
-        expect("correct" not in message.lower(), "nor the outcome")
-        expect("attempt" not in message.lower(), "nor the attempts")
-        expect("bo" not in notification_id.lower(), "the tag names no child")
+        # Two wrong answers exhaust the attempt budget: the second one is graded.
+        for _ in range(2):
+            asyncio.run(
+                hass.services.async_call(
+                    DOMAIN,
+                    SERVICE_SUBMIT_ANSWER,
+                    {
+                        "challenge_id": challenge_id,
+                        "answer": 999999,
+                        "now": T0,
+                        "config_entry_id": entry.entry_id,
+                    },
+                    blocking=True,
+                )
+            )
+        expect(coordinator.state.results, "the outcome is in the state")
+        sidebar = _sidebar(hass, entry.entry_id)
+        expect(bool(sidebar), "the approver is pointed at the card")
+        for notification_id, message in sidebar.items():
+            expect("Ada" not in message, "the note names no child")
+            expect("correct" not in message.lower(), "nor the outcome")
+            expect("attempt" not in message.lower(), "nor the attempts")
+            expect("bo" not in notification_id.lower(), "the tag names no child")
+    finally:
+        freeze_now(None)
 
 
 def test_the_approver_note_of_a_lockout_names_no_time() -> None:

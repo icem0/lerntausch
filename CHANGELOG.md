@@ -8,6 +8,19 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
 
 ## [Unreleased]
 
+## [0.33.2] - 2026-12-20
+
+### Behoben
+
+- **Abgelaufene Aufgaben werden auch ohne Zuteilung als verpasst gespeichert.**
+  Der Weck-Timer und der Dashboard-Abruf riefen `offer_due_tasks` auf, das bei
+  leeren `assignments` aber sofort zurückkehrte -- vor `advance_expiry` und
+  `sync_runs`. Eine offene Challenge ohne Zuteilung blieb dadurch im Zustand
+  offen, und die automatische Verpasst-Markierung wurde nie persistiert. Jetzt
+  werden Ablauf und Läufe zuerst verbucht; nur das Öffnen neuer Aufgaben bleibt
+  ohne Zuteilung aus. Der Status-Sensor meldet weiterhin `expired`, und die
+  Kinderkarte zeigt den abgelaufenen Zustand statt „Alles erledigt".
+
 ## [0.33.1] - 2026-12-19
 
 ### Behoben
