@@ -173,6 +173,7 @@ export class LernTauschPanel extends LitElement {
     root.addEventListener("click", (event) => this._onClick(event));
     root.addEventListener("input", (event) => this._onInput(event));
     root.addEventListener("change", (event) => this._onInput(event));
+    root.addEventListener("keydown", (event) => this._onKeyDown(event));
   }
 
   /**
@@ -495,6 +496,30 @@ export class LernTauschPanel extends LitElement {
       event.preventDefault();
       navigate(SETTINGS_PATH);
     }
+  }
+
+  /** The arrow keys walk the tab bar, as a tab list is expected to. */
+  private _onKeyDown(event: Event): void {
+    const key = (event as KeyboardEvent).key;
+    if (key !== "ArrowLeft" && key !== "ArrowRight" && key !== "Home" && key !== "End") return;
+    const target = event.target as HTMLElement | null;
+    const tab = target?.closest<HTMLElement>('[role="tab"]');
+    if (!tab) return;
+    const tabs = Array.from(this.renderRoot.querySelectorAll<HTMLElement>('[role="tab"]'));
+    const index = tabs.indexOf(tab);
+    if (index < 0) return;
+    event.preventDefault();
+    let next = index;
+    if (key === "ArrowLeft") next = (index - 1 + tabs.length) % tabs.length;
+    else if (key === "ArrowRight") next = (index + 1) % tabs.length;
+    else if (key === "Home") next = 0;
+    else next = tabs.length - 1;
+    const name = tabs[next].dataset.tab;
+    if (!isPanelTab(name) || name === "reset") return;
+    this._showTab(name);
+    void this.updateComplete.then(() => {
+      this.renderRoot.querySelector<HTMLElement>(`[role="tab"][data-tab="${name}"]`)?.focus();
+    });
   }
 
   /** Show one page and remember it in the URL's hash. */

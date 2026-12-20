@@ -229,11 +229,20 @@ export function renderTaskPage(view: PanelViewState): string {
       ${toolbar}
       <div class="task-results">${renderTaskResults(view)}</div>
     </section>
-    <section class="block task-generate">${renderGenerate(
-      view.generate ?? emptyGenerate(), strings, view.aiEntities ?? [], view.language, view.labels,
-    )}</section>
-    <section class="block task-tags">${renderTags(
-      view.tags ?? emptyTags(), view.resolution.tasks, strings,
-    )}</section>
-    <section class="block task-exchange">${renderExchange(view.exchange ?? emptyExchange(), strings)}</section>`;
+    <details class="block">
+      <summary>${escapeHtml(strings.generate)}</summary>
+      <div class="task-generate">${renderGenerate(
+        view.generate ?? emptyGenerate(), strings, view.aiEntities ?? [], view.language, view.labels,
+      )}</div>
+    </details>
+    <details class="block">
+      <summary>${escapeHtml(strings.tagsManage)}</summary>
+      <div class="task-tags">${renderTags(
+        view.tags ?? emptyTags(), view.resolution.tasks, strings,
+      )}</div>
+    </details>
+    <details class="block">
+      <summary>${escapeHtml(strings.exchange)}</summary>
+      <div class="task-exchange">${renderExchange(view.exchange ?? emptyExchange(), strings)}</div>
+    </details>`;
 }

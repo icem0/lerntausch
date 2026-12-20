@@ -83,6 +83,8 @@ export interface DashboardStrings {
   approved: string;
   denied_answer: string;
   approveAll: string;
+  approveAllConfirm: string;
+  cancel: string;
   parentOnly: string;
   chooseChild: string;
   unknownChild: string;
@@ -157,6 +159,8 @@ const DE: DashboardStrings = {
   approved: "Antwort freigegeben.",
   denied_answer: "Antwort abgelehnt.",
   approveAll: "Alle freigeben",
+  approveAllConfirm: "Alle %count% offenen Antworten freigeben?",
+  cancel: "Abbrechen",
   parentOnly: "Diese Karte ist für Elternkonten.",
   chooseChild: "Welches Kind soll diese Karte zeigen? Bearbeite die Karte und wähle das Kind aus der Liste.",
   unknownChild: "Diese Entität gibt es nicht. Bearbeite die Karte und wähle das Kind aus der Liste.",
@@ -217,6 +221,8 @@ const EN: DashboardStrings = {
   approved: "Answer approved.",
   denied_answer: "Answer denied.",
   approveAll: "Approve all",
+  approveAllConfirm: "Approve all %count% waiting answers?",
+  cancel: "Cancel",
   parentOnly: "This card is for parent accounts.",
   chooseChild: "Which child should this card show? Edit the card and pick the child from the list.",
   unknownChild: "This entity does not exist. Edit the card and pick the child from the list.",
@@ -312,6 +318,8 @@ export const STRING_NAMES: Record<keyof DashboardStrings, string> = {
   approved: "approved",
   denied_answer: "denied_answer",
   approveAll: "approve_all",
+  approveAllConfirm: "approve_all_confirm",
+  cancel: "cancel",
   parentOnly: "parent_only",
   chooseChild: "choose_child",
   unknownChild: "unknown_child",

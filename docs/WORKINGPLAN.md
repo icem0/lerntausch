@@ -914,3 +914,35 @@ every school year, and the manual adjustment still exists". Read together with
 * **Manual adjustment stays.** The knob and the service write the class into the stored state and are read until the subentry is saved again; the wording of both says so.
 * **The class stays in the school.** `class_after_school_year_change` clamps to `MIN_GRADE`..`MAX_GRADE`, and a class without an anchor -- the one a state document carries -- is kept.
 * **The old error strings stay.** "below the lowest class"/"above the highest class" and the `class_out_of_range` key survive unchanged, so an older translation still reads.
+
+## 24. Arbeitsplan AP104 -- Bedienung und Barrierefreiheit feiner (2026-12-20)
+
+### 24.1 Ausloeser
+
+Der Nutzer bat um einen Blick auf Design und Bedienfreundlichkeit und was man
+daran verbessern kann. Die Pruefung fand mehrere Stellen, an denen die Karten
+und das Panel unnötig umstaendlich oder fuer Screenreader/Touch schwach waren.
+
+| # | Befund | Fundstelle |
+|---|--------|------------|
+| P1 | Das Antwortfeld der Kinderkarte hatte immer `inputmode="numeric"` -- auch bei Textaufgaben (`vocab`). | `frontend/src/child-card/child-card.ts` |
+| P2 | Das Urteil stand unten hinter Noten und Abzeichen; Badges hatten nur einen `title`; neben einem echten Zustand stand zusaetzlich „Keine offene Aufgabe.". | `frontend/src/child-card/child-card.ts` |
+| P3 | „Alle freigeben" der Elternkarte schrieb ohne Rueckfrage sofort alle Antworten; die Wochenbalken hatten nur Tooltips. | `frontend/src/parent-card/parent-card.ts` |
+| P4 | Die Panel-Tabs waren nicht mit ihrer Seite verbunden und nicht per Pfeiltasten bedienbar; Generator, Tags und Austausch standen offen unter der Tabelle; „Neu laden" war der auffaelligste Knopf. | `frontend/src/panel-view.ts`, `panel.ts`, `panel-style.ts`, `panel-tasks-view.ts` |
+
+### 24.2 Das Arbeitspaket
+
+| AP | Inhalt | Dateien | Groesse |
+|----|--------|---------|---------|
+| **AP104** | ✅ **Feinschliff an Karten und Panel.** Die Kinderkarte waehlt `inputmode` nach `challenge.kind` (`math` numerisch, sonst Text), zeigt das Urteil direkt unter der Aufgabe, benennt Abzeichen per `role="img"`/`aria-label` und laesst den doppelten Leerhinweis weg. Die Elternkarte fragt vor „Alle freigeben" mit der Zahl der wartenden Antworten nach und fasst die Wochenbalken in `aria-label` zusammen. Das Panel verbindet Tabs und Seite per `aria-controls`/`aria-labelledby`/`role="tabpanel"`, bedient die Tabs mit Pfeiltasten/Pos1/Ende, klappt die drei Werkzeuge der Aufgabenseite in `details` unter die Tabelle, macht „Neu laden" zum Sekundaerknopf, markiert den Reset-Link als Warnung, laesst die Tab-Leiste horizontal scrollen und vergroessert Tabellenknoepfe auf Touch-Geraeten auf 44 px. | `frontend/src/child-card/child-card.ts`, `frontend/src/parent-card/parent-card.ts`, `frontend/src/panel.ts`, `panel-view.ts`, `panel-style.ts`, `panel-tasks-view.ts`, `panel-generate.ts`, `panel-tags.ts`, `panel-exchange.ts`, `ui/i18n.ts`, `translations/{de,en}.json`, Tests, Doku | M |
+
+### 24.3 Leitplanken
+
+* **Keine neuen Befehle.** Markup, Daten und WebSocket-Vertrag bleiben; nur
+  Darstellung, Tastaturfuehrung und Zugaenglichkeit aendern sich.
+* **Die Tastatur passt zur Aufgabe.** Zahlen bleiben numerisch, Text bleibt
+  Text -- `inputmode` folgt dem Aufgaben-Typ.
+* **Destruktives und Massenhaftes fragt nach.** „Alle freigeben" und die
+  Reset-Seite bleiben nicht versehentlich ausloesbar.
+* **Die Tabelle bleibt zuerst sichtbar.** Werkzeuge stehen erreichbar, aber
+  eingeklappt unter den Aufgaben.

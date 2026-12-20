@@ -6,6 +6,31 @@ Alle nennenswerten Änderungen an LernTausch. Format nach
 Version stehen in `docs/RELEASE-v<version>.md` und auf der
 [Release-Seite](https://github.com/icem0/lerntausch/releases).
 
+## [0.34.0] - 2026-12-20
+
+### Geändert
+
+- **Kinderkarte: die richtige Tastatur und näheres Feedback.** Bei kurzen
+  Textantworten (`vocab`) öffnet das Eingabefeld jetzt die Texttastatur statt
+  der Zifferntastatur; Rechenaufgaben behalten die Zifferntastatur. Das Urteil
+  („Richtig!"/„Leider falsch.") steht direkt unter der Aufgabe statt unten
+  hinter Noten und Abzeichen, und Abzeichen bekommen einen Namen für
+  Screenreader. Der doppelte Hinweis „Keine offene Aufgabe." neben einem
+  echten Zustand (wartet auf Freigabe, gesperrt, abgelaufen, alles erledigt)
+  entfällt.
+- **Elternkarte: „Alle freigeben" fragt einmal nach.** Der Knopf öffnet
+  zuerst eine Rückfrage mit der Zahl der wartenden Antworten; erst der zweite
+  Klick gibt alle frei. Die Wochenbalken tragen eine lesbare Zusammenfassung
+  für Screenreader.
+- **Panel: klarere Navigation und aufgeräumte Aufgabenseite.** Die Tabs sind
+  mit ihrer Seite verbunden (`aria-controls`, `aria-labelledby`, `tabpanel`)
+  und lassen sich mit den Pfeiltasten, Pos1 und Ende wechseln. KI-Generator,
+  Tag-Verwaltung und Aufgaben-Austausch stehen als aufklappbare Bereiche unter
+  der Aufgabentabelle, damit die Tabelle zuerst sichtbar ist. Der
+  „Neu laden"-Knopf tritt optisch zurück, der Link zur Reset-Seite ist als
+  Warnung erkennbar, die Tab-Leiste scrollt auf schmalen Bildschirmen
+  horizontal, und auf Touch-Geräten sind auch kleine Tabellenknöpfe 44 px hoch.
+
 ## [Unreleased]
 
 ## [0.33.2] - 2026-12-20

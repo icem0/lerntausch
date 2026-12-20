@@ -839,6 +839,8 @@
         "approvals": "Open approvals",
         "approve": "Approve",
         "approve_all": "Approve all",
+        "approve_all_confirm": "Approve all %count% waiting answers?",
+        "cancel": "Cancel",
         "approved": "Answer approved.",
         "attempts": "Attempt",
         "awaiting_approval": "Your answer waits for the approval.",
