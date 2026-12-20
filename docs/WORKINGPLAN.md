@@ -946,3 +946,31 @@ und das Panel unnötig umstaendlich oder fuer Screenreader/Touch schwach waren.
   Reset-Seite bleiben nicht versehentlich ausloesbar.
 * **Die Tabelle bleibt zuerst sichtbar.** Werkzeuge stehen erreichbar, aber
   eingeklappt unter den Aufgaben.
+
+## 25. Arbeitsplan AP105 -- Version 1.0.0 (2026-12-20)
+
+### 25.1 Ausloeser
+
+Der Nutzer bat darum, die Version auf v1.0.0 zu ziehen. Es ist ein reiner
+Versionsschritt nach den Regeln des Repos: alle neun Versionsmarker, der
+gebaute Frontend-Stand, Release-Notizen und Changelog.
+
+| # | Befund | Fundstelle |
+|---|--------|------------|
+| P1 | Die Version stand auf 0.34.0; ein 1.0-Schnitt verlangt alle neun Marker und einen neuen Build. | `scripts/check_version.py`, `docs/STATUS.md` |
+
+### 25.2 Das Arbeitspaket
+
+| AP | Inhalt | Dateien | Groesse |
+|----|--------|---------|---------|
+| **AP105** | ✅ **Version 1.0.0.** Alle neun Versionsmarker nennen 1.0.0, der Frontend-Bundle wird mit der neuen Version neu gebaut, `docs/RELEASE-v1.0.0.md` und der Changelog-Abschnitt beschreiben den Schritt als stabile Freigabe des Stands von v0.34.0. Kein Verhalten aendert sich. | `manifest.json`, `const.py`, `pyproject.toml`, `frontend/package.json`, `frontend/src/card-model.ts`, `frontend/lerntausch-cards.js`, `README.md`, `docs/STATUS.md`, `docs/RELEASE-v1.0.0.md`, `CHANGELOG.md`, `docs/WORKINGPLAN.md` | S |
+
+### 25.3 Leitplanken
+
+* **Nur die Version.** Keine funktionalen Aenderungen an Karten, Panel oder
+  Backend.
+* **Alle neun Marker.** `scripts/check_version.py` prueft Manifest,
+  Cache-Handle, Paketversionen, Modulversion, die zwei Bannerwerte im Build,
+  README und STATUS.
+* **Erst gruen, dann live.** Branch, PR, Checks, Merge; der Auto-Release-Workflow
+  taggt und veroeffentlicht v1.0.0.

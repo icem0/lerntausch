@@ -6,6 +6,15 @@ Alle nennenswerten Änderungen an LernTausch. Format nach
 Version stehen in `docs/RELEASE-v<version>.md` und auf der
 [Release-Seite](https://github.com/icem0/lerntausch/releases).
 
+## [1.0.0] - 2026-12-20
+
+### Geändert
+
+- **LernTausch ist 1.0.** Die Version 1.0.0 gibt den Stand von 0.34.0 als
+  stabile Version frei. Karten, Panel, Befehle, Konfigurations- und
+  Exportformate bleiben unverändert; bestehende Einträge und Automationen
+  laufen ohne Anpassung weiter.
+
 ## [0.34.0] - 2026-12-20
 
 ### Geändert

@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `0.34.0`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `1.0.0`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,6 +22,11 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
+- v1.0.0: **Stabile Version.** Der Stand von v0.34.0 wird als 1.0.0
+  freigegeben: Karten, Panel, WebSocket-API, Konfigurations- und Exportformate
+  bleiben unverändert. Die 1.0 markiert, dass LernTausch im Alltag angekommen
+  ist -- mit zwei Dashboard-Karten, Panel, Übungen, Belohnungen, ChoreOps,
+  Benachrichtigungen und den bisherigen Migrationen.
 - v0.34.0: **Feinschliff an Bedienung und Barrierefreiheit der Karten und des
   Panels.** Die Kinderkarte öffnet bei Textaufgaben die Text- statt der
   Zifferntastatur, die Antwort steht direkt unter der Aufgabe statt unten
