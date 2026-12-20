@@ -330,13 +330,14 @@ def parent_notify_targets(parents: Sequence[Parent]) -> dict[str, str]:
 
 def generic_note_needed(parents: Sequence[Parent]) -> bool:
     """
-    Say whether the generic sidebar note is the fallback for this entry.
+    Say whether no parent of the entry can be reached through a target of their own.
 
-    The generic note (a ``persistent_notification``) is the **last resort**:
-    core's store is read by **every** account, a child included, so it reaches
-    the whole household -- which is why it is placed only when no parent of the
-    entry can be reached through a target of its own. A family that configured
-    a target gets its notes there, and nobody else is disturbed.
+    A parent without a target, or with the switches off, is not reachable --
+    the notify services of the house are shared, so the note of one parent
+    must never land on the device of another (§13.4's safe default). This is
+    used to decide whether an entry has any parent target at all; when none
+    exists, no note is delivered anywhere -- better no message than one to the
+    whole household.
     """
     return not any(parent_receives_notes(parent) for parent in parents)
 

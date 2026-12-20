@@ -225,8 +225,8 @@ def test_a_targetless_parent_is_not_notified() -> None:
     expect(not parent_receives_notes(switched_off), "the switched-off one is not")
 
 
-def test_the_generic_note_is_the_last_resort() -> None:
-    """The sidebar note is placed only when no parent has a target of their own."""
+def test_no_parent_target_means_no_note_anywhere() -> None:
+    """No parent that can be reached means no note is delivered anywhere."""
     targeted = Parent("u-a", "u-a", "mobile_app_a", True, True)
     targetless = Parent("u-b", "u-b", None, True, True)
     expect(
@@ -235,13 +235,13 @@ def test_the_generic_note_is_the_last_resort() -> None:
     )
     expect(
         generic_note_needed((targetless,)),
-        "without a target the note is the only way left",
+        "without a target no parent is reachable",
     )
     expect(
         not generic_note_needed((targeted, targetless)),
         "one reachable parent is enough to leave the household alone",
     )
-    expect(generic_note_needed(()), "an entry without a parent keeps the note")
+    expect(generic_note_needed(()), "an entry without a parent has no target")
 
 
 def test_usable_parents_from_subentries_survives_a_broken_document() -> None:

@@ -10,8 +10,10 @@ of it.** The four findings of this file are the four ways that happened:
 * **F14** -- the child view of the WebSocket API was too narrow (id, kind,
   question), so the card fell back to the visible entity attributes, and a
   multiple-choice task was not answerable at all: the options were nowhere;
-* **F7** -- the approver notes (outcome, lockout, repair) travelled through
-  ``persistent_notification``, which **every** account may read;
+* **F7** -- the approver notes travelled through ``persistent_notification``,
+  which **every** account may read. There is no such fallback any more: an
+  entry notifies only the targets its subentries name, and never creates a
+  persistent notification that every account could read;
 * **F8** -- the child notes went to *every* ``notify.*`` service, so the
   children's tablet got the sibling's note.
 
@@ -53,7 +55,6 @@ from custom_components.lerntausch.logic import (
     TaskKind,
     generate_math_task,
 )
-from custom_components.lerntausch.notify_helper import PN_DOMAIN
 from custom_components.lerntausch.storage import async_save_state
 from custom_components.lerntausch.websocket_api import (
     CMD_GET_STATE,
@@ -193,7 +194,7 @@ def _sidebar(hass: HomeAssistant, entry_id: str) -> dict[str, str]:
     prefix = f"{NOTIFY_TAG_PREFIX}_"
     return {
         notification_id: notification["message"]
-        for notification_id, notification in hass.data.get(PN_DOMAIN, {}).items()
+        for notification_id, notification in hass.data.get("persistent_notification", {}).items()
         if notification_id.startswith(f"{prefix}{entry_id}_")
     }
 
@@ -308,8 +309,8 @@ def test_the_child_view_carries_no_answer_field() -> None:
 # -------------------------------------------------------------------------- F7
 
 
-def test_the_approver_note_carries_no_result_data() -> None:
-    """The persistent note names no child, no outcome and no attempt count."""
+def test_no_persistent_notification_for_results() -> None:
+    """No account gets a sidebar note for a result -- the entry notifies only its own targets."""
     freeze_now(datetime(2026, 12, 3, 16, 0, tzinfo=UTC))
     try:
         hass = HomeAssistant()
@@ -340,29 +341,26 @@ def test_the_approver_note_carries_no_result_data() -> None:
             )
         expect(coordinator.state.results, "the outcome is in the state")
         sidebar = _sidebar(hass, entry.entry_id)
-        expect(bool(sidebar), "the approver is pointed at the card")
-        for notification_id, message in sidebar.items():
-            expect("Ada" not in message, "the note names no child")
-            expect("correct" not in message.lower(), "nor the outcome")
-            expect("attempt" not in message.lower(), "nor the attempts")
-            expect("bo" not in notification_id.lower(), "the tag names no child")
+        expect(
+            sidebar == {},
+            "no persistent notification was created for any account",
+        )
     finally:
         freeze_now(None)
 
 
-def test_the_approver_note_of_a_lockout_names_no_time() -> None:
-    """A running lockout reaches the approver without its end time."""
+def test_no_persistent_notification_for_lockout() -> None:
+    """A running lockout creates no sidebar note for anyone."""
     hass = HomeAssistant()
     entry = with_children("ada", "bo")
     setup_entry(hass, entry)
     coordinator = hass.data[DOMAIN][entry.entry_id]
     coordinator.state = replace(coordinator.state, children=(ADA, LOCKED_BO))
     sidebar = _sidebar(hass, entry.entry_id)
-    expect(bool(sidebar), "the approver is pointed at the card")
-    for notification_id, message in sidebar.items():
-        expect("Bo" not in message, "the note names no child")
-        expect("2027" not in message, "nor the lockout time")
-        expect(not notification_id.endswith("bo"), "the tag names no child")
+    expect(
+        sidebar == {},
+        "no persistent notification was created for any account",
+    )
 
 
 def test_the_approver_details_are_in_the_rights_filtered_parent_view() -> None:

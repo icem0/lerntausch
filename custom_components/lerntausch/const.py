@@ -72,14 +72,11 @@ NOTIFICATION_KINDS_CHILD: frozenset[str] = frozenset({"offer", "pending"})
 NOTIFICATION_KINDS_PARENT: frozenset[str] = frozenset(
     {"approval", "answered", "expired", "lockout"}
 )
-# Every kind the layer can render: the six events plus the one generic sidebar
-# pointer, which is not an event of the matrix but the fallback of
-# **Q15**'s " Eltern (eigenes Ziel, sonst generische persistent_notification)".
-NOTIFICATION_KINDS: tuple[str, ...] = (*NOTIFICATION_EVENTS, "approver")
-# The approver-facing kind becomes a persistent notification, which core shows
-# in the sidebar without any external notify integration (ChoreOps does the same,
-# see docs/choreops_api.md §2 "Notifications (outgoing)").
-NOTIFICATION_KINDS_APPROVER: frozenset[str] = frozenset({"approver"})
+# Every kind the layer can render: the six events of the matrix -- there is
+# no approver-facing kind any more: the generic sidebar pointer was removed
+# because core shows a persistent notification in the sidebar of **every**
+# account, and a note must reach only the targets the subentries name.
+NOTIFICATION_KINDS: tuple[str, ...] = NOTIFICATION_EVENTS
 # v0.18.3: the notes of an exercise run go to the child and to the parents, built
 # from the transition rather than from the state (``notify_exercises.py``).
 NOTIFICATION_KINDS_EXERCISE: frozenset[str] = frozenset({"exercise"})
@@ -176,7 +173,7 @@ FRONTEND_ASSET_URL_PATHS: tuple[str, ...] = (FRONTEND_MODULE_URL_PATH,)
 # asset is served with long-lived cache headers, so a new build only reaches a
 # browser once this version changes. It is the release version ``manifest.json``
 # ``manifest.json`` carries.
-FRONTEND_VERSION = "1.0.0"
+FRONTEND_VERSION = "1.0.1"
 
 COLORS: list[str] = [
     "#e63946",
