@@ -69,7 +69,8 @@ export function renderTaskToolbar(view: PanelViewState, options: TaskOptions): s
       .join("");
   const langs =
     option(ALL, strings.allLanguages, query.lang) +
-    options.langs.map((code) => option(code, languageLabel(code, view.language), query.lang)).join("");
+    options.langs.map((code) => option(code, languageLabel(code, view.language), query.lang)).join("") +
+    (options.withoutLang ? option(NONE, strings.noLanguage, query.lang) : "");
   const sets =
     option(ALL, strings.allSets, query.set) +
     view.resolution.taskSets.map((set) => option(set.id, set.name, query.set)).join("") +

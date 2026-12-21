@@ -85,6 +85,8 @@ export interface TaskOptions {
   /** Whether some task has no Fach (the select offers "without Fach"). */
   withoutSubject: boolean;
   withoutGrade: boolean;
+  /** Whether some task names no language (the select offers "without language"). */
+  withoutLang: boolean;
 }
 
 /** The answer of one query. */
@@ -175,6 +177,7 @@ export function taskOptions(tasks: PanelTaskRow[]): TaskOptions {
   const langs = new Set<string>();
   let withoutSubject = false;
   let withoutGrade = false;
+  let withoutLang = false;
   for (const task of tasks) {
     if (task.subject) subjects.add(task.subject);
     else withoutSubject = true;
@@ -183,6 +186,7 @@ export function taskOptions(tasks: PanelTaskRow[]): TaskOptions {
     if (task.kind) kinds.add(task.kind);
     for (const tag of task.tags) topics.add(tag);
     if (task.lang) langs.add(task.lang);
+    else withoutLang = true;
   }
   return {
     subjects: [...subjects].sort(),
@@ -192,6 +196,7 @@ export function taskOptions(tasks: PanelTaskRow[]): TaskOptions {
     langs: [...langs].sort(),
     withoutSubject,
     withoutGrade,
+    withoutLang,
   };
 }
 

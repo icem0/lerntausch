@@ -248,6 +248,20 @@ def test_the_request_is_deterministic() -> None:
     )
 
 
+def test_the_request_is_registered_before_the_state_is_reported() -> None:
+    """A decision that arrives in the same moment finds the request."""
+    hass = HomeAssistant()
+    coordinator = _setup(hass)
+    seen: list[int] = []
+    coordinator.add_state_listener(lambda: seen.append(len(coordinator.reward_requests)))
+    _request(hass)
+    expect(seen, "the state was reported")
+    expect(
+        seen[0] == 1,
+        f"the request was registered before the report: {seen}",
+    )
+
+
 def test_an_unknown_privilege_is_refused() -> None:
     """A privilege no rule unlocks is refused, and the known ones are named."""
     hass = HomeAssistant()

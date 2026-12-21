@@ -18,6 +18,7 @@ from custom_components.lerntausch.const import (
 from custom_components.lerntausch.coordinator import LernTauschCoordinator
 from custom_components.lerntausch.logic import (
     MIN_GRADE,
+    RULE_SUBENTRY_TYPE,
     Challenge,
     Child,
     Rule,
@@ -76,6 +77,36 @@ def test_update_reloads_stored_state() -> None:
     coordinator = LernTauschCoordinator(hass)
     asyncio.run(coordinator.async_update())
     expect(coordinator.state == STATE, "async_update reloads the stored state")
+
+
+def test_the_notes_of_a_reload_are_there_when_the_state_is_reported() -> None:
+    """A listener of the push seam sees the notes of the same transition."""
+    hass = HomeAssistant()
+    asyncio.run(async_save_state(hass, STATE))
+    coordinator = LernTauschCoordinator(hass)
+    entry = ConfigEntry("eid", {"title": "Fam"})
+    asyncio.run(hass.config_entries.async_add(entry))
+    # A rule that names a task nobody configures is dropped -- and reported.
+    hass.config_entries.async_add_subentry(
+        entry,
+        ConfigSubentry(
+            {"privilege": "garden", "task_ids": ["unknown-task"]},
+            RULE_SUBENTRY_TYPE,
+            "garden",
+            unique_id="r1",
+        ),
+    )
+    seen: list[tuple[str, ...]] = []
+    coordinator.add_state_listener(lambda: seen.append(coordinator.repair_issues))
+    asyncio.run(coordinator.async_update(entry))
+    expect(seen, "the state was reported")
+    expect(
+        all(
+            any("dropped_rule_without_known_tasks" in note for note in notes)
+            for notes in seen
+        ),
+        f"the notes of the transition are there: {seen}",
+    )
 
 
 def test_request_challenge_unlocks() -> None:

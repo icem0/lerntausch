@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `1.0.3`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `1.0.4`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,6 +22,15 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
+- v1.0.4: **Zwei Reihenfolgen und ein Filter.** Der zweite Scan (HA-Schicht
+  und Karten) fand drei Stellen, an denen die Reihenfolge nicht stimmte: Die
+  Belohnungsanfrage hinter `lerntausch.request_reward` wurde **nach** dem
+  Zustand notiert – wer in diesem Moment antwortete, fand keine Anfrage, und
+  die Ereignisse `lerntausch_reward_granted`/`denied` blieben aus
+  (`services_reward.py`); die Reparaturhinweise standen **nach** dem Zustand,
+  obwohl der Kommentar im Coordinator das Gegenteil sagt
+  (`coordinator.py`); der Sprachfilter der Aufgaben kannte den Fall „Ohne
+  Sprache" im Code, bot ihn aber nicht an (`frontend/src/panel-tasks.ts`).
 - v1.0.3: **Ein Scan durch die Logik und die Karten.** Sieben Fehler, die nur
   in bestimmten Momenten auffielen: Der Anker einer Klassenstufe wurde gegen
   das **Kalenderjahr** geprüft statt gegen das laufende Schuljahr -- zwischen

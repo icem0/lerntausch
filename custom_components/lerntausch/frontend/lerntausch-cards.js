@@ -1,6 +1,6 @@
 /*! LernTausch dashboard module -- built from frontend/src by tsup.
- * Version 1.0.3: the integration registers it as
- * /lerntausch/frontend/lerntausch-cards.js?v=1.0.3, and that query is the
+ * Version 1.0.4: the integration registers it as
+ * /lerntausch/frontend/lerntausch-cards.js?v=1.0.4, and that query is the
  * cache handle, since the file is served with long-lived cache headers. */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -25,7 +25,7 @@ var __spreadProps = (a3, b3) => __defProps(a3, __getOwnPropDescs(b3));
 // src/card-model.ts
 var CARD_TYPE = "lerntausch-cards";
 var DOMAIN = "lerntausch";
-var MODULE_VERSION = "1.0.3";
+var MODULE_VERSION = "1.0.4";
 function escapeHtml(value) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
@@ -4636,6 +4636,9 @@ var TaskExchange = class {
     this.render();
   }
 };
+function readExchangeFile(file, exchange) {
+  void file.text().then((text6) => exchange.setText(text6, true)).catch((error) => exchange.setError(error));
+}
 
 // src/panel-tags.ts
 var CMD_MANAGE_TAGS = "lerntausch/manage_tags";
@@ -5060,6 +5063,7 @@ function taskOptions(tasks) {
   const langs = /* @__PURE__ */ new Set();
   let withoutSubject = false;
   let withoutGrade = false;
+  let withoutLang = false;
   for (const task of tasks) {
     if (task.subject) subjects.add(task.subject);
     else withoutSubject = true;
@@ -5068,6 +5072,7 @@ function taskOptions(tasks) {
     if (task.kind) kinds.add(task.kind);
     for (const tag of task.tags) topics.add(tag);
     if (task.lang) langs.add(task.lang);
+    else withoutLang = true;
   }
   return {
     subjects: [...subjects].sort(),
@@ -5076,7 +5081,8 @@ function taskOptions(tasks) {
     topics: [...topics].sort(),
     langs: [...langs].sort(),
     withoutSubject,
-    withoutGrade
+    withoutGrade,
+    withoutLang
   };
 }
 function queryTasks(tasks, query, offered) {
@@ -5621,7 +5627,7 @@ function renderTaskToolbar(view, options2) {
   const grades = option2(ALL, strings.allGrades, query.grade) + options2.grades.map((grade) => option2(String(grade), fill(strings.gradeN, { grade }), query.grade)).join("") + (options2.withoutGrade ? option2(NONE, strings.noGrade, query.grade) : "");
   const kinds = option2(ALL, strings.allKinds, query.kind) + options2.kinds.map((kind) => option2(kind, kindLabel(kind, strings), query.kind)).join("");
   const topics = option2(ALL, strings.allTopics, query.topic) + options2.topics.map((tag) => option2(tag, topicLabel(tag, view.labels), query.topic)).join("");
-  const langs = option2(ALL, strings.allLanguages, query.lang) + options2.langs.map((code) => option2(code, languageLabel(code, view.language), query.lang)).join("");
+  const langs = option2(ALL, strings.allLanguages, query.lang) + options2.langs.map((code) => option2(code, languageLabel(code, view.language), query.lang)).join("") + (options2.withoutLang ? option2(NONE, strings.noLanguage, query.lang) : "");
   const sets = option2(ALL, strings.allSets, query.set) + view.resolution.taskSets.map((set) => option2(set.id, set.name, query.set)).join("") + option2(NONE, strings.noSet, query.set);
   const children = option2(ALL, strings.allChildren, query.child) + view.resolution.children.map((child) => option2(child.id, child.name, query.child)).join("");
   const groupings = [
@@ -8069,9 +8075,7 @@ var LernTauschPanel = class extends i4 {
       this._exchange.setText(String((_a6 = target2.value) != null ? _a6 : ""));
     } else if (field === "file" && type === "change") {
       const file = (_b2 = target2.files) == null ? void 0 : _b2[0];
-      if (file) {
-        void file.text().then((text6) => this._exchange.setText(text6, true)).catch((error) => this._exchange.setError(error));
-      }
+      if (file) readExchangeFile(file, this._exchange);
     }
   }
 };

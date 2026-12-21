@@ -6,6 +6,28 @@ Alle nennenswerten Änderungen an LernTausch. Format nach
 Version stehen in `docs/RELEASE-v<version>.md` und auf der
 [Release-Seite](https://github.com/icem0/lerntausch/releases).
 
+## [1.0.4] - 2026-12-21
+
+### Behoben
+
+- **Eine Belohnungsanfrage war zu spät notiert.** Die Anfrage hinter
+  `lerntausch.request_reward` wurde erst nach dem Zustand notiert – wer in
+  diesem Moment antwortete, fand keine Anfrage, und die Ereignisse
+  `lerntausch_reward_granted` und `lerntausch_reward_denied` blieben aus.
+  Eine Automatisierung, die darauf wartet, lief nie. Die Anfrage steht jetzt
+  vor dem Zustand.
+- **Die Reparaturhinweise kamen nach dem Zustand.** Der Coordinator
+  veröffentlichte den Zustand, bevor die Hinweise der Übergabe standen –
+  der Kommentar im Code sagte das Gegenteil. Jetzt stehen die Hinweise da,
+  wenn der Zustand gemeldet wird.
+
+### Geändert
+
+- **Der Sprachfilter der Aufgaben kennt „Ohne Sprache".** Der Fall stand im
+  Code und der Text in den Übersetzungen, angeboten wurde er nie. Jetzt
+  filtert die Liste in einer gemischten Liste auch die Aufgaben ohne
+  Sprache heraus.
+
 ## [1.0.3] - 2026-12-21
 
 ### Behoben
