@@ -385,7 +385,7 @@ def test_the_csv_form_travels_through_the_same_import() -> None:
 
 
 def test_the_notify_target_of_a_child_is_not_exported() -> None:
-    """A notify service of this installation does not travel with the document."""
+    """The notify target lives outside the subentry (v1.1.0), so no key travels."""
     hass = HomeAssistant()
     entry, _coordinator = _setup(hass)
     hass.config_entries.async_update_subentry(

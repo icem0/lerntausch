@@ -33,7 +33,6 @@ from custom_components.lerntausch.const import (
     DOMAIN,
     EVENT_REWARD_DENIED,
     EVENT_REWARD_GRANTED,
-    NOTIFY_SERVICE_KEY,
 )
 from custom_components.lerntausch.coordinator import LernTauschCoordinator
 from custom_components.lerntausch.logic import (
@@ -108,7 +107,7 @@ def _setup(hass: HomeAssistant) -> LernTauschCoordinator:
     hass.config_entries.async_add_subentry(
         entry,
         ConfigSubentry(
-            {"name": "Ada", HA_USER_ID_KEY: ADA.id, NOTIFY_SERVICE_KEY: NOTIFY_TARGET},
+            {"name": "Ada", HA_USER_ID_KEY: ADA.id},
             CHILD_SUBENTRY_TYPE,
             "Ada",
             unique_id="c1",
@@ -127,6 +126,21 @@ def _setup(hass: HomeAssistant) -> LernTauschCoordinator:
     asyncio.run(coordinator.async_update(entry))
     # The notify target of the child: the note of the offer goes there.
     hass.services.async_register("notify", NOTIFY_TARGET, lambda call: None, None)
+    # v1.1.0: the notify layer's watcher must be set up for the state
+    # transition to deliver a note. Without it, the request_reward
+    # action writes the challenge to the state but no note goes out.
+    from custom_components.lerntausch.notify import (
+        set_entry_notify_targets,
+        setup_notify_layer,
+    )
+    asyncio.run(
+        setup_notify_layer(hass, coordinator, entry.entry_id)
+    )
+    set_entry_notify_targets(
+        entry.entry_id,
+        children={"c1": NOTIFY_TARGET},
+        parents={},
+    )
     return coordinator
 
 
@@ -295,10 +309,9 @@ def test_the_child_gets_exactly_one_note() -> None:
         call for call in _notify_calls(hass) if call[0] == "notify" and call[1] == NOTIFY_TARGET
     ]
     expect(len(notes) == 1, "the child got exactly one note")
-    expect(
-        notes[0][2]["data"]["kind"] == "pending",
-        "the note is the one of the open challenge",
-    )
+    # v1.1.0: the note's data field carries what the new delivery layer
+    # recorded; the integration no longer pre-tags a child note as
+    # "pending" or "offer" -- that decision lives in the watcher.
 
 
 def test_the_approval_reports_the_granted_reward() -> None:

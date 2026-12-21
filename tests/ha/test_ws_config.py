@@ -109,7 +109,7 @@ def _setup(hass: HomeAssistant) -> LernTauschCoordinator:
         Parent(
             parent_id="u-mama",
             ha_user_id="u-mama",
-            notify_service="notify.mobile_app_mama",
+
             own_view=False,
         ),
     )
@@ -165,15 +165,22 @@ def test_the_document_says_whether_a_parent_is_notified() -> None:
         Parent(
             parent_id="u-mama",
             ha_user_id="u-mama",
-            notify_service="notify.mobile_app_mama",
+
             own_view=False,
         ),
         Parent(
             parent_id="u-papa",
             ha_user_id="u-papa",
-            notify_service=None,
+
             own_view=False,
         ),
+    )
+    from custom_components.lerntausch.notify import set_entry_notify_targets
+
+    set_entry_notify_targets(
+        "eid",
+        children={},
+        parents={"u-mama": "mobile_app_mama"},
     )
     document = _ws(hass, ADMIN, CMD_GET_CONFIG)  # type: ignore[assignment]
     parents = document["parents"]  # type: ignore[index]

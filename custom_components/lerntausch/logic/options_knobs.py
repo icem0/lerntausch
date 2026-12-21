@@ -3,17 +3,20 @@ The **knobs** of the config entry's options: their keys and their validators.
 
 The Options dialog edits one flat mapping of global settings. This module
 owns the *shape* of the knobs that are not the three budgets of the workflow:
-the history window, the colour palette, the two quiet windows and the
-numbers of the gamification. The keys live here so that
-the options module itself stays under the repository's 400-line budget and so
-that every knob has **one** name and **one** validator.
+the history window, the colour palette and the numbers of the gamification.
+The keys live here so that the options module itself stays under the
+repository's 400-line budget and so that every knob has **one** name and
+**one** validator.
 
 The rules the validators follow:
 
 * a number is a whole number within its bounds -- a knob that names 5000
   points a day would make the score unreadable;
-* the palette is a list of hex colours;
-* the quiet windows are times, and an empty one means "no window".
+* the palette is a list of hex colours.
+
+v1.1.0: the two quiet windows left this module. They moved to
+:mod:`custom_components.lerntausch.notify.options` together with the rest of
+the notification knobs.
 
 The module is Home-Assistant-free: it reads the integration constants but
 neither ``homeassistant`` nor voluptuous/probatio, so it runs with or without
@@ -24,7 +27,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from .notifications import QUIET_CHILD_KEY, quiet_window, quiet_window_text
 from .validation import _as_int
 
 if TYPE_CHECKING:
@@ -47,7 +49,6 @@ __all__ = [
     "validate_history_days",
     "validate_palette",
     "validate_points_knob",
-    "validate_quiet_hours",
 ]
 
 #: The four knobs of the gamification (AP87): what a right answer is worth,
@@ -123,14 +124,6 @@ def validate_palette(value: object, label: str = "color_palette") -> tuple[str, 
     return tuple(palette)
 
 
-def validate_quiet_hours(value: object, label: str = QUIET_CHILD_KEY) -> str:
-    """Return one Ruhefenster as the canonical ``"HH:MM-HH:MM"`` text, ``""`` for none."""
-    window = quiet_window(value, label)
-    if window is None:
-        return ""
-    return quiet_window_text(window)
-
-
 def validate_points_knob(value: object, label: str) -> int:
     """Ensure a points knob is a whole number between 0 and :data:`MAX_POINTS`."""
     number = _as_int(value, label)
@@ -170,3 +163,4 @@ def scoring_defaults() -> Mapping[str, object]:
         BADGES_ENABLED_KEY: True,
         DAILY_GOAL_KEY: 3,
     }
+

@@ -41,7 +41,6 @@ from .logic.catalog_query import task_subject_of
 from .logic.exercise_runs import assignment_of, exercise_candidates, exercise_of, open_run
 from .logic.exercises import exercise_to_subentry
 from .logic.grades import subject_grades
-from .logic.parents import parent_receives_notes
 from .logic.points import level_of
 from .logic.selector import offered_task_ids
 from .logic.task_sets import set_reaches, sets_of_task
@@ -257,17 +256,23 @@ def _choreops_reward_view(reward: ChoreOpsReward) -> dict[str, Any]:
 
 def _parent_view(parent: Parent) -> dict[str, Any]:
     """
-    Return the record of one parent: the account, its target and its switches.
+    Return the record of one parent: the account and its switches.
 
-    ``notify_active`` says whether a note can reach this parent at all -- a
-    parent without a notify target delivers nothing (§13.4), so the panel
-    shows the effect and not a switch that does not exist.
+    v1.1.0: the parent subentry no longer carries a ``notify_service`` field.
+    The notify target lives in its own table
+    (:mod:`custom_components.lerntausch.notify`); the parent record here
+    exposes the target the new module carries for this parent, when it has
+    one. ``notify_active`` answers the panel whether a note can reach this
+    parent at all.
     """
+    from .notify import lookup_parent_notify_service
+
+    target = lookup_parent_notify_service(parent.parent_id)
     return {
         "parent_id": parent.parent_id,
         "ha_user_id": parent.ha_user_id,
-        "notify_service": parent.notify_service,
-        "notify_active": parent_receives_notes(parent),
+        "notify_service": target,
+        "notify_active": target is not None,
         "own_view": parent.own_view,
     }
 

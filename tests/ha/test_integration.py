@@ -220,7 +220,6 @@ def test_the_setup_registers_the_parents() -> None:
         ConfigSubentry(
             data={
                 "ha_user_id": "u-cem",
-                "notify_service": None,
                 "own_view": True,
             },
             subentry_type="parent",

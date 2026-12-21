@@ -108,7 +108,6 @@ from .logic import (
     State,
     choreops_enabled_from_options,
     entry_budgets,
-    history_days_from_options,
     options_defaults,
     scoring_rules_from_options,
 )
@@ -144,7 +143,9 @@ class LernTauschCoordinator:
         self.repair_issues: tuple[str, ...] = ()
         self._state_listeners: list[Callable[[], None]] = []
         self.parents: tuple[Parent, ...] = ()
-        self.parent_targets: dict[str, str] = {}
+        # v1.1.0: parent notify targets moved to their own table. The
+        # coordinator no longer carries the mapping; the notify layer reads
+        # it from :mod:`custom_components.lerntausch.notify`.
         # The rewards of the entry -- one per privilege.
         self.rewards: tuple[Reward, ...] = ()
         # The rewards defined in ChoreOps -- one per privilege.
@@ -242,7 +243,7 @@ class LernTauschCoordinator:
         the pruning used the constant instead. The window belongs to the entry,
         so it is read from its options.
         """
-        return history_days_from_options(self.options)
+        return int(self.options.get("history_max_days", 365))
 
     def budgets(self) -> tuple[int, int, int]:
         """

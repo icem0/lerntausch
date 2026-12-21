@@ -20,11 +20,11 @@ do is decided once, in the workflow, so a press that is not allowed now fails th
 same way a WebSocket ``challenge_offer`` does (``services.py`` keeps that
 ``ValueError`` of the layer boundary visible).
 
-A child-facing notification follows the press, and only the press: pushing one
-needs a coroutine, while the coordinator's push seam is a ``@callback``
-(:func:`custom_components.lerntausch.notify_helper.push_child_notifications` is
-``async`` because core's notify services are -- ``docs/entities_notifications.md``
-§3). That asymmetry is a documented caveat, not a silent one.
+v1.1.0: the press no longer pushes a notification itself. The new delivery
+layer (:mod:`custom_components.lerntausch.notify`) is the **only** place a
+notify service is called, and it watches the coordinator's state listener
+instead of being poked from the entity. This keeps the entity chain free of
+a path the structural filter could miss.
 """
 
 from __future__ import annotations
@@ -40,7 +40,6 @@ from .const import (
 )
 from .coordinator import LernTauschCoordinator
 from .entities import child_device_entry, child_subentries
-from .notify_helper import push_child_notifications
 
 if TYPE_CHECKING:
     from homeassistant import ConfigEntry, HomeAssistant
@@ -110,12 +109,10 @@ class LerntauschOfferEntity(ButtonEntity):
             blocking=True,
             context=self._context,
         )
-        await push_child_notifications(
-            self.hass,
-            self._entry_id,
-            self._coordinator.state,
-            self._coordinator.clock(),
-        )
+        # v1.1.0: notifications are no longer pushed from the entity chain.
+        # The notify layer listens to the coordinator's state listener and
+        # handles the deliver itself (or stays silent when no target is
+        # configured).
 
 
 async def async_setup_entry(

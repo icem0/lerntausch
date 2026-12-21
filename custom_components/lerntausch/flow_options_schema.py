@@ -34,7 +34,7 @@ from .flow_selectors import (
     number_selector,
     text_selector,
 )
-from .flow_values import optional_int, optional_text, text_list
+from .flow_values import optional_int, text_list
 from .logic import (
     CHOREOPS_ENABLED_KEY,
     MIN_EXPIRY_MINUTES,
@@ -44,13 +44,6 @@ from .logic import (
     OPTION_KEYS,
     normalise_options,
     options_defaults,
-)
-from .logic.notifications import (
-    QUIET_CHILD_KEY,
-    QUIET_PARENT_KEY,
-    matrix_keys,
-    switch_of,
-    validate_switch,
 )
 from .logic.options import PALETTE_KEY
 from .logic.options_knobs import (
@@ -75,9 +68,13 @@ __all__ = [
     "options_form_values",
 ]
 
-#: The options that are switches rather than numbers: the twelve of **Q15**'s
-#: matrix, the ChoreOps switch and the badges switch of AP87.
-_SWITCH_KEYS: tuple[str, ...] = (CHOREOPS_ENABLED_KEY, BADGES_ENABLED_KEY)
+#: The options that are switches rather than numbers: the ChoreOps switch and
+#: the badges switch of AP87. v1.1.0: the matrix switches and the panic/master
+#: notify switches moved to :mod:`custom_components.lerntausch.notify.options`.
+_SWITCH_KEYS: tuple[str, ...] = (
+    CHOREOPS_ENABLED_KEY,
+    BADGES_ENABLED_KEY,
+)
 
 
 def _default_palette() -> str:
@@ -86,26 +83,6 @@ def _default_palette() -> str:
     if not isinstance(palette, (list, tuple)):
         return ""
     return ", ".join(str(colour) for colour in palette)
-
-
-def _switch_fields() -> dict[probatio.Marker, selector.BooleanSelector]:
-    """
-    Return the twelve switches of **Q15**'s matrix as schema entries.
-
-    The Options page is a **page of switches** -- the frontend draws one input
-    per schema key, so a nested mapping would be drawn as static text (the
-    trap of **AP24**, ``ha-form-constant.ts``). One key per switch is what
-    **Q15**'s "die Matrix ist eine Options-Seite, keine Freitext-Regel" asks
-    for, and :mod:`custom_components.lerntausch.logic.notifications` folds them
-    back into events and roles (``matrix_from_switches``). The default is **on** --
-    the behaviour the entry had before the matrix existed.
-    """
-    return {
-        probatio.Required(key, default=True): selector.BooleanSelector(
-            selector.BooleanSelectorConfig()
-        )
-        for key in matrix_keys()
-    }
 
 
 OPTIONS_SCHEMA = probatio.Schema(
@@ -126,14 +103,6 @@ OPTIONS_SCHEMA = probatio.Schema(
             "history_max_days",
             default=HISTORY_MAX_DAYS,
         ): number_selector(MIN_HISTORY_DAYS, MAX_HISTORY_DAYS),
-        # The matrix of **Q15**: which event goes to the child and to the
-        # parent. Twelve switches, no typed id and no free text --
-        # the **targets** stay the dropdowns of the subentry forms.
-        **_switch_fields(),
-        # The two Ruhefenster: the window of the child side and of the parent
-        # side, as two times ("21:00-07:00"). The empty text means no window.
-        probatio.Required(QUIET_CHILD_KEY, default=""): text_selector(),
-        probatio.Required(QUIET_PARENT_KEY, default=""): text_selector(),
         probatio.Required(PALETTE_KEY, default=_default_palette()): text_selector(),
         # The gamification (AP87, AP94): what a right answer is worth, what
         # the first try is worth extra, what a day of the streak is worth (and
@@ -186,17 +155,11 @@ def options_data_from_form(user_input: Mapping[str, Any]) -> dict[str, object]:
         if key == PALETTE_KEY:
             # A **list**: the palette arrives as a comma-separated string.
             data[key] = text_list(user_input[key])
-        elif switch_of(key) is not None or key in _SWITCH_KEYS:
-            # A switch of **Q15**'s matrix: a ``BooleanSelector`` gives a real
-            # ``bool``, so anything else is refused here -- a switch that is
-            # neither on nor off must not decide who is told.
-            data[key] = validate_switch(user_input[key], key)
-        elif key in (QUIET_CHILD_KEY, QUIET_PARENT_KEY):
-            # A Ruhefenster is a **text** of two times; the empty text means
-            # "no window" and ``validate_quiet_hours`` of
-            # :mod:`custom_components.lerntausch.logic.options` canonicalises
-            # what the user wrote.
-            data[key] = optional_text(user_input[key])
+        elif key in _SWITCH_KEYS:
+            # A switch: a ``BooleanSelector`` gives a real ``bool``, so
+            # anything else is refused here -- a switch that is neither on
+            # nor off must not decide who is told.
+            data[key] = _validate_switch(user_input[key], key)
         elif key == GRADE_WINDOW_KEY:
             # An empty field means "all runs" (0).
             value = optional_int(user_input[key], key)
@@ -224,13 +187,21 @@ def options_form_values(options: object) -> dict[str, object]:
         elif key == GRADE_WINDOW_KEY:
             # A **text** field: 0 ("all runs") is shown as an empty field.
             suggested[key] = "" if value == 0 else str(value)
-        elif switch_of(key) is not None or key in _SWITCH_KEYS:
+        elif key in _SWITCH_KEYS:
             # A switch is suggested as a real ``bool``, so the browser shows the
             # switch the entry has today.
             suggested[key] = bool(value)
         else:
             suggested[key] = value
     return suggested
+
+
+def _validate_switch(value: object, key: str) -> bool:
+    """Return ``value`` as a strict ``bool``, refusing anything else."""
+    if isinstance(value, bool):
+        return value
+    msg = f"{key}: expected a switch (on or off), got {type(value).__name__}"
+    raise ValueError(msg)
 
 
 def _palette_text(palette: object) -> str:

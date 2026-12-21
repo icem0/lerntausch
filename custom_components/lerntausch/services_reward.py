@@ -51,7 +51,6 @@ from .logic import (
     request_task,
     rule_for_privilege,
 )
-from .notify_helper import push_child_notifications
 from .services_target import resolve_child_id, resolve_entry
 
 if TYPE_CHECKING:
@@ -174,13 +173,6 @@ async def async_request_reward(
     coordinator.state = offered
     await coordinator.async_save()
     await coordinator.async_apply_rewards(before)
-    # **One** note for the child: the notification layer builds the notes from
-    # the state, so the new challenge is the child's "pending" note -- and the
-    # request raises no note of its own, which would be a second one.
-    await push_child_notifications(
-        hass,
-        entry_id,
-        coordinator.state,
-        coordinator.clock(),
-    )
+    # v1.1.0: notifications are no longer pushed from the service chain. The
+    # notify layer listens to the coordinator and delivers itself.
     return challenge_id

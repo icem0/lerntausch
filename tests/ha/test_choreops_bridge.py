@@ -36,7 +36,6 @@ from custom_components.lerntausch import async_setup_entry
 from custom_components.lerntausch.choreops_bridge import ChoreOpsBridge
 from custom_components.lerntausch.const import (
     DOMAIN,
-    NOTIFY_SERVICE_KEY,
     SERVICE_APPROVE_ANSWER,
     SERVICE_DENY_ANSWER,
     SERVICE_OFFER_CHALLENGE,
@@ -188,7 +187,7 @@ def _setup(
     hass.config_entries.async_add_subentry(
         entry,
         ConfigSubentry(
-            {"name": "Ada", HA_USER_ID_KEY: ADA.id, NOTIFY_SERVICE_KEY: NOTIFY_TARGET},
+            {"name": "Ada", HA_USER_ID_KEY: ADA.id},
             CHILD_SUBENTRY_TYPE,
             "Ada",
             unique_id="c1",
@@ -553,7 +552,7 @@ def test_the_integration_unloads_the_bridge_with_its_entry() -> None:
     hass.config_entries.async_add_subentry(
         entry,
         ConfigSubentry(
-            {"name": "Ada", HA_USER_ID_KEY: ADA.id, NOTIFY_SERVICE_KEY: NOTIFY_TARGET},
+            {"name": "Ada", HA_USER_ID_KEY: ADA.id},
             CHILD_SUBENTRY_TYPE,
             "Ada",
             unique_id="c1",

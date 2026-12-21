@@ -1,11 +1,17 @@
 """
-Shape, defaults and validation of the config entry's *options*.
+Shape, defaults and validation of the config entry's *options* (v1.1.0).
 
 The Options dialog edits one flat mapping of the global knobs that live in
 ``const.py``: the challenge expiry window, the attempt budget, the lockout
-penalty, the history window and the colour palette. This module owns that
-shape -- the key names, the defaults and plain callable validators -- so the
-flow layer in ``config_flow.py`` stays a thin transport (rule 1 in
+penalty, the history window and the colour palette. The notification knobs
+moved to their own module (:mod:`custom_components.lerntausch.notify.options`)
+in v1.1.0 -- the rebuild started with a clean slate, and the Options dialog
+is now a thinner page. The remaining knobs here cover everything *but*
+notifications.
+
+This module owns the **shape** of those non-notification knobs -- the key
+names, the defaults and plain callable validators -- so the flow layer in
+``config_flow.py`` stays a thin transport (rule 1 in
 ``docs/WORKINGPLAN.md`` §5) and every rejection is unit-testable here.
 
 Two decisions from ``docs/WORKINGPLAN.md`` §6 pin the shape:
@@ -25,14 +31,11 @@ parent role through its ``parent`` subentry), but an old entry still carries
 the key: :func:`normalise_options` reads it, drops it and keeps loading. New
 entries never write it.
 
-**AP56** adds the **notification matrix** and the two **Ruhezeiten** to the
-same shape: which event goes to the
-child and/or to the parent, and the quiet window of each side. The matrix is a
-knob like every other one, so it is validated by
-:mod:`custom_components.lerntausch.logic.notifications` -- the module that owns
-the shape of a notification knob -- and it survives a reload the way the
-approver list of AP36 survived: the Options flow writes it into
-``entry.options``, the coordinator re-reads it there.
+**v1.1.0:** the notification knobs (``notify_*``) are no longer keys of
+``entry.options``. They live in :mod:`custom_components.lerntausch.notify.options`
+and are validated there; old entries that still carry notification keys are
+read the tolerant way (the keys are dropped, the entry loads, the user sees
+the new options page).
 
 The module is Home-Assistant-free: it reads the integration constants but
 neither ``homeassistant`` nor voluptuous/probatio, so it runs with or without
@@ -49,19 +52,6 @@ from ..const import (
     DEFAULT_LOCKOUT_MIN,
     DEFAULT_MAX_ATTEMPTS,
     HISTORY_MAX_DAYS,
-)
-from .notifications import (
-    CHILD_ROLE,
-    MATRIX_PREFIX,
-    PARENT_ROLE,
-    QUIET_CHILD_KEY,
-    QUIET_PARENT_KEY,
-    deliver,
-    matrix_from_switches,
-    matrix_keys,
-    quiet_window,
-    switch_of,
-    validate_switch,
 )
 from .options_knobs import (
     BADGES_ENABLED_KEY,
@@ -80,10 +70,23 @@ from .options_knobs import (
     validate_history_days,
     validate_palette,
     validate_points_knob,
-    validate_quiet_hours,
+)
+
+# re-export to keep the imports section tidy
+_ = (
+    BADGES_ENABLED_KEY,
+    BONUS_FIRST_TRY_KEY,
+    GRADE_WINDOW_KEY,
+    MIN_HISTORY_DAYS,
+    POINTS_PER_CORRECT_KEY,
+    STREAK_BONUS_KEY,
+    STREAK_BONUS_MAX_KEY,
+    validate_history_days,
+    validate_grade_window,
+    validate_palette,
 )
 from .points import ScoringRules
-from .validation import (
+from .validation import (  # noqa: E402
     _as_int,
     validate_expiry_minutes,
     validate_lockout_minutes,
@@ -96,27 +99,20 @@ __all__ = [
     "CHOREOPS_ENABLED_KEY",
     "DAILY_GOAL_KEY",
     "GRADE_WINDOW_KEY",
-    "MATRIX_PREFIX",
     "MIN_HISTORY_DAYS",
     "OPTION_KEYS",
     "POINTS_PER_CORRECT_KEY",
-    "QUIET_CHILD_KEY",
-    "QUIET_PARENT_KEY",
     "STREAK_BONUS_KEY",
     "STREAK_BONUS_MAX_KEY",
     "badges_enabled_from_options",
     "choreops_enabled_from_options",
     "entry_budgets",
     "normalise_options",
-    "notify_allowed",
-    "notify_matrix_from_options",
     "options_defaults",
     "options_suggestions",
-    "quiet_hours_from_options",
     "scoring_rules_from_options",
     "validate_options",
     "validate_history_days",
-    "validate_quiet_hours",
     "validate_palette",
 ]
 
@@ -131,17 +127,10 @@ LEGACY_APPROVERS_KEY = "approvers"
 #: The switch of the **optional** ChoreOps link (v0.8.1): off, LernTausch
 #: neither offers the ChoreOps menu points nor watches or calls ChoreOps.
 CHOREOPS_ENABLED_KEY = "choreops_enabled"
-# The twelve switches of the notification matrix and the two Ruhefenster
-# keep their key names in :mod:`custom_components.lerntausch.logic.notifications`,
-# the module that owns their shape -- the switches are ``notify_<event>_<role>``
-# -- and are imported here so that they join every other knob of
-# ``entry.options``. A switch is a **boolean** and a window is a time, so
-# neither of them carries a reference to an object.
-_QUIET_KEYS: dict[str, str] = {CHILD_ROLE: QUIET_CHILD_KEY, PARENT_ROLE: QUIET_PARENT_KEY}
-#: The four knobs of the scoring, by their key.
-_POINTS_KEYS: tuple[str, ...] = (
-    POINTS_PER_CORRECT_KEY, BONUS_FIRST_TRY_KEY, STREAK_BONUS_KEY, STREAK_BONUS_MAX_KEY,
-)
+# v1.1.0: the v1.0.x notification knobs (``notify_*`` and the two quiet
+# windows) are dropped from ``entry.options`` here. They live in
+# :mod:`custom_components.lerntausch.notify.options` now, where the new
+# delivery layer validates them.
 
 OPTION_KEYS: tuple[str, ...] = (
     EXPIRY_KEY,
@@ -149,9 +138,6 @@ OPTION_KEYS: tuple[str, ...] = (
     LOCKOUT_KEY,
     HISTORY_KEY,
     PALETTE_KEY,
-    *matrix_keys(),
-    QUIET_CHILD_KEY,
-    QUIET_PARENT_KEY,
     CHOREOPS_ENABLED_KEY,
     GRADE_WINDOW_KEY,
     *scoring_keys(),
@@ -168,6 +154,14 @@ _OWN_VALIDATORS = {
 }
 
 
+def _validate_switch(value: object, key: str) -> bool:
+    """Return ``value`` as a strict ``bool``, refusing anything else."""
+    if isinstance(value, bool):
+        return value
+    msg = f"{key}: expected a switch (on or off), got {type(value).__name__}"
+    raise ValueError(msg)
+
+
 def _normalise_one(key: str, value: object) -> object:
     """Validate and normalise one knob value, dispatched by its key."""
     if key == EXPIRY_KEY:
@@ -178,14 +172,18 @@ def _normalise_one(key: str, value: object) -> object:
         return validate_lockout_minutes(value, LOCKOUT_KEY)
     if key == HISTORY_KEY:
         return validate_history_days(value, HISTORY_KEY)
-    if key in _QUIET_KEYS.values():
-        return validate_quiet_hours(value, key)
-    if key in _POINTS_KEYS:
-        return validate_points_knob(value, key)
     if key in _OWN_VALIDATORS:
         return _OWN_VALIDATORS[key](value, key)
-    if switch_of(key) is not None or key == CHOREOPS_ENABLED_KEY or key == BADGES_ENABLED_KEY:
-        return validate_switch(value, key)
+    if key == CHOREOPS_ENABLED_KEY or key == BADGES_ENABLED_KEY:
+        return _validate_switch(value, key)
+    # The points knobs and the daily goal -- they live in
+    # ``options_knobs`` and have their own validators. They share the
+    # same key prefix (``points_per_correct`` etc.) so the dispatcher
+    # checks ``scoring_keys()`` rather than naming them.
+    if key in scoring_keys():
+        if key == DAILY_GOAL_KEY:
+            return validate_daily_goal(value, key)
+        return validate_points_knob(value, key)
     return validate_palette(value, PALETTE_KEY)
 
 
@@ -197,13 +195,6 @@ def options_defaults() -> dict[str, object]:
         LOCKOUT_KEY: DEFAULT_LOCKOUT_MIN,
         HISTORY_KEY: HISTORY_MAX_DAYS,
         PALETTE_KEY: tuple(COLORS),
-        # **Q15**'s default: every event to both roles, no Ruhefenster -- which
-        # is how the entry behaved before the matrix existed. The safety of the
-        # layer comes from the targets, not from a switch here (**§13.4**:
-        # without a target no note).
-        **dict.fromkeys(matrix_keys(), True),
-        QUIET_CHILD_KEY: "",
-        QUIET_PARENT_KEY: "",
         # On: the link only does something once ChoreOps is installed and a
         # mapping exists, so "on" changes nothing for an entry without one.
         CHOREOPS_ENABLED_KEY: True,
@@ -223,6 +214,11 @@ def normalise_options(value: object) -> dict[str, object]:
     the Options dialog cannot silently invent a new one, and every present
     value is validated and normalised. The legacy ``approvers`` key of older
     entries is accepted and dropped.
+
+    v1.1.0: keys starting with ``notify_`` (the matrix switches and the two
+    quiet windows of v1.0.x) are dropped on read -- the new delivery layer
+    (:mod:`custom_components.lerntausch.notify.options`) holds them in its
+    own slot, and a leftover key here must not break the load.
     """
     if value is None:
         raw: Mapping[str, object] = {}
@@ -231,7 +227,16 @@ def normalise_options(value: object) -> dict[str, object]:
     else:
         msg = f"options: expected a mapping, got {type(value).__name__}"
         raise ValueError(msg)
-    current = {key: value for key, value in raw.items() if key != LEGACY_APPROVERS_KEY}
+    # Drop the legacy approver key and every legacy notify_* key. An entry
+    # that was configured before v1.1.0 keeps loading; the new layer reads
+    # the notify knobs from its own slot.
+    current = {
+        key: v
+        for key, v in raw.items()
+        if key not in (LEGACY_APPROVERS_KEY,) and not key.startswith("notify_")
+    }
+    current.pop("quiet_hours_child", None)
+    current.pop("quiet_hours_parent", None)
     unknown = sorted(key for key in current if key not in OPTION_KEYS)
     if unknown:
         msg = f"options: unknown keys {unknown}"
@@ -242,9 +247,11 @@ def normalise_options(value: object) -> dict[str, object]:
         for key in OPTION_KEYS
     }
 
+
 def options_suggestions(value: object) -> dict[str, object]:
     """Return the values the Options form should suggest for an entry."""
     return normalise_options(value)
+
 
 def entry_budgets(value: object) -> tuple[int, int, int]:
     """
@@ -265,6 +272,7 @@ def entry_budgets(value: object) -> tuple[int, int, int]:
         _as_int(options[LOCKOUT_KEY], LOCKOUT_KEY),
     )
 
+
 def validate_options(value: object) -> dict[str, object]:
     """Require an already-complete options mapping and return it normalised."""
     if isinstance(value, Mapping):
@@ -277,6 +285,7 @@ def validate_options(value: object) -> dict[str, object]:
         raise ValueError(msg)
     return normalise_options(value)
 
+
 def choreops_enabled_from_options(value: object) -> bool:
     """Say whether the entry's options leave the optional ChoreOps link on."""
     try:
@@ -284,52 +293,6 @@ def choreops_enabled_from_options(value: object) -> bool:
     except ValueError:
         return True
 
-def notify_matrix_from_options(value: object) -> dict[str, dict[str, bool]]:
-    """
-    Return the notification matrix an entry's options carry.
-
-    This is what the delivery layer reads: the Options dialog writes the
-    switches into ``entry.options``, the coordinator re-reads them there (**AP36**'s
-    reload-safe pattern), and they are folded back into **Q15**'s matrix of
-    events and roles here. A switch the entry does not name is **on** -- the
-    default of the decision, and the direction in which a fresh entry keeps
-    behaving exactly as it did before AP56.
-    """
-    options = normalise_options(value)
-    return matrix_from_switches({key: options[key] for key in matrix_keys()})
-
-def quiet_hours_from_options(value: object, role: str) -> tuple[int, int] | None:
-    """
-    Return the Ruhefenster of one role of an entry's options, ``None`` when there is none.
-
-    The window belongs to the **side** of the matrix, not to an event: **Q15**
-    gives the child side and the parent side one quiet window each. The value is
-    read the tolerant way -- a window the entry cannot parse silences nothing
-    (:func:`custom_components.lerntausch.logic.notifications.deliver` does the same
-    for a value that never went through the Options form).
-    """
-    options = normalise_options(value)
-    if role not in _QUIET_KEYS:
-        msg = f"role: expected one of {tuple(_QUIET_KEYS)}, got {role!r}"
-        raise ValueError(msg)
-    key = _QUIET_KEYS[role]
-    return quiet_window(options[key], key)
-
-def notify_allowed(value: object, event: str, role: str, now: object) -> bool:
-    """
-    Return whether one entry's options send a note about ``event`` to ``role`` at ``now``.
-
-    The one question **Q15**'s two knobs answer together: is the switch of that
-    event and role on, and is the moment outside the Ruhefenster of that side?
-    The delivery layer asks it before it calls a service -- and nothing else in
-    the entry does, because quiet hours and a switched-off event suppress the
-    **note**, never the workflow (**§13.4**'s Leitplanken).
-    """
-    options = normalise_options(value)
-    matrix = notify_matrix_from_options(options)
-    if not matrix.get(event, dict.fromkeys((CHILD_ROLE, PARENT_ROLE), False))[role]:
-        return False
-    return deliver(event, role, now, quiet_hours_from_options(options, role))
 
 def scoring_rules_from_options(value: object) -> ScoringRules:
     """
@@ -341,7 +304,10 @@ def scoring_rules_from_options(value: object) -> ScoringRules:
     scores the way the defaults say.
     """
     options = normalise_options(value)
-    return ScoringRules.from_mapping({key: options[key] for key in _POINTS_KEYS})
+    return ScoringRules.from_mapping(
+        {key: options[key] for key in scoring_keys()}
+    )
+
 
 def badges_enabled_from_options(value: object) -> bool:
     """
@@ -354,5 +320,3 @@ def badges_enabled_from_options(value: object) -> bool:
         return bool(normalise_options(value)[BADGES_ENABLED_KEY])
     except ValueError:
         return True
-
-

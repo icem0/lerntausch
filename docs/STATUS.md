@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `1.0.6`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `1.1.0`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.

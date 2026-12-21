@@ -44,7 +44,6 @@ from .const import (
 from .coordinator import LernTauschCoordinator
 from .entities import child_device_entry, child_for, child_subentries
 from .logic import validate_grade
-from .notify_helper import push_child_notifications
 
 if TYPE_CHECKING:
     from homeassistant import ConfigEntry, HomeAssistant
@@ -147,12 +146,7 @@ class LerntauschGradeEntity(NumberEntity):
             context=self._context,
         )
         self.refresh()
-        await push_child_notifications(
-            self.hass,
-            self._entry_id,
-            self._coordinator.state,
-            self._coordinator.clock(),
-        )
+        # v1.1.0: notifications are no longer pushed from the entity chain.
 
 
 async def async_setup_entry(

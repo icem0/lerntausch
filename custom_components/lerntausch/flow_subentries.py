@@ -12,6 +12,13 @@ The three flows share the same shape: ``async_step_user`` adds a subentry,
 ``async_step_reconfigure`` edits one (keeping its ``unique_id``), and a rejection
 is a **form error** with a stable key (``flow_errors.py``), never a raw Python
 message.
+
+v1.1.0: the child subentry no longer carries a ``notify_service`` key. The
+notify target moved to the new :mod:`custom_components.lerntausch.notify`
+configuration (one entry per child, none forced). The flow keeps the field
+name in the form layer only -- the subentry data is stripped of the notify
+key here so the logic layer does not see it, and the value is forwarded to
+the new notify module.
 """
 
 from __future__ import annotations
@@ -20,23 +27,17 @@ from typing import TYPE_CHECKING
 
 from homeassistant.config_entries import ConfigSubentryFlow
 
-from .const import NOTIFY_SERVICE_KEY
 from .content_store import subentries_of
 from .flow_accounts import account_options, is_parent_account
 from .flow_errors import (
     CHILD_SCOPE,
-    FormError,
     form_errors,
 )
-from .flow_notify import notify_service_options
 from .flow_schemas import (
     child_data_from_form,
     child_form_values,
-    split_notify_target,
 )
-from .flow_selectors import (
-    child_schema,
-)
+from .flow_selectors import child_schema
 from .logic import (
     BIRTH_YEAR_KEY,
     CHILD_SUBENTRY_TYPE,
@@ -47,19 +48,9 @@ from .logic import (
     child_id_for,
     normalise_child_data,
 )
-from .notify_targets import (
-    notify_service_name,
-    notify_target_error,
-    notify_target_owner,
-)
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import SubentryFlowResult
-
-def _without_key(submitted: dict[str, object], key: str) -> dict[str, object]:
-    """Drop one form key: its value becomes the subentry's ``unique_id`` instead."""
-    return {key_name: value for key_name, value in submitted.items() if key_name != key}
-
 
 __all__ = ["LernTauschChildSubentryFlow"]
 
@@ -104,10 +95,7 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
         user_input: dict[str, object] | None = None,
     ) -> SubentryFlowResult:
         """Ask for one child and add it as a ``child`` subentry of the entry."""
-        schema = child_schema(
-            await account_options(self.hass),
-            notify_services=await notify_service_options(self.hass),
-        )
+        schema = child_schema(await account_options(self.hass))
         if user_input is None:
             return self.async_show_form(step_id="user", data_schema=schema)
 
@@ -127,21 +115,7 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
             if await is_parent_account(self.hass, account_id):
                 raise ValueError("ha_user_id: the account is a parent account")
             name = await self._account_name(account_id)
-            # The notify target of the child is a runtime key of the subentry:
-            # the logic layer validates the shape of the data and knows the
-            # person's data only, so it is taken out before the validation and
-            # stored beside it (AP35/F8).
-            person, target = split_notify_target(submitted)
-            if (problem := notify_target_error(target)) is not None:
-                raise ValueError(problem)
-            # A target belongs to one child only (AP35/F8). Refuse a duplicate
-            # as a form error instead of letting the reload crash on it.
-            if (owner := notify_target_owner(entry, target)) is not None:
-                raise FormError(
-                    "notify_target_taken",
-                    f"notify_service: {target!r} is already used by child {owner!r}",
-                )
-            data = normalise_child_data({**person, NAME_KEY: name})
+            data = normalise_child_data({**submitted, NAME_KEY: name})
             child_id = child_id_for(None, name)
             # The class is read the way the coordinator reads it, so a class
             # outside 1..12 or a birth year that would name no class is refused
@@ -167,7 +141,7 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
             )
         return self.async_create_entry(
             title=name,
-            data={**data, NAME_KEY: name, NOTIFY_SERVICE_KEY: target},
+            data={**data, NAME_KEY: name},
             unique_id=child_id,
         )
 
@@ -181,8 +155,6 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
         schema = child_schema(
             await account_options(self.hass),
             current_account=subentry.data.get(HA_USER_ID_KEY),
-            notify_services=await notify_service_options(self.hass),
-            current_notify=subentry.data.get(NOTIFY_SERVICE_KEY),
         )
         if user_input is None:
             return self.async_show_form(
@@ -197,29 +169,7 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
         try:
             merged.update(child_data_from_form(user_input))
             name = await self._account_name(str(merged.get(HA_USER_ID_KEY) or ""))
-            # The stored data may carry the notify target of the child; the
-            # logic layer refuses an unknown key, so it is taken out here and
-            # stored beside the data (AP35/F8).
-            person, target = split_notify_target(merged)
-            if (problem := notify_target_error(target)) is not None:
-                raise ValueError(problem)
-            # A conflict with another child is refused only when the target
-            # actually changes: an existing duplicate stays editable, so one
-            # can clear the second child without touching anything else.
-            current = split_notify_target(subentry.data)[1]
-            if notify_service_name(target) != notify_service_name(current):
-                if (
-                    owner := notify_target_owner(
-                        entry,
-                        target,
-                        excluding=subentry.unique_id,
-                    )
-                ) is not None:
-                    raise FormError(
-                        "notify_target_taken",
-                        f"notify_service: {target!r} is already used by child {owner!r}",
-                    )
-            data = normalise_child_data({**person, NAME_KEY: name})
+            data = normalise_child_data({**merged, NAME_KEY: name})
             child_from_subentry(subentry.unique_id, data)
         except ValueError as err:
             return self.async_show_form(
@@ -230,10 +180,4 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
                 ),
                 errors=form_errors(CHILD_SCOPE, err),
             )
-        return self.async_update_reload_and_abort(
-            entry,
-            subentry,
-            data={**data, NOTIFY_SERVICE_KEY: target},
-        )
-
-
+        return self.async_update_reload_and_abort(entry, subentry, data={**data})

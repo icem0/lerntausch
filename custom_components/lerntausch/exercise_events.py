@@ -7,8 +7,11 @@ the state before and after every change: every run that **started**,
 the Home Assistant bus, with the child id and the progress record of
 :func:`.logic.exercise_progress.run_progress` -- counts and names only, never a
 task id or an answer. Automations (a note, a light, a ChoreOps bonus) hang on
-these events. The same changes become notifications of their own
-(:mod:`custom_components.lerntausch.notify_exercises`, v0.18.3).
+these events.
+
+v1.1.0: the bus listener no longer pushes notify services itself. The new
+delivery layer (:mod:`custom_components.lerntausch.notify`) hooks the same
+listener and decides whether anything goes out.
 """
 
 from __future__ import annotations
@@ -36,7 +39,7 @@ class ExerciseWatcher:
         coordinator: LernTauschCoordinator,
         entry_id: str | None = None,
     ) -> None:
-        """Remember the state the next change is compared with (and the entry to notify)."""
+        """Remember the state the next change is compared with (and the entry id)."""
         self.hass = hass
         self.coordinator = coordinator
         self.entry_id = entry_id
@@ -50,16 +53,11 @@ class ExerciseWatcher:
             return
         now = self.coordinator.clock()
         names = {child.child_id: child.name for child in after.children}
-        changes = []
         for what, run in run_changes(before, after):
             record = run_progress(after, run, now)
             self.hass.bus.async_fire(
                 f"{EVENT_EXERCISE_PREFIX}{what}", {"child_id": run.child_id, **record}
             )
-            changes.append((what, run.child_id, names.get(run.child_id, run.child_id), record))
-        if changes and self.entry_id is not None:
-            from .notify_exercises import push_exercise_notifications
-
-            self.hass.async_create_task(
-                push_exercise_notifications(self.hass, self.entry_id, changes, now)
-            )
+            _ = (what, run.child_id, names.get(run.child_id, run.child_id), record)
+        # v1.1.0: the watcher fires bus events only. The notify layer listens
+        # to the same coordinator change and decides whether anything goes out.

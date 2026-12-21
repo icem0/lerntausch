@@ -2,10 +2,11 @@
 The **configuration** half of the logic package's public API (AP14 through AP16).
 
 What an entry configures: the config subentries of **AP15** (child) and
-**AP16** (task, rule, parent) with their keys and their roundtrip, the
-config-entry options of **AP14** and the notification matrix of **Q15** with
-its quiet windows (the matrix of **AP56**, the switches of the options
-dialog).
+**AP16** (task, rule, parent) with their keys and their roundtrip, and the
+config-entry options of **AP14**. v1.1.0 separated the notification knobs
+from this module -- they live in :mod:`custom_components.lerntausch.notify`
+now -- so the public surface here is the non-notification half of the
+configuration.
 
 The names live here so that :mod:`custom_components.lerntausch.logic` -- the
 public API of the logic layer -- stays a thin facade; a caller still imports
@@ -57,20 +58,6 @@ from .children import (
     children_from_subentries,
     normalise_child_data,
 )
-from .notifications import (
-    CHILD_ROLE,
-    MATRIX_PREFIX,
-    PARENT_ROLE,
-    QUIET_CHILD_KEY,
-    QUIET_PARENT_KEY,
-    deliver,
-    matrix_from_switches,
-    matrix_keys,
-    normalise_matrix,
-    quiet_window,
-    quiet_window_text,
-    switch_key,
-)
 from .options import (
     CHOREOPS_ENABLED_KEY,
     MIN_HISTORY_DAYS,
@@ -79,16 +66,12 @@ from .options import (
     choreops_enabled_from_options,
     entry_budgets,
     normalise_options,
-    notify_allowed,
-    notify_matrix_from_options,
     options_defaults,
     options_suggestions,
-    quiet_hours_from_options,
     scoring_rules_from_options,
     validate_history_days,
     validate_options,
     validate_palette,
-    validate_quiet_hours,
 )
 from .options_knobs import (
     BADGES_ENABLED_KEY,
@@ -111,9 +94,6 @@ from .parents import (
     parent_conflicts,
     parent_from_subentry,
     parent_id_for,
-    parent_notify_targets,
-    parent_receives_notes,
-    parent_shared_target_notes,
     parent_to_subentry,
     parents_from_subentries,
     parents_without_child_accounts,
@@ -182,7 +162,6 @@ __all__ = [
     "CHILD_DATA_KEYS",
     "CHILD_ID_KEY",
     "CHILD_REQUIRED_KEYS",
-    "CHILD_ROLE",
     "CHILD_SUBENTRY_TYPE",
     "EXPIRY_MINUTES_KEY",
     "FILTER_KEYS",
@@ -190,7 +169,6 @@ __all__ = [
     "HA_USER_ID_KEY",
     "KIND_KEY",
     "LOCKOUT_MINUTES_KEY",
-    "MATRIX_PREFIX",
     "MAX_ATTEMPTS_KEY",
     "MIN_HISTORY_DAYS",
     "NAME_KEY",
@@ -198,15 +176,12 @@ __all__ = [
     "OWN_VIEW_KEY",
     "PARENT_DATA_KEYS",
     "PARENT_REQUIRED_KEYS",
-    "PARENT_ROLE",
     "PARENT_SUBENTRY_TYPE",
     "PAYLOAD_KEY",
     "PIN_KEY",
     "PRIVILEGE_KEY",
     "PRIVILEGES_KEY",
     "QUESTION_KEY",
-    "QUIET_CHILD_KEY",
-    "QUIET_PARENT_KEY",
     "REQUIRE_APPROVAL_KEY",
     "RULE_DATA_KEYS",
     "RULE_ID_KEY",
@@ -233,52 +208,38 @@ __all__ = [
     "child_id_from_name",
     "child_to_subentry",
     "children_from_subentries",
-    "deliver",
     "entry_budgets",
-    "matrix_from_switches",
-    "matrix_keys",
     "normalise_child_data",
-    "normalise_matrix",
     "normalise_options",
     "normalise_parent_data",
     "normalise_rule_data",
     "normalise_task_data",
-    "notify_allowed",
-    "notify_matrix_from_options",
     "options_defaults",
     "options_suggestions",
     "parent_account_ids",
     "parent_conflicts",
     "parent_from_subentry",
     "parent_id_for",
-    "parent_notify_targets",
-    "parent_receives_notes",
-    "parent_shared_target_notes",
     "parent_to_subentry",
     "parents_from_subentries",
     "parents_without_child_accounts",
     "daily_goal_from_options",
     "grade_window_from_options",
-    "quiet_hours_from_options",
-    "scoring_rules_from_options",
-    "quiet_window",
-    "quiet_window_text",
     "reconcile_children",
     "reconcile_tasks_and_rules",
     "rule_from_subentry",
     "rule_id_for",
     "rule_to_subentry",
     "rules_from_subentries",
-    "switch_key",
     "task_from_subentry",
     "task_id_for",
     "task_id_from_payload",
     "task_title",
     "task_to_subentry",
     "tasks_from_subentries",
+    "scoring_rules_from_options",
     "usable_parents_from_subentries",
     "validate_history_days",
     "validate_options",
     "validate_palette",
-    "validate_quiet_hours",
 ]

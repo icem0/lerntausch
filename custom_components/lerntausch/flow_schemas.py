@@ -36,8 +36,6 @@ from typing import TYPE_CHECKING, Any
 
 import probatio
 
-from .const import NOTIFY_SERVICE_KEY
-from .flow_notify import NO_TARGET
 from .flow_selectors import text_selector
 from .flow_tasks import (
     task_data_from_form,
@@ -73,7 +71,6 @@ __all__ = [
     "child_form_values",
     "rule_data_from_form",
     "rule_form_values",
-    "split_notify_target",
     "task_data_from_form",
     "task_form_values",
     "text_list",
@@ -118,10 +115,10 @@ def child_data_from_form(user_input: Mapping[str, Any]) -> dict[str, object]:
     both the birth-year rule of an entry configured before v0.27.0 and what
     keeps the class of a reconfigured subentry.
 
-    The **notify target** of the child (AP35/F8) is a runtime key of the
-    subentry: the logic layer knows the person's data only and refuses every
-    other key, so the flow takes it out of the way before it validates the
-    data (:func:`split_notify_target`) and stores it beside it.
+    v1.1.0: the notify target left the child subentry. The new delivery layer
+    (:mod:`custom_components.lerntausch.notify`) reads the target from its own
+    table; a stray ``notify_service`` key in the form data is dropped here so
+    it never reaches the logic layer.
 
     **AP58** adds the four **task filters** -- whitelist and blacklist,
     each of task ids and catalog topics. They are no person data, but the form
@@ -129,6 +126,9 @@ def child_data_from_form(user_input: Mapping[str, Any]) -> dict[str, object]:
     **lists**, never to one typed comma-separated string.
     """
     data: dict[str, object] = dict(user_input)
+    # Drop any legacy notify key the form may carry (v1.1.0). The notify target
+    # moved to its own configuration; the child subentry no longer carries one.
+    data.pop("notify_service", None)
     grade = child_class(user_input)
     if grade is None:
         # The form says nothing about the class: both keys stay out, so a
@@ -145,8 +145,6 @@ def child_data_from_form(user_input: Mapping[str, Any]) -> dict[str, object]:
         data[HA_USER_ID_KEY] = optional_text(data[HA_USER_ID_KEY])
     if SCHOOL_TYPE_KEY in data:
         data[SCHOOL_TYPE_KEY] = optional_text(data[SCHOOL_TYPE_KEY])
-    if NOTIFY_SERVICE_KEY in data:
-        data[NOTIFY_SERVICE_KEY] = optional_text(data[NOTIFY_SERVICE_KEY])
     # A multiple selection arrives as a **list** (core's own
     # requirement, ``helpers/selector.py``:2020-2027) and is stored as one, so
     # an empty selection is an empty list -- "this filter restricts nothing",
@@ -155,26 +153,6 @@ def child_data_from_form(user_input: Mapping[str, Any]) -> dict[str, object]:
         if key in data:
             data[key] = text_list(data[key])
     return data
-
-
-def split_notify_target(data: Mapping[str, Any]) -> tuple[dict[str, Any], str | None]:
-    """
-    Return the subentry data without the notify target, and the target itself.
-
-    The **notify target** of a child (AP35/F8) is a runtime key of the child
-    subentry: the logic layer knows the person's data only and refuses every
-    other key, so the flow takes it out before it validates the data and stores
-    it beside it.
-
-    The sentinel of the dropdown (``flow_notify.NO_TARGET``) means *no target*:
-    it becomes the empty string, and a child without a target gets no note
-    (the safe default).
-    """
-    rest = {key: value for key, value in data.items() if key != NOTIFY_SERVICE_KEY}
-    target = data.get(NOTIFY_SERVICE_KEY)
-    if not isinstance(target, str) or not target.strip() or target == NO_TARGET:
-        return rest, None
-    return rest, target
 
 
 def child_class_value(data: Mapping[str, Any]) -> int | None:
@@ -207,7 +185,6 @@ def child_form_values(data: Mapping[str, Any]) -> dict[str, object]:
     values: dict[str, object] = {
         HA_USER_ID_KEY: str(data.get(HA_USER_ID_KEY) or ""),
         SCHOOL_TYPE_KEY: str(data.get(SCHOOL_TYPE_KEY) or ""),
-        NOTIFY_SERVICE_KEY: str(data.get(NOTIFY_SERVICE_KEY) or "") or NO_TARGET,
     }
     # The class is suggested as the one the child is in **now**: the stored
     # class counted up since its anchor, or the one the birth year gives.

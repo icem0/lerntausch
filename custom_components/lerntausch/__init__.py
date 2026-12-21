@@ -121,7 +121,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     from .devices import register_child_devices
     from .entry_guard import ensure_store_owner
     from .frontend_resources import async_register_frontend
-    from .notify_helper import push_child_notifications
+    from .notify import setup_notify_layer
     from .panel_registration import async_register_config_panel
     from .subentry_reload import async_reload_on_subentry_change
     from .task_images import async_register_media
@@ -172,12 +172,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     timer.start()
     coordinator.wakeup_timer = timer
     entry.async_on_unload(timer.stop)
-    await push_child_notifications(
-        hass,
-        entry.entry_id,
-        coordinator.state,
-        coordinator.clock(),
-    )
+    # v1.1.0: the notify layer attaches its own listener. There is no longer a
+    # one-shot ``push_child_notifications`` call on setup -- the layer's
+    # state listener fires on every change, and the helper decides whether
+    # any target is configured before it calls a notify service.
+    await setup_notify_layer(hass, coordinator, entry.entry_id)
     await _async_setup_bridge(hass, entry, coordinator)
     # A subentry added or removed in the UI reloads the entry: core only calls
     # update listeners for that, and this integration has none.

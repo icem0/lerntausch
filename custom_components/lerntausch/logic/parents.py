@@ -7,13 +7,18 @@ no separate approver list any more -- the subentry is the configuration of a
 parent, and the coordinator derives the rights registry from its accounts.
 Admins stay parents as before, and a child's account is never a parent.
 
-What one parent subentry configures:
+What one parent subentry configures (v1.1.0):
 
 * ``ha_user_id`` -- required, trimmed, non-empty: the account.
-* ``notify_service`` -- optional name of a service of the notify domain;
-  ``None`` means "no own target", which is the safe default. A parent without
-  a target gets no notification -- there is no separate switch for that.
 * ``own_view`` -- whether the parent gets their own view (default on).
+
+**Notifications are no longer configured per parent.** v1.1.0 separates the
+notify target from the parent subentry -- the new ``notify_targets`` table
+(:mod:`custom_components.lerntausch.notify.notify_targets`) is its own
+configuration, and a parent without a target there gets no notification.
+Keeping the key off this subentry means a stored ``notify_service`` value
+from an older version is dropped on the next save, and the new module
+starts from a clean slate.
 
 The subentry's ``unique_id`` is the account id, so a parent is addressable
 without ever typing an id; two subentries for one account are refused.
@@ -30,12 +35,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from ..const import (
-    NOTIFY_DOMAIN,
-    NOTIFY_SERVICE_KEY,
-    NOTIFY_TARGET_NONE,
-    SHARED_NOTIFY_SERVICES,
-)
 from .children import HA_USER_ID_KEY
 from .json_helpers import _as_mapping, _require_unique
 from .validation import validate_text
@@ -46,12 +45,11 @@ if TYPE_CHECKING:
 PARENT_SUBENTRY_TYPE = "parent"
 OWN_VIEW_KEY = "own_view"
 
-# The keys of one parent subentry -- the target included, see the module
-# docstring. ``NOTIFY_SERVICE_KEY`` is the same key the child form uses, so the
-# dropdown of AP54 is the dropdown the parent form reuses.
+# The keys of one parent subentry -- v1.1.0 has **no** notify key any more.
+# The notify target moved to the new ``notify_targets`` table, which is its
+# own configuration (one entry per child, one per parent, none forced).
 PARENT_DATA_KEYS: tuple[str, ...] = (
     HA_USER_ID_KEY,
-    NOTIFY_SERVICE_KEY,
     OWN_VIEW_KEY,
 )
 PARENT_REQUIRED_KEYS: tuple[str, ...] = (HA_USER_ID_KEY,)
@@ -67,10 +65,7 @@ __all__ = [
     "parent_conflicts",
     "parent_from_subentry",
     "parent_id_for",
-    "parent_notify_targets",
     "parent_to_subentry",
-    "parent_receives_notes",
-    "parent_shared_target_notes",
     "parents_from_subentries",
     "parents_without_child_accounts",
     "usable_parents_from_subentries",
@@ -80,7 +75,7 @@ __all__ = [
 @dataclass(frozen=True)
 class Parent:
     """
-    One configured parent: its account, its own target and its switches.
+    One configured parent: its account and its switches.
 
     This is **config**, not a model of the stored document -- the ``State``
     knows the children only, so a ``Parent`` is never part of it. The
@@ -89,7 +84,6 @@ class Parent:
 
     parent_id: str
     ha_user_id: str
-    notify_service: str | None
     own_view: bool
 
 
@@ -117,19 +111,15 @@ def parent_id_for(ha_user_id: object) -> str:
     return account
 
 
-def _parent_config(value: object) -> tuple[str, str | None, bool]:
+def _parent_config(value: object) -> tuple[str, bool]:
     """
-    Return the validated ``(ha_user_id, notify_service, switches)`` of a subentry.
+    Return the validated ``(ha_user_id, switches)`` of a parent subentry.
 
     A missing key is rejected, and so is an unknown one -- a typo in the parent
-    form must not invent config the coordinator does not know about. A parent
-    without a notify target gets no notification: that is the safe default --
-    there is no separate switch for it.
-
-    The **notify target** is the name of a service of the notify domain -- or
-    nothing. The dropdown's empty choice carries the sentinel
-    (:data:`NOTIFY_TARGET_NONE`), which is *not* a service name: it is read as
-    **no target**, so a parent who picked it is not treated as reachable.
+    form must not invent config the coordinator does not know about. v1.1.0
+    drops ``notify_service`` here on purpose: an older subentry that still
+    carries the key would be rejected otherwise, and the new module must start
+    from a clean slate (:mod:`custom_components.lerntausch.notify`).
     """
     mapping = _as_mapping(value, "parent subentry")
     missing = [key for key in PARENT_REQUIRED_KEYS if key not in mapping]
@@ -138,6 +128,9 @@ def _parent_config(value: object) -> tuple[str, str | None, bool]:
         raise ValueError(msg)
     unknown = sorted(key for key in mapping if key not in PARENT_DATA_KEYS)
     if unknown:
+        # v1.1.0: a ``notify_service`` key from older subentries is the
+        # single most common reason this list is non-empty. The note in
+        # the error tells the user where to look; the form does the same.
         msg = f"parent subentry: unknown keys {unknown}"
         raise ValueError(msg)
     account = validate_text(mapping[HA_USER_ID_KEY], HA_USER_ID_KEY).strip()
@@ -146,57 +139,21 @@ def _parent_config(value: object) -> tuple[str, str | None, bool]:
         raise ValueError(msg)
     return (
         account,
-        _parent_target(mapping.get(NOTIFY_SERVICE_KEY)),
         _flag(mapping.get(OWN_VIEW_KEY, True), OWN_VIEW_KEY),
     )
-
-
-def _parent_target(value: object) -> str | None:
-    """
-    Return the notify target of a parent subentry, or ``None`` for *no target*.
-
-    The empty choice of the dropdown carries the sentinel
-    (:data:`NOTIFY_TARGET_NONE`), which names no service: it is read as no
-    target at all, so the parent is not counted as reachable. A blank string
-    says the same thing -- an entry configured before the dropdown existed may
-    carry one.
-
-    The name is **normalised**: the prefix ``notify.`` is optional, so
-    ``notify.mobile_app_ada`` and ``mobile_app_ada`` name the same service.
-    The normalisation is not cosmetic: the name is compared with
-    :data:`SHARED_NOTIFY_SERVICES` further down (:func:`parent_receives_notes`),
-    and a name that kept its prefix slipped past that comparison -- while the
-    delivery called the **normalised** name. The store of
-    ``persistent_notification`` is read by **every** account of the Home
-    Assistant, so a note there reached the neighbours and every other account
-    that has nothing to do with LernTausch.
-    """
-    if value is None:
-        return None
-    if not isinstance(value, str):
-        msg = f"{NOTIFY_SERVICE_KEY}: expected a string, got {type(value).__name__}"
-        raise ValueError(msg)
-    text = value.strip()
-    if not text or text == NOTIFY_TARGET_NONE:
-        return None
-    prefix = f"{NOTIFY_DOMAIN}."
-    if text.startswith(prefix):
-        text = text[len(prefix) :].strip()
-    return text or None
 
 
 def normalise_parent_data(value: object) -> dict[str, object]:
     """
     Return the complete, validated config data of one parent subentry.
 
-    Every key is present, so what the form leaves out carries its default: the
-    switch on, the target ``None`` -- "no own target", which means no
-    notification is delivered for this parent.
+    Every key is present, so what the form leaves out carries its default:
+    the switch on, no notify key. The notify target moved to the
+    ``notify_targets`` table (:mod:`custom_components.lerntausch.notify`).
     """
-    account, target, own_view = _parent_config(value)
+    account, own_view = _parent_config(value)
     return {
         HA_USER_ID_KEY: account,
-        NOTIFY_SERVICE_KEY: target,
         OWN_VIEW_KEY: own_view,
     }
 
@@ -213,11 +170,10 @@ def parent_from_subentry(
     contract), so only the account id of the *data* has to be a usable one.
     """
     identifier = validate_text(parent_id, "parent subentry unique_id")
-    account, target, own_view = _parent_config(data)
+    account, own_view = _parent_config(data)
     return Parent(
         parent_id=identifier,
         ha_user_id=account,
-        notify_service=target,
         own_view=own_view,
     )
 
@@ -280,7 +236,6 @@ def parent_to_subentry(parent: Parent) -> dict[str, object]:
     """
     return {
         HA_USER_ID_KEY: parent.ha_user_id,
-        NOTIFY_SERVICE_KEY: parent.notify_service,
         OWN_VIEW_KEY: parent.own_view,
     }
 
@@ -298,62 +253,11 @@ def parents_without_child_accounts(
     Return the parent subentries the coordinator may take over.
 
     A child is **never** a parent, so a subentry naming an account that
-    belongs to one of the entry's children is dropped -- dropping it also drops
-    its target, which is the safe direction: a child's device must not receive
-    the notes of a parent. :func:`parent_conflicts` names the drop.
+    belongs to one of the entry's children is dropped. :func:`parent_conflicts`
+    names the drop.
     """
     children = {account for account in child_accounts if account}
     return tuple(parent for parent in parents if parent.ha_user_id not in children)
-
-
-def parent_receives_notes(parent: Parent) -> bool:
-    """
-    Say whether a note can reach this parent at all.
-
-    One thing is needed: a **target** of its own. A parent without a target is
-    not reachable -- the notify services of the house are shared, so the note
-    of one parent must never land on the device of another (§13.4's safe
-    default). There is no separate switch: no target, no notification.
-    """
-    return (
-        parent.notify_service is not None
-        and parent.notify_service not in SHARED_NOTIFY_SERVICES
-    )
-
-
-def parent_shared_target_notes(parents: Sequence[Parent]) -> tuple[str, ...]:
-    """
-    Return the named notes about parents whose target every account reads.
-
-    A target in :data:`SHARED_NOTIFY_SERVICES` -- the store of
-    ``persistent_notification`` is read by **every** account of the Home
-    Assistant, the neighbour and the guest included -- is no target at all:
-    the parent gets no note (see :func:`parent_receives_notes`), and the entry
-    says why. The note names the service, not the account: it is read by the
-    parents of the entry.
-    """
-    return tuple(
-        f"notify_target_shared_service: {parent.notify_service}"
-        for parent in parents
-        if parent.notify_service in SHARED_NOTIFY_SERVICES
-    )
-
-
-def parent_notify_targets(parents: Sequence[Parent]) -> dict[str, str]:
-    """
-    Return the notify target of every parent that configures one.
-
-    The key is the ``unique_id`` of the subentry, so a caller can address the
-    target of the parent it belongs to -- the same handle shape
-    :func:`custom_components.lerntausch.notify_targets.notify_targets` gives the
-    children. A parent without a target is **not** in the mapping: without a
-    target no note, which is §13.4's safe default.
-    """
-    targets: dict[str, str] = {}
-    for parent in parents:
-        if parent_receives_notes(parent) and parent.notify_service is not None:
-            targets[parent.parent_id] = parent.notify_service
-    return targets
 
 
 def parent_conflicts(
@@ -365,8 +269,8 @@ def parent_conflicts(
 
     The only contradiction is a subentry naming an account that belongs to one
     of the entry's children: a child is never a parent, and
-    :func:`parents_without_child_accounts` drops the subentry, so its target is
-    ignored. The note is **reported**, never a crash -- an entry has to load.
+    :func:`parents_without_child_accounts` drops the subentry. The note is
+    **reported**, never a crash -- an entry has to load.
     """
     issues: list[str] = []
     children = {account for account in child_accounts if account}

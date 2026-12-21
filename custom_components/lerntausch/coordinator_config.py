@@ -48,8 +48,6 @@ from .logic import (
     normalise_options,
     parent_account_ids,
     parent_conflicts,
-    parent_notify_targets,
-    parent_shared_target_notes,
     parents_without_child_accounts,
     reconcile_children,
     reconcile_tasks_and_rules,
@@ -60,7 +58,6 @@ from .logic import (
     usable_parents_from_subentries,
     usable_rewards_from_subentries,
 )
-from .notify_targets import notify_target_issues, without_notify_service
 from .subentry_ids import subentry_key
 from .task_sets_config import derive_assignments, derive_exercises, derive_task_sets
 from .ws_registry import set_approvers
@@ -115,17 +112,23 @@ def configured_children(
     the logic layer together with ``state``, which contributes the runtime data
     (lockout, unlocked privileges) of a still-configured child.
 
-    A notify target may belong to exactly one child (AP35/F8): a service shared
-    by several children would let one device read a sibling's notes. A shared
-    target is resolved when notes are delivered (:mod:`notify_targets`) and
-    reported as a repair note by :func:`derive_children`; it never stops the
-    entry from loading.
+    v1.1.0: the notify target is no longer a key of the child subentry, so no
+    strip is needed here. The new delivery layer
+    (:mod:`custom_components.lerntausch.notify`) reads its own table of
+    targets.
     """
     subentries = subentries_of(entry, CHILD_SUBENTRY_TYPE)
     if not subentries:
         return None
     pairs = tuple(
-        (subentry.unique_id, without_notify_service(subentry.data))
+        (
+            subentry.unique_id,
+            {
+                key: value
+                for key, value in subentry.data.items()
+                if key != "notify_service"
+            },
+        )
         for subentry in subentries
     )
     return children_from_subentries(pairs, state)
@@ -181,9 +184,9 @@ def configured_parents(entry: ConfigEntry) -> tuple[Parent, ...] | None:
     subentry is dropped here rather than raising: the entry has to load, and the
     coordinator reports how many subentries it could not read.
 
-    The subentry names the account, the parent's own notify target and the two
-    switches. It reaches no stored ``State``, so a ``Parent`` is never a model
-    of the document; the rights registry is derived from its account.
+    v1.1.0: the notify target left the parent subentry. The subentry is now
+    strictly the account, the parent's role and the view switch. The notify
+    table lives in :mod:`custom_components.lerntausch.notify`.
     """
     subentries = subentries_of(entry, PARENT_SUBENTRY_TYPE)
     if not subentries:
@@ -305,12 +308,16 @@ async def apply_parents(
     every setup and reload, including the empty list when no parent subentry is
     configured.
 
-    The subentry also says how a parent is reached: the target in
-    ``parent_targets`` and the switches in ``parents``. A child's account is
-    never a parent and is dropped; :func:`parent_conflicts` reports it. An
-    inconsistent subentry is **reported**, never fixed and never a crash -- an
-    entry has to load. A subentry the entry cannot read at all is counted here,
-    so it decides nothing.
+    A child's account is never a parent and is dropped;
+    :func:`parent_conflicts` reports it. An inconsistent subentry is
+    **reported**, never fixed and never a crash -- an entry has to load. A
+    subentry the entry cannot read at all is counted here, so it decides
+    nothing.
+
+    v1.1.0: the notify target left the parent subentry. The notify table lives
+    in :mod:`custom_components.lerntausch.notify`, which reads its own
+    configuration from the entry. The subentry itself is now strictly the
+    account, the parent's role and the view switch.
 
     The work lives here so that ``coordinator.py`` stays under the repository's
     400-line budget.
@@ -318,7 +325,6 @@ async def apply_parents(
     configured = configured_parents(entry)
     if configured is None:
         coordinator.parents = ()
-        coordinator.parent_targets = {}
         set_approvers(coordinator.hass, ())
         return ()
     children = child_account_ids(entry)
@@ -328,9 +334,7 @@ async def apply_parents(
     if unreadable:
         issues.append(f"parent_subentry_unreadable: {unreadable} subentries")
     coordinator.parents = kept
-    coordinator.parent_targets = parent_notify_targets(kept)
     set_approvers(coordinator.hass, parent_account_ids(kept))
-    issues += list(parent_shared_target_notes(kept))
     return tuple(issues)
 
 def options_from_entry(entry: ConfigEntry) -> dict[str, object]:
@@ -354,7 +358,7 @@ def derive_children(state: State, entry: ConfigEntry) -> tuple[State, tuple[str,
             return state, ()
         return State(version=STORAGE_VERSION, children=children_from_entry(entry)), ()
     derived, issues = reconcile_children(state, configured)
-    return derived, issues + notify_target_issues(entry)
+    return derived, issues
 
 
 def derive_tasks_and_rules(
