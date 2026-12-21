@@ -37,6 +37,7 @@ from custom_components.lerntausch.logic import (
     parent_id_for,
     parent_notify_targets,
     parent_receives_notes,
+    parent_shared_target_notes,
     parent_to_subentry,
     parents_from_subentries,
     parents_without_child_accounts,
@@ -217,6 +218,51 @@ def test_a_shared_service_is_not_a_parent_target() -> None:
     parent = Parent("u-mum", "u-mum", "persistent_notification", True)
     expect(not parent_receives_notes(parent), "the shared store is no parent target")
     expect(parent_notify_targets((parent,)) == {}, "and it is not in the mapping")
+
+
+def test_the_prefix_does_not_hide_a_shared_service() -> None:
+    """``notify.persistent_notification`` is the same service -- and no target."""
+    data = normalise_parent_data(
+        {
+            HA_USER_ID_KEY: "u-mum",
+            NOTIFY_SERVICE_KEY: "notify.persistent_notification",
+            OWN_VIEW_KEY: True,
+        }
+    )
+    parent = parent_from_subentry("u-mum", data)
+    expect(
+        parent.notify_service == "persistent_notification",
+        f"the name is normalised: {parent.notify_service!r}",
+    )
+    expect(not parent_receives_notes(parent), "the shared store is no parent target")
+    expect(parent_notify_targets((parent,)) == {}, "and it is not in the mapping")
+    expect(
+        parent_shared_target_notes((parent,))
+        == ("notify_target_shared_service: persistent_notification",),
+        "and the entry says why the note stays out",
+    )
+
+
+def test_the_prefix_is_stripped_from_a_parent_target() -> None:
+    """``notify.mobile_app_ada`` and ``mobile_app_ada`` are one service."""
+    data = normalise_parent_data(
+        {
+            HA_USER_ID_KEY: "u-mum",
+            NOTIFY_SERVICE_KEY: "notify.mobile_app_mum",
+            OWN_VIEW_KEY: True,
+        }
+    )
+    parent = parent_from_subentry("u-mum", data)
+    expect(
+        parent.notify_service == "mobile_app_mum",
+        f"the name is normalised: {parent.notify_service!r}",
+    )
+    expect(parent_receives_notes(parent), "the parent is reachable")
+    expect(
+        parent_notify_targets((parent,)) == {"u-mum": "mobile_app_mum"},
+        "and the mapping holds the bare name",
+    )
+    expect(parent_shared_target_notes((parent,)) == (), "no note about a shared service")
 
 
 def test_usable_parents_from_subentries_survives_a_broken_document() -> None:

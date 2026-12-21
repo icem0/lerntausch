@@ -65,6 +65,7 @@ from custom_components.lerntausch.notify_helper import (
     parent_facing_notes,
     push_approval_notifications,
     push_child_notifications,
+    push_parent_notifications,
 )
 from custom_components.lerntausch.storage import async_load_state, async_save_state
 from custom_components.lerntausch.texts import clock_time, texts_for
@@ -495,6 +496,26 @@ def test_no_persistent_notification_is_ever_created() -> None:
     )
 
 
+def test_the_delivery_refuses_the_shared_store_whatever_the_mapping_says() -> None:
+    """The last line of defence: a shared service is never called."""
+    hass = HomeAssistant()
+    delivered: list = []
+    hass.services.async_register(NOTIFY_DOMAIN, "persistent_notification", delivered.append)
+    entry = with_children("ada", "bo", parents={"pap": "parent_home"})
+    coordinator = setup(hass, entry, LOCKED_STATE)
+    delivered.clear()
+    # The mapping of the coordinator holds the shared name -- a hand-written
+    # document, an older version, a bug: the delivery refuses it anyway.
+    coordinator.parent_targets = {"pap": "persistent_notification"}
+    asyncio.run(
+        push_parent_notifications(
+            hass, entry.entry_id, coordinator.state, coordinator.clock()
+        )
+    )
+    expect(not delivered, "the shared store is no target")
+    expect(_notify_calls(hass) == [], "and no service was called")
+
+
 def test_the_approver_note_is_gone() -> None:
     """The generic sidebar pointer no longer exists: no approver-facing note is built."""
     hass = HomeAssistant()
@@ -846,3 +867,22 @@ def test_the_exercise_switch_silences_the_child_note() -> None:
         hass, entry.entry_id, [("passed", "ada", "Ada", RECORD)], coordinator.clock()
     ))
     expect(not got and not tags, "switched off, no note")
+
+
+def test_the_shared_store_reaches_no_exercise_note() -> None:
+    """The store every account reads is no target -- for the child and the parent."""
+    for target in ("persistent_notification", "notify.persistent_notification"):
+        hass = HomeAssistant()
+        got: list = []
+        hass.services.async_register(NOTIFY_DOMAIN, "persistent_notification", got.append)
+        entry = with_children(
+            "ada",
+            notify={"ada": target},
+            parents={"mama": target},
+        )
+        coordinator = setup(hass, entry, ONE_CHILD_STATE)
+        got.clear()
+        asyncio.run(push_exercise_notifications(
+            hass, entry.entry_id, [("passed", "ada", "Ada", RECORD)], coordinator.clock()
+        ))
+        expect(not got, f"no note reaches the shared store ({target})")

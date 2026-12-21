@@ -46,9 +46,9 @@ from .notify_notes import (
     parent_facing_notes,
 )
 from .notify_targets import (
-    notify_service_name,
     notify_targets,
     parent_targets_of_entry,
+    usable_notify_service,
 )
 from .texts import async_load_texts, texts_for
 
@@ -174,7 +174,7 @@ async def push_child_notifications(
     for note in child_facing_notes(state, entry_id, now, texts_for(hass)):
         if not notify_allowed(options, note["kind"], CHILD_ROLE, now):
             continue
-        name = targets.get(note["child_id"] or "")
+        name = usable_notify_service(targets.get(note["child_id"] or ""))
         if name is None:
             continue
         service = services.get(name)
@@ -214,7 +214,11 @@ async def push_parent_notifications(
     no notify target, no notification. One entry with several parents puts one
     note per target, never on a shared service. The name is read the same
     tolerant way as a child's (:func:`notify_service_name`), so
-    ``notify.parent_home`` and ``parent_home`` name one service.
+    ``notify.parent_home`` and ``parent_home`` name one service. A target that
+    names a **shared** service -- the store every account of the Home
+    Assistant reads -- is refused here as well
+    (:func:`usable_notify_service`): no note goes there, not even when a
+    subentry carries the name with its prefix.
 
     The texts stay **generic** (AP35/F7): a parent's notify target is a notify
     service of the house, so the outcome, the attempts and the child's name stay
@@ -229,7 +233,7 @@ async def push_parent_notifications(
     """
     targets = {
         name
-        for name in (notify_service_name(target)
+        for name in (usable_notify_service(target)
                      for target in parent_targets_of_entry(hass, entry_id).values())
         if name is not None
     }

@@ -25,7 +25,7 @@ from .coordinator_config import options_from_entry
 from .logic import CHILD_ROLE, PARENT_ROLE, notify_allowed
 from .notify_helper import _service_payload
 from .notify_notes import NotificationNote, notification_tag
-from .notify_targets import notify_service_name, notify_targets, parent_targets_of_entry
+from .notify_targets import notify_targets, parent_targets_of_entry, usable_notify_service
 from .texts import async_load_texts, clock_time, text
 
 if TYPE_CHECKING:
@@ -119,12 +119,12 @@ async def push_exercise_notifications(
     if notify_allowed(options, EXERCISE_KIND, CHILD_ROLE, now):
         targets = notify_targets(entry)
         for note in child_notes:
-            name = targets.get(note["child_id"] or "")
+            name = usable_notify_service(targets.get(note["child_id"] or ""))
             if name is not None and await _send(hass, name, note):
                 pushed.append(note["tag"])
     if parent_notes and notify_allowed(options, EXERCISE_KIND, PARENT_ROLE, now):
         names = sorted({
-            name for name in (notify_service_name(target)
+            name for name in (usable_notify_service(target)
                               for target in parent_targets_of_entry(hass, entry_id).values())
             if name is not None
         })

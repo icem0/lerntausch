@@ -281,6 +281,7 @@ EXPECTED_API: frozenset[str] = frozenset(
         "parent_id_for",
         "parent_notify_targets",
         "parent_receives_notes",
+        "parent_shared_target_notes",
         "parent_to_subentry",
         "parents_from_subentries",
         "parents_without_child_accounts",
