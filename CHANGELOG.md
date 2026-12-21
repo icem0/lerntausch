@@ -6,18 +6,28 @@ Alle nennenswerten Änderungen an LernTausch. Format nach
 Version stehen in `docs/RELEASE-v<version>.md` und auf der
 [Release-Seite](https://github.com/icem0/lerntausch/releases).
 
-## [1.0.6] - 2026-12-21
+## [1.0.7] - 2026-12-21
 
 ### Geändert
 
-- **Der Schutz ist jetzt strukturell.** v1.0.5 hat den geteilten Store
-  (`persistent_notification`) bereits ausgesperrt -- jede Aufrufstelle
-  prüft den normalisierten Namen. v1.0.6 führt **einen** einzigen Helfer
-  (`call_notify_service` in `notify_helper.py`) ein, über den jede
-  Zustellung läuft; ein geteilter Dienst wird dort als letztes Wort
-  abgewiesen. Kein künftiger Pfad kann den Schutz vergessen.
+- **Der Start räumt auf.** Versionen bis v0.30 haben ihre Sidebar-Notizen
+  direkt in den gemeinsamen Store von Home Assistant geschrieben
+  (`persistent_notification`). Dort werden sie gespeichert und bei jedem
+  Neustart von jedem Konto eingelesen, selbst nachdem der Schutz von
+  v1.0.5/v1.0.6 das Schreiben neuer Notizen gestoppt hat. v1.0.7 entfernt
+  beim Einrichten eines Eintrags die alten Notizen von LernTausch aus dem
+  Store anhand ihrer Kennung (`lerntausch_<Eintrag>_<Art>`); Notizen anderer
+  Integrationen bleiben unberührt. Die Zustellung selbst ist unverändert: ein
+  Notify-Dienst wird nur aufgerufen, wenn ein Subentry ein Ziel benannt hat,
+  und der geteilte Store erreicht nie eine Nachricht.
 
-## [1.0.5] - 2026-12-21
+### Neu
+
+- `custom_components/lerntausch/notify_cleanup.py`: entfernt die
+  Sidebar-Notizen älterer LernTausch-Versionen beim Einrichten des Eintrags;
+  zwei Tests pinnen das Verhalten.
+
+## [1.0.6] - 2026-12-21
 
 ### Behoben
 
