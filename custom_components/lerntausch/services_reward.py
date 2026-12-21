@@ -51,7 +51,7 @@ from .logic import (
     request_task,
     rule_for_privilege,
 )
-from .notify_helper import push_child_notifications
+from .notify.delivery import push_child_notifications
 from .services_target import resolve_child_id, resolve_entry
 
 if TYPE_CHECKING:

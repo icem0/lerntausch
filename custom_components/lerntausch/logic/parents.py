@@ -345,7 +345,7 @@ def parent_notify_targets(parents: Sequence[Parent]) -> dict[str, str]:
 
     The key is the ``unique_id`` of the subentry, so a caller can address the
     target of the parent it belongs to -- the same handle shape
-    :func:`custom_components.lerntausch.notify_targets.notify_targets` gives the
+    :func:`custom_components.lerntausch.notify.targets.notify_targets` gives the
     children. A parent without a target is **not** in the mapping: without a
     target no note, which is §13.4's safe default.
     """

@@ -8,7 +8,7 @@ the Home Assistant bus, with the child id and the progress record of
 :func:`.logic.exercise_progress.run_progress` -- counts and names only, never a
 task id or an answer. Automations (a note, a light, a ChoreOps bonus) hang on
 these events. The same changes become notifications of their own
-(:mod:`custom_components.lerntausch.notify_exercises`, v0.18.3).
+(:mod:`custom_components.lerntausch.notify.exercises`, v0.18.3).
 """
 
 from __future__ import annotations
@@ -58,7 +58,7 @@ class ExerciseWatcher:
             )
             changes.append((what, run.child_id, names.get(run.child_id, run.child_id), record))
         if changes and self.entry_id is not None:
-            from .notify_exercises import push_exercise_notifications
+            from .notify.exercises import push_exercise_notifications
 
             self.hass.async_create_task(
                 push_exercise_notifications(self.hass, self.entry_id, changes, now)

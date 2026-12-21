@@ -6,6 +6,19 @@ Alle nennenswerten Änderungen an LernTausch. Format nach
 Version stehen in `docs/RELEASE-v<version>.md` und auf der
 [Release-Seite](https://github.com/icem0/lerntausch/releases).
 
+## [1.1.0] - 2026-12-21
+
+### Geändert
+
+- **Die Benachrichtigungen liegen in einem Paket.** Die sechs Module der
+  Benachrichtigungen liegen jetzt unter `custom_components/lerntausch/notify/`
+  (`delivery.py`, `notes.py`, `exercises.py`, `targets.py`, `flow.py`,
+  `cleanup.py`). `notify/delivery.py` ist die einzige Stelle, die einen
+  Notify-Dienst aufruft. Zwei neue Tests achten dauerhaft darauf: Kein anderes
+  Modul ruft einen Notify-Dienst, und kein Modul schreibt direkt in den
+  Seitenleisten-Speicher. Das Verhalten und die Einstellungen ändern sich
+  nicht; die bisherigen Tests bleiben unverändert erhalten.
+
 ## [1.0.7] - 2026-12-21
 
 ### Geändert

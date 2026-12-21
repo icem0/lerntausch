@@ -60,7 +60,7 @@ from .logic import (
     usable_parents_from_subentries,
     usable_rewards_from_subentries,
 )
-from .notify_targets import notify_target_issues, without_notify_service
+from .notify.targets import notify_target_issues, without_notify_service
 from .subentry_ids import subentry_key
 from .task_sets_config import derive_assignments, derive_exercises, derive_task_sets
 from .ws_registry import set_approvers
@@ -117,7 +117,7 @@ def configured_children(
 
     A notify target may belong to exactly one child (AP35/F8): a service shared
     by several children would let one device read a sibling's notes. A shared
-    target is resolved when notes are delivered (:mod:`notify_targets`) and
+    target is resolved when notes are delivered (:mod:`notify.targets`) and
     reported as a repair note by :func:`derive_children`; it never stops the
     entry from loading.
     """

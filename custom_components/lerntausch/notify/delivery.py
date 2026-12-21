@@ -1,7 +1,7 @@
 """
 The delivery of the notifications (AP17, AP35, matrix and parents AP56).
 
-The notes themselves are built in :mod:`custom_components.lerntausch.notify_notes`;
+The notes themselves are built in :mod:`custom_components.lerntausch.notify.notes`;
 this module delivers them, and it is the layer that decides **whether a note goes
 out at all** -- the matrix and the Ruhefenster of **Q15** are read here, never in
 the note builder and never in the workflow:
@@ -33,11 +33,12 @@ from typing import TYPE_CHECKING, Any
 
 import probatio
 
-from .const import NOTIFY_DOMAIN
-from .coordinator_config import options_from_entry
-from .logic import CHILD_ROLE, PARENT_ROLE, notify_allowed
-from .logic.approvals import pending_approvals
-from .notify_notes import (
+from ..const import NOTIFY_DOMAIN
+from ..coordinator_config import options_from_entry
+from ..logic import CHILD_ROLE, PARENT_ROLE, notify_allowed
+from ..logic.approvals import pending_approvals
+from ..texts import async_load_texts, texts_for
+from .notes import (
     CHILD_FACING_KINDS,
     TAG_SEPARATOR,
     NotificationNote,
@@ -45,12 +46,11 @@ from .notify_notes import (
     notification_tag,
     parent_facing_notes,
 )
-from .notify_targets import (
+from .targets import (
     notify_targets,
     parent_targets_of_entry,
     usable_notify_service,
 )
-from .texts import async_load_texts, texts_for
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -58,7 +58,7 @@ if TYPE_CHECKING:
     from homeassistant import HomeAssistant
     from homeassistant.core import Service
 
-    from .logic import State
+    from ..logic import State
 
 __all__ = [
     "CHILD_FACING_KINDS",
@@ -165,7 +165,7 @@ async def push_child_notifications(
     house: the tablet of the children is one of them, and it would read the
     note of the sibling (AP35/F8). A note therefore goes to the one service the
     child's own config subentry names (``notify_service``,
-    :mod:`custom_components.lerntausch.notify_targets`) -- and to **no** service
+    :mod:`custom_components.lerntausch.notify.targets`) -- and to **no** service
     at all when the child has no target. The shared services of the notify
     domain are not a fallback: that is the leak the finding is about.
 

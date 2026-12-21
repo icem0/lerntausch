@@ -23,8 +23,8 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.helpers import selector
 
-from .const import NOTIFY_DOMAIN
-from .notify_targets import SHARED_NOTIFY_SERVICES, notify_service_name
+from ..const import NOTIFY_DOMAIN
+from .targets import SHARED_NOTIFY_SERVICES, notify_service_name
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

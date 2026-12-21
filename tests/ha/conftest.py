@@ -1044,7 +1044,7 @@ class _FakeService:
     """
     One registered service, the shape core's ``Service`` hands around (``core.py``:2554).
 
-    ``notify_helper`` reads ``service.schema`` to fit a payload to the service it is
+    ``notify.delivery`` reads ``service.schema`` to fit a payload to the service it is
     about to call, exactly as core validates a call against the schema the service
     was registered with (``ServiceRegistry.async_call``, ``core.py``:2994), so the
     shim has to expose the schema next to the handler, not hide it behind the call.
@@ -1078,7 +1078,7 @@ class _FakeServices:
     validator in this repo, not ``volupta``) is applied to that merged data, the
     handler is awaited, and the call is recorded so a test can see which service ran
     with which data. ``has_service`` and ``async_services_for_domain`` are core's
-    registration-discovery API, which is what ``notify_helper`` discovers the
+    registration-discovery API, which is what ``notify.delivery`` discovers the
     ``notify.*`` targets through.
 
     The **response** of a call follows core's rules (``core.py``:2964-2987): a
@@ -2670,7 +2670,7 @@ def async_create(
     Core keys its ``dict[str, Notification]`` by the notification id and reports an
     id it already has as ``UpdateType.UPDATED`` instead of ``ADDED``
     (``components/persistent_notification/helpers.py``:66) -- a notification of one
-    id replaces the previous one, which is the handle ``notify_helper`` builds its
+    id replaces the previous one, which is the handle ``notify.delivery`` builds its
     tags from. The dispatcher signal that makes core redraw the sidebar is not modelled.
     """
     notifications = hass.data.setdefault(PERSISTENT_NOTIFICATION_DOMAIN, {})
@@ -3415,7 +3415,7 @@ def _install_homeassistant_shim() -> None:
     notifications = modules["homeassistant.components.persistent_notification"]
     notifications.DOMAIN = PERSISTENT_NOTIFICATION_DOMAIN
     # core's ``components/persistent_notification/const.py``:28, the key its
-    # ``Notification`` TypedDict and its store use; ``notify_helper`` sends it as
+    # ``Notification`` TypedDict and its store use; ``notify.delivery`` sends it as
     # ``data[ATTR_NOTIFICATION_ID]`` because that is the one key core's
     # ``notify.persistent_notification`` handler reads back
     # (``components/notify/services.py``:42) and re-uses as the id.

@@ -37,7 +37,6 @@ from typing import TYPE_CHECKING, Any
 import probatio
 
 from .const import NOTIFY_SERVICE_KEY
-from .flow_notify import NO_TARGET
 from .flow_selectors import text_selector
 from .flow_tasks import (
     task_data_from_form,
@@ -61,6 +60,7 @@ from .logic import (
     class_for_birth_year,
     school_year_start,
 )
+from .notify.flow import NO_TARGET
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -166,7 +166,7 @@ def split_notify_target(data: Mapping[str, Any]) -> tuple[dict[str, Any], str | 
     other key, so the flow takes it out before it validates the data and stores
     it beside it.
 
-    The sentinel of the dropdown (``flow_notify.NO_TARGET``) means *no target*:
+    The sentinel of the dropdown (``notify.flow.NO_TARGET``) means *no target*:
     it becomes the empty string, and a child without a target gets no note
     (the safe default).
     """

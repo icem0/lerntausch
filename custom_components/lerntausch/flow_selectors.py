@@ -38,7 +38,7 @@ What each dropdown offers:
 * **the notify target** (``notify_service``) -- the notify services this Home
   Assistant has registered, labelled with their call name. Shared services
   (``persistent_notification``) and the entity service ``send_message`` are not
-  offered: a child note cannot go there (``flow_notify.py``).
+  offered: a child note cannot go there (``notify/flow.py``).
 * the task filters of a child are no longer asked here (v0.16.0): the panel
   assigns tasks through task sets and per-child exceptions.
 
@@ -56,7 +56,6 @@ from homeassistant import data_entry_flow as flow
 from homeassistant.helpers import selector
 
 from .const import NOTIFY_SERVICE_KEY
-from .flow_notify import NO_TARGET, notify_service_selector
 from .flow_tasks import (
     ANSWERS_KEY,
     CORRECT_KEY,
@@ -81,6 +80,7 @@ from .logic import (
     SCHOOL_TYPE_KEY,
     SCHOOL_TYPES,
 )
+from .notify.flow import NO_TARGET, notify_service_selector
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -211,7 +211,7 @@ def child_schema(
     neither is typed.
 
     The fourth input is the **notify target** (AP35/F8): a dropdown of the
-    notify services this Home Assistant has registered (``flow_notify.py``), not
+    notify services this Home Assistant has registered (``notify/flow.py``), not
     a typed name. It is genuinely optional and defaults to *no target*: a child
     without a target gets no note, and a shared service would show a sibling's
     note. ``current_account`` and ``current_notify`` are the stored values, which

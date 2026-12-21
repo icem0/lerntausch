@@ -44,7 +44,7 @@ from .const import (
 from .coordinator import LernTauschCoordinator
 from .entities import child_device_entry, child_for, child_subentries
 from .logic import validate_grade
-from .notify_helper import push_child_notifications
+from .notify.delivery import push_child_notifications
 
 if TYPE_CHECKING:
     from homeassistant import ConfigEntry, HomeAssistant

@@ -56,7 +56,7 @@ NOTIFICATION_EVENTS: tuple[str, ...] = (
     "expired",
     "lockout",
     # v0.18.3: a run of an exercise started, passed, failed or expired
-    # (``notify_exercises.py``).
+    # (``notify/exercises.py``).
     "exercise",
 )
 # The events the layer renders for the **child's own** target today: the
@@ -78,7 +78,7 @@ NOTIFICATION_KINDS_PARENT: frozenset[str] = frozenset(
 # account, and a note must reach only the targets the subentries name.
 NOTIFICATION_KINDS: tuple[str, ...] = NOTIFICATION_EVENTS
 # v0.18.3: the notes of an exercise run go to the child and to the parents, built
-# from the transition rather than from the state (``notify_exercises.py``).
+# from the transition rather than from the state (``notify/exercises.py``).
 NOTIFICATION_KINDS_EXERCISE: frozenset[str] = frozenset({"exercise"})
 # ChoreOps also stores a per-user importance (min|low|default|high|max plus a
 # stored-only ``none``); LernTausch has no such config key (``logic/children.py``
@@ -88,7 +88,7 @@ NOTIFICATION_KINDS_EXERCISE: frozenset[str] = frozenset({"exercise"})
 # the name of a service of the notify domain, e.g. ``mobile_app_ada_tablet``.
 # It is a runtime key of the subentry -- the logic layer knows the person's
 # data only -- so the seams that read a subentry strip it before they hand the
-# data to the model (``notify_targets.without_notify_service``).
+# data to the model (``notify.targets.without_notify_service``).
 NOTIFY_SERVICE_KEY = "notify_service"
 
 # The value the notify dropdown carries for *no target* (AP54/AP55). It is
@@ -173,7 +173,7 @@ FRONTEND_ASSET_URL_PATHS: tuple[str, ...] = (FRONTEND_MODULE_URL_PATH,)
 # asset is served with long-lived cache headers, so a new build only reaches a
 # browser once this version changes. It is the release version ``manifest.json``
 # ``manifest.json`` carries.
-FRONTEND_VERSION = "1.0.7"
+FRONTEND_VERSION = "1.1.0"
 
 COLORS: list[str] = [
     "#e63946",

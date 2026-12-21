@@ -18,7 +18,7 @@ What the form offers, and why:
   :func:`custom_components.lerntausch.flow_parent_accounts.parent_account_options`.
   ``custom_value`` is **not** set, so an account is picked from the list
   instead of typed; a stored account stays selectable when it vanished.
-* **the notify target** -- the dropdown of AP54 (``flow_notify.py``): the
+* **the notify target** -- the dropdown of AP54 (``notify/flow.py``): the
   services of the notify domain this Home Assistant has registered. Shared
   services and the entity service ``send_message`` are not offered, so the
   parent picks a target a note can actually reach.
@@ -44,7 +44,6 @@ from homeassistant.helpers import selector
 from .const import NOTIFY_SERVICE_KEY, NOTIFY_TARGET_NONE
 from .content_store import subentries_of
 from .flow_errors import PARENT_SCOPE, FormError, form_errors
-from .flow_notify import NO_TARGET, notify_service_options, notify_service_selector
 from .flow_parent_accounts import (
     child_account_ids,
     parent_account_conflict,
@@ -58,7 +57,8 @@ from .logic import (
     normalise_parent_data,
     parent_from_subentry,
 )
-from .notify_targets import SHARED_NOTIFY_SERVICES, notify_service_name
+from .notify.flow import NO_TARGET, notify_service_options, notify_service_selector
+from .notify.targets import SHARED_NOTIFY_SERVICES, notify_service_name
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence

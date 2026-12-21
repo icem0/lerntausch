@@ -23,7 +23,7 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING
 
-from .const import NOTIFY_TAG_PREFIX
+from ..const import NOTIFY_TAG_PREFIX
 
 if TYPE_CHECKING:
     from homeassistant import HomeAssistant

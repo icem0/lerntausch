@@ -377,7 +377,7 @@ def deliver(event: str, role: str, now: object, quiet: object = None) -> bool:
     (:func:`normalise_matrix` answers which switches are on, and
     :func:`child_facing_events`/:func:`parent_facing_events` say which events
     there is a note to gate at all), and whether there is a note is what
-    ``notify_notes.py`` builds from the state. The matrix and the window are the
+    ``notify/notes.py`` builds from the state. The matrix and the window are the
     entry's knobs, so both halves of the delivery ask the same question.
 
     An unknown event or role is refused instead of quietly delivering something

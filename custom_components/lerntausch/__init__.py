@@ -121,8 +121,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     from .devices import register_child_devices
     from .entry_guard import ensure_store_owner
     from .frontend_resources import async_register_frontend
-    from .notify_cleanup import dismiss_legacy_notifications
-    from .notify_helper import push_child_notifications
+    from .notify.cleanup import dismiss_legacy_notifications
+    from .notify.delivery import push_child_notifications
     from .panel_registration import async_register_config_panel
     from .subentry_reload import async_reload_on_subentry_change
     from .task_images import async_register_media
