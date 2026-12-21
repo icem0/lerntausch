@@ -60,20 +60,36 @@ def validate_birth_year(year: object, label: str = "birth_year") -> int:
     return value
 
 
-def validate_school_year(year: object, label: str = "grade_school_year") -> int:
+def validate_school_year(
+    year: object,
+    label: str = "grade_school_year",
+    today: date | None = None,
+) -> int:
     """
-    Ensure a school-year anchor is a year a school year could have started in.
+    Ensure a school-year anchor names a school year that has already begun.
 
     A class in the child settings is anchored to the school year it was set for
     (``logic/school.py`` counts it up every 1 September from there). The anchor
-    may not name a school year in the future and not one before 1900 -- the
-    same bounds a birth year has, since a school year starts a calendar year.
+    may therefore name no school year of the future: the school year starts on
+    1 September, so between January and August the running school year is the
+    one that began in the year before -- an anchor of the current calendar year
+    would name a school year that has not started yet. Such an anchor is
+    refused, because counting up from it would *lower* the class instead of
+    raising it.
+
+    ``today`` is the day the anchor is judged against; without it the current
+    day is used.
     """
     value = _as_int(year, label)
-    if value < MIN_BIRTH_YEAR or value > MAX_BIRTH_YEAR:
+    # The import is local: ``logic/school.py`` imports this module, so a module
+    # level import would close a circle.
+    from .school import school_year_start
+
+    latest = school_year_start(today if today is not None else date.today())
+    if value < MIN_BIRTH_YEAR or value > latest:
         msg = (
             f"{label}: school year must be between {MIN_BIRTH_YEAR} and "
-            f"{MAX_BIRTH_YEAR}, got {value}"
+            f"{latest} (the running school year), got {value}"
         )
         raise ValueError(msg)
     return value

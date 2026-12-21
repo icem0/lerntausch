@@ -595,7 +595,14 @@ export class LernTauschPanel extends LitElement {
       this._exchange.setText(String(target.value ?? ""));
     } else if (field === "file" && type === "change") {
       const file = target.files?.[0];
-      if (file) void file.text().then((text) => this._exchange.setText(text, true));
+      if (file) {
+        // A file that cannot be read (moved away, an I/O error) rejects the
+        // read: the block reports it instead of staying silently empty.
+        void file
+          .text()
+          .then((text) => this._exchange.setText(text, true))
+          .catch((error: unknown) => this._exchange.setError(error));
+      }
     }
   }
 }

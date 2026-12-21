@@ -446,6 +446,7 @@ def test_a_quiet_window_silences_the_delivery_only() -> None:
     # The setup's own push ran at the wall clock and is not what this test is
     # about; clear it so the assertions below see only the quiet-window test.
     delivered.clear()
+    calls_before = _notify_calls(hass)
     # The test pins the moment of the quiet window (15:00-17:00) so the
     # suppression is deterministic -- ``coordinator.clock()`` would make the
     # test pass only when the CI runs between 15:00 and 17:00 UTC.
@@ -453,7 +454,7 @@ def test_a_quiet_window_silences_the_delivery_only() -> None:
     expect(tags == (), "the child half and the parent half both stayed quiet")
     expect(delivered == [], "so no target received anything")
     expect(
-        _notify_calls(hass) == [],
+        _notify_calls(hass) == calls_before,
         "and no notify service was called at all",
     )
     stored = asyncio.run(async_load_state(hass))

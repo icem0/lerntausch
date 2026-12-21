@@ -19,6 +19,7 @@ from custom_components.lerntausch.logic import (
     SCHOOL_TYPES,
     class_after_school_year_change,
     class_for_birth_year,
+    configured_class,
     effective_grade,
     school_type_label,
     school_year_start,
@@ -107,6 +108,36 @@ def test_the_counted_up_class_stays_within_the_school() -> None:
         class_after_school_year_change(1, None, date(2026, 12, 7)) == 1,
         "a class without an anchor -- the one of a state document -- is kept",
     )
+
+
+def test_an_anchor_may_not_name_a_school_year_that_has_not_begun() -> None:
+    """In March the running school year began last year -- this year has not begun."""
+    expect(
+        class_after_school_year_change(3, 2025, date(2026, 3, 15)) == 3,
+        "the running school year is a valid anchor",
+    )
+    expect(
+        class_after_school_year_change(3, 2026, date(2026, 12, 7)) == 3,
+        "in December the anchor of this year is the running one",
+    )
+    try:
+        class_after_school_year_change(3, 2026, date(2026, 3, 15))
+    except ValueError as err:
+        expect("school year must be between" in str(err), "the reason names the problem")
+        return
+    msg = "an anchor of a school year that has not begun yet is refused"
+    raise AssertionError(msg)
+
+
+def test_a_configured_class_may_not_be_anchored_to_a_future_school_year() -> None:
+    """The class of a child names the same anchor -- and refuses it as well."""
+    try:
+        configured_class(3, 2026, date(2026, 3, 15))
+    except ValueError as err:
+        expect("school year must be between" in str(err), "the reason names the problem")
+        return
+    msg = "a class that is anchored to a school year of the future is refused"
+    raise AssertionError(msg)
 
 
 def test_the_configured_class_wins_over_the_birth_year() -> None:

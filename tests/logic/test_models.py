@@ -171,6 +171,27 @@ def test_empty_state_roundtrip() -> None:
     expect(state_from_json(to_json(State())) == State(), "empty state roundtrip")
 
 
+def test_the_stored_document_carries_no_class_anchor() -> None:
+    """The anchor of a class is config, so it stays out of the stored document."""
+    child = Child(child_id="c1", name="Ada", grade=3, grade_school_year=2025)
+    state = State(version=1, children=(child,))
+    encoded = state_to_json(state)
+    expect(
+        "grade_school_year" not in encoded["children"][0],
+        "the anchor is not stored -- the child subentry holds it",
+    )
+    expect(
+        "generate_math" not in encoded["children"][0],
+        "and the math switch is not stored either",
+    )
+    expect(encoded["children"][0]["grade"] == 3, "the class of today is stored")
+    restored = state_from_json(encoded)
+    expect(
+        restored.children[0].grade_school_year is None,
+        "the document knows no anchor -- it is read from the config",
+    )
+
+
 def test_to_json_rejects_non_json_payload() -> None:
     """Non-JSON-safe payload values are rejected, not silently dropped."""
     task = Task(task_id="t9", kind=TaskKind.MATH, payload={"question": "q", "tags": {"a"}})

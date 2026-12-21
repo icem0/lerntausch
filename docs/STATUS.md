@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `1.0.2`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `1.0.3`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,6 +22,22 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
+- v1.0.3: **Ein Scan durch die Logik und die Karten.** Sieben Fehler, die nur
+  in bestimmten Momenten auffielen: Der Anker einer Klassenstufe wurde gegen
+  das **Kalenderjahr** geprüft statt gegen das laufende Schuljahr -- zwischen
+  Januar und August zählte sich die Klasse dadurch eine Stufe **herunter**
+  (`logic/validation.py::validate_school_year`, jetzt mit dem Tag als
+  Parameter). Eine Belohnung, die der Übergang selbst verdient, wurde im
+  selben Übergang wieder zurückgenommen (die Gegenaktion lief direkt nach der
+  Belohnung), und bei Ablehnung **und** Ablauf lief sie zweimal
+  (`logic/reward_transitions.py::reverted_privileges`). Der Anker der
+  Klassenstufe stand als ungenutzte Kopie im gespeicherten Dokument
+  (`logic/models.py::state_to_json`). Das Karten-Feature zeigte „Versuch 0/3"
+  statt des aktuellen Versuchs (`frontend/src/card-feature.ts`), der
+  Aufgaben-Export brach in Firefox ab (die Objekt-URL wurde zu früh
+  freigegeben, `frontend/src/panel-exchange.ts`), eine unlesbare Datei blieb
+  ohne Meldung (`frontend/src/panel.ts`) und die Belohnungsliste trug den
+  Klassennamen des Aufgabensatz-Blocks (`frontend/src/panel-rewards-view.ts`).
 - v1.0.0: **Stabile Version.** Der Stand von v0.34.0 wird als 1.0.0
   freigegeben: Karten, Panel, WebSocket-API, Konfigurations- und Exportformate
   bleiben unverändert. Die 1.0 markiert, dass LernTausch im Alltag angekommen

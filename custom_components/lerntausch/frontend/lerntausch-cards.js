@@ -1,6 +1,6 @@
 /*! LernTausch dashboard module -- built from frontend/src by tsup.
- * Version 1.0.2: the integration registers it as
- * /lerntausch/frontend/lerntausch-cards.js?v=1.0.2, and that query is the
+ * Version 1.0.3: the integration registers it as
+ * /lerntausch/frontend/lerntausch-cards.js?v=1.0.3, and that query is the
  * cache handle, since the file is served with long-lived cache headers. */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -25,7 +25,7 @@ var __spreadProps = (a3, b3) => __defProps(a3, __getOwnPropDescs(b3));
 // src/card-model.ts
 var CARD_TYPE = "lerntausch-cards";
 var DOMAIN = "lerntausch";
-var MODULE_VERSION = "1.0.2";
+var MODULE_VERSION = "1.0.3";
 function escapeHtml(value) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
@@ -379,7 +379,7 @@ function renderProgress(facts, strings, phases, language2) {
   const parts = [`<span class="phase">${escapeHtml(phase)}</span>`];
   if (typeof facts.attempts === "number" && typeof facts.maxAttempts === "number") {
     parts.push(
-      `<span>${escapeHtml(strings.attempts)} ${facts.attempts}/${facts.maxAttempts}</span>`
+      `<span>${escapeHtml(strings.attempts)} ${facts.attempts + 1}/${facts.maxAttempts}</span>`
     );
   }
   if (facts.dueAt) {
@@ -4112,7 +4112,7 @@ function renderRewardPage(view) {
       </table></div>` : `<p class="muted">${esc3(strings.rwNone)}</p>`;
   const create = state.form ? "" : `<div class="exchange-row"><button data-action="r-new">${esc3(strings.rwNew)}</button></div>`;
   return `${how3(strings, page)}
-    <section class="block task-sets">
+    <section class="block reward-list">
       <h2>${esc3(strings.rwListTitle)}</h2>
       ${status3(state)}${missing(page, strings)}${table}${create}${editor3(view, state)}
     </section>
@@ -4414,7 +4414,11 @@ var PANEL_STYLE = `
   .pager .buttons { display: flex; gap: var(--lt-gap-small); align-items: center; }
   .pager button { min-height: 36px; }
   .task-exchange { display: flex; flex-direction: column; gap: var(--lt-gap-small); }
-  .task-sets { display: flex; flex-direction: column; gap: var(--lt-gap-small); }
+  /* The sets of the task page and the list of the rewards page share the
+     layout -- but not the class: the panel renders the sets block on its own
+     and finds it by its class, so a second block with the same name would
+     take the place of the wrong one. */
+  .task-sets, .reward-list { display: flex; flex-direction: column; gap: var(--lt-gap-small); }
 
   /* The preview of a task: the card as the child sees it, with the title above it. */
   .task-preview { display: flex; flex-direction: column; gap: var(--lt-gap-small); margin-bottom: var(--lt-gap-small); }
@@ -4574,8 +4578,11 @@ function download(name, content, mime) {
   const link = document.createElement("a");
   link.href = url;
   link.download = name;
+  link.style.display = "none";
+  document.body.appendChild(link);
   link.click();
-  URL.revokeObjectURL(url);
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 var TaskExchange = class {
   constructor(render, imported, save = download) {
@@ -4588,6 +4595,11 @@ var TaskExchange = class {
   setText(text6, rerender = false) {
     this.state = __spreadProps(__spreadValues({}, this.state), { text: text6 });
     if (rerender) this.render();
+  }
+  /** The picked file could not be read: the block says so instead of staying silent. */
+  setError(error) {
+    this.state = __spreadProps(__spreadValues({}, this.state), { error: errorText(error) });
+    this.render();
   }
   async exportTasks(hass, entryId, format, strings, setId) {
     var _a6;
@@ -8057,7 +8069,9 @@ var LernTauschPanel = class extends i4 {
       this._exchange.setText(String((_a6 = target2.value) != null ? _a6 : ""));
     } else if (field === "file" && type === "change") {
       const file = (_b2 = target2.files) == null ? void 0 : _b2[0];
-      if (file) void file.text().then((text6) => this._exchange.setText(text6, true));
+      if (file) {
+        void file.text().then((text6) => this._exchange.setText(text6, true)).catch((error) => this._exchange.setError(error));
+      }
     }
   }
 };

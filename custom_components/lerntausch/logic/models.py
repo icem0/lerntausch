@@ -167,7 +167,15 @@ def to_json(model: object) -> dict[str, Any]:
 
 
 def state_to_json(state: State) -> dict[str, Any]:
-    """Encode the stored document; the task sets are config and stay out of it."""
+    """
+    Encode the stored document; the task sets are config and stay out of it.
+
+    The **config** fields of a child stay out as well: ``generate_math`` (the
+    switch for calculated questions) and ``grade_school_year`` (the anchor of
+    the class) are read from the child config subentry, never from the stored
+    document (``logic/children.py``). The stored document therefore carries the
+    runtime data of a child only -- the class it is in *today* is part of it.
+    """
     encoded = to_json(state)
     encoded.pop("task_sets", None)
     encoded.pop("exercises", None)
@@ -176,6 +184,7 @@ def state_to_json(state: State) -> dict[str, Any]:
         encoded.pop("exercise_runs")
     for child in encoded["children"]:
         child.pop("generate_math", None)
+        child.pop("grade_school_year", None)
     return encoded
 
 

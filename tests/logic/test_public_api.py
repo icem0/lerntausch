@@ -303,6 +303,7 @@ EXPECTED_API: frozenset[str] = frozenset(
         "reward_payload",
         "reward_service",
         "reward_to_subentry",
+        "reverted_privileges",
         "rewards_from_subentries",
         "scoring_rules_from_options",
         "rule_for_privilege",

@@ -11,6 +11,7 @@ import {
   CMD_EXPORT_TASKS,
   CMD_IMPORT_TASKS,
   TaskExchange,
+  download,
   emptyExchange,
   exportFile,
   exportMessage,
@@ -74,6 +75,44 @@ describe("the messages of the task exchange", () => {
     expect(markup).toContain('data-action="import-tasks" data-dry-run="true"');
     expect(markup).toContain("&lt;b&gt;");
     expect(markup).not.toContain("<b>");
+  });
+});
+
+describe("the file download", () => {
+  it("keeps the link in the document for the click and releases the URL afterwards", async () => {
+    const created: string[] = [];
+    const revoked: string[] = [];
+    const inDocument: boolean[] = [];
+    const create = URL.createObjectURL;
+    const revoke = URL.revokeObjectURL;
+    const click = HTMLAnchorElement.prototype.click;
+    URL.createObjectURL = () => {
+      const url = `blob:lerntausch-${created.length}`;
+      created.push(url);
+      return url;
+    };
+    URL.revokeObjectURL = (url: string) => {
+      revoked.push(url);
+    };
+    HTMLAnchorElement.prototype.click = function clicked(
+      this: HTMLAnchorElement,
+    ): void {
+      inDocument.push(document.body.contains(this));
+    };
+    try {
+      download("lerntausch-aufgaben.json", "{}", "application/json");
+      // The link was in the document while it was clicked ...
+      expect(inDocument).toEqual([true]);
+      // ... and the URL was not released in the same tick: the download runs
+      // asynchronously and would be cancelled.
+      expect(revoked).toEqual([]);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(revoked).toEqual(created);
+    } finally {
+      URL.createObjectURL = create;
+      URL.revokeObjectURL = revoke;
+      HTMLAnchorElement.prototype.click = click;
+    }
   });
 });
 

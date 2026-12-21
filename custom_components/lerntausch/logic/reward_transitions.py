@@ -176,3 +176,33 @@ def expired_privileges(before_state: State, after_state: State) -> tuple[str, ..
         if result.task_id not in task_ids:
             task_ids.append(result.task_id)
     return _privileges(after_state, task_ids)
+
+
+def reverted_privileges(before_state: State, after_state: State) -> tuple[str, ...]:
+    """
+    Return the privileges whose reward the transition takes back, each once.
+
+    A **refusal** is a denied answer and an **expiry** a window that closed
+    without an answer: both undo the reward of the privilege -- the
+    counter-action of a reward that did not happen.
+
+    Two rules keep the counter-action from firing wrongly:
+
+    * a privilege the transition **granted** keeps its reward -- the reward
+      *did* happen, so its counter-action must not run. Without this a rule of
+      several tasks would switch its reward off again in the very transition
+      that switched it on, because a *sibling* task of the same rule expired
+      or was refused at the same time;
+    * every privilege is named **once**, so a privilege that is both denied
+      and expired in one transition reverts only once.
+    """
+    granted = set(solved_privileges(before_state, after_state))
+    reverted: list[str] = []
+    for privilege in (
+        *denied_privileges(before_state, after_state),
+        *expired_privileges(before_state, after_state),
+    ):
+        if privilege in granted or privilege in reverted:
+            continue
+        reverted.append(privilege)
+    return tuple(reverted)

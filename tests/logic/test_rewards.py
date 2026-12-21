@@ -10,6 +10,7 @@ transition concern" question the runner asks.
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 
 import pytest
 
@@ -25,22 +26,26 @@ from custom_components.lerntausch.logic import (
     REWARD_REQUIRED_KEYS,
     REWARD_SUBENTRY_TYPE,
     Approval,
+    Challenge,
     Child,
     Reward,
     RewardAction,
     Rule,
     State,
+    TaskResult,
     Workflow,
     denied_privileges,
     entity_domain,
     expired_privileges,
     generate_math_task,
     normalise_reward_data,
+    reverted_privileges,
     reward_from_subentry,
     reward_payload,
     reward_service,
     reward_to_subentry,
     rewards_from_subentries,
+    solved_privileges,
     state_to_json,
     unlocked_privileges,
     usable_rewards_from_subentries,
@@ -51,6 +56,7 @@ T0 = "2026-12-03T16:00:00"
 T1 = "2026-12-03T16:01:00"
 TASK = generate_math_task(3, seed=17)
 TASK_ID = TASK.task_id
+OTHER_TASK = generate_math_task(3, seed=18)
 RULE = Rule(
     rule_id="r1",
     privilege="garden",
@@ -326,3 +332,122 @@ def test_the_state_json_carries_no_reward() -> None:
     document = json.dumps(state_to_json(state))
     expect("greenhouse" not in document, "the entity is not in the state")
     expect("garden" in document, "the privilege is")
+
+
+def _two_task_rule(require_approval: bool = False) -> Rule:
+    """Return a rule whose privilege needs two tasks."""
+    return Rule(
+        rule_id="r2",
+        privilege="garden",
+        task_ids=(TASK_ID, OTHER_TASK.task_id),
+        max_attempts=DEFAULT_MAX_ATTEMPTS,
+        expiry_minutes=DEFAULT_CHALLENGE_EXPIRY_MIN,
+        lockout_minutes=DEFAULT_LOCKOUT_MIN,
+        require_approval=require_approval,
+    )
+
+
+def test_the_counter_action_names_the_privilege_it_takes_back() -> None:
+    """A refusal takes the reward of its privilege back -- that is its job."""
+    state, challenge_id = _pending_state()
+    denied = Workflow().deny(state, challenge_id, T1)
+    expect(reverted_privileges(state, denied) == ("garden",), "the refusal names it")
+    expect(reverted_privileges(denied, denied) == (), "and only once")
+
+
+def test_an_expired_task_takes_the_reward_of_its_privilege_back() -> None:
+    """The auto-miss of an expired window takes the reward back as well."""
+    children = (
+        Child(child_id="c1", name="Ada", grade=3),
+        Child(child_id="c2", name="Bo", grade=3),
+    )
+    start = State(children=children, rules=(RULE,))
+    offered = Workflow().start_challenge(start, "c1", T0, seed=17)
+    later = "2026-12-03T18:00:00"
+    expired = Workflow().start_challenge(offered, "c2", later, seed=17)
+    expect(reverted_privileges(offered, expired) == ("garden",), "the expiry names it")
+    expect(reverted_privileges(expired, expired) == (), "and only once")
+
+
+def test_a_privilege_that_is_refused_and_expires_is_named_once() -> None:
+    """Two tasks that bring one reward back run the counter-action once."""
+    rule = _two_task_rule(require_approval=True)
+    child = Child(child_id="c1", name="Ada", grade=3)
+    waiting = TaskResult(
+        challenge_id="ch1",
+        child_id="c1",
+        task_id=TASK_ID,
+        correct=True,
+        attempts=1,
+        given_answer=TASK.payload["target"],
+        resolved_at=T1,
+        approval=Approval.PENDING,
+    )
+    open_challenge = Challenge(
+        challenge_id="ch2",
+        child_id="c1",
+        task=OTHER_TASK,
+        max_attempts=DEFAULT_MAX_ATTEMPTS,
+        expiry_minutes=DEFAULT_CHALLENGE_EXPIRY_MIN,
+        issued_at=T0,
+    )
+    before = State(
+        children=(child,),
+        tasks=(TASK, OTHER_TASK),
+        rules=(rule,),
+        challenges=(open_challenge,),
+        results=(waiting,),
+    )
+    after = replace(
+        before,
+        results=(
+            replace(waiting, approval=Approval.DENIED),
+            TaskResult(
+                challenge_id="ch2",
+                child_id="c1",
+                task_id=OTHER_TASK.task_id,
+                correct=False,
+                attempts=DEFAULT_MAX_ATTEMPTS,
+                resolved_at="2026-12-03T18:00:00",
+            ),
+        ),
+    )
+    expect(denied_privileges(before, after) == ("garden",), "the refusal names it")
+    expect(expired_privileges(before, after) == ("garden",), "the expiry names it too")
+    expect(reverted_privileges(before, after) == ("garden",), "but the reward comes back once")
+
+
+def test_a_privilege_the_transition_granted_is_not_taken_back() -> None:
+    """A reward the transition earns is not switched off by the same transition."""
+    rule = _two_task_rule()
+    children = (
+        Child(child_id="c1", name="Ada", grade=3),
+        Child(child_id="c2", name="Bo", grade=3),
+    )
+    start = State(children=children, tasks=(TASK, OTHER_TASK), rules=(rule,))
+    workflow = Workflow()
+    # Ada gets the first task of the rule and leaves it unanswered.
+    offered = workflow.start_challenge(start, "c1", T0, task=TASK)
+    # Bo solves the first task of the rule ...
+    bo = workflow.start_challenge(offered, "c2", T0, task=TASK)
+    bo = workflow.submit_answer(
+        bo,
+        bo.challenges[-1].challenge_id,
+        TASK.payload["target"],
+        T1,
+    )
+    # ... and is offered the second one.
+    bo = workflow.start_challenge(bo, "c2", "2026-12-03T16:05:00", task=OTHER_TASK)
+    # Half an hour later Ada's task has expired while Bo solves the second
+    # one: the rule is complete, so the privilege is granted -- and the very
+    # same transition brings the reward of Ada's expired task back.
+    before = bo
+    after = workflow.submit_answer(
+        bo,
+        bo.challenges[-1].challenge_id,
+        OTHER_TASK.payload["target"],
+        "2026-12-03T16:32:00",
+    )
+    expect(solved_privileges(before, after) == ("garden",), "the transition grants it")
+    expect(expired_privileges(before, after) == ("garden",), "and Ada's task expires in it")
+    expect(reverted_privileges(before, after) == (), "so the reward is not taken back")
