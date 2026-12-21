@@ -176,7 +176,7 @@ config flow refuses it, and the delivery skips it even for an old configuration.
   Sensors of removed exercises are removed from the registry on setup.
 * `exercise_events.py`: a state listener fires `lerntausch_exercise_started|passed|failed|expired`
   with the child id and the progress record (counts and names, no task id).
-* `notify_exercises.py` (v0.18.3): the same changes become notes. The child's own target
+* `notify/exercises.py` (v0.18.3): the same changes become notes. The child's own target
   gets start, passed (with reward), failed (with the next try) and expired, naming the
   child and the exercise; the parents' targets get the outcome only, generic (no child).
   Matrix row `exercise` (`notify_exercise_child|parent`) and the quiet hours gate them.

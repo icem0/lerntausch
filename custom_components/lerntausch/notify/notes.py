@@ -5,7 +5,7 @@ A **note** is the model of one notification: its kind, its tag (the handle that
 makes it replaceable), its title, its message and the safe data it carries.
 This module owns the notes and their builders; the delivery -- a notify service
 of the child's own target, a notify service of each parent's own target -- lives
-in :mod:`custom_components.lerntausch.notify_helper`.
+in :mod:`custom_components.lerntausch.notify.delivery`.
 
 Two families:
 
@@ -31,21 +31,21 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, TypedDict
 
-from .const import (
+from ..const import (
     NOTIFICATION_KINDS_CHILD,
     NOTIFICATION_KINDS_PARENT,
     NOTIFY_TAG_PREFIX,
 )
-from .logic.approvals import pending_approvals
-from .logic.workflow_phases import child_locked, is_expired, is_expiry_miss
-from .status_views import entity_status_view
-from .texts import clock_time
+from ..logic.approvals import pending_approvals
+from ..logic.workflow_phases import child_locked, is_expired, is_expiry_miss
+from ..status_views import entity_status_view
+from ..texts import clock_time
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from .logic import State
-    from .texts import Texts
+    from ..logic import State
+    from ..texts import Texts
 
 __all__ = [
     "CHILD_FACING_KINDS",

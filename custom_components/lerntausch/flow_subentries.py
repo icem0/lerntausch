@@ -28,7 +28,6 @@ from .flow_errors import (
     FormError,
     form_errors,
 )
-from .flow_notify import notify_service_options
 from .flow_schemas import (
     child_data_from_form,
     child_form_values,
@@ -47,7 +46,8 @@ from .logic import (
     child_id_for,
     normalise_child_data,
 )
-from .notify_targets import (
+from .notify.flow import notify_service_options
+from .notify.targets import (
     notify_service_name,
     notify_target_error,
     notify_target_owner,

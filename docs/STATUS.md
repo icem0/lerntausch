@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `1.0.7`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `1.1.0`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,6 +22,18 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
+- v1.1.0: **Die Benachrichtigungen liegen in einem Paket.** Die sechs Module
+  der Benachrichtigungen liegen jetzt unter
+  `custom_components/lerntausch/notify/`: Zustellung (`delivery.py`, vorher
+  `notify_helper.py`), Notizen (`notes.py`, vorher `notify_notes.py`),
+  Übungsnotizen (`exercises.py`, vorher `notify_exercises.py`), Ziele
+  (`targets.py`, vorher `notify_targets.py`), Auswahl im Formular
+  (`flow.py`, vorher `flow_notify.py`) und Aufräumen beim Start
+  (`cleanup.py`, vorher `notify_cleanup.py`). `notify/delivery.py` ist die
+  einzige Stelle, die einen Notify-Dienst aufruft. Zwei Tests achten darauf:
+  Kein anderes Modul ruft einen Notify-Dienst, und kein Modul schreibt direkt
+  in den Seitenleisten-Speicher. Das Verhalten und die Einstellungen ändern
+  sich nicht; die bisherigen Tests bleiben unverändert erhalten.
 - v1.0.7: **Der Start räumt auf.** Bis v0.30 haben LernTausch-Versionen ihre
   Sidebar-Notizen direkt in den gemeinsamen Store von Home Assistant
   (`persistent_notification`) geschrieben. Dort werden sie gespeichert und

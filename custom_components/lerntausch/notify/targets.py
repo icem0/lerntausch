@@ -37,9 +37,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from .const import DOMAIN, NOTIFY_SERVICE_KEY, NOTIFY_TARGET_NONE, SHARED_NOTIFY_SERVICES
-from .content_store import subentries_of
-from .logic import CHILD_SUBENTRY_TYPE
+from ..const import DOMAIN, NOTIFY_SERVICE_KEY, NOTIFY_TARGET_NONE, SHARED_NOTIFY_SERVICES
+from ..content_store import subentries_of
+from ..logic import CHILD_SUBENTRY_TYPE
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

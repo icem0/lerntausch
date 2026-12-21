@@ -39,11 +39,6 @@ from homeassistant.helpers import selector
 from custom_components.lerntausch.config_flow import LernTauschConfigFlow
 from custom_components.lerntausch.const import NOTIFY_SERVICE_KEY
 from custom_components.lerntausch.content_store import subentries_of
-from custom_components.lerntausch.flow_notify import (
-    NO_TARGET,
-    NO_TARGET_LABEL,
-    notify_service_options,
-)
 from custom_components.lerntausch.flow_parent_accounts import parent_account_options
 from custom_components.lerntausch.flow_parents import (
     LernTauschParentSubentryFlow,
@@ -55,6 +50,11 @@ from custom_components.lerntausch.logic import (
     OWN_VIEW_KEY,
     PARENT_DATA_KEYS,
     PARENT_SUBENTRY_TYPE,
+)
+from custom_components.lerntausch.notify.flow import (
+    NO_TARGET,
+    NO_TARGET_LABEL,
+    notify_service_options,
 )
 from custom_components.lerntausch.ws_registry import approver_ids
 

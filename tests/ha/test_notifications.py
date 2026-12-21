@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 from pathlib import Path
 from string import Formatter
 from typing import TYPE_CHECKING
@@ -58,8 +59,7 @@ from custom_components.lerntausch.logic import (
     generate_math_task,
 )
 from custom_components.lerntausch.logic.options import notify_allowed
-from custom_components.lerntausch.notify_exercises import push_exercise_notifications
-from custom_components.lerntausch.notify_helper import (
+from custom_components.lerntausch.notify.delivery import (
     CHILD_FACING_KINDS,
     child_facing_notes,
     notification_tag,
@@ -68,6 +68,7 @@ from custom_components.lerntausch.notify_helper import (
     push_child_notifications,
     push_parent_notifications,
 )
+from custom_components.lerntausch.notify.exercises import push_exercise_notifications
 from custom_components.lerntausch.storage import async_load_state, async_save_state
 from custom_components.lerntausch.texts import clock_time, texts_for
 from custom_components.lerntausch.ws_payload_filter import ENTITY_STATUS_FIELDS
@@ -495,6 +496,55 @@ def test_no_persistent_notification_is_ever_created() -> None:
         _notify_calls(hass) == [],
         "setup pushed nothing to a target no subentry named",
     )
+
+
+_ROOT = Path(__file__).resolve().parents[2] / "custom_components" / "lerntausch"
+
+#: A call of a service of the notify domain, also when it is split over lines.
+_NOTIFY_CALL = re.compile(r"\.async_call\(\s*(?:NOTIFY_DOMAIN|[\"']notify[\"'])\s*,", re.S)
+
+
+def _production_sources() -> dict[str, str]:
+    """Return every production module's source, by path relative to the integration."""
+    return {
+        str(path.relative_to(_ROOT)): path.read_text(encoding="utf-8")
+        for path in sorted(_ROOT.rglob("*.py"))
+        if "__pycache__" not in path.parts
+    }
+
+
+def test_only_the_delivery_module_calls_a_notify_service() -> None:
+    """A guard: notify/delivery.py is the one module that may call a notify service."""
+    # The pattern sees a call that is split over lines and ignores another domain,
+    # so the guard below cannot pass just because it sees nothing at all.
+    expect(
+        _NOTIFY_CALL.search("services.async_call(\n    NOTIFY_DOMAIN,\n    name,\n)") is not None,
+        "the guard sees a call of the notify domain",
+    )
+    expect(
+        _NOTIFY_CALL.search("services.async_call(DOMAIN, name, payload)") is None,
+        "the guard does not mistake another domain for the notify domain",
+    )
+    callers = sorted(
+        path for path, text in _production_sources().items() if _NOTIFY_CALL.search(text)
+    )
+    expect(callers == ["notify/delivery.py"], f"the notify domain is called in: {callers}")
+
+
+def test_no_module_writes_into_the_sidebar_store_itself() -> None:
+    """A guard: nobody writes a sidebar note directly, not even into its store."""
+    offenders: list[str] = []
+    for path, text in _production_sources().items():
+        for number, line in enumerate(text.splitlines(), start=1):
+            code = line.strip()
+            if code.startswith("#") or "persistent_notification" not in code:
+                continue
+            direct = "homeassistant.components.persistent_notification" in code
+            if direct and path == "notify/cleanup.py" and "async_create" not in code:
+                continue  # the one allowed use: dismissing an old note
+            if direct or "hass.data" in code or "hass.components" in code:
+                offenders.append(f"{path}:{number}")
+    expect(offenders == [], f"the sidebar store is written in: {offenders}")
 
 
 def test_the_delivery_refuses_the_shared_store_whatever_the_mapping_says() -> None:

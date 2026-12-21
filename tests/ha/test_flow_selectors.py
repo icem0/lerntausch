@@ -37,12 +37,6 @@ from homeassistant.helpers import selector
 from custom_components.lerntausch.flow_accounts import (
     account_options,
 )
-from custom_components.lerntausch.flow_notify import (
-    NO_TARGET,
-    NO_TARGET_LABEL,
-    UNUSABLE_NOTIFY_SERVICES,
-    notify_service_options,
-)
 from custom_components.lerntausch.flow_options_schema import (
     OPTIONS_SCHEMA,
 )
@@ -71,6 +65,12 @@ from custom_components.lerntausch.logic import (
     MIN_LOCKOUT_MINUTES,
     MIN_MAX_ATTEMPTS,
     REQUIRE_APPROVAL_KEY,
+)
+from custom_components.lerntausch.notify.flow import (
+    NO_TARGET,
+    NO_TARGET_LABEL,
+    UNUSABLE_NOTIFY_SERVICES,
+    notify_service_options,
 )
 
 

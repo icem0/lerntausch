@@ -26,8 +26,8 @@ from custom_components.lerntausch.logic import (
     State,
     generate_math_task,
 )
-from custom_components.lerntausch.notify_notes import notification_tag
-from custom_components.lerntausch.notify_targets import (
+from custom_components.lerntausch.notify.notes import notification_tag
+from custom_components.lerntausch.notify.targets import (
     child_notify_targets,
     notify_targets,
 )

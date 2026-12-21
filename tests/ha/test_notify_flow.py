@@ -6,7 +6,7 @@ installation has no notify service at all, and core validates the selected
 value against the list of the options -- an **empty** list refuses even the
 empty value, so the child form could not be submitted at all. The dropdown
 therefore always carries the entry *„kein Notify-Ziel"* (the sentinel
-``flow_notify.NO_TARGET``), and the flow maps it back to *no target*.
+``notify.flow.NO_TARGET``), and the flow maps it back to *no target*.
 
 The tests use the real core selector, so the validation of core runs here too.
 """
@@ -16,12 +16,12 @@ from __future__ import annotations
 import pytest
 from homeassistant.helpers import selector
 
-from custom_components.lerntausch.flow_notify import (
+from custom_components.lerntausch.flow_schemas import split_notify_target
+from custom_components.lerntausch.flow_selectors import child_schema
+from custom_components.lerntausch.notify.flow import (
     NO_TARGET,
     notify_service_selector,
 )
-from custom_components.lerntausch.flow_schemas import split_notify_target
-from custom_components.lerntausch.flow_selectors import child_schema
 
 pytest.importorskip("homeassistant")
 
