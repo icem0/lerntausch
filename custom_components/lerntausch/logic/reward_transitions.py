@@ -188,21 +188,21 @@ def reverted_privileges(before_state: State, after_state: State) -> tuple[str, .
 
     Two rules keep the counter-action from firing wrongly:
 
-    * a privilege the transition **granted** keeps its reward -- the reward
-      *did* happen, so its counter-action must not run. Without this a rule of
-      several tasks would switch its reward off again in the very transition
-      that switched it on, because a *sibling* task of the same rule expired
-      or was refused at the same time;
+    * a privilege whose **reward ran** in this transition keeps it -- the
+      reward *did* happen, so its counter-action must not run. Without this a
+      rule of several tasks would switch its reward off again in the very
+      transition that switched it on, because a *sibling* task of the same
+      rule expired or was refused at the same time;
     * every privilege is named **once**, so a privilege that is both denied
       and expired in one transition reverts only once.
     """
-    granted = set(solved_privileges(before_state, after_state))
+    rewarded = set(solved_privileges(before_state, after_state))
     reverted: list[str] = []
     for privilege in (
         *denied_privileges(before_state, after_state),
         *expired_privileges(before_state, after_state),
     ):
-        if privilege in granted or privilege in reverted:
+        if privilege in rewarded or privilege in reverted:
             continue
         reverted.append(privilege)
     return tuple(reverted)

@@ -451,3 +451,29 @@ def test_a_privilege_the_transition_granted_is_not_taken_back() -> None:
     expect(solved_privileges(before, after) == ("garden",), "the transition grants it")
     expect(expired_privileges(before, after) == ("garden",), "and Ada's task expires in it")
     expect(reverted_privileges(before, after) == (), "so the reward is not taken back")
+
+
+def test_a_reward_the_transition_ran_is_not_taken_back() -> None:
+    """The reward of a solved task stays -- even without the privilege."""
+    rule = _two_task_rule()
+    children = (
+        Child(child_id="c1", name="Ada", grade=3),
+        Child(child_id="c2", name="Bo", grade=3),
+    )
+    start = State(children=children, tasks=(TASK, OTHER_TASK), rules=(rule,))
+    workflow = Workflow()
+    # Ada gets the first task of the rule and leaves it unanswered, Bo solves
+    # the second one -- the rule is not complete, so the privilege stays locked.
+    offered = workflow.start_challenge(start, "c1", T0, task=TASK)
+    bo = workflow.start_challenge(offered, "c2", "2026-12-03T16:05:00", task=OTHER_TASK)
+    before = bo
+    after = workflow.submit_answer(
+        bo,
+        bo.challenges[-1].challenge_id,
+        OTHER_TASK.payload["target"],
+        "2026-12-03T16:32:00",
+    )
+    expect(solved_privileges(before, after) == ("garden",), "the reward ran in the transition")
+    expect(after.children[1].privileges == (), "the privilege is still locked")
+    expect(expired_privileges(before, after) == ("garden",), "and Ada's task expires in it")
+    expect(reverted_privileges(before, after) == (), "so the reward is not taken back")
