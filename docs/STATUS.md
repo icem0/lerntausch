@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `1.1.0`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `1.1.1`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,6 +22,13 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
+- v1.1.1: **Das Auswahl-Feld zeigt das gespeicherte Ziel.** Ein
+  gespeichertes Ziel mit dem Zusatz `notify.` erschien im Formular von Kind
+  und Elternteil als wäre nichts ausgewählt; LernTausch hat aber an diesen
+  Dienst gesendet. Bei einem Elternteil ohne Ziel erschien das Feld leer
+  statt „Kein Notify-Ziel". Das Feld (`flow_schemas.py`, `flow_parents.py`)
+  zeigt jetzt genau das Ziel, das die Zustellung verwendet. Die gespeicherten
+  Ziele und die Regeln für das Senden bleiben unverändert.
 - v1.1.0: **Die Benachrichtigungen liegen in einem Paket.** Die sechs Module
   der Benachrichtigungen liegen jetzt unter
   `custom_components/lerntausch/notify/`: Zustellung (`delivery.py`, vorher

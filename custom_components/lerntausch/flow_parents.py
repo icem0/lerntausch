@@ -205,10 +205,14 @@ def parent_data_from_form(user_input: Mapping[str, Any]) -> dict[str, object]:
 
 def parent_form_values(data: Mapping[str, Any]) -> dict[str, object]:
     """Return the form values that suggest one stored parent subentry."""
-    values: dict[str, object] = {}
-    for key in (HA_USER_ID_KEY, NOTIFY_SERVICE_KEY):
-        stored = data.get(key)
-        values[key] = str(stored) if stored is not None else ""
+    values: dict[str, object] = {HA_USER_ID_KEY: str(data.get(HA_USER_ID_KEY) or "")}
+    # The selection the form shows is the service the delivery uses. The name
+    # is suggested without the optional ``notify.`` prefix, because that is
+    # the value the dropdown offers; the raw stored value is none of its
+    # choices and the field would look unselected while notes still went out.
+    values[NOTIFY_SERVICE_KEY] = (
+        notify_service_name(data.get(NOTIFY_SERVICE_KEY)) or NO_TARGET
+    )
     for key in _SWITCHES:
         values[key] = bool(data.get(key, True))
     return values

@@ -6,6 +6,19 @@ Alle nennenswerten Änderungen an LernTausch. Format nach
 Version stehen in `docs/RELEASE-v<version>.md` und auf der
 [Release-Seite](https://github.com/icem0/lerntausch/releases).
 
+## [1.1.1] - 2026-12-21
+
+### Behoben
+
+- **Das Auswahl-Feld „Notify-Ziel" zeigt das gespeicherte Ziel.** Ein
+  gespeichertes Ziel mit dem Zusatz `notify.` (zum Beispiel
+  `notify.mobile_app_ada`) erschien im Formular von Kind und Elternteil als
+  wäre nichts ausgewählt, weil die Auswahl den Dienst nur ohne diesen Zusatz
+  anbietet. LernTausch hat trotzdem an diesen Dienst gesendet. Bei einem
+  Elternteil ohne Ziel erschien das Feld leer statt „Kein Notify-Ziel". Das
+  Feld zeigt jetzt genau das Ziel, das LernTausch verwendet. Die
+  gespeicherten Ziele und die Regeln für das Senden bleiben unverändert.
+
 ## [1.1.0] - 2026-12-21
 
 ### Geändert
