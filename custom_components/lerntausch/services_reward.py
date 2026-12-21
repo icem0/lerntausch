@@ -157,9 +157,11 @@ async def async_request_reward(
         msg = f"request_reward: child {child_id!r} produced no new challenge"
         raise ValueError(msg)
     challenge_id = fresh[-1].challenge_id
-    coordinator.state = offered
-    await coordinator.async_save()
-    await coordinator.async_apply_rewards(before)
+    # The request is remembered **before** the state is published: the new
+    # challenge is on the child's card from that moment on, and a decision
+    # that arrives in the same moment (the child answers at once) must find
+    # the request -- otherwise the reason and the source of the request never
+    # reach the event of the decision.
     coordinator.reward_requests.register(
         challenge_id,
         RewardRequest(
@@ -169,6 +171,9 @@ async def async_request_reward(
             child_id=child_id,
         ),
     )
+    coordinator.state = offered
+    await coordinator.async_save()
+    await coordinator.async_apply_rewards(before)
     # **One** note for the child: the notification layer builds the notes from
     # the state, so the new challenge is the child's "pending" note -- and the
     # request raises no note of its own, which would be a second one.

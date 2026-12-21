@@ -49,7 +49,12 @@ import {
 import { panelStringsFor } from "./panel-strings";
 import { type TaskGrouping, type TaskQuery, defaultTaskQuery } from "./panel-tasks";
 import { renderTaskResults } from "./panel-tasks-view";
-import { type ExchangeFormat, TaskExchange, renderExchange } from "./panel-exchange";
+import {
+  type ExchangeFormat,
+  TaskExchange,
+  readExchangeFile,
+  renderExchange,
+} from "./panel-exchange";
 import { TaskGenerator, aiTaskEntities, renderGenerate } from "./panel-generate";
 import { setTaskImage } from "./panel-images";
 import { TagManager, renderTags } from "./panel-tags";
@@ -595,14 +600,7 @@ export class LernTauschPanel extends LitElement {
       this._exchange.setText(String(target.value ?? ""));
     } else if (field === "file" && type === "change") {
       const file = target.files?.[0];
-      if (file) {
-        // A file that cannot be read (moved away, an I/O error) rejects the
-        // read: the block reports it instead of staying silently empty.
-        void file
-          .text()
-          .then((text) => this._exchange.setText(text, true))
-          .catch((error: unknown) => this._exchange.setError(error));
-      }
+      if (file) readExchangeFile(file, this._exchange);
     }
   }
 }

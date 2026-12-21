@@ -186,7 +186,6 @@ export class TaskExchange {
     this.state = { ...this.state, error: errorText(error) };
     this.render();
   }
-
   async exportTasks(
     hass: PanelHass,
     entryId: string | undefined,
@@ -234,4 +233,18 @@ export class TaskExchange {
     this.state = { ...this.state, busy: true, message: undefined, error: undefined, skipped: [] };
     this.render();
   }
+}
+
+/**
+ * Read the file the parent picked for the exchange block.
+ *
+ * A file that cannot be read -- moved away between picking and reading, an
+ * error of the disk -- rejects the read. The block says so instead of staying
+ * silently empty (and the browser complaining in the console).
+ */
+export function readExchangeFile(file: File, exchange: TaskExchange): void {
+  void file
+    .text()
+    .then((text) => exchange.setText(text, true))
+    .catch((error: unknown) => exchange.setError(error));
 }
