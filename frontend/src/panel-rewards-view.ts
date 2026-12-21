@@ -201,7 +201,7 @@ export function renderRewardPage(view: PanelViewState): string {
     ? ""
     : `<div class="exchange-row"><button data-action="r-new">${esc(strings.rwNew)}</button></div>`;
   return `${how(strings, page)}
-    <section class="block task-sets">
+    <section class="block reward-list">
       <h2>${esc(strings.rwListTitle)}</h2>
       ${status(state)}${missing(page, strings)}${table}${create}${editor(view, state)}
     </section>

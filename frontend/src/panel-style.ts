@@ -157,7 +157,11 @@ export const PANEL_STYLE = `
   .pager .buttons { display: flex; gap: var(--lt-gap-small); align-items: center; }
   .pager button { min-height: 36px; }
   .task-exchange { display: flex; flex-direction: column; gap: var(--lt-gap-small); }
-  .task-sets { display: flex; flex-direction: column; gap: var(--lt-gap-small); }
+  /* The sets of the task page and the list of the rewards page share the
+     layout -- but not the class: the panel renders the sets block on its own
+     and finds it by its class, so a second block with the same name would
+     take the place of the wrong one. */
+  .task-sets, .reward-list { display: flex; flex-direction: column; gap: var(--lt-gap-small); }
 
   /* The preview of a task: the card as the child sees it, with the title above it. */
   .task-preview { display: flex; flex-direction: column; gap: var(--lt-gap-small); margin-bottom: var(--lt-gap-small); }

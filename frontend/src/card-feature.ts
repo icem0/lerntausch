@@ -42,7 +42,7 @@ export interface FeatureConfig {
 export interface StatusFacts {
   /** The phase of the rotation: ``offered``, ``locked_out``, ... */
   phase: string;
-  /** The attempts the child used. */
+  /** The attempts the child **used** -- the one it is on comes next. */
   attempts?: number;
   /** The attempts the child has. */
   maxAttempts?: number;
@@ -123,8 +123,11 @@ export function renderProgress(
   const phase = phases[facts.phase as keyof typeof phases] || facts.phase;
   const parts = [`<span class="phase">${escapeHtml(phase)}</span>`];
   if (typeof facts.attempts === "number" && typeof facts.maxAttempts === "number") {
+    // The attribute counts the attempts the child **used** -- the one it is
+    // on now comes next, exactly as on the child card ("Versuch 1/3" for a
+    // fresh task). Without the step the tile showed "Versuch 0/3".
     parts.push(
-      `<span>${escapeHtml(strings.attempts)} ${facts.attempts}/${facts.maxAttempts}</span>`,
+      `<span>${escapeHtml(strings.attempts)} ${facts.attempts + 1}/${facts.maxAttempts}</span>`,
     );
   }
   if (facts.dueAt) {

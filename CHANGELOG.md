@@ -6,6 +6,46 @@ Alle nennenswerten Änderungen an LernTausch. Format nach
 Version stehen in `docs/RELEASE-v<version>.md` und auf der
 [Release-Seite](https://github.com/icem0/lerntausch/releases).
 
+## [1.0.3] - 2026-12-21
+
+### Behoben
+
+- **Die Klassenstufe zählte sich zwischen Januar und August herunter.** Der
+  Anker einer Klassenstufe (das Schuljahr, in dem sie eingestellt wurde) wurde
+  gegen das laufende Schuljahr geprüft – vorher gegen das Kalenderjahr. Am
+  15. März 2026 läuft aber das Schuljahr 2025/26: Ein Anker auf 2026 benannte
+  ein Schuljahr, das noch nicht begonnen hatte, und die Klasse wurde dadurch
+  eine Stufe **nach unten** gezählt. Jetzt muss der Anker ein Schuljahr
+  nennen, das bereits begonnen hat.
+- **Eine Belohnung wurde im selben Moment wieder zurückgenommen.** Löste ein
+  Kind eine Aufgabe und lief im selben Übergang die Frist einer zweiten Aufgabe
+  derselben Regel ab, lief erst die Belohnung und sofort danach die
+  Gegenaktion – das Licht ging an und im gleichen Moment wieder aus. Eine
+  Belohnung, die der Übergang selbst verdient, bleibt jetzt stehen. Kamen
+  Ablehnung und Ablauf zusammen, lief die Gegenaktion außerdem zweimal; sie
+  läuft jetzt einmal je Privileg.
+- **Die Tile-Karte zeigte „Versuch 0/3".** Das Karten-Feature zeigte die
+  verbrauchten Versuche, die Kindkarte den aktuellen. Beide zeigen jetzt den
+  Versuch, in dem das Kind ist.
+
+### Geändert
+
+- **Der Export der Aufgaben landet jetzt immer an.** Die Adresse der Datei
+  wurde im selben Moment freigegeben, in dem der Download ausgelöst wurde –
+  in Firefox brach der Download dadurch ab, während das Panel den Erfolg
+  meldete. Der Link liegt jetzt während des Klicks im Dokument, die Adresse
+  wird danach freigegeben.
+- **Eine unlesbare Datei wird gemeldet.** Scheiterte das Lesen der beim Import
+  ausgewählten Datei, blieb der Bereich leer und ohne Hinweis; der Fehler
+  steht jetzt dort.
+- **Die Belohnungsliste hat einen eigenen Klassennamen.** Das Panel zeichnet
+  den Block der Aufgabensätze allein neu und findet ihn über seinen
+  Klassennamen – die Belohnungsliste trug denselben und konnte dabei
+  überschrieben werden.
+- **Der Anker der Klassenstufe steht nicht mehr im gespeicherten Dokument.**
+  Er gehört zur Konfiguration des Kindes; das gespeicherte Dokument führte
+  nur eine ungelesene Kopie.
+
 ## [1.0.2] - 2026-12-20
 
 ### Geändert

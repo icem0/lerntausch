@@ -107,7 +107,7 @@ def class_after_school_year_change(
     configured = validate_grade(grade, "grade")
     if school_year is None:
         return configured
-    anchor = validate_school_year(school_year, "grade_school_year")
+    anchor = validate_school_year(school_year, "grade_school_year", today)
     elapsed = school_year_start(today) - anchor
     return min(MAX_GRADE, max(MIN_GRADE, configured + elapsed))
 
@@ -134,7 +134,9 @@ def configured_class(
             raise ValueError(msg)
         return None, None
     anchor = school_year if school_year is not None else school_year_start(today)
-    return validate_grade(grade, "grade"), validate_school_year(anchor, "grade_school_year")
+    return validate_grade(grade, "grade"), validate_school_year(
+        anchor, "grade_school_year", today
+    )
 
 
 def effective_grade(
