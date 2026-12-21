@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `1.0.4`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `1.0.5`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,6 +22,17 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
+- v1.0.5: **Keine Nachricht an jeden Account.** Das Notify-Ziel eines
+  **Elternteils** wurde gegen die geteilten Dienste geprüft, bevor der Name
+  normalisiert war -- die Zustellung rief aber den normalisierten Namen. Ein
+  Ziel wie `notify.persistent_notification` kam durch die Prüfung und landete
+  im Store von `persistent_notification`, den **jedes** Konto liest (Nachbar,
+  Gast, jeder Account ohne Bezug zu LernTausch). Jetzt wird der Zielname
+  normalisiert geprüft (`logic/parents.py`), die Zustellung ruft **nie** einen
+  geteilten Dienst (`notify_helper.py`, `notify_exercises.py`), das
+  Eltern-Formular weist einen geteilten Dienst ab wie das Kind-Formular, und
+  ein solches Ziel wird als Reparaturhinweis gemeldet
+  (`notify_target_shared_service`).
 - v1.0.4: **Zwei Reihenfolgen und ein Filter.** Der zweite Scan (HA-Schicht
   und Karten) fand drei Stellen, an denen die Reihenfolge nicht stimmte: Die
   Belohnungsanfrage hinter `lerntausch.request_reward` wurde **nach** dem

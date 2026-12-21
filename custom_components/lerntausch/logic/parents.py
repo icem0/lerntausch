@@ -30,7 +30,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from ..const import NOTIFY_SERVICE_KEY, NOTIFY_TARGET_NONE, SHARED_NOTIFY_SERVICES
+from ..const import (
+    NOTIFY_DOMAIN,
+    NOTIFY_SERVICE_KEY,
+    NOTIFY_TARGET_NONE,
+    SHARED_NOTIFY_SERVICES,
+)
 from .children import HA_USER_ID_KEY
 from .json_helpers import _as_mapping, _require_unique
 from .validation import validate_text
@@ -65,6 +70,7 @@ __all__ = [
     "parent_notify_targets",
     "parent_to_subentry",
     "parent_receives_notes",
+    "parent_shared_target_notes",
     "parents_from_subentries",
     "parents_without_child_accounts",
     "usable_parents_from_subentries",
@@ -154,6 +160,16 @@ def _parent_target(value: object) -> str | None:
     target at all, so the parent is not counted as reachable. A blank string
     says the same thing -- an entry configured before the dropdown existed may
     carry one.
+
+    The name is **normalised**: the prefix ``notify.`` is optional, so
+    ``notify.mobile_app_ada`` and ``mobile_app_ada`` name the same service.
+    The normalisation is not cosmetic: the name is compared with
+    :data:`SHARED_NOTIFY_SERVICES` further down (:func:`parent_receives_notes`),
+    and a name that kept its prefix slipped past that comparison -- while the
+    delivery called the **normalised** name. The store of
+    ``persistent_notification`` is read by **every** account of the Home
+    Assistant, so a note there reached the neighbours and every other account
+    that has nothing to do with LernTausch.
     """
     if value is None:
         return None
@@ -163,7 +179,10 @@ def _parent_target(value: object) -> str | None:
     text = value.strip()
     if not text or text == NOTIFY_TARGET_NONE:
         return None
-    return text
+    prefix = f"{NOTIFY_DOMAIN}."
+    if text.startswith(prefix):
+        text = text[len(prefix) :].strip()
+    return text or None
 
 
 def normalise_parent_data(value: object) -> dict[str, object]:
@@ -299,6 +318,24 @@ def parent_receives_notes(parent: Parent) -> bool:
     return (
         parent.notify_service is not None
         and parent.notify_service not in SHARED_NOTIFY_SERVICES
+    )
+
+
+def parent_shared_target_notes(parents: Sequence[Parent]) -> tuple[str, ...]:
+    """
+    Return the named notes about parents whose target every account reads.
+
+    A target in :data:`SHARED_NOTIFY_SERVICES` -- the store of
+    ``persistent_notification`` is read by **every** account of the Home
+    Assistant, the neighbour and the guest included -- is no target at all:
+    the parent gets no note (see :func:`parent_receives_notes`), and the entry
+    says why. The note names the service, not the account: it is read by the
+    parents of the entry.
+    """
+    return tuple(
+        f"notify_target_shared_service: {parent.notify_service}"
+        for parent in parents
+        if parent.notify_service in SHARED_NOTIFY_SERVICES
     )
 
 

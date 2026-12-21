@@ -6,6 +6,21 @@ Alle nennenswerten Änderungen an LernTausch. Format nach
 Version stehen in `docs/RELEASE-v<version>.md` und auf der
 [Release-Seite](https://github.com/icem0/lerntausch/releases).
 
+## [1.0.5] - 2026-12-21
+
+### Behoben
+
+- **Keine Nachricht an jeden Account.** Das Notify-Ziel eines **Elternteils**
+  wurde gegen die geteilten Dienste geprüft, bevor der Name normalisiert war –
+  die Zustellung rief aber den normalisierten Namen. Ein Ziel wie
+  `notify.persistent_notification` kam thus durch die Prüfung und landete im
+  Store von `persistent_notification`, den **jedes** Konto liest: Nachbar,
+  Gast und jeder Account ohne Bezug zu LernTausch. Das Ziel wird jetzt
+  normalisiert geprüft, die Zustellung ruft **nie** einen geteilten Dienst
+  (auch nicht bei einem Kind oder einer Übung), und das Eltern-Formular weist
+  einen geteilten Dienst ab wie das Kind-Formular. Ein solches Ziel wird als
+  Reparaturhinweis gemeldet (`notify_target_shared_service`).
+
 ## [1.0.4] - 2026-12-21
 
 ### Behoben

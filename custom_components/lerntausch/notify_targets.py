@@ -56,6 +56,7 @@ __all__ = [
     "notify_target_owner",
     "notify_targets",
     "parent_targets_of_entry",
+    "usable_notify_service",
     "without_notify_service",
 ]
 
@@ -108,9 +109,31 @@ def notify_target_error(value: object) -> str | None:
     if name in SHARED_NOTIFY_SERVICES:
         return (
             "notify_service: persistent_notification is read by every account, "
-            "so it cannot be the target of a child"
+            "so it cannot be the target of a child or a parent"
         )
     return None
+
+
+def usable_notify_service(value: object) -> str | None:
+    """
+    Return the name of a notify service a note may go to, ``None`` for none.
+
+    The name is **normalised** (the prefix ``notify.`` is optional) and the
+    **shared** services are refused: the store of ``persistent_notification``
+    is read by **every** account of the Home Assistant -- the neighbour, the
+    guest, every account that has nothing to do with LernTausch. A note there
+    is not a note for one person, so a target that names a shared service
+    means **no note at all**: *lieber gar keine Nachricht als eine an alle*.
+
+    This is the last line of defence of the delivery: whatever a subentry
+    carries -- a name with its prefix, a name a hand-written document brought
+    in, a name an older version stored -- the service that is called is never
+    one whose store every account reads.
+    """
+    name = notify_service_name(value)
+    if name is None or name in SHARED_NOTIFY_SERVICES:
+        return None
+    return name
 
 
 def child_notify_targets(
@@ -122,9 +145,10 @@ def child_notify_targets(
     The key is the ``unique_id`` of the child subentry, which **is** the
     ``Child.child_id`` (``logic/children.py``), so the caller can address the
     target of the child a note belongs to. A child without a target is not in
-    the mapping -- that child gets no note. A target in
-    :data:`SHARED_NOTIFY_SERVICES` is skipped as well: its store is read by
-    every account, so the note would be the sibling's leak again.
+    the mapping -- that child gets no note. A target that names a **shared**
+    service is skipped as well: its store is read by every account, so the note
+    would be the sibling's leak again. Such a target is **reported**, so the
+    parent sees why the child gets no note.
 
     A target may belong to **one** child (AP35/F8). The first child in subentry
     order keeps a target several children name; the others get no target and
@@ -137,9 +161,16 @@ def child_notify_targets(
     targets: dict[str, str] = {}
     owners: dict[str, str] = {}
     shared: dict[str, list[str]] = {}
+    refused: list[str] = []
     for subentry in subentries_of(entry, CHILD_SUBENTRY_TYPE):
-        name = notify_service_name(subentry.data.get(NOTIFY_SERVICE_KEY))
-        if name is None or name in SHARED_NOTIFY_SERVICES:
+        raw = subentry.data.get(NOTIFY_SERVICE_KEY)
+        name = usable_notify_service(raw)
+        if name is None:
+            # A target whose store every account reads is refused: the child
+            # gets no note at all -- and the entry says why.
+            refused_name = notify_service_name(raw)
+            if refused_name is not None and refused_name in SHARED_NOTIFY_SERVICES:
+                refused.append(refused_name)
             continue
         if subentry.unique_id is None:
             continue
@@ -154,6 +185,7 @@ def child_notify_targets(
         f"child_notify_target_shared: {name} ({', '.join(children)})"
         for name, children in shared.items()
     )
+    issues += tuple(f"notify_target_shared_service: {name}" for name in refused)
     return targets, issues
 
 

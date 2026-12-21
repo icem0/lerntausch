@@ -317,6 +317,25 @@ def test_the_parent_form_stores_no_target_for_the_empty_choice() -> None:
     )
 
 
+def test_the_parent_form_refuses_a_shared_service() -> None:
+    """``persistent_notification`` is read by every account: it is no target."""
+    hass, entry = family_entry()
+    step = asyncio.run(
+        parent_flow(hass, entry).async_step_user(
+            {
+                HA_USER_ID_KEY: CEM.id,
+                NOTIFY_SERVICE_KEY: "notify.persistent_notification",
+                OWN_VIEW_KEY: True,
+            }
+        )
+    )
+    expect(step["type"] == "form", "the form was rejected")
+    expect(
+        step["errors"]["base"] == "invalid_notify_target",
+        f"and the reason is shown: {step.get('errors')}",
+    )
+
+
 def test_the_parent_form_only_configures_the_subentry() -> None:
     """The form writes no rights registry; the coordinator applies it on reload."""
     hass, entry = family_entry()

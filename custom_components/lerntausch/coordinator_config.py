@@ -49,6 +49,7 @@ from .logic import (
     parent_account_ids,
     parent_conflicts,
     parent_notify_targets,
+    parent_shared_target_notes,
     parents_without_child_accounts,
     reconcile_children,
     reconcile_tasks_and_rules,
@@ -329,6 +330,7 @@ async def apply_parents(
     coordinator.parents = kept
     coordinator.parent_targets = parent_notify_targets(kept)
     set_approvers(coordinator.hass, parent_account_ids(kept))
+    issues += list(parent_shared_target_notes(kept))
     return tuple(issues)
 
 def options_from_entry(entry: ConfigEntry) -> dict[str, object]:

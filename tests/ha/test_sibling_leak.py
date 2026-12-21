@@ -132,6 +132,7 @@ def expect(condition: object, message: str) -> None:
 def with_children(
     *child_ids: str,
     notify: Mapping[str, str] | None = None,
+    parents: Mapping[str, str] | None = None,
 ) -> ConfigEntry:
     """Return an entry declaring one child subentry per id, with notify targets."""
     entry = ConfigEntry("eid", {"title": "Family"})
@@ -153,6 +154,18 @@ def with_children(
             subentry_type="child",
             title=child_id.title(),
             unique_id=child_id,
+        )
+        entry.subentries[subentry.subentry_id] = subentry
+    for parent_id, parent_target in (parents or {}).items():
+        subentry = ConfigSubentry(
+            data={
+                "ha_user_id": f"user-{parent_id}",
+                "notify_service": parent_target,
+                "own_view": True,
+            },
+            subentry_type="parent",
+            title=parent_id.title(),
+            unique_id=parent_id,
         )
         entry.subentries[subentry.subentry_id] = subentry
     return entry
@@ -455,3 +468,38 @@ def test_the_shared_notification_store_is_no_child_target() -> None:
     setup_entry(hass, entry)
     expect(delivered == [], "the shared store is no target of a child")
     expect(_notify_calls(hass) == [], "and no service was called")
+
+
+def _shared_store_receives_nothing(target: str) -> None:
+    """Set an entry up whose parent's target is the shared store and report it."""
+    hass = HomeAssistant()
+    delivered: list[dict[str, object]] = []
+
+    def deliver(call_data: dict[str, object]) -> None:
+        """Record one notification a fake notify target received."""
+        delivered.append(call_data)
+
+    hass.services.async_register(NOTIFY_DOMAIN, "persistent_notification", deliver)
+    entry = with_children("bo", parents={"mum": target})
+    # The locked child is the news the parents hear about: the note would go
+    # out at the setup -- into the store of every account.
+    setup_entry(hass, entry, State(children=(LOCKED_BO,)))
+    expect(delivered == [], f"the shared store is no target of a parent ({target})")
+    expect(_notify_calls(hass) == [], f"and no service was called ({target})")
+
+
+def test_the_shared_notification_store_is_no_parent_target() -> None:
+    """The parent's target is checked **normalised** -- the prefix changes nothing."""
+    _shared_store_receives_nothing("persistent_notification")
+    _shared_store_receives_nothing("notify.persistent_notification")
+
+
+def test_a_shared_target_is_reported_as_a_repair_note() -> None:
+    """The parent sees why the note stays out."""
+    hass = HomeAssistant()
+    entry = with_children("bo", parents={"mum": "notify.persistent_notification"})
+    coordinator = setup_entry(hass, entry, State(children=(LOCKED_BO,)))
+    expect(
+        any("notify_target_shared_service" in one for one in coordinator.repair_issues),
+        f"the shared target is reported: {coordinator.repair_issues}",
+    )

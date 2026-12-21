@@ -58,7 +58,7 @@ from .logic import (
     normalise_parent_data,
     parent_from_subentry,
 )
-from .notify_targets import notify_service_name
+from .notify_targets import SHARED_NOTIFY_SERVICES, notify_service_name
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -98,6 +98,12 @@ def _target(value: object, label: str = NOTIFY_SERVICE_KEY) -> str | None:
     usable service name is refused rather than stored as a target no note can
     reach.
 
+    A **shared** service -- the store of ``persistent_notification`` is read by
+    every account of the Home Assistant -- is refused as well: a note there
+    reaches every account, including the ones that have nothing to do with
+    LernTausch. The parent's target is therefore never a shared service, and
+    the parent gets no note instead of one for the whole household.
+
     The dropdown's empty choice carries the sentinel
     (:data:`NOTIFY_TARGET_NONE`), which names no service: it is read as **no
     target**, so a parent who picked it is not counted as reachable -- the
@@ -110,6 +116,12 @@ def _target(value: object, label: str = NOTIFY_SERVICE_KEY) -> str | None:
     name = notify_service_name(value)
     if name is None:
         msg = f"{label}: expected the name of a notify service, got {value!r}"
+        raise ValueError(msg)
+    if name in SHARED_NOTIFY_SERVICES:
+        msg = (
+            f"{label}: persistent_notification is read by every account, "
+            "so it cannot be the target of a child or a parent"
+        )
         raise ValueError(msg)
     return name
 
