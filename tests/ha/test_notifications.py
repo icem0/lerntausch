@@ -516,6 +516,54 @@ def test_the_delivery_refuses_the_shared_store_whatever_the_mapping_says() -> No
     expect(_notify_calls(hass) == [], "and no service was called")
 
 
+def test_the_startup_notifies_nobody_but_the_configured_targets() -> None:
+    """The report of a user: at the startup nobody else hears anything."""
+    hass = HomeAssistant()
+    own: list = []
+    shared: list = []
+    hass.services.async_register(NOTIFY_DOMAIN, "notify_xylophon", own.append)
+    hass.services.async_register(NOTIFY_DOMAIN, "persistent_notification", shared.append)
+    entry = with_children(
+        "xylophon",
+        notify={"xylophon": "notify_xylophon"},
+        parents={"mum": "notify.persistent_notification"},
+    )
+    setup(hass, entry, ONE_CHILD_STATE)
+    # The child hears its own note ...
+    expect(own, "the child's own target got the note")
+    # ... and nobody else hears anything at all.
+    expect(not shared, "the shared store of every account stayed empty")
+    expect(
+        hass.data.get("persistent_notification", {}) == {},
+        "and core's store of the sidebar notes stayed empty",
+    )
+    expect(
+        not [call for call in hass.services.calls() if call[1] == "persistent_notification"],
+        "and the shared service was never called",
+    )
+
+
+def test_only_the_configured_targets_are_called() -> None:
+    """No notify service is ever called but the ones the subentries name."""
+    hass = HomeAssistant()
+    hass.services.async_register(NOTIFY_DOMAIN, "notify_ada", lambda call: None)
+    hass.services.async_register(NOTIFY_DOMAIN, "notify_mum", lambda call: None)
+    hass.services.async_register(NOTIFY_DOMAIN, "persistent_notification", lambda call: None)
+    entry = with_children(
+        "ada", notify={"ada": "notify_ada"}, parents={"mum": "notify_mum"}
+    )
+    setup(hass, entry, LOCKED_STATE)
+    called = {call[1] for call in hass.services.calls() if call[0] == NOTIFY_DOMAIN}
+    expect(
+        called <= {"notify_ada", "notify_mum"},
+        f"only the configured targets were called: {called}",
+    )
+    expect(
+        "persistent_notification" not in called,
+        "the shared store of every account was never called",
+    )
+
+
 def test_the_approver_note_is_gone() -> None:
     """The generic sidebar pointer no longer exists: no approver-facing note is built."""
     hass = HomeAssistant()

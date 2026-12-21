@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `1.0.5`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `1.0.6`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,6 +22,13 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
+- v1.0.6: **Der Schutz ist jetzt strukturell.** v1.0.5 hat den geteilten
+  Store (`persistent_notification`) ausgesperrt; v1.0.6 führt einen
+  einzigen Zustellungs-Helfer (`call_notify_service` in `notify_helper.py`)
+  ein, der jeden Aufruf als letztes Wort gegen geteilte Dienste prüft --
+  kein künftiger Pfad kann den Schutz vergessen. Zwei neue Tests pinnen
+  den gesamten Pfad (Kind, Elternteil, Übung) und den genauen Startup-Fall
+  des Meldenden.
 - v1.0.5: **Keine Nachricht an jeden Account.** Das Notify-Ziel eines
   **Elternteils** wurde gegen die geteilten Dienste geprüft, bevor der Name
   normalisiert war -- die Zustellung rief aber den normalisierten Namen. Ein

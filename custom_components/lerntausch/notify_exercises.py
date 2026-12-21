@@ -23,7 +23,7 @@ from typing import TYPE_CHECKING, Any
 from .const import NOTIFY_DOMAIN
 from .coordinator_config import options_from_entry
 from .logic import CHILD_ROLE, PARENT_ROLE, notify_allowed
-from .notify_helper import _service_payload
+from .notify_helper import _service_payload, call_notify_service
 from .notify_notes import NotificationNote, notification_tag
 from .notify_targets import notify_targets, parent_targets_of_entry, usable_notify_service
 from .texts import async_load_texts, clock_time, text
@@ -98,8 +98,7 @@ async def _send(hass: HomeAssistant, name: str, note: NotificationNote) -> bool:
     payload = _service_payload(service, note) if service is not None else None
     if payload is None:
         return False
-    await hass.services.async_call(NOTIFY_DOMAIN, name, payload, blocking=True)
-    return True
+    return await call_notify_service(hass, name, payload)
 
 
 async def push_exercise_notifications(

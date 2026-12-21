@@ -6,6 +6,17 @@ Alle nennenswerten Änderungen an LernTausch. Format nach
 Version stehen in `docs/RELEASE-v<version>.md` und auf der
 [Release-Seite](https://github.com/icem0/lerntausch/releases).
 
+## [1.0.6] - 2026-12-21
+
+### Geändert
+
+- **Der Schutz ist jetzt strukturell.** v1.0.5 hat den geteilten Store
+  (`persistent_notification`) bereits ausgesperrt -- jede Aufrufstelle
+  prüft den normalisierten Namen. v1.0.6 führt **einen** einzigen Helfer
+  (`call_notify_service` in `notify_helper.py`) ein, über den jede
+  Zustellung läuft; ein geteilter Dienst wird dort als letztes Wort
+  abgewiesen. Kein künftiger Pfad kann den Schutz vergessen.
+
 ## [1.0.5] - 2026-12-21
 
 ### Behoben

@@ -80,6 +80,30 @@ NOTIFY_TITLE_KEY = "title"
 NOTIFY_DATA_KEY = "data"
 
 
+async def call_notify_service(
+    hass: HomeAssistant,
+    name: str,
+    payload: dict[str, Any],
+) -> bool:
+    """
+    Call one notify service -- but **never** a shared one.
+
+    The shared services of the notify domain (``persistent_notification``) are
+    read by **every** account of the Home Assistant: der Nachbar, der Gast,
+    jeder Account, der mit LernTausch nichts zu tun hat. Eine Notiz dort ist
+    keine Notiz für eine Person.
+
+    The check happens here, at the last line before the call, so that no path
+    can forget it: *lieber gar keine Nachricht als eine an alle*. The name is
+    normalised before it is compared, so ``notify.persistent_notification`` and
+    ``persistent_notification`` are the same service.
+    """
+    if usable_notify_service(name) is None:
+        return False
+    await hass.services.async_call(NOTIFY_DOMAIN, name, payload, blocking=True)
+    return True
+
+
 def _service_payload(
     service: Service,
     note: NotificationNote,
@@ -183,13 +207,8 @@ async def push_child_notifications(
         payload = _service_payload(service, note)
         if payload is None:
             continue
-        await hass.services.async_call(
-            NOTIFY_DOMAIN,
-            name,
-            payload,
-            blocking=True,
-        )
-        pushed.append(note["tag"])
+        if await call_notify_service(hass, name, payload):
+            pushed.append(note["tag"])
     return (*pushed, *await push_parent_notifications(hass, entry_id, state, now))
 
 
@@ -256,13 +275,8 @@ async def push_parent_notifications(
             payload = _service_payload(service, note)
             if payload is None:
                 continue
-            await hass.services.async_call(
-                NOTIFY_DOMAIN,
-                name,
-                payload,
-                blocking=True,
-            )
-            delivered = True
+            if await call_notify_service(hass, name, payload):
+                delivered = True
         if delivered:
             pushed.append(note["tag"])
     return tuple(pushed)
