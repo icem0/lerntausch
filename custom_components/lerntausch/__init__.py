@@ -121,6 +121,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     from .devices import register_child_devices
     from .entry_guard import ensure_store_owner
     from .frontend_resources import async_register_frontend
+    from .notify_cleanup import dismiss_legacy_notifications
     from .notify_helper import push_child_notifications
     from .panel_registration import async_register_config_panel
     from .subentry_reload import async_reload_on_subentry_change
@@ -128,6 +129,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     from .texts import async_load_texts
     from .wakeup_timer import WakeupTimer
 
+    # Versions up to v0.30 left their sidebar notes in the store Home Assistant
+    # loads at every start. They are removed here, before anything is delivered.
+    dismiss_legacy_notifications(hass)
     # A second entry from before 0.8.3 must not rebuild -- and overwrite --
     # the shared store from its own subentries.
     ensure_store_owner(hass, entry)

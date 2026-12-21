@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `1.0.6`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `1.0.7`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,6 +22,16 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
+- v1.0.7: **Der Start räumt auf.** Bis v0.30 haben LernTausch-Versionen ihre
+  Sidebar-Notizen direkt in den gemeinsamen Store von Home Assistant
+  (`persistent_notification`) geschrieben. Dort werden sie gespeichert und
+  bei jedem Neustart von jedem Konto eingelesen -- selbst nachdem der Schutz
+  von v1.0.5/v1.0.6 das Schreiben neuer Notizen gestoppt hat. v1.0.7 entfernt
+  beim Einrichten eines Eintrags die alten Notizen von LernTausch aus dem
+  Store anhand ihrer Kennung; Notizen anderer Integrationen bleiben
+  unberührt. Die Zustellung ist unverändert: ein Notify-Dienst wird nur
+  aufgerufen, wenn ein Subentry ein Ziel benannt hat, und der geteilte Store
+  erreicht nie eine Nachricht.
 - v1.0.6: **Der Schutz ist jetzt strukturell.** v1.0.5 hat den geteilten
   Store (`persistent_notification`) ausgesperrt; v1.0.6 führt einen
   einzigen Zustellungs-Helfer (`call_notify_service` in `notify_helper.py`)

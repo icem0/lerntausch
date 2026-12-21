@@ -31,6 +31,7 @@ from typing import TYPE_CHECKING
 
 import probatio
 from homeassistant import ConfigEntry, HomeAssistant
+from homeassistant.components.persistent_notification import async_create
 from homeassistant.config_entries import ConfigSubentry
 
 from custom_components.lerntausch import (
@@ -562,6 +563,43 @@ def test_only_the_configured_targets_are_called() -> None:
         "persistent_notification" not in called,
         "the shared store of every account was never called",
     )
+
+
+def test_no_target_no_notification_at_all() -> None:
+    """The rule of the report: no notify target anywhere means nothing is sent."""
+    hass = HomeAssistant()
+    # The services exist, so a call would be possible -- nothing stops it but
+    # the missing target.
+    hass.services.async_register(NOTIFY_DOMAIN, "mobile_app_ada", lambda call: None)
+    hass.services.async_register(NOTIFY_DOMAIN, "persistent_notification", lambda call: None)
+    entry = with_children("ada", "bo", parents={"pap": ""})
+    setup(hass, entry, LOCKED_STATE)
+    expect(_notify_calls(hass) == [], "no notify service was called")
+    expect(
+        hass.data.get("persistent_notification", {}) == {},
+        "and the store every account reads stayed empty",
+    )
+
+
+def test_the_start_removes_the_notes_old_versions_left_behind() -> None:
+    """
+    The report: without any target a note shows after every start.
+
+    Versions up to v0.30 wrote their notes into the store Home Assistant loads at
+    every start. Nothing removed them since, so they reappear at every start
+    until they are dismissed. The start of the entry now removes them -- and
+    only them: a note of another integration stays.
+    """
+    hass = HomeAssistant()
+    ours = async_create(hass, "old note", "LernTausch", "lerntausch_eid_approval")
+    gone_entry = async_create(hass, "older note", "LernTausch", "lerntausch_gone_offer_ada")
+    foreign = async_create(hass, "another integration", "Not LernTausch")
+    entry = with_children("ada", "bo", parents={"pap": ""})
+    setup(hass, entry, LOCKED_STATE)
+    store = hass.data.get("persistent_notification", {})
+    expect(ours not in store, "the note of this entry was removed")
+    expect(gone_entry not in store, "the note of an entry that is gone was removed too")
+    expect(foreign in store, "the note of another integration was left alone")
 
 
 def test_the_approver_note_is_gone() -> None:
