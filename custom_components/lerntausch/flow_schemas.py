@@ -61,7 +61,7 @@ from .logic import (
     school_year_start,
 )
 from .notify.flow import NO_TARGET
-from .notify.targets import notify_service_name
+from .notify.targets import usable_notify_service
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -208,7 +208,7 @@ def child_form_values(data: Mapping[str, Any]) -> dict[str, object]:
     values: dict[str, object] = {
         HA_USER_ID_KEY: str(data.get(HA_USER_ID_KEY) or ""),
         SCHOOL_TYPE_KEY: str(data.get(SCHOOL_TYPE_KEY) or ""),
-        NOTIFY_SERVICE_KEY: notify_service_name(data.get(NOTIFY_SERVICE_KEY)) or NO_TARGET,
+        NOTIFY_SERVICE_KEY: usable_notify_service(data.get(NOTIFY_SERVICE_KEY)) or NO_TARGET,
     }
     # The class is suggested as the one the child is in **now**: the stored
     # class counted up since its anchor, or the one the birth year gives.

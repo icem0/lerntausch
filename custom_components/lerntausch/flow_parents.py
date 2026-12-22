@@ -58,7 +58,11 @@ from .logic import (
     parent_from_subentry,
 )
 from .notify.flow import NO_TARGET, notify_service_options, notify_service_selector
-from .notify.targets import SHARED_NOTIFY_SERVICES, notify_service_name
+from .notify.targets import (
+    SHARED_NOTIFY_SERVICES,
+    notify_service_name,
+    usable_notify_service,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -119,8 +123,9 @@ def _target(value: object, label: str = NOTIFY_SERVICE_KEY) -> str | None:
         raise ValueError(msg)
     if name in SHARED_NOTIFY_SERVICES:
         msg = (
-            f"{label}: persistent_notification is read by every account, "
-            "so it cannot be the target of a child or a parent"
+            f"{label}: persistent_notification and the generic notify service "
+            "reach more than one account, so they cannot be the target of a "
+            "child or a parent"
         )
         raise ValueError(msg)
     return name
@@ -170,7 +175,7 @@ def parent_schema(
                 )
             ),
             probatio.Optional(NOTIFY_SERVICE_KEY, default=NO_TARGET): notify_service_selector(
-                notify_services, notify_service_name(current_notify)
+                notify_services, usable_notify_service(current_notify)
             ),
             probatio.Required(OWN_VIEW_KEY, default=True): selector.BooleanSelector(
                 selector.BooleanSelectorConfig()
@@ -211,7 +216,7 @@ def parent_form_values(data: Mapping[str, Any]) -> dict[str, object]:
     # the value the dropdown offers; the raw stored value is none of its
     # choices and the field would look unselected while notes still went out.
     values[NOTIFY_SERVICE_KEY] = (
-        notify_service_name(data.get(NOTIFY_SERVICE_KEY)) or NO_TARGET
+        usable_notify_service(data.get(NOTIFY_SERVICE_KEY)) or NO_TARGET
     )
     for key in _SWITCHES:
         values[key] = bool(data.get(key, True))

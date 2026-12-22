@@ -6,6 +6,22 @@ Alle nennenswerten Änderungen an LernTausch. Format nach
 Version stehen in `docs/RELEASE-v<version>.md` und auf der
 [Release-Seite](https://github.com/icem0/lerntausch/releases).
 
+## [1.1.3] - 2026-12-22
+
+### Behoben
+
+- **Der allgemeine Dienst `notify.notify` wird nie mehr angesprochen.**
+  Home Assistant legt mit der Mobile-App den allgemeinen Dienst `notify.notify`
+  an; ohne Ziel schickt er eine Nachricht an **alle** angemeldeten
+  Push-Geräte. LernTausch bot ihn im Notify-Ziel-Auswahlfeld an, nahm ihn als
+  gespeichertes Ziel an und rief ihn dann für Kinder, Eltern und Übungen auf.
+  `notify` gilt jetzt als geteilter/broadcastender Dienst: Er wird nicht mehr
+  angeboten, von Formular und Zielprüfung abgelehnt, bei alten Einträgen als
+  Reparaturhinweis gemeldet und an jeder Zustellungsgrenze verworfen. Ein
+  gespeichertes Alt-Ziel zeigt im Formular „Kein Notify-Ziel“; gesendet wird
+  nur noch an ein ausdrücklich eingetragenes, gerätespezifisches Ziel wie
+  `notify.mobile_app_iphone_x`. Ohne Ziel geht weiterhin nichts hinaus.
+
 ## [1.1.2] - 2026-12-22
 
 ### Behoben

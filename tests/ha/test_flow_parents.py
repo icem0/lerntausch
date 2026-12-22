@@ -121,6 +121,7 @@ def family_entry(
     enrolled_child(hass, entry, ADA)
     hass.services.async_register("notify", "mobile_app_cem", lambda call: None, None)
     hass.services.async_register("notify", "persistent_notification", lambda call: None, None)
+    hass.services.async_register("notify", "notify", lambda call: None, None)
     return hass, entry
 
 
@@ -334,6 +335,30 @@ def test_the_parent_form_refuses_a_shared_service() -> None:
         step["errors"]["base"] == "invalid_notify_target",
         f"and the reason is shown: {step.get('errors')}",
     )
+
+
+def test_the_parent_form_refuses_the_generic_broadcast_service() -> None:
+    """``notify.notify`` reaches every device, so it is no parent target."""
+    for target in ("notify", "notify.notify"):
+        hass, entry = family_entry()
+        step = asyncio.run(
+            parent_flow(hass, entry).async_step_user(
+                {
+                    HA_USER_ID_KEY: CEM.id,
+                    NOTIFY_SERVICE_KEY: target,
+                    OWN_VIEW_KEY: True,
+                }
+            )
+        )
+        expect(step["type"] == "form", f"the form is rejected for {target!r}")
+        expect(
+            step["errors"]["base"] == "invalid_notify_target",
+            f"and the reason is shown for {target!r}: {step.get('errors')}",
+        )
+        expect(
+            subentries_of(entry, PARENT_SUBENTRY_TYPE) == [],
+            f"nothing was configured for {target!r}",
+        )
 
 
 def test_the_parent_form_only_configures_the_subentry() -> None:

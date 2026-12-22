@@ -346,6 +346,23 @@ def test_the_shared_notification_store_is_refused_as_a_target() -> None:
     expect(entry.subentries == {}, "and nothing was enrolled")
 
 
+def test_the_generic_broadcast_service_is_refused_as_a_target() -> None:
+    """``notify.notify`` broadcasts to every device, so it is no child target."""
+    for target in ("notify", "notify.notify"):
+        hass = HomeAssistant()
+        hass.auth.async_add_user(ADA)
+        entry = ConfigEntry("eid", {"title": "Family"})
+        asyncio.run(hass.config_entries.async_add(entry))
+        flow = subentry_flow(hass, entry)
+        step = asyncio.run(flow.async_step_user(child_form(notify_service=target)))
+        expect(step["type"] == "form", f"the form is shown again for {target!r}")
+        expect(
+            step["errors"]["base"] == "invalid_notify_target",
+            f"the generic broadcast service {target!r} is refused",
+        )
+        expect(entry.subentries == {}, f"and nothing was enrolled for {target!r}")
+
+
 def test_a_notify_target_cannot_be_used_by_two_children() -> None:
     """A duplicate target is refused as a form error, never stored for a reload crash."""
     hass, entry, _ = enrolled_entry(notify_service="notify.mobile_app_ada")

@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `1.1.2`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `1.1.3`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,6 +22,17 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
+- v1.1.3: **Der allgemeine Dienst `notify.notify` wird nie mehr benutzt.**
+  Home Assistant registriert mit der Mobile-App einen allgemeinen Dienst
+  `notify.notify`; Home Assistant schickt ihn ohne Ziel an alle angemeldeten
+  Push-Geräte. LernTausch bot diesen Dienst im Formular an und hat ein so
+  gespeichertes Ziel weitergereicht. Jetzt ist `notify` überall gesperrt:
+  nicht im Auswahlfeld, nicht als gespeichertes Ziel, nicht in den
+  Zielprüfungen und nicht in der Zustellung für Kinder, Eltern oder Übungen.
+  Ein solches Alt-Ziel wird als `notify_target_shared_service: notify`
+  gemeldet; die Formulare zeigen dafür „Kein Notify-Ziel". Ohne ein
+  ausdrücklich eingetragenes Geräteziel wie `notify.mobile_app_iphone_x`
+  wird nichts gesendet -- an niemanden.
 - v1.1.2: **Alte Eltern-Subentries bleiben erhalten.** Der in v1.0.2
   entfernte Schalter `notify_enabled` wird beim Lesen eines bestehenden
   `parent`-Subentry ignoriert, statt den ganzen Subentry als unlesbar zu

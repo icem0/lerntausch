@@ -98,7 +98,7 @@
         "invalid_grade": "The class must be between class 1 and class 12.",
         "invalid_school_type": "Please choose one of the offered school types.",
         "invalid_name": "Please enter a name.",
-        "invalid_notify_target": "This notification target is not allowed. Choose a notify service, but not persistent_notification.",
+        "invalid_notify_target": "This notification target is not allowed. Choose a notify service, but neither persistent_notification nor the generic notify.notify service.",
         "already_enrolled": "This child is already enrolled.",
         "notify_target_taken": "This notification target is already used by another child. Each child needs its own target.",
         "parent_account": "The chosen account is a parent account. Please pick the child's own account.",
@@ -155,7 +155,7 @@
         "invalid_account": "This Home Assistant account is not known to the integration.",
         "parent_is_child": "The chosen account belongs to a child of this entry. A child is never a parent - choose the parent's own account, or unlink the child first.",
         "already_configured": "This account already has a parent subentry.",
-        "invalid_notify_target": "This notification target is not allowed. Choose a notify service, but not persistent_notification.",
+        "invalid_notify_target": "This notification target is not allowed. Choose a notify service, but neither persistent_notification nor the generic notify.notify service.",
         "invalid_switch": "Please choose the switch on or off."
       },
       "abort": {

@@ -60,7 +60,7 @@ def expect(condition: object, message: str) -> None:
         raise AssertionError(msg)
 
 
-def with_shared_target(target: str = "notify") -> ConfigEntry:
+def with_shared_target(target: str = "mobile_app_tablet") -> ConfigEntry:
     """Return an entry whose two children both name the same notify target."""
     entry = ConfigEntry("eid", {"title": "Family"})
     entry.domain = DOMAIN
@@ -96,7 +96,7 @@ def test_a_duplicate_notify_target_does_not_break_entry_setup() -> None:
     )
     expect(
         any(
-            issue.startswith("child_notify_target_shared: notify (ada, bo)")
+            issue.startswith("child_notify_target_shared: mobile_app_tablet (ada, bo)")
             for issue in coordinator.repair_issues
         ),
         f"the shared target is reported: {coordinator.repair_issues}",
@@ -127,7 +127,7 @@ def test_a_shared_target_receives_only_the_first_childs_note() -> None:
         """Record one notification the shared target received."""
         delivered.append(call_data)
 
-    hass.services.async_register(NOTIFY_DOMAIN, "notify", deliver)
+    hass.services.async_register(NOTIFY_DOMAIN, "mobile_app_tablet", deliver)
     entry = with_shared_target()
     asyncio.run(hass.config_entries.async_add(entry))
     asyncio.run(async_save_state(hass, STATE))

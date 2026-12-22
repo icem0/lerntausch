@@ -26,7 +26,7 @@ for example screen time or a ChoreOps reward -- and confirm the results with one
 - **Optional [ChoreOps](https://github.com/ccpk1/ChoreOps) link**: a reward the child claims there becomes a learning task.
 - Works with entities (switches, scripts, ...) as rewards, and sends notifications to parents.
 
-> **Status:** v1.1.2. The dashboard has **two cards** -- the card of the
+> **Status:** v1.1.3. The dashboard has **two cards** -- the card of the
 > child (level, points, streak, badges and the open task) and the card of the
 > parent (the open approvals and the state of every child). Setup, options,
 > child/task/rule/parent/reward subentries, per-child entities, the task
