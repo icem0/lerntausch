@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `1.2.1`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `1.3.0`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,6 +22,11 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
+- v1.3.0: **One task picker for exercises.** Filters with the list of matches, "every
+  match" or single ticks (`panel-exercise-pick.ts`); an exercise can be started from
+  ticked tasks or a task set. The assignment alone says who practises; filters from
+  before keep the ticks on the sets where they matter (`legacy_sets`,
+  `exercise_sets_migration.py`).
 - v1.2.1: **Task ids are optional on import.** A note without `id` takes the id of the
   existing task with the same kind, question and subject, else gets a new id derived
   from its content (`logic/task_exchange_ids.py`); the CSV `id` column is optional.

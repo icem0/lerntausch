@@ -162,8 +162,24 @@ export const PANEL_STYLE = `
   .bulk select { min-width: 150px; }
 
   /* The task page: the sets above the table, the picker, the pager. */
-  .task-pick { display: flex; flex-wrap: wrap; align-content: start; max-height: 300px; overflow-y: auto; padding: 10px 12px; border: 1px solid var(--lt-border); border-radius: var(--lt-radius-small); }
-  .task-pick label.check { flex: 0 1 auto; }
+  .set-editor h4 { margin: 6px 0 0; font-size: 0.98rem; }
+  /* The two ways to take tasks: one of them is pressed. */
+  .ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--lt-gap-small); }
+  .ways button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 14px; text-align: left; font-weight: 400; background: var(--lt-surface); color: var(--lt-text); border: 1.5px solid var(--lt-border); }
+  .ways button[aria-pressed="true"] { border-color: var(--lt-primary); box-shadow: inset 0 -3px 0 var(--lt-primary); }
+  /* The tasks to choose from: one line each, what they are on the right. */
+  .pick { border: 1px solid var(--lt-border); border-radius: var(--lt-radius-small); background: var(--lt-surface); overflow: hidden; }
+  .pick-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; padding: 8px 14px; border-bottom: 1px solid var(--lt-border); }
+  .pick-list { max-height: 380px; overflow-y: auto; }
+  .pick-row { display: flex; align-items: center; gap: 4px 12px; margin: 0; padding: 7px 14px; border-top: 1px solid var(--lt-border); }
+  .pick-row:first-child { border-top: none; }
+  label.pick-row { cursor: pointer; }
+  label.pick-row:hover { background: var(--lt-tint); }
+  .pick-row input { flex: none; }
+  .pick-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+  .pick-row .muted { flex: 0 1 auto; text-align: right; }
+  .pick-ok { margin: 0; padding: 8px 12px; border-radius: var(--lt-radius-small); background: rgba(67, 160, 71, 0.14); }
+  .set-editor p.notice { margin: 0; }
   .pager { display: flex; align-items: center; gap: var(--lt-gap); flex-wrap: wrap; margin-top: 12px; }
   .pager .buttons { display: flex; gap: var(--lt-gap-small); align-items: center; }
   .pager button { min-height: 36px; }

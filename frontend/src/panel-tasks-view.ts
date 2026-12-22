@@ -12,6 +12,7 @@ import { emptyTags, renderTags } from "./panel-tags";
 import { schoolTypeLabel } from "./card-school";
 import { taskImage } from "./child-card/child-view";
 import type { PanelTaskRow } from "./panel-model";
+import { setTicksMatter } from "./panel-exercises-model";
 import { orphanIds } from "./panel-sets-model";
 import { emptyGenerate, renderGenerate } from "./panel-generate";
 import { IMAGE_ACCEPT } from "./panel-images";
@@ -265,6 +266,8 @@ function fold(view: PanelViewState, name: string, title: string, body: string): 
 /** The tasks that reach nobody, with the way to them. */
 function orphanNotice(view: PanelViewState): string {
   const { strings, resolution } = view;
+  // With exercises a task needs no set to be practised.
+  if (!setTicksMatter(resolution.exercisePage)) return "";
   const count = orphanIds(resolution.tasks.map((task) => task.id), resolution.taskSets).length;
   if (!count) return "";
   return `<div class="notice small"><span>${escapeHtml(fill(strings.orphanHint, { count }))}</span>

@@ -56,6 +56,22 @@ if TYPE_CHECKING:
 __all__ = ["config_view"]
 
 
+def _exercise_task_ids(child: Child, state: State) -> list[str]:
+    """Return the tasks the exercises assigned to this child may draw."""
+    assigned = {
+        one.exercise_id
+        for one in state.assignments
+        if one.enabled and one.child_id == child.child_id
+    }
+    reached = {
+        task.task_id
+        for exercise in state.exercises
+        if exercise.exercise_id in assigned
+        for task in exercise_candidates(state, exercise, child)
+    }
+    return [task.task_id for task in state.tasks if task.task_id in reached]
+
+
 def _set_task_ids(child: Child, state: State) -> list[str]:
     """Return the tasks of the child's sets, its exceptions left out, any class."""
     reached = {
@@ -132,16 +148,18 @@ def _child_view(
 
     ``set_task_ids`` are the tasks of its sets whatever their class (the
     "34 tasks" of the panel), ``task_ids`` the ones that reach it ("28 fit
-    its class"); ``exceptions`` are the tasks hidden for it alone.
+    its class"). Once the entry has an exercise, both are the tasks of the
+    exercises assigned to the child (v1.3.0); ``exceptions`` are the tasks hidden for it alone.
 
     The **score** of the child (AP87) travels with it: the panel is a page of
     parents, and the level of a child belongs next to its name. It is a number
     and a level -- never an answer.
     """
     level = level_of(child.points)
+    practised = _exercise_task_ids(child, state) if state.exercises else None
     return {
-        "task_ids": list(offered_task_ids(state, child)),
-        "set_task_ids": _set_task_ids(child, state),
+        "task_ids": list(offered_task_ids(state, child)) if practised is None else practised,
+        "set_task_ids": _set_task_ids(child, state) if practised is None else practised,
         "exceptions": list(child.blocked_task_ids),
         "generate_math": child.generate_math,
         "runs": _runs_view(child, state),

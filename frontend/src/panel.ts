@@ -64,7 +64,8 @@ import { isUnauthorized, navigate, readTab, writeTab } from "./panel-nav";
 import { renderSetsBlock } from "./panel-sets";
 import { type RewardContext, RewardEditor } from "./panel-rewards";
 import { type AssignmentContext } from "./panel-assignments";
-import { ExerciseEditor } from "./panel-exercises";
+import { type ExerciseForm, ExerciseEditor, type PickRender, formOfSet, formOfTasks } from "./panel-exercises";
+import { renderPickHead, renderPickList, renderPickSummary } from "./panel-exercise-pick";
 import { ResetEditor } from "./panel-reset";
 import { AssignmentEditor } from "./panel-assignments";
 
@@ -161,7 +162,15 @@ export class LernTauschPanel extends LitElement {
 
   /** The rewards, exercises and assignments pages: a write reads again. */
   private readonly _rewards = new RewardEditor(() => this._rerender(), () => void this._load(true));
-  private readonly _exercises = new ExerciseEditor(() => this._rerender(), () => void this._load(true));
+  private readonly _exercises = new ExerciseEditor(
+    () => this._rerender(),
+    () => void this._load(true),
+    (part) => this._renderPick(part),
+    (exerciseId) => {
+      this._assignments.start(exerciseId);
+      this._showForm("assignments");
+    },
+  );
   private readonly _reset = new ResetEditor(() => this._rerender(), () => void this._load(true));
   private readonly _assignments = new AssignmentEditor(
     () => this._rerender(),
@@ -467,6 +476,35 @@ export class LernTauschPanel extends LitElement {
     });
   }
 
+  /** Render the head and the summary of the task picker, and its list when the tasks change. */
+  private _renderPick(part: PickRender): void {
+    const form = this._exercises.state.form;
+    if (!form) return;
+    const focus = (this.shadowRoot?.activeElement as HTMLElement | null)?.dataset.exercise;
+    this._renderBlock(".pick-head", () => renderPickHead(form, this._view()));
+    if (part === "all") this._renderBlock(".pick-list", () => renderPickList(form, this._view()));
+    this._renderBlock(".pick-sum", () => renderPickSummary(form, this._view()));
+    if (focus !== "all" && focus !== "onlyChosen") return;
+    // The tick that was pressed is a new element now: the keyboard stays on it.
+    void this.updateComplete.then(() =>
+      this.renderRoot.querySelector<HTMLElement>(`[data-exercise="${focus}"]`)?.focus({ preventScroll: true }),
+    );
+  }
+
+  /** Open the exercise form with tasks chosen on the task page. */
+  private _startExercise(patch: Partial<ExerciseForm>): void {
+    this._exercises.start(patch);
+    this._showForm("exercises");
+  }
+
+  /** Show a page with its form in view: the form stands below the list. */
+  private _showForm(tab: PanelTab): void {
+    this._showTab(tab);
+    void this.updateComplete.then(() =>
+      this.renderRoot.querySelector<HTMLElement>(".set-editor")?.scrollIntoView?.({ block: "start" }),
+    );
+  }
+
   /** Store (a picked file) or remove (``null``) the picture of a task, then read again. */
   private async _setImage(taskId: string, file: File | null): Promise<void> {
     const hass = this._hass;
@@ -507,7 +545,9 @@ export class LernTauschPanel extends LitElement {
     } else if (action === "gen-discard") this._generator.discard();
     else if (action?.startsWith("t-") && element) {
       this._tags.action(action, element, this._hass, this._entryId(), this._view().strings);
-    } else if (action?.startsWith("m-") && element) this._manager.action(action, element, this._manageContext());
+    } else if (action === "m-exercise") this._startExercise(formOfTasks(this._manager.state.selected, this._resolution));
+    else if (action === "m-set-exercise") this._startExercise(formOfSet(element?.dataset.set ?? "", this._resolution));
+    else if (action?.startsWith("m-") && element) this._manager.action(action, element, this._manageContext());
     else if (action?.startsWith("r-") && element) this._rewards.action(action, element, this._rewardContext());
     else if (action?.startsWith("x-") && element) this._exercises.action(action, element, this._rewardContext());
     else if (action?.startsWith("v-")) this._reset.action(action, { ...this._rewardContext(), language: this._language() });
@@ -598,7 +638,7 @@ export class LernTauschPanel extends LitElement {
       const typing = target.tagName === "INPUT" && (target as HTMLInputElement).type === "text";
       if (event.type !== (typing ? "input" : "change")) return;
       if (reset) this._reset.input(reset, target, typing);
-      else if (exercise) this._exercises.input(exercise, target, typing);
+      else if (exercise) this._exercises.input(exercise, target, typing, this._rewardContext());
       else if (assignment) this._assignments.input(assignment, target, typing);
       else if (reward) this._rewards.input(reward, target, this._rewardContext());
       return;

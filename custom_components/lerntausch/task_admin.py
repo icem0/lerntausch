@@ -143,6 +143,8 @@ def _forget_in_exercises(
         data = {**dict(exercise.data), TASK_IDS_KEY: kept}
         if not kept and data.get("source") == "tasks":
             data["source"] = "filter"
+            # An empty filter would mean every task: the sets of the child still narrow it.
+            data["legacy_sets"] = True
         writer.write(EXERCISE_SUBENTRY_TYPE, str(exercise.unique_id), data, exercise.title)
         updated.append(str(exercise.unique_id))
     return updated

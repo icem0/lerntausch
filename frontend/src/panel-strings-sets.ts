@@ -10,6 +10,9 @@
 export interface TaskSetStrings {
   taskSets: string;
   taskSetsHint: string;
+  /** v1.3.0: once there is an exercise, a set is only a folder. */
+  taskSetsFolder: string;
+  setDeleteFolder: string;
   noTaskSets: string;
   setName: string;
   setChildren: string;
@@ -88,6 +91,10 @@ export const TASK_SETS_DE: TaskSetStrings = {
     "Ein Kind bekommt genau die Aufgaben der aktiven Sätze, die in seiner Spalte angehakt sind. " +
     "„An Klasse anpassen“ gibt nur Aufgaben passend zur Klasse (±1), sonst alle des Satzes. " +
     "Aufgaben ohne Satz bekommt niemand.",
+  taskSetsFolder:
+    "Ein Satz ist ein Ordner für Aufgaben. Wer übt, legst du unter „Zuteilungen“ fest.",
+  setDeleteFolder:
+    "Aufgabensatz „%name%“ löschen? Die Aufgaben bleiben erhalten. Übungen, die nur diesen Satz nutzen, finden dann keine Aufgaben mehr.",
   noTaskSets:
     "Noch keine Aufgabensätze. Lege einen an und ordne ihm oben Aufgaben zu, oder importiere eine " +
     "Datei mit Deck-Namen.",
@@ -158,6 +165,9 @@ export const TASK_SETS_EN: TaskSetStrings = {
     "A child gets exactly the tasks of the active sets ticked in its column. “Match the class” " +
     "gives only tasks that fit the class (±1), otherwise every task of the set. Tasks in no set go " +
     "to nobody.",
+  taskSetsFolder: "A set is a folder of tasks. Who practises is decided under “Assignments”.",
+  setDeleteFolder:
+    "Delete the task set “%name%”? The tasks stay. Exercises that only use this set find no tasks any more.",
   noTaskSets:
     "No task sets yet. Create one and add tasks to it above, or import a file with a deck name.",
   setName: "Name",

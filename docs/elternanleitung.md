@@ -48,12 +48,15 @@ Zuteilungsformular einfach unter „oder neue Belohnung“ einen Namen eintragen
 Eine Übung bringt deinem Kind gezielt einen Schwerpunkt nahe:
 
 1. **Neue Übung**: Name (z. B. „Mathe-Woche“).
-2. **Aufgaben**: entweder **„Nach Filter“** (Fach, Klasse, Themen, nur aus bestimmten
-   Sätzen, Sprache; leere Felder schränken nicht ein) oder **„Feste Aufgaben“**
-   (ankreuzen oder einen ganzen Satz übernehmen). In Frage kommen nur Aufgaben, die
-   dem Kind über seine Aufgabensätze zugewiesen sind. **„Passende Aufgaben zählen“**
-   zeigt je Kind, wie viele Aufgaben passen.
-3. **Anzahl Aufgaben (X)** pro Runde, z. B. 10.
+2. **Aufgaben finden und übernehmen**: Oben filterst du nach Fach, Klasse, Themen oder
+   Sätzen, darunter stehen sofort die Treffer. **„Alle Treffer“** nimmt sie alle, auch
+   Aufgaben, die später dazukommen. **„Einzeln auswählen“** nimmt nur, was du anhakst;
+   dort gibt es zusätzlich eine Suche. Leere Felder schränken nicht ein.
+   Schneller geht es von der Seite **Aufgaben** aus: Aufgaben anhaken oder einen Satz
+   nehmen und **„Übung daraus erstellen“** drücken.
+3. **Aufgaben pro Runde**, z. B. 10. Der Satz am Ende des Formulars sagt, ob die
+   Aufgaben dafür reichen. **„Speichern und Kind zuteilen“** öffnet danach gleich die
+   Zuteilung.
 4. **Wiederholen**: „Einmal“ (nach dem Bestehen ist Schluss), „Immer wieder“
    (nach dem Bestehen startet sofort die nächste Runde) oder **täglich, wöchentlich,
    monatlich** (einmal pro Zeitraum). Bei „Wöchentlich“ wählst du den Wochentag, an dem
@@ -585,11 +588,22 @@ Aufgabe; das Kind sieht es in seiner Karte über der Frage. „Bild entfernen“
 nimmt es wieder weg. Die Bilder liegen unter `/config/www/lerntausch/` und sind
 wie alles unter `www` ohne Anmeldung abrufbar: nimm keine privaten Fotos.
 
-### Aufgabensätze: wer bekommt welche Aufgaben
+### Aufgabensätze
 
 *Konfigurationsseite → Aufgaben → „Aufgabensätze“*
 
-Seit v0.16.0 gilt eine einzige Regel: **Ein Kind bekommt genau die Aufgaben der
+Ein Aufgabensatz ist ein **Ordner für Aufgaben**. Welches Kind übt, legst du allein
+unter **„Zuteilungen“** fest (seit v1.3.0).
+
+**Übungen von vor v1.3.0** geben beim Update keinem Kind mehr Aufgaben als vorher. Eine
+Übung, bei der die Häkchen der Kinder an den Sätzen noch einen Unterschied machen,
+behält sie und trägt einen Hinweis. Sobald du sie bearbeitest und speicherst, zählt
+auch bei ihr nur noch die Zuteilung.
+
+#### Ohne Übungen: Kinder an den Sätzen anhaken
+
+Solange es noch gar keine Übung gibt (oder eine alte mit Hinweis), zeigt die Tabelle
+der Sätze Häkchen für die Kinder. Dann gilt: **Ein Kind bekommt genau die Aufgaben der
 aktiven Sätze, die bei ihm angehakt sind.** Eine Aufgabe ohne Satz bekommt
 niemand. Beim Update landen alle Aufgaben, die noch in keinem Satz waren, im
 Satz **„Allgemein“** für alle Kinder; es ändert sich also nichts, bis du

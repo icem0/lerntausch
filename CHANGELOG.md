@@ -6,6 +6,23 @@ Alle nennenswerten Änderungen an LernTausch. Format nach
 Version stehen in `docs/RELEASE-v<version>.md` und auf der
 [Release-Seite](https://github.com/icem0/lerntausch/releases).
 
+## [1.3.0] - 2026-12-22
+
+### Neu
+
+- **Aufgaben für Übungen auswählen:** Filter und Trefferliste in einem Formular.
+  „Alle Treffer“ oder „Einzeln auswählen“ mit Suche, dazu ein Satz, der sagt, ob die
+  Aufgaben für eine Runde reichen.
+- **„Übung daraus erstellen“** bei angehakten Aufgaben und bei jedem Aufgabensatz.
+- **„Speichern und Kind zuteilen“** öffnet direkt die Zuteilung.
+
+### Geändert
+
+- **Nur noch die Zuteilung bestimmt, welches Kind übt.** Ein Aufgabensatz ist ein
+  Ordner. Bestehende Übungen geben beim Update keinem Kind mehr Aufgaben: Wo die
+  Häkchen an den Sätzen einen Unterschied machen, gelten sie weiter, bis die Übung
+  neu gespeichert wird.
+
 ## [1.2.1] - 2026-12-22
 
 ### Changed

@@ -42,6 +42,8 @@ export interface ExerciseItem {
   periodWeekday: number;
   periodDay: number;
   periodTime: string;
+  /** A filter from before v1.3.0 that still follows the children ticked on the sets. */
+  legacySets: boolean;
   /** Per child it reaches: how many tasks it could draw now. */
   available: Record<string, number>;
 }
@@ -113,6 +115,7 @@ function item(exercise: PanelExercise): ExerciseItem {
     periodWeekday: count(exercise.period_weekday),
     periodDay: count(exercise.period_day, 1),
     periodTime: text(exercise.period_time) || "00:00",
+    legacySets: exercise.source !== "tasks" && exercise.legacy_sets === true,
     available,
   };
 }
@@ -145,6 +148,14 @@ export function resolveExercisePage(document?: PanelDocument): ExercisePage {
     runs: (Array.isArray(child.runs) ? child.runs : []).map(run),
   }));
   return { items, children };
+}
+
+/**
+ * Whether the children ticked on the task sets still decide anything (v1.3.0):
+ * in an entry without exercises, and for a filter from before v1.3.0.
+ */
+export function setTicksMatter(page: ExercisePage): boolean {
+  return !page.items.length || page.items.some((one) => one.legacySets);
 }
 
 /** Whether an exercise repeats once per period. */

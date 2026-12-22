@@ -32,6 +32,10 @@ export const PANEL_STYLE_MOBILE = `
     .bulk > .muted { flex: 1 1 100%; }
     .pager .buttons { flex: 1 1 100%; justify-content: space-between; }
 
+    .pick-row { flex-wrap: wrap; }
+    .pick-row .pick-text { flex: 1 1 60%; }
+    .pick-row .muted { flex: 1 1 100%; text-align: left; }
+
     /* A row is a card. */
     table, tbody, tr, td { display: block; width: auto; }
     table { font-size: 0.92rem; }

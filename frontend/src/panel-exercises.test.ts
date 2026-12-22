@@ -16,12 +16,14 @@ import {
   exerciseForm,
   exerciseFields,
   CMD_DELETE_EXERCISE,
-  CMD_PREVIEW_EXERCISE,
   CMD_RESET_EXERCISE_RUN,
   CMD_SAVE_EXERCISE,
   ExerciseEditor,
   emptyExercises,
+  formOfSet,
+  formOfTasks,
 } from "./panel-exercises";
+import { pickMatches, renderPickHead, renderPickList, renderPickSummary } from "./panel-exercise-pick";
 import { renderExercisePage } from "./panel-exercises-view";
 import { panelStringsFor } from "./panel-strings";
 import { defaultTaskQuery } from "./panel-tasks";
@@ -112,12 +114,93 @@ describe("the exercises page", () => {
     expect(html).toContain("Anna: verfallen (Note 4)");
   });
 
-  it("offers the tasks of a fixed exercise as ticks that wrap (AP102)", () => {
-    const html = renderExercisePage(view({ form: { ...exerciseForm(), source: "tasks", taskIds: ["t1"] }, busy: false }));
-    const pick = /<div class="task-pick">([\s\S]*?)<\/div>/.exec(html);
-    const box = pick === null ? "" : pick[1];
-    expect(box).toContain('data-exercise="task"');
-    expect(box).not.toContain("<br>");
+  it("lists what matches the filters, and ticks single tasks (v1.3.0)", () => {
+    const filter = { ...exerciseForm(), filterSubject: "math", count: "1" };
+    const all = renderExercisePage(view({ form: filter, busy: false }));
+    expect(all).toContain("1 Treffer");
+    expect(all).toContain("Eins?");
+    expect(all).not.toContain("Zwei?");
+    expect(all).not.toContain('data-exercise="task"');
+    expect(all).toContain("1 Aufgaben passen, 1 pro Runde.");
+    const ticks = { ...filter, source: "tasks" as const, taskIds: ["t2"] };
+    const one = renderExercisePage(view({ form: ticks, busy: false }));
+    expect(one).toContain('data-task="t1"');
+    expect(one).toContain("1 davon liegen außerhalb der Treffer oben.");
+    expect(renderPickList({ ...ticks, onlyChosen: true }, view())).toContain("Zwei?");
+  });
+
+  it("matches like the backend: any topic, any set, no calculation made at runtime", () => {
+    const tasks = resolvePanel({
+      tasks: [
+        { task_id: "a", question: "A", tags: ["bruch"], sets: ["s1"], grade: 5 },
+        { task_id: "b", question: "B", tags: ["tiere"], sets: ["s2"], grade: 6 },
+        { task_id: "math:g3:7-3", question: "7 - 3 = ?", subject: "math" },
+      ],
+    }).tasks;
+    const found = (patch: object) => pickMatches(tasks, { ...exerciseForm(), ...patch }).map((task) => task.id);
+    expect(found({})).toEqual(["a", "b"]);
+    expect(found({ filterTags: ["bruch", "tiere"] })).toEqual(["a", "b"]);
+    expect(found({ filterSetIds: ["s2"] })).toEqual(["b"]);
+    expect(found({ filterGrade: "5" })).toEqual(["a"]);
+    // The search is not stored, so it narrows the ticks only.
+    expect(found({ search: "tiere" })).toEqual(["a", "b"]);
+    expect(found({ search: "tiere", source: "tasks" })).toEqual(["b"]);
+  });
+
+  it("renders only the picker while tasks are ticked and searched", () => {
+    const parts: string[] = [];
+    let renders = 0;
+    const editor = new ExerciseEditor(() => (renders += 1), () => undefined, (part) => parts.push(part));
+    const ctx = { strings: DE, resolution: resolution() };
+    editor.action("x-new", element({}), ctx);
+    editor.action("x-source", element({ source: "tasks" }), ctx);
+    renders = 0;
+    editor.input("task", field({ task: "t1" }, "", true), false, ctx);
+    editor.input("search", field({}, "zwei"), true, ctx);
+    editor.input("all", field({}, "", true), false, ctx);
+    expect(parts).toEqual(["sums", "all", "all"]);
+    expect(renders).toBe(0);
+    expect(editor.state.form?.taskIds).toEqual(["t1", "t2"]);
+    expect(renderPickHead(editor.state.form!, view())).toContain("Alle 1 Treffer anhaken");
+    editor.input("count", field({}, "5"), true, ctx);
+    expect(renderPickSummary(editor.state.form!, view())).toContain("Eine Runde hat dann nur 2 Aufgaben.");
+  });
+
+  it("adds and drops topics and sets", () => {
+    const editor = new ExerciseEditor(() => undefined, () => undefined);
+    const ctx = { strings: DE, resolution: resolution() };
+    editor.action("x-new", element({}), ctx);
+    editor.input("addSet", field({}, "satz-mathe"), false, ctx);
+    editor.input("addTag", field({}, "bruch"), false, ctx);
+    expect(editor.state.form).toMatchObject({ filterSetIds: ["satz-mathe"], filterTags: ["bruch"] });
+    editor.action("x-drop-set", element({ value: "satz-mathe" }), ctx);
+    editor.action("x-drop-tag", element({ value: "bruch" }), ctx);
+    expect(editor.state.form).toMatchObject({ filterSetIds: [], filterTags: [] });
+  });
+
+  it("starts from ticked tasks or a set and goes on to the assignment", async () => {
+    const { hass, messages } = fakeHass({ exercise_id: "uebung-mathe-2" });
+    const assigned: string[] = [];
+    const editor = new ExerciseEditor(() => undefined, () => undefined, undefined, (id) => assigned.push(id));
+    const ctx = { hass, strings: DE, resolution: resolution() };
+    editor.start(formOfTasks(["t2", "gone"], ctx.resolution));
+    expect(editor.state.form).toMatchObject({ source: "tasks", taskIds: ["t2"], count: "1" });
+    editor.start(formOfSet("satz-mathe", ctx.resolution));
+    expect(editor.state.form).toMatchObject({ name: "Mathe", filterSetIds: ["satz-mathe"], count: "2" });
+    expect(renderExercisePage(view(editor.state))).toContain("Speichern und Kind zuteilen");
+    editor.action("x-save-assign", element({}), ctx);
+    await tick();
+    expect(messages[0]).toMatchObject({ source: "filter", filter_set_ids: ["satz-mathe"] });
+    expect(assigned).toEqual(["uebung-mathe-2"]);
+  });
+
+  it("marks a filter that still follows the ticks on the sets", () => {
+    const old = resolvePanel({ exercises: [{ exercise_id: "u", name: "Alt", source: "filter", legacy_sets: true }] });
+    const form = exerciseForm(old.exercisePage.items[0]);
+    const html = renderExercisePage({ ...view({ form, busy: false }), resolution: old });
+    expect(html).toContain("Beachtet noch die Kinder-Häkchen");
+    expect(html).toContain("Nach dem Speichern bekommt jedes zugeteilte Kind alle Treffer unten.");
+    expect(renderExercisePage(view())).not.toContain("Beachtet noch die Kinder-Häkchen");
   });
 
   it("asks for the day and time of a recurring exercise", async () => {
@@ -181,38 +264,32 @@ describe("the exercises page", () => {
     expect(reloaded).toBe(1);
   });
 
-  it("takes the tasks of a set into a fixed exercise and refuses an empty one", async () => {
+  it("saves ticked tasks without the filters that found them, and refuses an empty choice", async () => {
     const { hass, messages } = fakeHass();
     const editor = new ExerciseEditor(() => undefined, () => undefined);
     const ctx = { hass, strings: DE, resolution: resolution() };
     editor.action("x-new", element({}), ctx);
     editor.input("name", field({}, "Fest"), true);
-    editor.input("source", field({}, "tasks"), false);
+    editor.action("x-source", element({ source: "tasks" }), ctx);
+    editor.input("filterSubject", field({}, "math"), false);
     editor.action("x-save", element({}), ctx);
     expect(editor.state.error).toBe(DE.exNeedTasks);
-    editor.input("set", field({}, "satz-mathe"), false);
-    editor.action("x-take-set", element({}), ctx);
-    editor.input("task", field({ task: "t2" }, "", false), false);
+    editor.input("all", field({}, "", true), false, ctx);
     expect(editor.state.form?.taskIds).toEqual(["t1"]);
     editor.action("x-save", element({}), ctx);
     await tick();
-    expect(messages[0]).toMatchObject({ type: CMD_SAVE_EXERCISE, source: "tasks", task_ids: ["t1"] });
+    expect(messages[0]).toMatchObject({ type: CMD_SAVE_EXERCISE, source: "tasks", task_ids: ["t1"], filter_subject: "" });
   });
 
-  it("edits, previews, resets and deletes", async () => {
+  it("edits, resets and deletes", async () => {
     const { hass, messages } = fakeHass({ count: 10, children: { anna: 12, ben: 4 } });
     const editor = new ExerciseEditor(() => undefined, () => undefined);
     const ctx = { hass, strings: DE, resolution: resolution() };
     editor.action("x-edit", element({ exerciseId: "uebung-mathe" }), ctx);
     expect(editor.state.form).toMatchObject({ id: "uebung-mathe", name: "Mathe-Woche", count: "10" });
-    editor.action("x-preview", element({}), ctx);
-    await tick();
-    expect(messages[0]).toMatchObject({ type: CMD_PREVIEW_EXERCISE, filter_subject: "math" });
-    expect(messages[0]).not.toHaveProperty("name");
-    expect(renderExercisePage(view(editor.state))).toContain("Ben: 4 passende Aufgaben");
     editor.action("x-reset", element({ exerciseId: "uebung-mathe", child: "anna" }), ctx);
     expect(renderExercisePage(view(editor.state))).toContain("Übung für Anna wirklich neu starten?");
-    expect(messages).toHaveLength(1);
+    expect(messages).toHaveLength(0);
     editor.action("x-reset-yes", element({ exerciseId: "uebung-mathe", child: "anna" }), ctx);
     await tick();
     expect(editor.state.confirmReset).toBeUndefined();
@@ -220,7 +297,7 @@ describe("the exercises page", () => {
     expect(renderExercisePage(view(editor.state))).toContain("Übung „Mathe-Woche“ löschen?");
     editor.action("x-delete-yes", element({ exerciseId: "uebung-mathe" }), ctx);
     await tick();
-    expect(messages.slice(1)).toEqual([
+    expect(messages).toEqual([
       { type: CMD_RESET_EXERCISE_RUN, exercise_id: "uebung-mathe", child_id: "anna" },
       { type: CMD_DELETE_EXERCISE, exercise_id: "uebung-mathe" },
     ]);

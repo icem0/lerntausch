@@ -8,9 +8,15 @@ Filter ganz. Rein und ohne Home Assistant.
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from custom_components.lerntausch.logic import Child, State, Task, TaskKind, TaskSet
 from custom_components.lerntausch.logic.exercise_candidates import candidates_for
-from custom_components.lerntausch.logic.exercises import Exercise
+from custom_components.lerntausch.logic.exercises import (
+    Exercise,
+    exercise_from_subentry,
+    reconcile_exercises,
+)
 
 
 def expect(condition: object, message: str) -> None:
@@ -154,3 +160,29 @@ def test_a_fixed_list_ignores_the_filter() -> None:
     exercise = Exercise(exercise_id="uebung", name="Uebung", count=3, source="tasks",
                         task_ids=("t1", "t2"), filter_subject="german")
     expect(_ids(candidates_for(state, exercise, _child())) == ("t1", "t2"), "feste Liste gewinnt")
+
+
+def test_the_ticks_on_the_sets_do_not_decide() -> None:
+    """Nur die Zuteilung sagt, wer übt: Haken, Schalter und Klasse der Sätze zählen nicht."""
+    state = _state(
+        _task("t1", grade=3), _task("t2", grade=9), _task("t3"),
+        task_sets=(TaskSet(set_id="satz-a", name="A", child_ids=("ben",), task_ids=("t1", "t2")),),
+    )
+    exercise = Exercise(exercise_id="uebung", name="Uebung", count=1)
+    expect(_ids(candidates_for(state, exercise, _child())) == ("t1", "t2", "t3"), "alle Treffer")
+    legacy = replace(exercise, legacy_sets=True)
+    expect(candidates_for(state, legacy, _child()) == [], "die alte Regel fragt die Sätze")
+    hidden = replace(_child(), blocked_task_ids=("t1",))
+    expect(_ids(candidates_for(state, exercise, hidden)) == ("t2", "t3"), "Ausnahmen bleiben")
+
+
+def test_stored_data_of_before_keeps_the_old_rule() -> None:
+    """Ohne den Schlüssel gilt für eine Filter-Übung die alte Regel, für feste Aufgaben nie."""
+    old = {"name": "Alt", "source": "filter"}
+    expect(exercise_from_subentry("u", old).legacy_sets, "alte Regel")
+    new = exercise_from_subentry("u", {**old, "legacy_sets": False})
+    expect(not new.legacy_sets, "neue Regel")
+    fixed = exercise_from_subentry("u", {"name": "Fest", "source": "tasks", "task_ids": ["t1"]})
+    expect(not fixed.legacy_sets, "feste Liste")
+    (left,), _notes = reconcile_exercises([fixed], set())
+    expect(left.source == "filter" and left.legacy_sets, "leer: nicht plötzlich alle Aufgaben")

@@ -471,8 +471,13 @@ assignment, a child is only offered tasks of its open run.
 | `lerntausch/save_assignment` | `assignment_id` (none: new), `exercise_id`, `child_id`, `reward` (a new name creates the reward), `pass_grade` (1..6), `start_date`/`end_date` (`YYYY-MM-DD`, empty: open), `enabled`, `config_entry_id` | `assignment_id` and the stored fields |
 | `lerntausch/delete_assignment` | `assignment_id`, `config_entry_id` | `assignment_id` |
 
-Candidates are the tasks assigned to the child through its task sets (minus its
-exceptions) that match the filter, or the fixed `task_ids`. The tasks are drawn
+Candidates are the tasks that match the filter, or the fixed `task_ids`, minus the
+child's exceptions. Since v1.3.0 the assignment alone says who practises; the
+children ticked on a task set only count in an entry without exercises and for an
+exercise with `legacy_sets: true` (read-only in `get_config`): a filter stored
+before v1.3.0 whose tasks would change for an assigned child. Saving `source`,
+`task_ids` or a `filter_*` field ends it. Once there is an exercise, `task_ids` and
+`set_task_ids` of a child are the tasks its assigned exercises may draw. The tasks are drawn
 **live**: the next one is picked at random from the pool when the child needs
 it. Only the first try of a task counts; an expired task without an attempt is
 not counted and comes again. A run ends when all `count` tasks are answered; it

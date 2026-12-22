@@ -106,6 +106,7 @@ export interface PanelExercise {
   period_weekday?: number;
   period_day?: number;
   period_time?: string;
+  legacy_sets?: boolean;
   available?: Record<string, number>;
 }
 

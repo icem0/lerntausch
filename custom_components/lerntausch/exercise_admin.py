@@ -46,6 +46,12 @@ EXERCISE_FIELDS = (
 )
 
 
+#: The fields that say which tasks: saving one of them ends the rule of before v1.3.0.
+_PICK_FIELDS = frozenset(
+    key for key in EXERCISE_FIELDS if key in ("source", "task_ids") or key.startswith("filter_")
+)
+
+
 def _refuse(text: str) -> ServiceValidationError:
     return ServiceValidationError(f"exercise: {text}")
 
@@ -84,6 +90,8 @@ async def save_exercise(
             raise _refuse(msg)
         current = stored
     merged = {**current, **{key: fields[key] for key in EXERCISE_FIELDS if key in fields}}
+    if not exercise_id or _PICK_FIELDS & fields.keys():
+        merged["legacy_sets"] = False
     try:
         data = normalise_exercise_data(merged)
     except ValueError as err:
@@ -145,6 +153,7 @@ def preview_exercise(
     """Count, per child, how many tasks the exercise could draw right now."""
     data = {key: fields[key] for key in EXERCISE_FIELDS if key in fields}
     data.setdefault("name", "Vorschau")
+    data["legacy_sets"] = False
     try:
         exercise = exercise_from_subentry("preview", data)
     except ValueError as err:
