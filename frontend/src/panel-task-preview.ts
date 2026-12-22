@@ -1,43 +1,56 @@
 /**
  * The preview of one task in the task table: how the child card shows it.
  *
- * The parent picks a row and sees the task as the child sees it on the
- * dashboard: the picture, the question, the solution hint, the answer field,
- * and the tip button when the task has a tip. The title belongs to the parent
- * only, so it sits above the card and never inside it. Nothing is saved; the
- * preview reads the task as it is stored.
- *
- * Choice tasks show the answer field here: the panel does not carry the
- * options of a task, only the child card does.
+ * It opens right below the row of the task: the picture, the question, the
+ * solution hint, the options of a choice task (or the answer field) and the
+ * tip button when the task has a tip. The words on the buttons are the ones of
+ * the child card. What belongs to the parent only -- the title, the id, the
+ * tip -- stands beside the card and never inside it. Nothing is saved.
  */
 
 import { escapeHtml } from "./card-model";
 import { taskImage } from "./child-card/child-view";
 import type { PanelTaskRow } from "./panel-model";
 import type { PanelStrings } from "./panel-strings";
+import { textFor } from "./ui/i18n";
 
-/** The preview block of the task the parent picked. */
-export function renderTaskPreview(task: PanelTaskRow, strings: PanelStrings): string {
+/** The options of a choice task, lettered as on the child card -- or the answer field. */
+function answerArea(task: PanelTaskRow, answer: string, submit: string): string {
+  if (task.options.length) {
+    const options = task.options
+      .map(
+        (option, index) =>
+          `<div class="preview-option"><span class="key">${String.fromCharCode(65 + index)}</span><span>${escapeHtml(option)}</span></div>`,
+      )
+      .join("");
+    return `<div class="preview-options">${options}</div>`;
+  }
+  return `<div class="preview-answer">
+          <input disabled aria-label="${escapeHtml(answer)}" placeholder="${escapeHtml(answer)}">
+          <button disabled>${escapeHtml(submit)}</button>
+        </div>`;
+}
+
+/** The preview block of one task; ``details`` is the parent's part beside the card. */
+export function renderTaskPreview(
+  task: PanelTaskRow,
+  strings: PanelStrings,
+  language?: string,
+  details = "",
+): string {
   const image = taskImage(task.image);
-  const title = task.title
-    ? `<div class="preview-parent-title">${escapeHtml(strings.title)}: ${escapeHtml(task.title)}</div>`
-    : "";
+  const card = textFor(language).strings;
   return `<section class="task-preview" aria-label="${escapeHtml(strings.preview)}">
-      <div class="preview-head">
-        <span class="muted small">${escapeHtml(strings.preview)}</span>
-        <button class="plain small" data-action="task-preview-close">${escapeHtml(strings.previewClose)}</button>
-      </div>
       <p class="muted small">${escapeHtml(strings.previewHint)}</p>
-      ${title}
+      <div class="preview-body">
       <div class="preview-card">
         ${image ? `<img class="preview-image" src="${escapeHtml(image)}" alt="">` : ""}
-        <div class="preview-question">${escapeHtml(task.question || task.title || task.id)}</div>
+        <div class="preview-question">${escapeHtml(task.question || task.id)}</div>
         ${task.solutionHint ? `<div class="preview-solution">${escapeHtml(task.solutionHint)}</div>` : ""}
-        <div class="preview-answer">
-          <input disabled aria-label="${escapeHtml(strings.previewAnswer)}" placeholder="${escapeHtml(strings.previewAnswer)}">
-          <button disabled>${escapeHtml(strings.preview)}</button>
-        </div>
-        ${task.tip ? `<button class="preview-tip" disabled>💡 ${escapeHtml(strings.tip)}</button>` : ""}
+        ${answerArea(task, card.answer, card.submit)}
+        ${task.tip ? `<button class="preview-tip" disabled>💡 ${escapeHtml(card.giveTip)}</button>` : ""}
+      </div>
+      ${details}
       </div>
     </section>`;
 }

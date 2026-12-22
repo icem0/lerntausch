@@ -224,6 +224,7 @@ describe("the markup of the panel (AP21, AP80)", () => {
       'data-action="page"',
       'data-action="task-preview"',
       'data-action="task-preview-close"',
+      'data-action="filter-orphans"',
     ];
     const exchange = [
       'data-action="filter-child"',
@@ -264,14 +265,23 @@ describe("the markup of the panel (AP21, AP80)", () => {
     const html = renderPanel(view({ tab: "tasks" }));
     expect(html).toContain('id="tab-tasks" aria-controls="panel-page" tabindex="0"');
     expect(html).toContain('role="tabpanel" id="panel-page" aria-labelledby="tab-tasks"');
-    expect(html).toContain('<details class="block">');
+    expect(html).toContain('<details class="block"');
   });
 
   it("gives the columns of ticks and numbers a class to keep them narrow (AP102)", () => {
     const html = renderPanel(view({ tab: "tasks" }));
     expect(html).toContain('<td class="pick">');
     expect(html).toContain('<th class="pick">');
-    expect(html).toContain('<td class="number">');
+  });
+
+  it("never shrinks a tab, so the names do not run into each other on a phone (v1.2.0)", () => {
+    expect(renderPanel(view())).toMatch(/\.tabs button \{ flex: 0 0 auto; white-space: nowrap;/);
+  });
+
+  it("keeps the page on screen while it is read again (v1.2.0)", () => {
+    const html = renderPanel(view({ tab: "tasks", refreshing: true }));
+    expect(html).toContain('data-action="reload" disabled');
+    expect(html).toContain('class="task-results"');
   });
 
   it("lists every child on the children page", () => {

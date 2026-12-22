@@ -222,6 +222,7 @@ const cardStyles = css`
       gap: 12px;
       width: 100%;
       text-align: left;
+      overflow-wrap: anywhere;
       background: var(--lt-surface);
       color: var(--lt-text);
       border: 1px solid var(--lt-border);
@@ -242,7 +243,17 @@ const cardStyles = css`
 
     .answer {
       display: flex;
+      flex-wrap: wrap;
       gap: 10px;
+    }
+
+    /* On a very narrow card the button goes below the field instead of squeezing it. */
+    .answer input {
+      flex: 1 1 140px;
+    }
+
+    .answer button {
+      flex: 0 1 auto;
     }
 
     .task-meta {

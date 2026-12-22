@@ -1,6 +1,6 @@
 /*! LernTausch dashboard module -- built from frontend/src by tsup.
- * Version 1.1.3: the integration registers it as
- * /lerntausch/frontend/lerntausch-cards.js?v=1.1.3, and that query is the
+ * Version 1.2.0: the integration registers it as
+ * /lerntausch/frontend/lerntausch-cards.js?v=1.2.0, and that query is the
  * cache handle, since the file is served with long-lived cache headers. */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -25,7 +25,7 @@ var __spreadProps = (a3, b3) => __defProps(a3, __getOwnPropDescs(b3));
 // src/card-model.ts
 var CARD_TYPE = "lerntausch-cards";
 var DOMAIN = "lerntausch";
-var MODULE_VERSION = "1.1.3";
+var MODULE_VERSION = "1.2.0";
 function escapeHtml(value) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
@@ -1894,6 +1894,7 @@ var cardStyles = i`
       gap: 12px;
       width: 100%;
       text-align: left;
+      overflow-wrap: anywhere;
       background: var(--lt-surface);
       color: var(--lt-text);
       border: 1px solid var(--lt-border);
@@ -1914,7 +1915,17 @@ var cardStyles = i`
 
     .answer {
       display: flex;
+      flex-wrap: wrap;
       gap: 10px;
+    }
+
+    /* On a very narrow card the button goes below the field instead of squeezing it. */
+    .answer input {
+      flex: 1 1 140px;
+    }
+
+    .answer button {
+      flex: 0 1 auto;
     }
 
     .task-meta {
@@ -4277,6 +4288,76 @@ function renderAll(view, state, name) {
     </section>`;
 }
 
+// src/panel-style-mobile.ts
+var PANEL_STYLE_MOBILE = `
+  @media (max-width: 720px) {
+    .panel { padding: 10px; gap: var(--lt-gap-small); }
+    h1 { font-size: 1.2rem; }
+    .block { padding: 12px; }
+    .tabpanel { display: flex; flex-direction: column; gap: var(--lt-gap-small); min-width: 0; }
+    .tabs { margin: 0 -10px; padding: 0 10px; scrollbar-width: none; }
+    .tabs::-webkit-scrollbar { display: none; }
+
+    /* Two fields side by side, a tick on a line of its own. */
+    .toolbar { gap: 10px; }
+    .toolbar label { flex: 1 1 calc(50% - 10px); min-width: 130px; }
+    .toolbar label.check { flex: 1 1 100%; }
+    .toolbar input[type="date"], .toolbar input[type="number"], .toolbar input[inputmode="numeric"] { width: 100%; }
+    .tiles { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+    input[type="file"] { width: 100%; min-width: 0; }
+
+    /* The buttons share the row and wrap; a long name wraps inside its button. */
+    button { max-width: 100%; overflow-wrap: anywhere; }
+    .exchange-row > button, .confirm button, .bulk > button { flex: 1 1 auto; }
+    .exchange-row > button.plain { border-color: var(--lt-border); }
+    .confirm .buttons { flex: 1 1 100%; flex-wrap: wrap; }
+    .bulk > select { flex: 1 1 100%; }
+    .bulk > .muted { flex: 1 1 100%; }
+    .pager .buttons { flex: 1 1 100%; justify-content: space-between; }
+
+    /* A row is a card. */
+    table, tbody, tr, td { display: block; width: auto; }
+    table { font-size: 0.92rem; }
+    thead { display: none; }
+    tbody { display: flex; flex-direction: column; gap: 10px; }
+    tbody tr { border: 1px solid var(--lt-border); border-radius: var(--lt-radius-small); padding: 8px 12px; overflow: hidden; }
+    tbody tr td, tbody tr:nth-of-type(even) td, tbody tr:hover td { background: transparent; }
+    td, tr:last-child td { border-bottom: none; padding: 5px 0; overflow-wrap: anywhere; }
+    td:first-child { font-size: 1rem; }
+    td:empty { display: none; }
+    td[data-label]:not(:first-child)::before { content: attr(data-label); display: block; color: var(--lt-text-muted); font-size: 0.78rem; }
+    td.pick, td.number, td.center { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: auto; text-align: left; }
+    td.pick[data-label]:not(:first-child)::before, td.number[data-label]:not(:first-child)::before, td.center[data-label]:not(:first-child)::before { font-size: 0.88rem; }
+    td.actions { display: flex; flex-wrap: wrap; gap: 8px; white-space: normal; }
+    .tag-actions button, td.actions button { flex: 1 1 auto; }
+    td.actions button + button { margin-left: 0; }
+    td.actions::before { display: none !important; }
+
+    /* The list of the tasks: the tick beside the question. */
+    table.tasks tbody tr { display: grid; grid-template-columns: 38px minmax(0, 1fr); }
+    table.tasks tbody td { grid-column: 2; }
+    table.tasks tbody td[data-label]::before { display: none; }
+    table.tasks tbody td.pick { grid-column: 1; grid-row: 1; align-items: flex-start; }
+    table.tasks tbody td.actions, table.tasks tbody td[colspan] { grid-column: 1 / -1; }
+    table.tasks tbody tr.group { display: block; border: none; padding: 6px 0 0; }
+    table.tasks tbody tr.group td { background: transparent; padding: 0; }
+    tbody tr.preview-row { border-color: var(--lt-primary); }
+    tbody tr.preview-row td, tbody tr.preview-row:hover td { border-left: none; padding: 4px 0; }
+  }
+
+  /* A screen that is touched: the tick and the buttons get their full size
+     back, so a finger does not aim at a 20px box. 16px in a field keeps the
+     iPhone from zooming into the page when the field is tapped. */
+  @media (pointer: coarse) {
+    input[type="checkbox"] { width: 26px; min-width: 26px; height: 26px; min-height: 26px; }
+    label.check, label.check.small { min-height: var(--lt-touch); }
+    td button, button.small, .pager button, .tabs button, .head button[data-action="reload"] { min-height: var(--lt-touch); }
+    input:not([type="checkbox"]), select, textarea { min-height: var(--lt-touch); font-size: 16px; }
+    .toolbar input:not([type="checkbox"]), .toolbar select { font-size: 16px; }
+    details summary { min-height: var(--lt-touch); }
+  }
+`;
+
 // src/panel-style.ts
 var PANEL_STYLE = `
   :host {
@@ -4319,7 +4400,8 @@ var PANEL_STYLE = `
   h3 { font-size: 1.02rem; font-weight: 600; margin: 0 0 6px; }
   .hint { color: var(--lt-text-muted); font-size: 0.92rem; margin: 0; }
   /* The way to the destructive reset page is kept quiet, but visible as a warning. */
-  .hint button[data-tab="reset"] { color: var(--lt-error); margin-left: 8px; }
+  .head-links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+  .head-links button[data-tab="reset"] { color: var(--lt-error); }
   .small { font-size: 0.8rem; }
   .muted { color: var(--lt-text-muted); }
   .count { color: var(--lt-text-muted); font-weight: 500; margin-left: 8px; font-variant-numeric: tabular-nums; }
@@ -4353,6 +4435,7 @@ var PANEL_STYLE = `
   td.pick, th.pick { width: 40px; min-width: 40px; text-align: center; }
   td.number, th.number { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
   td.actions { white-space: nowrap; }
+  td.actions button + button { margin-left: 6px; }
   .thumb { display: block; max-width: 64px; max-height: 48px; border-radius: 4px; }
 
   /* The buttons: one shape, a quiet secondary, a loud destructive. */
@@ -4361,6 +4444,9 @@ var PANEL_STYLE = `
   button:active:not(:disabled) { transform: scale(0.97); }
   button:focus-visible { outline: 2px solid var(--lt-accent); outline-offset: 2px; }
   button.plain { background: transparent; border-color: transparent; color: var(--lt-primary); }
+  /* A small plain button keeps an outline: without one a row of them reads as running text. */
+  button.plain.small { border-color: var(--lt-border); background: var(--lt-surface); }
+  button.plain.small[data-action$="delete"] { color: var(--lt-error); }
   button.plain:hover:not(:disabled) { background: var(--lt-tint); color: var(--lt-text); }
   button.danger { background: var(--lt-error); border-color: var(--lt-error); color: var(--lt-on-primary); }
   button.danger:hover:not(:disabled) { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.26); }
@@ -4387,7 +4473,11 @@ var PANEL_STYLE = `
   input:not([type="checkbox"]), select, textarea { min-height: var(--lt-field); padding: 6px 10px; border-radius: var(--lt-radius-small); border: 1px solid var(--lt-border); background: var(--lt-surface); color: var(--lt-text); font: inherit; font-size: 0.92rem; }
   input:not([type="checkbox"]):focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--lt-accent); outline-offset: 1px; }
   input[type="file"] { min-height: 30px; min-width: 150px; }
-  details summary { cursor: pointer; font-weight: 600; }
+  details summary { cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 10px; list-style: none; }
+  details summary::-webkit-details-marker { display: none; }
+  /* A fold shows that it opens: an arrow that turns. */
+  details summary::before { content: ""; flex: none; width: 7px; height: 7px; margin: 0 3px; border: solid var(--lt-text-muted); border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform 120ms ease; }
+  details[open] > summary::before { transform: rotate(45deg); }
 
   /* The toolbar: the label above its field, every field of the same height,
      a number as narrow as it is -- so the fields line up and the row can be
@@ -4428,8 +4518,31 @@ var PANEL_STYLE = `
   .preview-image { max-width: 100%; border-radius: 8px; }
   .preview-question { font-size: 1.2em; font-weight: 600; }
   .preview-solution { color: var(--secondary-text-color, #666); font-style: italic; }
-  .preview-answer { display: flex; gap: 8px; }
-  .preview-answer input { flex: 1; min-width: 0; }
+  .preview-answer { display: flex; flex-wrap: wrap; gap: 8px; }
+  .preview-answer input { flex: 1 1 140px; min-width: 0; }
+  .preview-options { display: flex; flex-direction: column; gap: 8px; }
+  .preview-option { display: flex; align-items: center; gap: 12px; min-height: var(--lt-touch); padding: 6px 12px; border: 1px solid var(--lt-border); border-radius: var(--lt-radius-small); background: var(--lt-surface); overflow-wrap: anywhere; }
+  .preview-option .key { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--lt-primary); color: var(--lt-on-primary); font-weight: 700; font-size: 0.85rem; }
+  .preview-body { display: flex; flex-wrap: wrap; gap: var(--lt-gap); align-items: flex-start; }
+  .preview-body .preview-card { flex: 1 1 280px; background: var(--lt-surface-alt); }
+  .preview-parent { flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+  .preview-parent dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 0; overflow-wrap: anywhere; }
+  .preview-parent dt { color: var(--lt-text-muted); }
+  .preview-parent dd { margin: 0; }
+  tbody tr.preview-row td, tbody tr.preview-row:hover td { background: var(--lt-surface); border-left: 3px solid var(--lt-primary); padding: 12px 14px; }
+
+  /* The list of the tasks: what the task is, in one readable cell. */
+  .task-title { font-weight: 600; overflow-wrap: anywhere; }
+  .task-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin-top: 2px; color: var(--lt-text-muted); font-size: 0.82rem; }
+  .task-line { display: flex; gap: 10px; align-items: flex-start; }
+  .task-line .thumb { flex: none; }
+  .task-preview p { margin: 0; }
+  .hint + .scroll, .scroll + .exchange-row { margin-top: 10px; }
+  a.settings { margin-left: -8px; }
+  .notice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 10px 0 0; padding: 8px 12px; border-radius: var(--lt-radius-small); background: rgba(255, 167, 38, 0.14); }
+  .tag-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  details.filters { margin: 10px 0; }
+  details.filters .toolbar { margin-top: 10px; }
   .preview-tip { align-self: flex-start; }
 
   /* The form that is being filled in: the card says "you are editing this". */
@@ -4457,7 +4570,8 @@ var PANEL_STYLE = `
   /* The pages: the tab bar is the address of the page the parent is on. */
   .tabs { display: flex; flex-wrap: nowrap; gap: 2px 4px; align-items: center; border-bottom: 1px solid var(--lt-border); overflow-x: auto; scrollbar-width: thin; }
   .tabpanel:focus-visible { outline: 2px solid var(--lt-accent); outline-offset: 4px; border-radius: var(--lt-radius-small); }
-  .tabs button { min-height: 40px; padding: 6px 14px; background: transparent; border: none; border-bottom: 3px solid transparent; border-radius: var(--lt-radius-small) var(--lt-radius-small) 0 0; color: var(--lt-text-muted); font-weight: 500; }
+  /* A tab never shrinks: the bar scrolls. A shrunk tab let its name run into the next one. */
+  .tabs button { flex: 0 0 auto; white-space: nowrap; min-height: 40px; padding: 6px 14px; background: transparent; border: none; border-bottom: 3px solid transparent; border-radius: var(--lt-radius-small) var(--lt-radius-small) 0 0; color: var(--lt-text-muted); font-weight: 500; }
   .tabs button:hover { color: var(--lt-text); background: var(--lt-tint); }
   .tabs button[aria-selected="true"] { color: var(--lt-primary); border-bottom-color: var(--lt-primary); font-weight: 700; }
   .tabs button .count { font-size: 0.8rem; }
@@ -4490,25 +4604,7 @@ var PANEL_STYLE = `
     #rw-children.mark { animation: none; }
   }
 
-  /* A narrow screen: fewer pixels of padding, the same rhythm. */
-  @media (max-width: 720px) {
-    .panel { padding: 10px; gap: var(--lt-gap-small); }
-    h1 { font-size: 1.2rem; }
-    table { font-size: 0.85rem; }
-    th, td { padding: 6px 8px; }
-    .toolbar { gap: 8px 10px; }
-    .toolbar label { min-width: 130px; flex: 1 1 150px; }
-    .tiles { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
-    .block { padding: 12px 14px; }
-  }
-
-  /* A screen that is touched: the tick and the buttons get their full size
-     back, so a finger does not aim at a 20px box. */
-  @media (pointer: coarse) {
-    input[type="checkbox"] { width: 26px; min-width: 26px; height: 26px; min-height: 26px; }
-    td button, button.small { min-height: var(--lt-touch); }
-    .tabs button { min-height: var(--lt-touch); }
-  }
+  ${PANEL_STYLE_MOBILE}
 `;
 
 // src/panel-exchange.ts
@@ -4684,7 +4780,7 @@ function row(item3, state, strings) {
       <button class="plain small" data-action="t-cancel">${escapeHtml(strings.setCancel)}</button></div>`;
   }
   return `<tr><td><span class="chip">${tag}</span></td><td class="number">${item3.count}</td>
-    <td>${buttons}${form}</td></tr>`;
+    <td><div class="tag-actions">${buttons}</div>${form}</td></tr>`;
 }
 function renderTags(state, tasks, strings) {
   const counts2 = tagCounts(tasks);
@@ -4741,6 +4837,33 @@ var TagManager = class {
     this.render();
   }
 };
+
+// src/panel-sets-model.ts
+function ids(value) {
+  if (!Array.isArray(value)) return [];
+  return value.map((item3) => typeof item3 === "string" ? item3.trim() : "").filter((item3) => item3 !== "");
+}
+function taskSetRow(set) {
+  const id = typeof set.set_id === "string" ? set.set_id.trim() : "";
+  const name = typeof set.name === "string" ? set.name.trim() : "";
+  const childIds = ids(set.child_ids);
+  return {
+    id,
+    name: name || id,
+    enabled: set.enabled !== false,
+    allChildren: typeof set.all_children === "boolean" ? set.all_children : !childIds.length,
+    matchGrade: set.match_grade !== false,
+    childIds,
+    taskIds: ids(set.task_ids)
+  };
+}
+function setReaches(set, childId) {
+  return set.enabled && (set.allChildren || set.childIds.includes(childId));
+}
+function orphanIds(taskIds, sets) {
+  const members = new Set(sets.reduce((all, set) => all.concat(set.taskIds), []));
+  return taskIds.filter((id) => !members.has(id));
+}
 
 // src/panel-generate.ts
 var CMD_GENERATE_TASKS = "lerntausch/generate_tasks";
@@ -5347,33 +5470,6 @@ var TaskManager = class {
   }
 };
 
-// src/panel-sets-model.ts
-function ids(value) {
-  if (!Array.isArray(value)) return [];
-  return value.map((item3) => typeof item3 === "string" ? item3.trim() : "").filter((item3) => item3 !== "");
-}
-function taskSetRow(set) {
-  const id = typeof set.set_id === "string" ? set.set_id.trim() : "";
-  const name = typeof set.name === "string" ? set.name.trim() : "";
-  const childIds = ids(set.child_ids);
-  return {
-    id,
-    name: name || id,
-    enabled: set.enabled !== false,
-    allChildren: typeof set.all_children === "boolean" ? set.all_children : !childIds.length,
-    matchGrade: set.match_grade !== false,
-    childIds,
-    taskIds: ids(set.task_ids)
-  };
-}
-function setReaches(set, childId) {
-  return set.enabled && (set.allChildren || set.childIds.includes(childId));
-}
-function orphanIds(taskIds, sets) {
-  const members = new Set(sets.reduce((all, set) => all.concat(set.taskIds), []));
-  return taskIds.filter((id) => !members.has(id));
-}
-
 // src/panel-sets.ts
 function button(action, label, extra = "", disabled = false) {
   const cls = extra.includes('class="danger"') ? "" : ' class="plain small"';
@@ -5493,7 +5589,7 @@ function renderSetsBlock(view) {
   const state = (_a6 = view.manage) != null ? _a6 : emptyManage();
   const sets = resolution.taskSets;
   const heads = resolution.children.map(
-    (child) => `<th class="center">${escapeHtml(child.name)}<br><span class="muted small">${child.setTaskIds.length}/${child.taskIds.length}</span></th>`
+    (child) => `<th class="center" data-label="${escapeHtml(child.name)}">${escapeHtml(child.name)}<br><span class="muted small">${child.setTaskIds.length}/${child.taskIds.length}</span></th>`
   ).join("");
   const orphans = orphanIds(
     resolution.tasks.map((task) => task.id),
@@ -5514,8 +5610,7 @@ function renderSetsBlock(view) {
     state.target,
     strings.importTargetNone
   )}</select></label></div>` : "";
-  return `<h2>${escapeHtml(strings.taskSets)}</h2>
-    <p class="hint">${escapeHtml(strings.taskSetsHint)}</p>
+  return `<p class="hint">${escapeHtml(strings.taskSetsHint)}</p>
     ${status4(state, "sets")}${table}
     ${state.editor ? editor4(view, state) : `<div class="exchange-row"><button data-action="m-set-new">${escapeHtml(strings.setNew)}</button></div>`}
     ${target2}
@@ -5589,25 +5684,32 @@ function renderSetChips(view, task) {
 }
 
 // src/panel-task-preview.ts
-function renderTaskPreview(task, strings) {
+function answerArea(task, answer, submit) {
+  if (task.options.length) {
+    const options2 = task.options.map(
+      (option3, index) => `<div class="preview-option"><span class="key">${String.fromCharCode(65 + index)}</span><span>${escapeHtml(option3)}</span></div>`
+    ).join("");
+    return `<div class="preview-options">${options2}</div>`;
+  }
+  return `<div class="preview-answer">
+          <input disabled aria-label="${escapeHtml(answer)}" placeholder="${escapeHtml(answer)}">
+          <button disabled>${escapeHtml(submit)}</button>
+        </div>`;
+}
+function renderTaskPreview(task, strings, language2, details = "") {
   const image = taskImage(task.image);
-  const title = task.title ? `<div class="preview-parent-title">${escapeHtml(strings.title)}: ${escapeHtml(task.title)}</div>` : "";
+  const card = textFor(language2).strings;
   return `<section class="task-preview" aria-label="${escapeHtml(strings.preview)}">
-      <div class="preview-head">
-        <span class="muted small">${escapeHtml(strings.preview)}</span>
-        <button class="plain small" data-action="task-preview-close">${escapeHtml(strings.previewClose)}</button>
-      </div>
       <p class="muted small">${escapeHtml(strings.previewHint)}</p>
-      ${title}
+      <div class="preview-body">
       <div class="preview-card">
         ${image ? `<img class="preview-image" src="${escapeHtml(image)}" alt="">` : ""}
-        <div class="preview-question">${escapeHtml(task.question || task.title || task.id)}</div>
+        <div class="preview-question">${escapeHtml(task.question || task.id)}</div>
         ${task.solutionHint ? `<div class="preview-solution">${escapeHtml(task.solutionHint)}</div>` : ""}
-        <div class="preview-answer">
-          <input disabled aria-label="${escapeHtml(strings.previewAnswer)}" placeholder="${escapeHtml(strings.previewAnswer)}">
-          <button disabled>${escapeHtml(strings.preview)}</button>
-        </div>
-        ${task.tip ? `<button class="preview-tip" disabled>\u{1F4A1} ${escapeHtml(strings.tip)}</button>` : ""}
+        ${answerArea(task, card.answer, card.submit)}
+        ${task.tip ? `<button class="preview-tip" disabled>\u{1F4A1} ${escapeHtml(card.giveTip)}</button>` : ""}
+      </div>
+      ${details}
       </div>
     </section>`;
 }
@@ -5640,20 +5742,33 @@ function renderTaskToolbar(view, options2) {
   const sizes = PAGE_SIZES.map(
     (size) => option2(String(size), `${size} ${strings.perPage}`, String(query.pageSize))
   ).join("");
-  return `<div class="toolbar" role="search">
-      <label>${escapeHtml(strings.search)}<input type="search" data-filter="search"
-        value="${escapeHtml(query.search)}" placeholder="${escapeHtml(strings.searchPlaceholder)}"></label>
-      ${select("subject", strings.subject, subjects)}
-      ${select("grade", strings.grade, grades)}
-      ${select("kind", strings.kind, kinds)}
-      ${options2.topics.length ? select("topic", strings.topics, topics) : ""}
-      ${options2.langs.length ? select("lang", strings.language, langs) : ""}
-      ${view.resolution.taskSets.length ? select("set", strings.setColumn, sets) : ""}
-      ${view.resolution.children.length ? select("child", strings.childFilter, children) : ""}
-      ${select("group", strings.groupBy, group)}
-      ${select("pageSize", strings.perPage, sizes)}
+  const extra = [query.kind, query.topic, query.lang, query.child].some((value) => value !== ALL) || isOpen(view, "filters");
+  return `<div role="search">
+      <div class="toolbar">
+        <label>${escapeHtml(strings.search)}<input type="search" data-filter="search"
+          value="${escapeHtml(query.search)}" placeholder="${escapeHtml(strings.searchPlaceholder)}"></label>
+        ${select("subject", strings.subject, subjects)}
+        ${select("grade", strings.grade, grades)}
+        ${view.resolution.taskSets.length ? select("set", strings.setColumn, sets) : ""}
+      </div>
+      <details class="filters" data-fold="filters"${extra ? " open" : ""}>
+        <summary>${escapeHtml(strings.moreFilters)}</summary>
+        <div class="toolbar">
+          ${select("kind", strings.kind, kinds)}
+          ${options2.topics.length ? select("topic", strings.topics, topics) : ""}
+          ${options2.langs.length ? select("lang", strings.language, langs) : ""}
+          ${view.resolution.children.length ? select("child", strings.childFilter, children) : ""}
+          ${select("group", strings.groupBy, group)}
+          ${select("pageSize", strings.perPage, sizes)}
+        </div>
+      </details>
     </div>`;
 }
+function isOpen(view, fold2) {
+  var _a6;
+  return ((_a6 = view.open) == null ? void 0 : _a6.has(fold2)) === true;
+}
+var COLUMNS = 4;
 function groupHeading(group, grouping, view) {
   if (grouping === "none") return "";
   const { strings } = view;
@@ -5665,7 +5780,7 @@ function groupHeading(group, grouping, view) {
   } else {
     label = kindLabel(group.key, strings);
   }
-  return `<tr class="group"><td colspan="9">${escapeHtml(label)}<span class="count">${group.total}</span></td></tr>`;
+  return `<tr class="group"><td colspan="${COLUMNS}">${escapeHtml(label)}<span class="count">${group.total}</span></td></tr>`;
 }
 function renderTaskResults(view) {
   const { strings } = view;
@@ -5680,37 +5795,16 @@ function renderTaskResults(view) {
   }
   const rows = page.groups.map(
     (group) => groupHeading(group, view.taskQuery.group, view) + group.rows.map(
-      (task) => `<tr>
-        <td class="pick">${renderRowCheckbox(view, task)}</td>
-        <td>${escapeHtml(task.title || task.question || task.id)}${task.title ? `<div class="muted small">${escapeHtml(task.question)}</div>` : ""}<div class="muted small">${escapeHtml(task.id)}${task.lang ? ` \xB7 ${escapeHtml(languageLabel(task.lang, view.language))}` : ""}${task.schoolType ? ` \xB7 ${escapeHtml(schoolTypeLabel(task.schoolType, view.language))}` : ""}</div>${task.solutionHint ? `<div class="muted small">${escapeHtml(strings.solutionHint)}: ${escapeHtml(task.solutionHint)}</div>` : ""}${task.tip ? `<div class="muted small">${escapeHtml(strings.tip)}: ${escapeHtml(task.tip)}</div>` : ""}</td>
-        <td class="number">${task.grade === void 0 ? "" : escapeHtml(String(task.grade))}</td>
-        <td>${escapeHtml(task.subject ? subjectLabel2(task.subject, view.language, view.labels) : strings.none)}
-          ${task.tags.map((tag) => `<span class="chip">${escapeHtml(topicLabel(tag, view.labels))}</span>`).join("")}</td>
-        <td>${escapeHtml(kindLabel(task.kind, strings))}</td>
-        <td>${task.privileges.length ? task.privileges.map((name) => `<span class="chip">${escapeHtml(name)}</span>`).join("") : `<span class="muted">${escapeHtml(strings.notUsed)}</span>`}</td>
-        <td>${renderSetChips(view, task)}</td>
-        <td>${imageCell(task.id, task.image, strings)}</td>
-        <td><button class="plain small" data-action="task-preview" data-task="${escapeHtml(task.id)}">${escapeHtml(strings.preview)}</button>
-          <button class="plain small" data-action="m-delete" data-task="${escapeHtml(task.id)}"
-          aria-label="${escapeHtml(`${strings.delete}: ${task.question || task.id}`)}">${escapeHtml(strings.delete)}</button></td>
-      </tr>`
+      (task) => taskRow(task, view)
     ).join("")
   ).join("");
-  const imageError = view.imageError ? `<pre class="error" role="alert">${escapeHtml(view.imageError)}</pre>` : "";
-  const previewed = view.preview ? tasks.find((task) => task.id === view.preview) : void 0;
-  const preview = previewed ? renderTaskPreview(previewed, strings) : "";
-  return `${imageError}${preview}<div class="pager"><span class="muted">${escapeHtml(summary)}</span>${reset}</div>
+  return `<div class="pager"><span class="muted">${escapeHtml(summary)}</span>${reset}</div>
     ${renderSelectionBar(view, page)}
-    <div class="scroll"><table>
+    <div class="scroll"><table class="tasks">
       <thead><tr>
         <th class="pick">${renderPageCheckbox(view, page)}</th>
         <th>${escapeHtml(strings.question)}</th>
-        <th class="number">${escapeHtml(strings.grade)}</th>
-        <th>${escapeHtml(strings.subject)} / ${escapeHtml(strings.topics)}</th>
-        <th>${escapeHtml(strings.kind)}</th>
-        <th>${escapeHtml(strings.usedBy)}</th>
         <th>${escapeHtml(strings.setColumn)}</th>
-        <th>${escapeHtml(strings.image)}</th>
         <th></th>
       </tr></thead>
       <tbody>${rows}</tbody>
@@ -5724,47 +5818,104 @@ function renderTaskResults(view) {
       </span>
     </div>`;
 }
-function imageCell(taskId, image, strings) {
-  const id = escapeHtml(taskId);
-  const upload = `<label class="file small">${escapeHtml(strings.imageAdd)}
+function taskRow(task, view) {
+  const { strings } = view;
+  const id = escapeHtml(task.id);
+  const name = task.title || task.question || task.id;
+  const open = view.preview === task.id;
+  const image = taskImage(task.image);
+  const facts = [
+    task.subject ? subjectLabel2(task.subject, view.language, view.labels) : strings.noSubject,
+    task.grade === void 0 ? "" : fill(strings.gradeN, { grade: task.grade }),
+    kindLabel(task.kind, strings),
+    task.lang ? languageLabel(task.lang, view.language) : "",
+    task.schoolType ? schoolTypeLabel(task.schoolType, view.language) : ""
+  ].filter((fact) => fact);
+  const tags = task.tags.map((tag) => `<span class="chip">${escapeHtml(topicLabel(tag, view.labels))}</span>`).join("");
+  const sets = renderSetChips(view, task) || `<span class="muted small">${escapeHtml(strings.noSet)}</span>`;
+  const row2 = `<tr>
+      <td class="pick">${renderRowCheckbox(view, task)}</td>
+      <td><div class="task-line">${image ? `<img class="thumb" src="${escapeHtml(image)}" alt="" loading="lazy">` : ""}<div>
+        <div class="task-title">${escapeHtml(name)}</div>
+        ${task.title ? `<div class="small">${escapeHtml(task.question)}</div>` : ""}
+        <div class="task-meta"><span>${escapeHtml(facts.join(" \xB7 "))}</span><span>${tags}</span></div>
+      </div></div></td>
+      <td>${sets}</td>
+      <td class="actions"><button class="plain small" data-action="task-preview" data-task="${id}" aria-expanded="${open}"
+          aria-label="${escapeHtml(`${strings.preview}: ${name}`)}">${escapeHtml(open ? strings.previewClose : strings.preview)}</button><button class="plain small" data-action="m-delete" data-task="${id}"
+          aria-label="${escapeHtml(`${strings.delete}: ${name}`)}">${escapeHtml(strings.delete)}</button></td>
+    </tr>`;
+  if (!open) return row2;
+  return `${row2}<tr class="preview-row"><td colspan="${COLUMNS}">${renderTaskPreview(
+    task,
+    strings,
+    view.language,
+    parentDetails(task, view)
+  )}</td></tr>`;
+}
+function parentDetails(task, view) {
+  const { strings } = view;
+  const facts = [
+    [strings.title, task.title],
+    [strings.solutionHint, task.solutionHint],
+    [strings.tip, task.tip],
+    [strings.usedBy, task.privileges.join(", ")],
+    [strings.taskId, task.id]
+  ];
+  const lines = facts.filter(([, value]) => value).map(([label, value]) => `<dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd>`).join("");
+  const error = view.imageError ? `<pre class="error" role="alert">${escapeHtml(view.imageError)}</pre>` : "";
+  return `<div class="preview-parent small"><strong>${escapeHtml(strings.taskDetails)}</strong>
+      <dl>${lines}</dl>${imageControl(task, strings)}${error}</div>`;
+}
+function imageControl(task, strings) {
+  const id = escapeHtml(task.id);
+  if (task.image) {
+    return `<div><button class="plain small" data-action="image-remove" data-task="${id}">${escapeHtml(strings.imageRemove)}</button></div>`;
+  }
+  return `<label class="file small">${escapeHtml(strings.imageAdd)}
     <input type="file" accept="${IMAGE_ACCEPT}" data-image="${id}"></label>`;
-  if (!image) return upload;
-  return `<img class="thumb" src="${escapeHtml(image)}" alt="" loading="lazy"
-      style="max-width:64px;max-height:48px;border-radius:4px;display:block">
-    <button class="plain small" data-action="image-remove" data-task="${id}">${escapeHtml(strings.imageRemove)}</button>`;
+}
+function fold(view, name, title, body) {
+  return `<details class="block" data-fold="${name}"${isOpen(view, name) ? " open" : ""}>
+      <summary>${escapeHtml(title)}</summary>
+      ${body}
+    </details>`;
+}
+function orphanNotice(view) {
+  const { strings, resolution } = view;
+  const count3 = orphanIds(resolution.tasks.map((task) => task.id), resolution.taskSets).length;
+  if (!count3) return "";
+  return `<div class="notice small"><span>${escapeHtml(fill(strings.orphanHint, { count: count3 }))}</span>
+      <button class="plain small" data-action="filter-orphans">${escapeHtml(strings.showTasks)}</button></div>`;
 }
 function renderTaskPage(view) {
   var _a6, _b2, _c, _d;
   const { strings } = view;
   const toolbar = view.resolution.tasks.length ? renderTaskToolbar(view, taskOptions(view.resolution.tasks)) : "";
-  return `<section class="block task-sets">${renderSetsBlock(view)}</section>
-    <section class="block">
+  const sets = view.resolution.taskSets.length;
+  return `<section class="block">
       <h2>${escapeHtml(strings.tasks)}</h2>
       ${toolbar}
+      ${orphanNotice(view)}
       <div class="task-results">${renderTaskResults(view)}</div>
     </section>
-    <details class="block">
-      <summary>${escapeHtml(strings.generate)}</summary>
-      <div class="task-generate">${renderGenerate(
+    ${fold(view, "sets", `${strings.taskSets} (${sets})`, `<div class="task-sets">${renderSetsBlock(view)}</div>`)}
+    ${fold(view, "generate", strings.generate, `<div class="task-generate">${renderGenerate(
     (_a6 = view.generate) != null ? _a6 : emptyGenerate(),
     strings,
     (_b2 = view.aiEntities) != null ? _b2 : [],
     view.language,
     view.labels
-  )}</div>
-    </details>
-    <details class="block">
-      <summary>${escapeHtml(strings.tagsManage)}</summary>
-      <div class="task-tags">${renderTags(
+  )}</div>`)}
+    ${fold(view, "tags", strings.tagsManage, `<div class="task-tags">${renderTags(
     (_c = view.tags) != null ? _c : emptyTags(),
     view.resolution.tasks,
     strings
-  )}</div>
-    </details>
-    <details class="block">
-      <summary>${escapeHtml(strings.exchange)}</summary>
-      <div class="task-exchange">${renderExchange((_d = view.exchange) != null ? _d : emptyExchange(), strings)}</div>
-    </details>`;
+  )}</div>`)}
+    ${fold(view, "exchange", strings.exchange, `<div class="task-exchange">${renderExchange(
+    (_d = view.exchange) != null ? _d : emptyExchange(),
+    strings
+  )}</div>`)}`;
 }
 
 // src/panel-view.ts
@@ -5792,11 +5943,12 @@ function renderPanel(view) {
     <div class="panel">
       <div class="head">
         <h1>${escapeHtml(strings.heading)} <span class="muted small">v${escapeHtml(MODULE_VERSION)}</span></h1>
-        <button data-action="reload">${escapeHtml(strings.reload)}</button>
+        <button data-action="reload"${view.refreshing ? " disabled" : ""}>${escapeHtml(view.refreshing ? strings.loading : strings.reload)}</button>
       </div>
-      <p class="hint">${escapeHtml(strings.hint)}
+      <p class="hint">${escapeHtml(strings.hint)}</p>
+      <div class="head-links">
         <a class="settings" href="${SETTINGS_PATH}" data-action="settings">${escapeHtml(strings.openSettings)}</a>
-        <button class="plain small" data-action="tab" data-tab="reset">${escapeHtml(strings.resetLink)}</button></p>
+        <button class="plain small" data-action="tab" data-tab="reset">${escapeHtml(strings.resetLink)}</button></div>
       ${error}${loading}${body}
     </div>`;
 }
@@ -6490,7 +6642,7 @@ function childRow2(child) {
     dayStreak: optionalNumber(child.day_streak)
   };
 }
-function taskRow(task, privileges) {
+function taskRow2(task, privileges) {
   var _a6;
   const id = text5(task.task_id);
   return {
@@ -6507,6 +6659,7 @@ function taskRow(task, privileges) {
     image: text5(task.image),
     solutionHint: text5(task.solution_hint),
     tip: text5(task.tip),
+    options: list(task.options).map((one) => String(one)),
     privileges: (_a6 = privileges.get(id)) != null ? _a6 : [],
     sets: ids(task.sets)
   };
@@ -6590,7 +6743,7 @@ function resolvePanel(document2) {
     // not a parent's document: the panel says so instead of showing nothing.
     isParent: document2 !== void 0 && document2 !== null,
     children: children.map(childRow2),
-    tasks: tasks.map((task) => taskRow(task, privileges)),
+    tasks: tasks.map((task) => taskRow2(task, privileges)),
     taskSets: list(document2 == null ? void 0 : document2.task_sets).map(taskSetRow),
     rules: rules.map((rule) => ruleRow(rule, questions)),
     rewards: list(document2 == null ? void 0 : document2.rewards).map(rewardRow),
@@ -7006,7 +7159,7 @@ var ASSIGNMENT_STRING_NAMES = Object.keys(ASSIGNMENTS_EN).reduce(
 var TASK_SETS_DE = {
   taskSets: "Aufgabens\xE4tze",
   taskSetsHint: "Ein Kind bekommt genau die Aufgaben der aktiven S\xE4tze, die in seiner Spalte angehakt sind. \u201EAn Klasse anpassen\u201C gibt nur Aufgaben passend zur Klasse (\xB11), sonst alle des Satzes. Aufgaben ohne Satz bekommt niemand.",
-  noTaskSets: "Noch keine Aufgabens\xE4tze. Lege einen an und ordne ihm unten Aufgaben zu, oder importiere eine Datei mit Deck-Namen.",
+  noTaskSets: "Noch keine Aufgabens\xE4tze. Lege einen an und ordne ihm oben Aufgaben zu, oder importiere eine Datei mit Deck-Namen.",
   setName: "Name",
   setChildren: "Kinder",
   setAllChildren: "alle Kinder",
@@ -7027,7 +7180,7 @@ var TASK_SETS_DE = {
   childFilter: "F\xFCr Kind",
   allChildren: "Alle Kinder",
   whoGets: "Was \xFCbt jedes Kind",
-  whoGetsHint: "Die S\xE4tze aus der Tabelle, abz\xFCglich der Aufgaben, die du f\xFCr ein Kind ausgeblendet hast (Aufgaben unten anhaken, \u201EF\xFCr Kind ausblenden\u201C).",
+  whoGetsHint: "Die S\xE4tze aus der Tabelle, abz\xFCglich der Aufgaben, die du f\xFCr ein Kind ausgeblendet hast (Aufgaben oben anhaken, \u201EF\xFCr Kind ausblenden\u201C).",
   childOffered: "%count% Aufgaben",
   childNone: "keine passenden Aufgaben",
   showTasks: "Zeigen",
@@ -7067,7 +7220,7 @@ var TASK_SETS_DE = {
 var TASK_SETS_EN = {
   taskSets: "Task sets",
   taskSetsHint: "A child gets exactly the tasks of the active sets ticked in its column. \u201CMatch the class\u201D gives only tasks that fit the class (\xB11), otherwise every task of the set. Tasks in no set go to nobody.",
-  noTaskSets: "No task sets yet. Create one and add tasks to it below, or import a file with a deck name.",
+  noTaskSets: "No task sets yet. Create one and add tasks to it above, or import a file with a deck name.",
   setName: "Name",
   setChildren: "Children",
   setAllChildren: "all children",
@@ -7088,7 +7241,7 @@ var TASK_SETS_EN = {
   childFilter: "For child",
   allChildren: "All children",
   whoGets: "What each child practises",
-  whoGetsHint: "The sets of the table, minus the tasks you hid for a child (tick tasks below, \u201CHide for child\u201D).",
+  whoGetsHint: "The sets of the table, minus the tasks you hid for a child (tick tasks above, \u201CHide for child\u201D).",
   childOffered: "%count% tasks",
   childNone: "no fitting tasks",
   showTasks: "Show",
@@ -7154,6 +7307,9 @@ var TASK_TOOLS_DE = {
   previewHint: "So sieht das Kind die Aufgabe auf der Kinderkarte. Nichts wird gespeichert.",
   previewAnswer: "Antwort des Kindes",
   previewClose: "Schlie\xDFen",
+  taskDetails: "Nur f\xFCr Eltern",
+  taskId: "Kennung",
+  moreFilters: "Weitere Filter und Ansicht",
   tagInvalid: "Ein Tag besteht aus Buchstaben, Ziffern und _ . - (ohne Leerzeichen, h\xF6chstens 40 Zeichen).",
   tagDeleteConfirm: "Tag \u201E%tag%\u201C von %count% Aufgaben entfernen?",
   tagRenamed: "Tag \u201E%tag%\u201C hei\xDFt jetzt \u201E%target%\u201C.",
@@ -7203,6 +7359,9 @@ var TASK_TOOLS_EN = {
   previewHint: "This is how the child sees the task on the child card. Nothing is saved.",
   previewAnswer: "The child's answer",
   previewClose: "Close",
+  taskDetails: "For parents only",
+  taskId: "Id",
+  moreFilters: "More filters and view",
   tagInvalid: "A tag has letters, digits and _ . - only (no spaces, at most 40 characters).",
   tagDeleteConfirm: 'Remove the tag "%tag%" from %count% tasks?',
   tagRenamed: 'The tag "%tag%" is now "%target%".',
@@ -7606,6 +7765,31 @@ function panelStringsFor(language2, overrides) {
   return strings;
 }
 
+// src/panel-dom.ts
+function labelCells(root) {
+  root.querySelectorAll("table").forEach((table) => {
+    const names2 = Array.from(table.querySelectorAll("thead th")).map(
+      (head) => {
+        var _a6, _b2;
+        return ((_b2 = (_a6 = head.dataset.label) != null ? _a6 : head.textContent) != null ? _b2 : "").replace(/\s+/g, " ").trim();
+      }
+    );
+    table.querySelectorAll("tbody tr").forEach((row2) => {
+      const cells = Array.from(row2.children);
+      if (cells.some((cell) => cell.hasAttribute("colspan"))) return;
+      cells.forEach((cell, index) => {
+        if (names2[index]) cell.setAttribute("data-label", names2[index]);
+      });
+    });
+  });
+}
+function revealTab(root) {
+  const bar = root.querySelector(".tabs");
+  const tab = bar == null ? void 0 : bar.querySelector('[aria-selected="true"]');
+  if (!bar || !tab) return;
+  bar.scrollLeft = tab.offsetLeft - bar.offsetLeft - (bar.clientWidth - tab.offsetWidth) / 2;
+}
+
 // src/panel.ts
 var GET_CONFIG = "lerntausch/get_config";
 var READ_TIMEOUT_MS = 1e4;
@@ -7641,6 +7825,8 @@ var LernTauschPanel = class extends i4 {
     this._tab = readTab();
     /** The search and filters of the task page. */
     this._taskQuery = defaultTaskQuery();
+    /** The folded blocks (``data-fold``) the parent opened. */
+    this._open = /* @__PURE__ */ new Set();
     /** The task exchange (AP81): an import that wrote reads the configuration again. */
     this._exchange = new TaskExchange(
       () => this._renderExchange(),
@@ -7691,6 +7877,19 @@ var LernTauschPanel = class extends i4 {
     root.addEventListener("input", (event) => this._onInput(event));
     root.addEventListener("change", (event) => this._onInput(event));
     root.addEventListener("keydown", (event) => this._onKeyDown(event));
+    root.addEventListener("toggle", (event) => {
+      var _a6;
+      const fold2 = event.target;
+      const name = (_a6 = fold2.dataset) == null ? void 0 : _a6.fold;
+      if (!name) return;
+      if (fold2.open) this._open.add(name);
+      else this._open.delete(name);
+    }, true);
+  }
+  /** The names of the columns and the tab in view: both need the finished DOM. */
+  updated() {
+    labelCells(this.renderRoot);
+    revealTab(this.renderRoot);
   }
   /**
    * The panel was attached (again).
@@ -7828,7 +8027,10 @@ var LernTauschPanel = class extends i4 {
     return {
       strings: panelStringsFor(this._language(), this._strings.overrides),
       resolution: this._resolution,
-      loading: this._pending || this._waiting,
+      // A page that is on screen stays there while it is read again.
+      loading: (this._pending || this._waiting) && !this._loaded,
+      refreshing: this._pending && this._loaded,
+      open: this._open,
       error: this._error,
       noRights: this._noRights,
       language: this._language(),
@@ -7898,6 +8100,17 @@ var LernTauschPanel = class extends i4 {
         return;
       }
       container.innerHTML = renderTaskResults(this._view());
+      labelCells(container);
+    });
+  }
+  /** Open or close the preview of a task; the focus stays on the button of its row. */
+  _showPreview(taskId, focus) {
+    this._previewTask = taskId;
+    this._renderResults();
+    void this.updateComplete.then(() => {
+      var _a6;
+      const buttons = this.renderRoot.querySelectorAll('[data-action="task-preview"]');
+      (_a6 = Array.from(buttons).find((one) => one.dataset.task === focus)) == null ? void 0 : _a6.focus({ preventScroll: true });
     });
   }
   /** Render the exchange block only, so the pasted text keeps its caret. */
@@ -7911,6 +8124,7 @@ var LernTauschPanel = class extends i4 {
       const container = (_a6 = this.shadowRoot) == null ? void 0 : _a6.querySelector(selector);
       if (container) {
         container.innerHTML = markup();
+        labelCells(container);
         return;
       }
       this._render();
@@ -7962,11 +8176,13 @@ var LernTauschPanel = class extends i4 {
       this._taskQuery = __spreadProps(__spreadValues({}, this._taskQuery), { child: (_a6 = element == null ? void 0 : element.dataset.child) != null ? _a6 : "", page: 1 });
       this._render();
     } else if (action === "task-preview") {
-      this._previewTask = (element == null ? void 0 : element.dataset.task) || void 0;
-      this._renderResults();
+      const id = element == null ? void 0 : element.dataset.task;
+      this._showPreview(id && id !== this._previewTask ? id : void 0, id);
     } else if (action === "task-preview-close") {
-      this._previewTask = void 0;
-      this._renderResults();
+      this._showPreview(void 0, this._previewTask);
+    } else if (action === "filter-orphans") {
+      this._taskQuery = __spreadProps(__spreadValues({}, defaultTaskQuery()), { group: this._taskQuery.group, set: NONE });
+      this._render();
     } else if (action === "image-remove") void this._setImage((_b2 = element == null ? void 0 : element.dataset.task) != null ? _b2 : "", null);
     else if (action === "tab" && isPanelTab(element == null ? void 0 : element.dataset.tab)) this._showTab(element.dataset.tab);
     else if (action === "page") {

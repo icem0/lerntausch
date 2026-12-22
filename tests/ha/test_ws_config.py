@@ -29,6 +29,8 @@ from custom_components.lerntausch.logic import (
     RewardAction,
     Rule,
     State,
+    Task,
+    TaskKind,
     generate_math_task,
 )
 from custom_components.lerntausch.services import register_services
@@ -39,6 +41,7 @@ from custom_components.lerntausch.websocket_api import (
     register_commands,
     set_approvers,
 )
+from custom_components.lerntausch.ws_config_view import config_view
 from custom_components.lerntausch.ws_payload_filter import PermissionsRequired
 
 TASK = generate_math_task(3, seed=17)
@@ -246,3 +249,17 @@ def test_a_child_is_refused() -> None:
         expect("requires the parent" in str(err), "the refusal names the role")
         return
     raise AssertionError("a child must not read the configuration")
+
+
+def test_a_choice_task_travels_with_its_options_but_not_the_right_one() -> None:
+    """The preview of the panel shows what the child chooses from (v1.2.0)."""
+    task = Task(
+        task_id="fluss",
+        kind=TaskKind.MC,
+        payload={"question": "Welcher Fluss?", "options": ["Rhein", "Elbe"], "correct": 1},
+    )
+    record = config_view(State(tasks=(task,)))["tasks"][0]
+    expect(record["options"] == ["Rhein", "Elbe"], "the options travel")
+    expect("correct" not in record, "the right answer does not")
+    plain = config_view(STATE)["tasks"][0]
+    expect(plain["options"] == [], "a calculation has no options")

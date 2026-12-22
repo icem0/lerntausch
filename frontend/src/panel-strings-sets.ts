@@ -89,7 +89,7 @@ export const TASK_SETS_DE: TaskSetStrings = {
     "„An Klasse anpassen“ gibt nur Aufgaben passend zur Klasse (±1), sonst alle des Satzes. " +
     "Aufgaben ohne Satz bekommt niemand.",
   noTaskSets:
-    "Noch keine Aufgabensätze. Lege einen an und ordne ihm unten Aufgaben zu, oder importiere eine " +
+    "Noch keine Aufgabensätze. Lege einen an und ordne ihm oben Aufgaben zu, oder importiere eine " +
     "Datei mit Deck-Namen.",
   setName: "Name",
   setChildren: "Kinder",
@@ -114,7 +114,7 @@ export const TASK_SETS_DE: TaskSetStrings = {
   whoGets: "Was übt jedes Kind",
   whoGetsHint:
     "Die Sätze aus der Tabelle, abzüglich der Aufgaben, die du für ein Kind ausgeblendet hast " +
-    "(Aufgaben unten anhaken, „Für Kind ausblenden“).",
+    "(Aufgaben oben anhaken, „Für Kind ausblenden“).",
   childOffered: "%count% Aufgaben",
   childNone: "keine passenden Aufgaben",
   showTasks: "Zeigen",
@@ -159,7 +159,7 @@ export const TASK_SETS_EN: TaskSetStrings = {
     "gives only tasks that fit the class (±1), otherwise every task of the set. Tasks in no set go " +
     "to nobody.",
   noTaskSets:
-    "No task sets yet. Create one and add tasks to it below, or import a file with a deck name.",
+    "No task sets yet. Create one and add tasks to it above, or import a file with a deck name.",
   setName: "Name",
   setChildren: "Children",
   setAllChildren: "all children",
@@ -182,7 +182,7 @@ export const TASK_SETS_EN: TaskSetStrings = {
   allChildren: "All children",
   whoGets: "What each child practises",
   whoGetsHint:
-    "The sets of the table, minus the tasks you hid for a child (tick tasks below, “Hide for " +
+    "The sets of the table, minus the tasks you hid for a child (tick tasks above, “Hide for " +
     "child”).",
   childOffered: "%count% tasks",
   childNone: "no fitting tasks",
