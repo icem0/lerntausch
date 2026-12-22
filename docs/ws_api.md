@@ -492,6 +492,10 @@ whose period or the assignment's dates ran out gets the status `expired`
 (neither passed nor failed). The last 30 finished runs per child and exercise
 are kept.
 
+**Pausing (v1.3.1):** an exercise with `enabled: false` starts no run for anybody,
+like an assignment with `enabled: false` does for its child; an open run gets the
+status `expired`. Switched on again, a new run starts.
+
 **The subject grade (v0.20.0):** the grade of a child in a subject is the
 average of the last finished runs in it. The entry option `grade_window` says
 how many runs count (default 10; an empty field means all runs). A child

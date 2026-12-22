@@ -102,7 +102,7 @@ def due_assignment(
         exercise = next(
             (one for one in state.exercises if one.exercise_id == assignment.exercise_id), None
         )
-        if exercise is None:
+        if exercise is None or not exercise.enabled:
             continue
         start = period_start(exercise, now)
         runs = [
@@ -323,10 +323,13 @@ def sync_runs(state: State, now: str) -> State:
         assignment = assignment_of(state, run)
         if exercise is None or child is None:
             continue
-        if assignment is None or not assignment.enabled or run_expired(
-            exercise, assignment, run.started_at, now
+        if (
+            not exercise.enabled
+            or assignment is None
+            or not assignment.enabled
+            or run_expired(exercise, assignment, run.started_at, now)
         ):
-            # Its assignment is gone/disabled, or its period or window ran out.
+            # The exercise or its assignment is paused or gone, or its period or window ran out.
             result_state = _put(result_state, run, replace(run, status=EXPIRED, finished_at=now))
             continue
         updated, settled_child = _settle(_count(state, run), exercise, assignment, child, now)

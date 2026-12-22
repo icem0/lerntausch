@@ -6,6 +6,14 @@ Alle nennenswerten Änderungen an LernTausch. Format nach
 Version stehen in `docs/RELEASE-v<version>.md` und auf der
 [Release-Seite](https://github.com/icem0/lerntausch/releases).
 
+## [1.3.1] - 2026-12-22
+
+### Behoben
+
+- **Der Schalter „Aktiv“ an einer Übung wirkt jetzt.** Bisher lief eine pausierte
+  Übung einfach weiter. Jetzt pausiert sie für alle Kinder; eine laufende Runde
+  verfällt, ohne als „nicht bestanden“ zu zählen.
+
 ## [1.3.0] - 2026-12-22
 
 ### Neu
