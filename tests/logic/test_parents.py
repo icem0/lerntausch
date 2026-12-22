@@ -265,6 +265,60 @@ def test_the_prefix_is_stripped_from_a_parent_target() -> None:
     expect(parent_shared_target_notes((parent,)) == (), "no note about a shared service")
 
 
+def test_a_legacy_parent_notify_enabled_key_is_ignored_not_dropped() -> None:
+    """Old parent subentries keep their account; the removed switch is ignored."""
+    for legacy in (True, False):
+        data = normalise_parent_data(
+            {
+                HA_USER_ID_KEY: "u-mum",
+                NOTIFY_SERVICE_KEY: NOTIFY_TARGET_NONE,
+                "notify_enabled": legacy,
+                OWN_VIEW_KEY: True,
+            }
+        )
+        expect(data[NOTIFY_SERVICE_KEY] is None, "the sentinel is still no target")
+        expect("notify_enabled" not in data, "the legacy switch is not stored again")
+    pairs = (
+        (
+            "u-mum",
+            {
+                "ha_user_id": "u-mum",
+                "notify_service": "mobile_app_mum",
+                "notify_enabled": True,
+            },
+        ),
+        (
+            "u-dad",
+            {
+                "ha_user_id": "u-dad",
+                "notify_service": NOTIFY_TARGET_NONE,
+                "notify_enabled": True,
+            },
+        ),
+    )
+    kept = usable_parents_from_subentries(pairs)
+    expect(
+        tuple(parent.parent_id for parent in kept) == ("u-mum", "u-dad"),
+        "the old switch does not make either parent subentry unreadable",
+    )
+    expect(
+        parent_notify_targets(kept) == {"u-mum": "mobile_app_mum"},
+        "only the parent with a real target is reachable, the sentinel is none",
+    )
+
+
+def test_a_directly_built_parent_with_prefixed_shared_service_is_refused() -> None:
+    """The shared-service guard reads the same normalised name as the delivery."""
+    parent = Parent("u-mum", "u-mum", "notify.persistent_notification", True)
+    expect(not parent_receives_notes(parent), "the prefixed shared store is no target")
+    expect(parent_notify_targets((parent,)) == {}, "and it is not in the mapping")
+    expect(
+        parent_shared_target_notes((parent,))
+        == ("notify_target_shared_service: persistent_notification",),
+        "and it is reported under the service name that is actually called",
+    )
+
+
 def test_usable_parents_from_subentries_survives_a_broken_document() -> None:
     """An entry has to load, so an unreadable subentry is dropped, not raised."""
     pairs = (

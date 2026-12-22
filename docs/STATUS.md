@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `1.1.1`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `1.1.2`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,6 +22,14 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
+- v1.1.2: **Alte Eltern-Subentries bleiben erhalten.** Der in v1.0.2
+  entfernte Schalter `notify_enabled` wird beim Lesen eines bestehenden
+  `parent`-Subentry ignoriert, statt den ganzen Subentry als unlesbar zu
+  verwerfen (`logic/parents.py`). Eltern aus älteren Versionen behalten damit
+  Konto, Rolle und Notify-Ziel; neu gespeichert wird der alte Schlüssel nicht
+  mehr. Zusätzlich prüfen die Eltern-Ziel-Funktionen den Namen normalisiert
+  gegen geteilte Dienste, sodass auch ein direkt gebautes
+  `notify.persistent_notification` nie durchrutscht.
 - v1.1.1: **Das Auswahl-Feld zeigt das gespeicherte Ziel.** Ein
   gespeichertes Ziel mit dem Zusatz `notify.` erschien im Formular von Kind
   und Elternteil als wäre nichts ausgewählt; LernTausch hat aber an diesen

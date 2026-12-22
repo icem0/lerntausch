@@ -45,6 +45,10 @@ if TYPE_CHECKING:
 
 PARENT_SUBENTRY_TYPE = "parent"
 OWN_VIEW_KEY = "own_view"
+#: The notification switch older parent subentries carry; v1.0.2 removed it and
+#: told existing entries it would simply be ignored. Unknown keys are refused,
+#: so it stays known here -- read and dropped, never stored or honoured.
+_LEGACY_PARENT_KEYS: frozenset[str] = frozenset({"notify_enabled"})
 
 # The keys of one parent subentry -- the target included, see the module
 # docstring. ``NOTIFY_SERVICE_KEY`` is the same key the child form uses, so the
@@ -136,7 +140,8 @@ def _parent_config(value: object) -> tuple[str, str | None, bool]:
     if missing:
         msg = f"parent subentry: missing keys {missing}"
         raise ValueError(msg)
-    unknown = sorted(key for key in mapping if key not in PARENT_DATA_KEYS)
+    known = set(PARENT_DATA_KEYS) | _LEGACY_PARENT_KEYS
+    unknown = sorted(key for key in mapping if key not in known)
     if unknown:
         msg = f"parent subentry: unknown keys {unknown}"
         raise ValueError(msg)
@@ -306,6 +311,14 @@ def parents_without_child_accounts(
     return tuple(parent for parent in parents if parent.ha_user_id not in children)
 
 
+def _parent_service(parent: Parent) -> str | None:
+    """Return the usable service of ``parent``, or ``None`` for no target."""
+    target = _parent_target(parent.notify_service)
+    if target is None or target in SHARED_NOTIFY_SERVICES:
+        return None
+    return target
+
+
 def parent_receives_notes(parent: Parent) -> bool:
     """
     Say whether a note can reach this parent at all.
@@ -315,10 +328,7 @@ def parent_receives_notes(parent: Parent) -> bool:
     of one parent must never land on the device of another (§13.4's safe
     default). There is no separate switch: no target, no notification.
     """
-    return (
-        parent.notify_service is not None
-        and parent.notify_service not in SHARED_NOTIFY_SERVICES
-    )
+    return _parent_service(parent) is not None
 
 
 def parent_shared_target_notes(parents: Sequence[Parent]) -> tuple[str, ...]:
@@ -333,9 +343,9 @@ def parent_shared_target_notes(parents: Sequence[Parent]) -> tuple[str, ...]:
     parents of the entry.
     """
     return tuple(
-        f"notify_target_shared_service: {parent.notify_service}"
+        f"notify_target_shared_service: {target}"
         for parent in parents
-        if parent.notify_service in SHARED_NOTIFY_SERVICES
+        if (target := _parent_target(parent.notify_service)) in SHARED_NOTIFY_SERVICES
     )
 
 
@@ -351,8 +361,9 @@ def parent_notify_targets(parents: Sequence[Parent]) -> dict[str, str]:
     """
     targets: dict[str, str] = {}
     for parent in parents:
-        if parent_receives_notes(parent) and parent.notify_service is not None:
-            targets[parent.parent_id] = parent.notify_service
+        service = _parent_service(parent)
+        if service is not None:
+            targets[parent.parent_id] = service
     return targets
 
 

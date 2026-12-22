@@ -155,6 +155,39 @@ def test_a_stored_sentinel_reads_as_no_target() -> None:
     expect(coordinator.repair_issues == (), "and it is no inconsistency")
 
 
+def test_a_legacy_parent_subentry_with_the_old_switch_is_still_kept() -> None:
+    """The removed notify_enabled switch is ignored, not treated as a broken entry."""
+    hass, entry = family_entry()
+    hass.auth.async_add_user(User("u-dad", name="Dad"))
+    hass.config_entries.async_add_subentry(
+        entry,
+        parent_subentry(
+            CEM.id,
+            target="mobile_app_cem",
+            extra={"notify_enabled": True},
+        ),
+    )
+    hass.config_entries.async_add_subentry(
+        entry,
+        parent_subentry(
+            "u-dad",
+            target="none",
+            extra={"notify_enabled": True},
+        ),
+    )
+    coordinator = loaded(hass, entry)
+    expect(
+        parent_account_ids(coordinator.parents) == (CEM.id, "u-dad"),
+        "both old parent subentries keep their parent role",
+    )
+    expect(
+        coordinator.parent_targets == {CEM.id: "mobile_app_cem"},
+        "only the parent with a real target is reachable",
+    )
+    expect(coordinator.repair_issues == (), "the old switch is no inconsistency")
+    expect(approver_ids(hass) == (CEM.id, "u-dad"), "both accounts stay parents")
+
+
 def test_the_coordinator_reports_a_parent_that_is_a_child() -> None:
     """A subentry naming a child's account is dropped and named, never a crash."""
     hass, entry = family_entry()

@@ -6,6 +6,25 @@ Alle nennenswerten Änderungen an LernTausch. Format nach
 Version stehen in `docs/RELEASE-v<version>.md` und auf der
 [Release-Seite](https://github.com/icem0/lerntausch/releases).
 
+## [1.1.2] - 2026-12-22
+
+### Behoben
+
+- **Alte Eltern-Einträge bleiben lesbar.** Version v1.0.2 hatte den Schalter
+  `notify_enabled` entfernt und angekündigt, bestehende Eltern-Subentries
+  würden ihn beim Neuladen einfach ignorieren. Tatsächlich lehnte die Prüfung
+  unbekannte Schlüssel ab: Ein Elternteil aus einer älteren Version wurde beim
+  Start als unlesbar verworfen, verlor seine Elternrechte und bekam auch mit
+  eingetragenem Notify-Ziel keine Nachricht. Der alte Schlüssel wird jetzt
+  gelesen und ignoriert; neu gespeichert wird er nicht mehr, und ob
+  benachrichtigt wird, entscheidet weiterhin allein das eingetragene Ziel.
+- **Geteilte Dienste werden auch bei direkt gebauten Eltern-Zielen erkannt.**
+  `parent_receives_notes`, `parent_notify_targets` und
+  `parent_shared_target_notes` prüfen den Zielnamen jetzt normalisiert
+  (optionales `notify.`), so wie es die Zustellung auch tut. Ein Ziel wie
+  `notify.persistent_notification` wird dadurch nie als erreichbares Ziel
+  behandelt oder still durchgelassen, sondern als geteilter Dienst gemeldet.
+
 ## [1.1.1] - 2026-12-21
 
 ### Behoben
