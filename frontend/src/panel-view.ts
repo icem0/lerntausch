@@ -36,6 +36,7 @@ import { type PanelStrings } from "./panel-strings";
 import { PANEL_STYLE } from "./panel-style";
 import { type TaskQuery } from "./panel-tasks";
 import type { ExchangeState } from "./panel-exchange";
+import type { TagState } from "./panel-tags";
 import type { GenerateState } from "./panel-generate";
 import type { ManageState } from "./panel-manage";
 import { renderTaskPage } from "./panel-tasks-view";
@@ -70,6 +71,10 @@ export interface PanelViewState {
   strings: PanelStrings;
   resolution: PanelResolution;
   loading: boolean;
+  /** The configuration is read again while the page stays on screen. */
+  refreshing?: boolean;
+  /** The folded blocks the parent opened: they stay open when the page renders again. */
+  open?: ReadonlySet<string>;
   error?: string;
   /**
    * The viewer is not a parent.
@@ -88,6 +93,8 @@ export interface PanelViewState {
   labels?: PanelLabels;
   /** The task exchange of the task page (AP81); it renders its own container. */
   exchange?: ExchangeState;
+  /** The tag management of the task page; it renders its own container. */
+  tags?: TagState;
   /** The task generator; it renders its own container. */
   generate?: GenerateState;
   /** The AI Task entities the generator offers. */
@@ -96,6 +103,8 @@ export interface PanelViewState {
   imageError?: string;
   /** The task management: selection, deleting, task sets. */
   manage?: ManageState;
+  /** The task whose preview (as the child card shows it) is open, if any. */
+  preview?: string;
   /** The rewards page: its form, its question before deleting, its message. */
   rewards?: RewardState;
   /** The exercises page (v0.17.0): its form, its question before deleting, its message. */
@@ -148,11 +157,12 @@ export function renderPanel(view: PanelViewState): string {
     <div class="panel">
       <div class="head">
         <h1>${escapeHtml(strings.heading)} <span class="muted small">v${escapeHtml(MODULE_VERSION)}</span></h1>
-        <button data-action="reload">${escapeHtml(strings.reload)}</button>
+        <button data-action="reload"${view.refreshing ? " disabled" : ""}>${escapeHtml(view.refreshing ? strings.loading : strings.reload)}</button>
       </div>
-      <p class="hint">${escapeHtml(strings.hint)}
+      <p class="hint">${escapeHtml(strings.hint)}</p>
+      <div class="head-links">
         <a class="settings" href="${SETTINGS_PATH}" data-action="settings">${escapeHtml(strings.openSettings)}</a>
-        <button class="plain small" data-action="tab" data-tab="reset">${escapeHtml(strings.resetLink)}</button></p>
+        <button class="plain small" data-action="tab" data-tab="reset">${escapeHtml(strings.resetLink)}</button></div>
       ${error}${loading}${body}
     </div>`;
 }
@@ -191,15 +201,22 @@ function renderBody(resolution: PanelResolution, view: PanelViewState): string {
     return `<div class="block"><div class="muted">${escapeHtml(strings.empty)}</div></div>`;
   }
   const active = view.tab ?? "overview";
-  if (active === "reset") return renderResetPage(view);
+  if (active === "reset") {
+    return `<div class="tabpanel" role="tabpanel" id="panel-page">${renderResetPage(view)}</div>`;
+  }
   const tabs = PANEL_TABS.map((tab) => {
     const count = tab === "overview" ? "" : `<span class="count">${numbers[tab]}</span>`;
+    const selected = tab === active;
     return `<button role="tab" data-action="tab" data-tab="${tab}" aria-selected="${
-      tab === active ? "true" : "false"
-    }">${escapeHtml(tabLabel(tab, strings))}${count}</button>`;
+      selected ? "true" : "false"
+    }" id="tab-${tab}" aria-controls="panel-page" tabindex="${selected ? "0" : "-1"}">${escapeHtml(
+      tabLabel(tab, strings),
+    )}${count}</button>`;
   }).join("");
   return `<nav class="tabs" role="tablist" aria-label="${escapeHtml(strings.pages)}">${tabs}</nav>
-    ${renderPage(active, resolution, view, numbers)}`;
+    <div class="tabpanel" role="tabpanel" id="panel-page" aria-labelledby="tab-${active}" tabindex="0">
+      ${renderPage(active, resolution, view, numbers)}
+    </div>`;
 }
 
 /** One page of the panel. */

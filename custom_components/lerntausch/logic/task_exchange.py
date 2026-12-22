@@ -65,11 +65,19 @@ from .task_exchange_rules import (
     MAX_QUESTION_CHARS,
     check_answer_not_in_id,
     check_answer_not_in_question,
+    check_hint_not_answer,
     exact_number,
     limited_text,
     short_answers,
 )
-from .task_extras import EXTRA_KEYS, IMAGE_KEY, check_answer_not_in_image, note_extras
+from .task_extras import (
+    EXTRA_KEYS,
+    HINT_KEY,
+    IMAGE_KEY,
+    TIP_KEY,
+    check_answer_not_in_image,
+    note_extras,
+)
 from .task_kinds import TaskKind
 
 if TYPE_CHECKING:
@@ -173,6 +181,17 @@ def _choice_payload(note: Mapping[str, Any], question: str) -> dict[str, Any]:
     return {"question": question, "options": texts, "correct": correct}
 
 
+def _check_extras(extras: Mapping[str, Any], solution: Iterable[object], where: str) -> None:
+    """Refuse an image path, a solution hint or a tip that gives the solution away."""
+    answers = list(solution)
+    prefix = f"{where} " if where else ""
+    if extras.get(IMAGE_KEY):
+        check_answer_not_in_image(extras[IMAGE_KEY], answers, where or IMAGE_KEY)
+    for key in (HINT_KEY, TIP_KEY):
+        if extras.get(key):
+            check_hint_not_answer(extras[key], answers, f"{prefix}{key}")
+
+
 def _note_tasks(value: object, known: Sequence[KnownTask] = ()) -> list[Task]:
     """
     Return the tasks of one note, every rule checked, or raise ``ValueError``.
@@ -205,14 +224,12 @@ def _note_tasks_with_id(note: Mapping[str, Any]) -> list[Task]:
         msg = f"unknown keys {unknown} for a {note_type!r} note (allowed: {list(allowed)})"
         raise ValueError(msg)
     extras = note_extras(note)
-    image = extras.get(IMAGE_KEY)
     if note_type == NOTE_CLOZE:
         tasks = []
         for gap in cloze_gaps(note.get("text"), "text"):
             task_id = f"{note_id}-c{gap.number}"
             check_answer_not_in_id(task_id, gap.answers, f"c{gap.number}")
-            if image:
-                check_answer_not_in_image(image, gap.answers, f"c{gap.number}")
+            _check_extras(extras, gap.answers, f"c{gap.number}")
             gap_payload = {"question": gap.question, "word": gap.answers[0], "answers": gap.answers}
             tasks.append(Task(task_id=task_id, kind=TaskKind.VOCAB, payload=gap_payload | extras))
         return tasks
@@ -234,8 +251,7 @@ def _note_tasks_with_id(note: Mapping[str, Any]) -> list[Task]:
         kind, payload = TaskKind.VOCAB, {"question": question, "word": answers[0],
                                          "answers": answers}
         solution = list(answers)
-    if image:
-        check_answer_not_in_image(image, solution, IMAGE_KEY)
+    _check_extras(extras, solution, "")
     return [Task(task_id=note_id, kind=kind, payload=payload | extras)]
 
 

@@ -37,9 +37,12 @@ The JSON form is the canonical one::
 What the document carries is the **configuration** and nothing else:
 
 * a **child** by its id, its name, its account, its birth year, its school type
-  and the four task filters of **AP58** (``Q17`` of §13). The **class** is not in
-  the document: it is derived from the birth year (``logic/school.py``), so
-  exporting it would freeze a value that has to follow the calendar;
+  and the four task filters of **AP58** (``Q17`` of §13). Since v0.27.0 the
+  **class** is in the document as well -- together with the school year it was
+  set for, its anchor, so the class keeps counting up every 1 September on the
+  machine that reads the document. A child that was configured by its birth
+  year names no class and stays without both keys, which is what round-trips an
+  older document unchanged;
 * a **task** by its id, its kind and its payload -- the payload may carry the
   answer, because a task subentry is Settings-level config;
 * a **rule** by its id, its privilege, the tasks it names, its three budgets and
@@ -69,6 +72,7 @@ in :mod:`custom_components.lerntausch.logic.config_document_csv`.
 from __future__ import annotations
 
 import json
+from datetime import date
 from typing import TYPE_CHECKING
 
 from .children import (
@@ -78,6 +82,8 @@ from .children import (
     BLOCKED_TASK_IDS_KEY,
     BLOCKED_TOPICS_KEY,
     CHILD_ID_KEY,
+    GRADE_KEY,
+    GRADE_SCHOOL_YEAR_KEY,
     HA_USER_ID_KEY,
     NAME_KEY,
     SCHOOL_TYPE_KEY,
@@ -92,6 +98,7 @@ from .rules import (
     RULE_ID_KEY,
     TASK_IDS_KEY,
 )
+from .school import school_year_start
 from .task_sets import task_set_to_subentry
 from .tasks import KIND_KEY, PAYLOAD_KEY, TASK_ID_KEY
 
@@ -132,6 +139,8 @@ CHILD_ENTRY_KEYS: tuple[str, ...] = (
     CHILD_ID_KEY,
     NAME_KEY,
     HA_USER_ID_KEY,
+    GRADE_KEY,
+    GRADE_SCHOOL_YEAR_KEY,
     BIRTH_YEAR_KEY,
     SCHOOL_TYPE_KEY,
     ALLOWED_TASK_IDS_KEY,
@@ -181,6 +190,16 @@ def _child_entry(child: Child) -> dict[str, object]:
     entry: dict[str, object] = {CHILD_ID_KEY: child.child_id, NAME_KEY: child.name}
     if child.ha_user_id is not None:
         entry[HA_USER_ID_KEY] = child.ha_user_id
+    # The class travels with its anchor school year -- the pair is what counts
+    # the class up every 1 September. Only a child whose settings named a class
+    # has both keys: the class of a child that was configured by its birth year
+    # or carried by a state document is derived, so it stays out and the
+    # document round-trips the old way. The anchor is re-anchored to the
+    # school year that runs today, which is the year the exported class is
+    # read for.
+    if child.grade_school_year is not None:
+        entry[GRADE_KEY] = child.grade
+        entry[GRADE_SCHOOL_YEAR_KEY] = school_year_start(date.today())
     if child.birth_year is not None:
         entry[BIRTH_YEAR_KEY] = child.birth_year
     if child.school_type is not None:
@@ -245,9 +264,11 @@ def document_from_config(
 
     The three collections are the **configuration** -- the children, the tasks
     and the rules an entry configures. Everything the models carry besides that
-    (the privileges the workflow unlocked, the streak, the lockout, the class
-    that was derived from the birth year) is runtime data and stays out of the
-    document.
+    (the privileges the workflow unlocked, the streak, the lockout) is runtime
+    data and stays out of the document. The **class** is config since v0.27.0,
+    but a class that was only **derived** -- from the birth year or from a
+    state document -- names no anchor and is left out, so the reader derives it
+    again.
     """
     task_list = tuple(tasks)
     known = {task.task_id for task in task_list}

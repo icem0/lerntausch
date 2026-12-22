@@ -107,7 +107,6 @@ def test_the_cards_subscribe_once_and_use_the_ws_commands() -> None:
     expect(text.count("subscribeMessage(") == 1, "one subscribeMessage call")
     expect("lerntausch/subscribe_state" in text, "the event stream is subscribed")
     expect("lerntausch/get_dashboard" in text, "the document is read once")
-    expect("lerntausch/offer_challenge" in text, "offers use the WS command")
     expect("lerntausch/submit_answer" in text, "answers use the WS command")
     expect("lerntausch/approve_answer" in text, "the decisions use the WS command")
     expect("lerntausch/deny_answer" in text, "and the refusals too")
@@ -309,7 +308,7 @@ def test_the_backend_translations_carry_the_card_strings() -> None:
         options = data.get("selector", {}).get("card", {}).get("options")
         expect(isinstance(options, dict), f"{language} carries the card options")
         expect(len(options) > 0, f"{language} carries the card options")
-        for key in ("offer", "submit", "answer", "no_challenge", "school_type"):
+        for key in ("manage_exercises", "submit", "answer", "no_challenge", "school_type"):
             expect(key in options, f"{language} translates {key}")
         for phase in (
             "idle",

@@ -4,7 +4,8 @@ The WebSocket commands of the task management on the panel's task page.
 ``lerntausch/delete_tasks`` deletes tasks (one or many) together with every
 reference to them, ``lerntausch/save_task_set`` creates or changes a task set
 (its name, its switch, its children, its tasks) and
-``lerntausch/delete_task_set`` deletes one, ``lerntausch/save_child_plan`` hides
+``lerntausch/delete_task_set`` deletes one, ``lerntausch/manage_tags`` renames,
+merges or deletes tags (:mod:`.tag_admin`), ``lerntausch/save_child_plan`` hides
 or shows tasks for one child and switches its calculations (v0.16.0). All are
 **parent-only**:
 the right is checked here against the targeted entry, not in the frontend.
@@ -20,6 +21,7 @@ from homeassistant.exceptions import ServiceValidationError
 
 from .child_plan import save_child_plan
 from .services_target import resolve_entry
+from .tag_admin import manage_tags
 from .task_admin import delete_task_set, delete_tasks, save_task_set
 from .ws_commands import call_data as message_data
 from .ws_commands import sends_result
@@ -36,6 +38,8 @@ __all__ = [
     "CMD_DELETE_TASK_SET",
     "CMD_SAVE_CHILD_PLAN",
     "CMD_SAVE_TASK_SET",
+    "CMD_MANAGE_TAGS",
+    "handle_manage_tags",
     "handle_delete_task_set",
     "handle_save_child_plan",
     "parent_entry",
@@ -47,6 +51,7 @@ CMD_DELETE_TASKS = "lerntausch/delete_tasks"
 CMD_SAVE_TASK_SET = "lerntausch/save_task_set"
 CMD_DELETE_TASK_SET = "lerntausch/delete_task_set"
 CMD_SAVE_CHILD_PLAN = "lerntausch/save_child_plan"
+CMD_MANAGE_TAGS = "lerntausch/manage_tags"
 
 _SET_FIELDS = (
     "set_id", "name", "enabled", "all_children", "child_ids", "match_grade", "task_ids",
@@ -161,3 +166,27 @@ async def handle_save_child_plan(
         msg.get("show_task_ids") or (),
         msg.get("generate_math"),
     )
+
+
+@websocket_api.websocket_command(
+    {
+        probatio.Required("type"): CMD_MANAGE_TAGS,
+        probatio.Required("action"): str,
+        probatio.Required("tags"): [str],
+        probatio.Optional("target"): str,
+        probatio.Optional("config_entry_id"): str,
+    }
+)
+@websocket_api.async_response
+@sends_result
+async def handle_manage_tags(
+    hass: HomeAssistant,
+    connection: Any,
+    msg: dict[str, Any],
+) -> dict[str, object]:
+    """Rename, merge or delete tags of the entry's tasks."""
+    entry, coordinator = parent_entry(hass, connection, CMD_MANAGE_TAGS, msg)
+    fields: dict[str, object] = {
+        key: msg[key] for key in ("action", "tags", "target") if key in msg
+    }
+    return await manage_tags(hass, entry, coordinator, fields)

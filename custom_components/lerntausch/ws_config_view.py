@@ -41,6 +41,7 @@ from .logic.catalog_query import task_subject_of
 from .logic.exercise_runs import assignment_of, exercise_candidates, exercise_of, open_run
 from .logic.exercises import exercise_to_subentry
 from .logic.grades import subject_grades
+from .logic.parents import parent_receives_notes
 from .logic.points import level_of
 from .logic.selector import offered_task_ids
 from .logic.task_sets import set_reaches, sets_of_task
@@ -169,17 +170,25 @@ def _task_view(task: Task, sets: tuple[TaskSet, ...] = ()) -> dict[str, Any]:
     grade = task.payload.get("grade")
     tags = task.payload.get("tags")
     own_tags = [str(tag) for tag in tags] if isinstance(tags, list) else []
+    options = payload.get("options")
     return {
         "task_id": task.task_id,
         "kind": task.kind.value,
         "question": str(payload.get("question", "")),
+        "title": _text(task.payload.get("title")),
+        "school_type": _text(task.payload.get("school_type")),
         "grade": grade if isinstance(grade, int) and not isinstance(grade, bool) else None,
         # The grouping keys of the task page: the Fach (a calculation is
         # Mathematik) and the tags (its own plus the catalog's), never the answer.
         "subject": task_subject_of(task.task_id, task.kind.value, task.payload),
         "tags": list(dict.fromkeys([*own_tags, *catalog_topics_of(task.task_id)])),
+        "own_tags": own_tags,
         "lang": _text(task.payload.get("lang")),
         "image": _text(payload.get("image")),
+        "solution_hint": _text(payload.get("solution_hint")),
+        "tip": _text(payload.get("tip")),
+        # What the child chooses from (the preview shows it), never which one is right.
+        "options": [str(one) for one in options] if isinstance(options, (list, tuple)) else [],
         "sets": [one.set_id for one in sets_of_task(sets, task.task_id)],
     }
 
@@ -250,12 +259,18 @@ def _choreops_reward_view(reward: ChoreOpsReward) -> dict[str, Any]:
 
 
 def _parent_view(parent: Parent) -> dict[str, Any]:
-    """Return the record of one parent: the account and its two switches."""
+    """
+    Return the record of one parent: the account, its target and its switches.
+
+    ``notify_active`` says whether a note can reach this parent at all -- a
+    parent without a notify target delivers nothing (§13.4), so the panel
+    shows the effect and not a switch that does not exist.
+    """
     return {
         "parent_id": parent.parent_id,
         "ha_user_id": parent.ha_user_id,
         "notify_service": parent.notify_service,
-        "notify_enabled": parent.notify_enabled,
+        "notify_active": parent_receives_notes(parent),
         "own_view": parent.own_view,
     }
 

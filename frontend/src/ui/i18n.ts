@@ -42,12 +42,13 @@ export interface DashboardStrings {
   schoolType: string;
   // The task.
   noChallenge: string;
-  offer: string;
+  manageExercises: string;
   answer: string;
   submit: string;
   correct: string;
   wrong: string;
   tryAgain: string;
+  giveTip: string;
   attempts: string;
   due: string;
   remaining: string;
@@ -82,6 +83,8 @@ export interface DashboardStrings {
   approved: string;
   denied_answer: string;
   approveAll: string;
+  approveAllConfirm: string;
+  cancel: string;
   parentOnly: string;
   chooseChild: string;
   unknownChild: string;
@@ -119,12 +122,13 @@ const DE: DashboardStrings = {
   class: "Klasse",
   schoolType: "Schulart",
   noChallenge: "Keine offene Aufgabe.",
-  offer: "Nächste Aufgabe starten",
+  manageExercises: "Übungen verwalten",
   answer: "Deine Antwort",
   submit: "Antwort senden",
   correct: "Richtig!",
   wrong: "Leider falsch.",
   tryAgain: "Nochmal versuchen",
+  giveTip: "Gib mir einen Tipp",
   attempts: "Versuch",
   due: "Fällig",
   remaining: "Noch",
@@ -155,6 +159,8 @@ const DE: DashboardStrings = {
   approved: "Antwort freigegeben.",
   denied_answer: "Antwort abgelehnt.",
   approveAll: "Alle freigeben",
+  approveAllConfirm: "Alle %count% offenen Antworten freigeben?",
+  cancel: "Abbrechen",
   parentOnly: "Diese Karte ist für Elternkonten.",
   chooseChild: "Welches Kind soll diese Karte zeigen? Bearbeite die Karte und wähle das Kind aus der Liste.",
   unknownChild: "Diese Entität gibt es nicht. Bearbeite die Karte und wähle das Kind aus der Liste.",
@@ -178,12 +184,13 @@ const EN: DashboardStrings = {
   class: "Class",
   schoolType: "School type",
   noChallenge: "No open challenge.",
-  offer: "Start next task",
+  manageExercises: "Manage exercises",
   answer: "Your answer",
   submit: "Send answer",
   correct: "Correct!",
   wrong: "Not quite.",
   tryAgain: "Try again",
+  giveTip: "Give me a tip",
   attempts: "Attempt",
   due: "Due",
   remaining: "Left",
@@ -214,6 +221,8 @@ const EN: DashboardStrings = {
   approved: "Answer approved.",
   denied_answer: "Answer denied.",
   approveAll: "Approve all",
+  approveAllConfirm: "Approve all %count% waiting answers?",
+  cancel: "Cancel",
   parentOnly: "This card is for parent accounts.",
   chooseChild: "Which child should this card show? Edit the card and pick the child from the list.",
   unknownChild: "This entity does not exist. Edit the card and pick the child from the list.",
@@ -272,12 +281,13 @@ export const STRING_NAMES: Record<keyof DashboardStrings, string> = {
   class: "class",
   schoolType: "school_type",
   noChallenge: "no_challenge",
-  offer: "offer",
+  manageExercises: "manage_exercises",
   answer: "answer",
   submit: "submit",
   correct: "correct",
   wrong: "wrong",
   tryAgain: "try_again",
+  giveTip: "give_tip",
   attempts: "attempts",
   due: "due",
   remaining: "remaining",
@@ -308,6 +318,8 @@ export const STRING_NAMES: Record<keyof DashboardStrings, string> = {
   approved: "approved",
   denied_answer: "denied_answer",
   approveAll: "approve_all",
+  approveAllConfirm: "approve_all_confirm",
+  cancel: "cancel",
   parentOnly: "parent_only",
   chooseChild: "choose_child",
   unknownChild: "unknown_child",

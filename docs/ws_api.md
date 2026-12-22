@@ -335,7 +335,8 @@ configured object:
                           "reward_name": "Garten", "cost_override": 10} ],
   "parents":    [ {"parent_id": "u-mama", "ha_user_id": "u-mama",
                    "notify_service": "notify.mobile_app_mama",
-                   "notify_enabled": true, "own_view": false} ],
+                   "notify_enabled": true, "notify_active": true,
+                   "own_view": false} ],
   "repair_issues": ["choreops_link_broken: Ada"] }
 ```
 
@@ -346,6 +347,12 @@ an empty page. The **task payload** does not travel -- only the **question**
 surfaces use, so the key that names the right answer cannot leak. The
 **runtime data** (open challenges, results, unlocked privileges) is not part of
 the document either: the panel is a picture of what the entry is set up to do.
+
+A parent carries its **switch** (`notify_enabled`) and the **effect** it has
+(`notify_active`): a switch on a parent without a target delivers nothing
+(§13.4), so the panel shows what really happens -- and not a switch that says
+"on" while no note can reach that parent. `notify_service` is `null` when the
+parent has no target of its own.
 
 ## `export_tasks` / `import_tasks` (**AP81**)
 
@@ -371,7 +378,11 @@ Both are **parent-only**.
 | `lerntausch/set_task_image` | `task_id`, `image` (`data:image/...;base64,...` or `null` to remove), `config_entry_id` | `task_id`, `image` (the stored path `/lerntausch/media/<hash>.<ext>` or `null`) |
 | `lerntausch/generate_tasks` | `subject`, `grade`, `count` (1-20, default 5), `language` (default `de`), `prompt` (≤ 500 chars), `kinds` (`number`/`choice`/`text`/`cloze`), `entity_id` (an `ai_task.*` entity, optional), `config_entry_id` | `document` (a `lerntausch.tasks` preview, nothing saved), `problems`, `rounds` |
 
-A child view carries the `image` of an open challenge next to its question.
+A child view carries the `image` and the `solution_hint` of an open challenge next to its question, and `has_tip: true` when the task has a tip.
+
+| Command | Fields | Result |
+| --- | --- | --- |
+| `lerntausch/get_tip` | `challenge_id`, `config_entry_id` | `challenge_id`, `tip` (empty text when the task has none). A child may ask for their own open challenge only; the tip never travels with the challenge itself. |
 
 ## `delete_tasks` / `save_task_set` / `delete_task_set` (v0.14.0)
 
@@ -402,6 +413,21 @@ nobody (an entry without any set keeps the old rule: every task by class).
 the class, its `exceptions` and `generate_math`. A one-time migration
 (`entry.data.assignment_version = 2`) puts tasks in no set into "Allgemein"
 (all children) and turns the old child filters into exceptions.
+
+## `manage_tags` (v0.26.0)
+
+The tag management of the panel; **parent-only**.
+
+| Command | Fields | Answer |
+| --- | --- | --- |
+| `lerntausch/manage_tags` | `action` (`rename`, `merge` or `delete`), `tags` (the tags to change; exactly one for `rename`), `target` (the new or the merged-into tag, not for `delete`), `config_entry_id` | `action`, `target`, `tasks_updated`, `exercises_updated` |
+
+The tags are rewritten in every task subentry that carries them; duplicates
+that a merge creates are dropped. The `filter_tags` of exercises follow a rename
+or merge. A `delete` of a tag an exercise still filters by is refused, as is a
+request no task carries the tag for. `get_config` carries per task `title`,
+`school_type`, the merged `tags` and `own_tags` (only the stored ones, the ones
+`manage_tags` changes).
 
 ## `save_reward` / `delete_reward` / `save_choreops_child` (v0.15.0)
 

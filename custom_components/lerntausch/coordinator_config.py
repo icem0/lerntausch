@@ -49,6 +49,7 @@ from .logic import (
     parent_account_ids,
     parent_conflicts,
     parent_notify_targets,
+    parent_shared_target_notes,
     parents_without_child_accounts,
     reconcile_children,
     reconcile_tasks_and_rules,
@@ -59,7 +60,7 @@ from .logic import (
     usable_parents_from_subentries,
     usable_rewards_from_subentries,
 )
-from .notify_targets import without_notify_service
+from .notify.targets import notify_target_issues, without_notify_service
 from .subentry_ids import subentry_key
 from .task_sets_config import derive_assignments, derive_exercises, derive_task_sets
 from .ws_registry import set_approvers
@@ -109,16 +110,16 @@ def configured_children(
     """
     Return the children an entry's ``child`` subentries declare, or ``None``.
 
-    ``None`` means the entry has **no** child subentries at all -- the AP07/AP14
-    shape, where ``entry.data`` stays authoritative -- so seeding old entries keeps
-    working. Otherwise every subentry is read through core's public ``ConfigSubentry``
-    attributes (``unique_id`` plus ``data``) and handed to the logic layer together
-    with ``state``, which only contributes the runtime data of a still-configured
-    child (its lockout, the privileges the workflow unlocked).
+    ``None`` means the entry has no child subentries (AP07/AP14 shape), where
+    ``entry.data`` stays authoritative. Otherwise the subentries are handed to
+    the logic layer together with ``state``, which contributes the runtime data
+    (lockout, unlocked privileges) of a still-configured child.
 
-    The notify target of a child (``notify_service``, AP35/F8) is stripped before
-    the data reaches the logic layer: the model knows the person's data only and
-    refuses every other key.
+    A notify target may belong to exactly one child (AP35/F8): a service shared
+    by several children would let one device read a sibling's notes. A shared
+    target is resolved when notes are delivered (:mod:`notify.targets`) and
+    reported as a repair note by :func:`derive_children`; it never stops the
+    entry from loading.
     """
     subentries = subentries_of(entry, CHILD_SUBENTRY_TYPE)
     if not subentries:
@@ -329,6 +330,7 @@ async def apply_parents(
     coordinator.parents = kept
     coordinator.parent_targets = parent_notify_targets(kept)
     set_approvers(coordinator.hass, parent_account_ids(kept))
+    issues += list(parent_shared_target_notes(kept))
     return tuple(issues)
 
 def options_from_entry(entry: ConfigEntry) -> dict[str, object]:
@@ -351,7 +353,8 @@ def derive_children(state: State, entry: ConfigEntry) -> tuple[State, tuple[str,
         if state.children:
             return state, ()
         return State(version=STORAGE_VERSION, children=children_from_entry(entry)), ()
-    return reconcile_children(state, configured)
+    derived, issues = reconcile_children(state, configured)
+    return derived, issues + notify_target_issues(entry)
 
 
 def derive_tasks_and_rules(

@@ -1,3 +1,5 @@
+import { PANEL_STYLE_MOBILE } from "./panel-style-mobile";
+
 /**
  * The style of the config panel: the settings page look, in the panel's own
  * shadow root. Since December 2026 the panel has pages (a tab bar) and a task
@@ -52,12 +54,18 @@ export const PANEL_STYLE = `
 
   .panel { max-width: 1120px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: var(--lt-gap); }
   .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  /* Reload repeats a read that failed; it is a quiet secondary action, not the page's main button. */
+  .head button[data-action="reload"] { min-height: 36px; padding: 6px 12px; background: transparent; border-color: var(--lt-border); color: var(--lt-text); font-weight: 500; }
+  .head button[data-action="reload"]:hover:not(:disabled) { border-color: var(--lt-primary); color: var(--lt-primary); box-shadow: none; }
 
   /* The type: a heading per area, one readable size in the tables. */
   h1 { font-size: 1.4rem; font-weight: 700; margin: 0; }
   h2 { font-size: 1.15rem; font-weight: 600; margin: 0 0 6px; }
   h3 { font-size: 1.02rem; font-weight: 600; margin: 0 0 6px; }
   .hint { color: var(--lt-text-muted); font-size: 0.92rem; margin: 0; }
+  /* The way to the destructive reset page is kept quiet, but visible as a warning. */
+  .head-links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+  .head-links button[data-tab="reset"] { color: var(--lt-error); }
   .small { font-size: 0.8rem; }
   .muted { color: var(--lt-text-muted); }
   .count { color: var(--lt-text-muted); font-weight: 500; margin-left: 8px; font-variant-numeric: tabular-nums; }
@@ -69,8 +77,9 @@ export const PANEL_STYLE = `
 
   /* The blocks: a card per area, so the page has a shape of its own. */
   .block { background: var(--lt-surface); border: 1px solid var(--lt-border); border-radius: var(--lt-radius); padding: 14px 16px; box-shadow: var(--lt-shadow); }
-  details.block summary { cursor: pointer; font-weight: 600; }
+  details.block summary { cursor: pointer; font-weight: 600; min-height: 32px; display: flex; align-items: center; }
   details.block { padding: 12px 16px; }
+  details.block[open] summary { margin-bottom: 10px; }
   .scroll { overflow-x: auto; overscroll-behavior-x: contain; }
 
   /* The tables: even rows are tinted and the row under the pointer is
@@ -90,6 +99,7 @@ export const PANEL_STYLE = `
   td.pick, th.pick { width: 40px; min-width: 40px; text-align: center; }
   td.number, th.number { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
   td.actions { white-space: nowrap; }
+  td.actions button + button { margin-left: 6px; }
   .thumb { display: block; max-width: 64px; max-height: 48px; border-radius: 4px; }
 
   /* The buttons: one shape, a quiet secondary, a loud destructive. */
@@ -98,6 +108,9 @@ export const PANEL_STYLE = `
   button:active:not(:disabled) { transform: scale(0.97); }
   button:focus-visible { outline: 2px solid var(--lt-accent); outline-offset: 2px; }
   button.plain { background: transparent; border-color: transparent; color: var(--lt-primary); }
+  /* A small plain button keeps an outline: without one a row of them reads as running text. */
+  button.plain.small { border-color: var(--lt-border); background: var(--lt-surface); }
+  button.plain.small[data-action$="delete"] { color: var(--lt-error); }
   button.plain:hover:not(:disabled) { background: var(--lt-tint); color: var(--lt-text); }
   button.danger { background: var(--lt-error); border-color: var(--lt-error); color: var(--lt-on-primary); }
   button.danger:hover:not(:disabled) { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.26); }
@@ -124,7 +137,11 @@ export const PANEL_STYLE = `
   input:not([type="checkbox"]), select, textarea { min-height: var(--lt-field); padding: 6px 10px; border-radius: var(--lt-radius-small); border: 1px solid var(--lt-border); background: var(--lt-surface); color: var(--lt-text); font: inherit; font-size: 0.92rem; }
   input:not([type="checkbox"]):focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--lt-accent); outline-offset: 1px; }
   input[type="file"] { min-height: 30px; min-width: 150px; }
-  details summary { cursor: pointer; font-weight: 600; }
+  details summary { cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 10px; list-style: none; }
+  details summary::-webkit-details-marker { display: none; }
+  /* A fold shows that it opens: an arrow that turns. */
+  details summary::before { content: ""; flex: none; width: 7px; height: 7px; margin: 0 3px; border: solid var(--lt-text-muted); border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform 120ms ease; }
+  details[open] > summary::before { transform: rotate(45deg); }
 
   /* The toolbar: the label above its field, every field of the same height,
      a number as narrow as it is -- so the fields line up and the row can be
@@ -151,7 +168,46 @@ export const PANEL_STYLE = `
   .pager .buttons { display: flex; gap: var(--lt-gap-small); align-items: center; }
   .pager button { min-height: 36px; }
   .task-exchange { display: flex; flex-direction: column; gap: var(--lt-gap-small); }
-  .task-sets { display: flex; flex-direction: column; gap: var(--lt-gap-small); }
+  /* The sets of the task page and the list of the rewards page share the
+     layout -- but not the class: the panel renders the sets block on its own
+     and finds it by its class, so a second block with the same name would
+     take the place of the wrong one. */
+  .task-sets, .reward-list { display: flex; flex-direction: column; gap: var(--lt-gap-small); }
+
+  /* The preview of a task: the card as the child sees it, with the title above it. */
+  .task-preview { display: flex; flex-direction: column; gap: var(--lt-gap-small); margin-bottom: var(--lt-gap-small); }
+  .preview-head { display: flex; justify-content: space-between; align-items: center; }
+  .preview-parent-title { font-weight: 600; }
+  .preview-card { max-width: 420px; padding: 16px; border-radius: 12px; border: 1px solid var(--divider-color, #ddd); display: flex; flex-direction: column; gap: 10px; }
+  .preview-image { max-width: 100%; border-radius: 8px; }
+  .preview-question { font-size: 1.2em; font-weight: 600; }
+  .preview-solution { color: var(--secondary-text-color, #666); font-style: italic; }
+  .preview-answer { display: flex; flex-wrap: wrap; gap: 8px; }
+  .preview-answer input { flex: 1 1 140px; min-width: 0; }
+  .preview-options { display: flex; flex-direction: column; gap: 8px; }
+  .preview-option { display: flex; align-items: center; gap: 12px; min-height: var(--lt-touch); padding: 6px 12px; border: 1px solid var(--lt-border); border-radius: var(--lt-radius-small); background: var(--lt-surface); overflow-wrap: anywhere; }
+  .preview-option .key { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--lt-primary); color: var(--lt-on-primary); font-weight: 700; font-size: 0.85rem; }
+  .preview-body { display: flex; flex-wrap: wrap; gap: var(--lt-gap); align-items: flex-start; }
+  .preview-body .preview-card { flex: 1 1 280px; background: var(--lt-surface-alt); }
+  .preview-parent { flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+  .preview-parent dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 0; overflow-wrap: anywhere; }
+  .preview-parent dt { color: var(--lt-text-muted); }
+  .preview-parent dd { margin: 0; }
+  tbody tr.preview-row td, tbody tr.preview-row:hover td { background: var(--lt-surface); border-left: 3px solid var(--lt-primary); padding: 12px 14px; }
+
+  /* The list of the tasks: what the task is, in one readable cell. */
+  .task-title { font-weight: 600; overflow-wrap: anywhere; }
+  .task-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin-top: 2px; color: var(--lt-text-muted); font-size: 0.82rem; }
+  .task-line { display: flex; gap: 10px; align-items: flex-start; }
+  .task-line .thumb { flex: none; }
+  .task-preview p { margin: 0; }
+  .hint + .scroll, .scroll + .exchange-row { margin-top: 10px; }
+  a.settings { margin-left: -8px; }
+  .notice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 10px 0 0; padding: 8px 12px; border-radius: var(--lt-radius-small); background: rgba(255, 167, 38, 0.14); }
+  .tag-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  details.filters { margin: 10px 0; }
+  details.filters .toolbar { margin-top: 10px; }
+  .preview-tip { align-self: flex-start; }
 
   /* The form that is being filled in: the card says "you are editing this". */
   .set-editor { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border: 1.5px solid var(--lt-primary); border-radius: var(--lt-radius); background: var(--lt-surface-alt); }
@@ -176,8 +232,10 @@ export const PANEL_STYLE = `
   .chip.off { opacity: 0.55; text-decoration: line-through; }
 
   /* The pages: the tab bar is the address of the page the parent is on. */
-  .tabs { display: flex; flex-wrap: wrap; gap: 2px 4px; align-items: center; border-bottom: 1px solid var(--lt-border); }
-  .tabs button { min-height: 40px; padding: 6px 14px; background: transparent; border: none; border-bottom: 3px solid transparent; border-radius: var(--lt-radius-small) var(--lt-radius-small) 0 0; color: var(--lt-text-muted); font-weight: 500; }
+  .tabs { display: flex; flex-wrap: nowrap; gap: 2px 4px; align-items: center; border-bottom: 1px solid var(--lt-border); overflow-x: auto; scrollbar-width: thin; }
+  .tabpanel:focus-visible { outline: 2px solid var(--lt-accent); outline-offset: 4px; border-radius: var(--lt-radius-small); }
+  /* A tab never shrinks: the bar scrolls. A shrunk tab let its name run into the next one. */
+  .tabs button { flex: 0 0 auto; white-space: nowrap; min-height: 40px; padding: 6px 14px; background: transparent; border: none; border-bottom: 3px solid transparent; border-radius: var(--lt-radius-small) var(--lt-radius-small) 0 0; color: var(--lt-text-muted); font-weight: 500; }
   .tabs button:hover { color: var(--lt-text); background: var(--lt-tint); }
   .tabs button[aria-selected="true"] { color: var(--lt-primary); border-bottom-color: var(--lt-primary); font-weight: 700; }
   .tabs button .count { font-size: 0.8rem; }
@@ -210,23 +268,5 @@ export const PANEL_STYLE = `
     #rw-children.mark { animation: none; }
   }
 
-  /* A narrow screen: fewer pixels of padding, the same rhythm. */
-  @media (max-width: 720px) {
-    .panel { padding: 10px; gap: var(--lt-gap-small); }
-    h1 { font-size: 1.2rem; }
-    table { font-size: 0.85rem; }
-    th, td { padding: 6px 8px; }
-    .toolbar { gap: 8px 10px; }
-    .toolbar label { min-width: 130px; flex: 1 1 150px; }
-    .tiles { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
-    .block { padding: 12px 14px; }
-  }
-
-  /* A screen that is touched: the tick and the buttons get their full size
-     back, so a finger does not aim at a 20px box. */
-  @media (pointer: coarse) {
-    input[type="checkbox"] { width: 26px; min-width: 26px; height: 26px; min-height: 26px; }
-    td button { min-height: 36px; }
-    .tabs button { min-height: var(--lt-touch); }
-  }
+  ${PANEL_STYLE_MOBILE}
 `;

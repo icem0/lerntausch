@@ -55,6 +55,7 @@ _FORM: dict[object, object] = {
     probatio.Optional("task_ids"): [str],
     probatio.Optional("filter_subject"): str,
     probatio.Optional("filter_grade"): _INT,
+    probatio.Optional("filter_school_type"): str,
     probatio.Optional("filter_tags"): [str],
     probatio.Optional("filter_set_ids"): [str],
     probatio.Optional("filter_lang"): str,

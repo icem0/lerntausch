@@ -21,11 +21,10 @@ the same ones ``services.yaml`` declares for that action's ``grade`` field.
 ``@final``, so this entity overrides ``async_set_native_value`` -- the hook a
 press of the knob ends up in.
 
-Since AP24 the class is **derived** from the child's birth year
-(``logic/school.py``), so the knob is a correction for the current school year
-(a change of school, a skipped year): it changes the class until the child's
-subentry is saved again, and saving the subentry derives the class from the
-birth year once more.
+Since v0.27.0 the class is **configured** and counts up every 1 September
+(``logic/school.py``), so the knob is the correction of one school year: the
+stored class is read until the child's subentry is saved again, and saving the
+subentry writes the class of today, anchored to the school year that runs today.
 """
 
 from __future__ import annotations
@@ -45,7 +44,7 @@ from .const import (
 from .coordinator import LernTauschCoordinator
 from .entities import child_device_entry, child_for, child_subentries
 from .logic import validate_grade
-from .notify_helper import push_child_notifications
+from .notify.delivery import push_child_notifications
 
 if TYPE_CHECKING:
     from homeassistant import ConfigEntry, HomeAssistant

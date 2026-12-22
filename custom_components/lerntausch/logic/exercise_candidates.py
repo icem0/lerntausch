@@ -34,6 +34,8 @@ def _matches(state: State, exercise: Exercise, task: Task) -> bool:
         return False
     if exercise.filter_lang and payload.get("lang") != exercise.filter_lang:
         return False
+    if exercise.filter_school_type and payload.get("school_type") != exercise.filter_school_type:
+        return False
     if exercise.filter_tags:
         own = payload.get("tags")
         tags = {*(own if isinstance(own, list) else ()), *catalog_topics_of(task.task_id)}

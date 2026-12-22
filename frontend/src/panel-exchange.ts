@@ -120,8 +120,7 @@ export function renderExchange(state: ExchangeState, strings: PanelStrings): str
     ? `<p class="muted">${escapeHtml(fill(strings.exchangeSkipped, { count: state.skipped.length }))}</p>
        <ul class="list">${state.skipped.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>`
     : "";
-  return `<h3>${escapeHtml(strings.exchange)}</h3>
-    <p class="hint">${escapeHtml(strings.exchangeHint)}</p>
+  return `<p class="hint">${escapeHtml(strings.exchangeHint)}</p>
     <div class="exchange-row">
       <button class="plain" data-action="export-tasks" data-format="json"${disabled}>${escapeHtml(strings.exportJson)}</button>
       <button class="plain" data-action="export-tasks" data-format="csv"${disabled}>${escapeHtml(strings.exportCsv)}</button>
@@ -138,15 +137,27 @@ export function renderExchange(state: ExchangeState, strings: PanelStrings): str
     ${message}${error}${skipped}`;
 }
 
-/** Save text as a file through the browser. */
+/**
+ * Save text as a file through the browser.
+ *
+ * The link goes into the document for the click and leaves it again right
+ * after: a link that was never in the document is not accepted everywhere.
+ * The object URL is released **after** the click -- the download runs
+ * asynchronously, and a URL that is released in the same tick cancels it in
+ * some browsers (Firefox), so the export lands nowhere while the panel says
+ * it was saved.
+ */
 export function download(name: string, content: string, mime: string): void {
   if (typeof document === "undefined" || typeof URL === "undefined" || !URL.createObjectURL) return;
   const url = URL.createObjectURL(new Blob([content], { type: mime }));
   const link = document.createElement("a");
   link.href = url;
   link.download = name;
+  link.style.display = "none";
+  document.body.appendChild(link);
   link.click();
-  URL.revokeObjectURL(url);
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
 /**
@@ -170,6 +181,11 @@ export class TaskExchange {
     if (rerender) this.render();
   }
 
+  /** The picked file could not be read: the block says so instead of staying silent. */
+  setError(error: unknown): void {
+    this.state = { ...this.state, error: errorText(error) };
+    this.render();
+  }
   async exportTasks(
     hass: PanelHass,
     entryId: string | undefined,
@@ -217,4 +233,18 @@ export class TaskExchange {
     this.state = { ...this.state, busy: true, message: undefined, error: undefined, skipped: [] };
     this.render();
   }
+}
+
+/**
+ * Read the file the parent picked for the exchange block.
+ *
+ * A file that cannot be read -- moved away between picking and reading, an
+ * error of the disk -- rejects the read. The block says so instead of staying
+ * silently empty (and the browser complaining in the console).
+ */
+export function readExchangeFile(file: File, exchange: TaskExchange): void {
+  void file
+    .text()
+    .then((text) => exchange.setText(text, true))
+    .catch((error: unknown) => exchange.setError(error));
 }

@@ -5,11 +5,12 @@ The coordinator taking the ``parent`` config subentries over (AP55).
 configured ``parent`` subentry grants the parent role, admins stay parents, and
 the coordinator derives the rights registry from the usable parent accounts on
 setup and reload. No ``Parent`` joins the stored ``State`` (**Q3**); the subentry
-also decides how a parent is reached: its own notify target and its switches.
+also decides how a parent is reached: its own notify target. There is no
+separate switch for notifications: no notify target, no notification.
 
 The subentries are built the way core stores the ``(unique_id, data)`` pair
 (:mod:`custom_components.lerntausch.logic` validates that shape), so these tests
-pin the takeover and its two **notes** of **§13.4**'s Leitplanken: an
+pin the takeover and its **notes** of **§13.4**'s Leitplanken: an
 inconsistent subentry never crashes and never gets silently dropped without a
 name -- an entry has to load.
 """
@@ -27,7 +28,6 @@ from custom_components.lerntausch.coordinator import LernTauschCoordinator
 from custom_components.lerntausch.logic import (
     CHILD_SUBENTRY_TYPE,
     HA_USER_ID_KEY,
-    NOTIFY_ENABLED_KEY,
     OWN_VIEW_KEY,
     PARENT_SUBENTRY_TYPE,
     parent_account_ids,
@@ -69,7 +69,6 @@ def parent_subentry(
     account: str,
     target: str | None = None,
     *,
-    notify_enabled: bool = True,
     own_view: bool = True,
     extra: dict[str, object] | None = None,
 ) -> ConfigSubentry:
@@ -77,7 +76,6 @@ def parent_subentry(
     data: dict[str, object] = {
         HA_USER_ID_KEY: account,
         NOTIFY_SERVICE_KEY: target,
-        NOTIFY_ENABLED_KEY: notify_enabled,
         OWN_VIEW_KEY: own_view,
     }
     data.update(extra or {})
@@ -97,7 +95,7 @@ def loaded(hass: HomeAssistant, entry: ConfigEntry) -> LernTauschCoordinator:
 
 
 def test_the_coordinator_loads_the_parent_subentries() -> None:
-    """The subentry is taken over: its handle keys its target, its switches stay."""
+    """The subentry is taken over: its handle keys its target, its switch stays."""
     hass, entry = family_entry()
     hass.config_entries.async_add_subentry(
         entry,
@@ -135,20 +133,59 @@ def test_a_parent_without_a_target_decides_nothing() -> None:
     expect(coordinator.repair_issues == (), "a targetless parent is no inconsistency")
 
 
-def test_a_switched_off_parent_decides_nothing() -> None:
-    """``notify_enabled`` off means no note, even with a target configured."""
+def test_a_stored_sentinel_reads_as_no_target() -> None:
+    """
+    An entry that stored the dropdown's sentinel heals itself.
+
+    The parent form once wrote the empty choice verbatim, so a subentry of an
+    older version carries the string ``"none"``. It names no service, so it is
+    read as **no target** -- the entry needs no migration to be right again.
+    """
     hass, entry = family_entry()
     hass.config_entries.async_add_subentry(
         entry,
-        parent_subentry(CEM.id, target="mobile_app_cem", notify_enabled=False),
+        parent_subentry(CEM.id, target="none"),
     )
     coordinator = loaded(hass, entry)
-    expect(coordinator.parent_targets == {}, "the switched-off parent gets no target")
     expect(
-        tuple(parent.notify_enabled for parent in coordinator.parents) == (False,),
-        "the switch itself is kept, so reconfiguring can turn it on again",
+        coordinator.parents[0].notify_service is None,
+        "the sentinel is no target",
     )
-    expect(coordinator.repair_issues == (), "switching a parent off is a choice, not an error")
+    expect(coordinator.parent_targets == {}, "so nothing is delivered to it")
+    expect(coordinator.repair_issues == (), "and it is no inconsistency")
+
+
+def test_a_legacy_parent_subentry_with_the_old_switch_is_still_kept() -> None:
+    """The removed notify_enabled switch is ignored, not treated as a broken entry."""
+    hass, entry = family_entry()
+    hass.auth.async_add_user(User("u-dad", name="Dad"))
+    hass.config_entries.async_add_subentry(
+        entry,
+        parent_subentry(
+            CEM.id,
+            target="mobile_app_cem",
+            extra={"notify_enabled": True},
+        ),
+    )
+    hass.config_entries.async_add_subentry(
+        entry,
+        parent_subentry(
+            "u-dad",
+            target="none",
+            extra={"notify_enabled": True},
+        ),
+    )
+    coordinator = loaded(hass, entry)
+    expect(
+        parent_account_ids(coordinator.parents) == (CEM.id, "u-dad"),
+        "both old parent subentries keep their parent role",
+    )
+    expect(
+        coordinator.parent_targets == {CEM.id: "mobile_app_cem"},
+        "only the parent with a real target is reachable",
+    )
+    expect(coordinator.repair_issues == (), "the old switch is no inconsistency")
+    expect(approver_ids(hass) == (CEM.id, "u-dad"), "both accounts stay parents")
 
 
 def test_the_coordinator_reports_a_parent_that_is_a_child() -> None:

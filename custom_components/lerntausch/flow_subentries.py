@@ -25,9 +25,9 @@ from .content_store import subentries_of
 from .flow_accounts import account_options, is_parent_account
 from .flow_errors import (
     CHILD_SCOPE,
+    FormError,
     form_errors,
 )
-from .flow_notify import notify_service_options
 from .flow_schemas import (
     child_data_from_form,
     child_form_values,
@@ -37,14 +37,21 @@ from .flow_selectors import (
     child_schema,
 )
 from .logic import (
+    BIRTH_YEAR_KEY,
     CHILD_SUBENTRY_TYPE,
+    GRADE_KEY,
     HA_USER_ID_KEY,
     NAME_KEY,
     child_from_subentry,
     child_id_for,
     normalise_child_data,
 )
-from .notify_targets import notify_target_error
+from .notify.flow import notify_service_options
+from .notify.targets import (
+    notify_service_name,
+    notify_target_error,
+    notify_target_owner,
+)
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import SubentryFlowResult
@@ -63,10 +70,13 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
 
     The form carries the **person's** data only: the Home Assistant
     **account** (a dropdown of the accounts this Home Assistant knows, labelled
-    with their names), the **birth year** and the **school type**. The **class**
-    is derived from the birth year, the **name** comes with the account and the
-    **child id** is derived from that name -- so no id and no name are ever
-    typed.
+    with their names), the **class** and its **birth year** and the **school
+    type**. The class a parent types is the class of the current school year;
+    the integration counts it up every 1 September (``logic/school.py``), so a
+    child who changes school or started school unusually early gets the class
+    the parent says and not one that was calculated. The **name** comes with
+    the account and the **child id** is derived from that name -- so no id and
+    no name are ever typed.
 
     An account that is not on the list may still be typed in (``custom_value``),
     so a newly created account can be linked right away; such an account has no
@@ -101,8 +111,13 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
         if user_input is None:
             return self.async_show_form(step_id="user", data_schema=schema)
 
+        entry = self._get_entry()
         try:
             submitted = child_data_from_form(user_input)
+            if submitted.get(GRADE_KEY) is None and submitted.get(BIRTH_YEAR_KEY) is None:
+                # Enrolling a child needs to say what class they are in: either
+                # directly, or by the birth year the class is derived from.
+                raise ValueError("class: a class or a birth year is required")
             account_id = str(submitted.get(HA_USER_ID_KEY) or "")
             if not account_id:
                 raise ValueError("ha_user_id: an account is required")
@@ -119,12 +134,19 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
             person, target = split_notify_target(submitted)
             if (problem := notify_target_error(target)) is not None:
                 raise ValueError(problem)
+            # A target belongs to one child only (AP35/F8). Refuse a duplicate
+            # as a form error instead of letting the reload crash on it.
+            if (owner := notify_target_owner(entry, target)) is not None:
+                raise FormError(
+                    "notify_target_taken",
+                    f"notify_service: {target!r} is already used by child {owner!r}",
+                )
             data = normalise_child_data({**person, NAME_KEY: name})
             child_id = child_id_for(None, name)
-            # The class follows from the birth year, so a birth year that would
-            # place the child outside the classes is refused here -- with a
-            # message the user can act on -- and never reaches a subentry the
-            # coordinator could not derive a class from.
+            # The class is read the way the coordinator reads it, so a class
+            # outside 1..12 or a birth year that would name no class is refused
+            # here with a message the user can act on -- and never reaches a
+            # subentry the coordinator could not class.
             child_from_subentry(child_id, data)
         except ValueError as err:
             return self.async_show_form(
@@ -135,7 +157,7 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
 
         configured = {
             subentry.unique_id
-            for subentry in subentries_of(self._get_entry(), CHILD_SUBENTRY_TYPE)
+            for subentry in subentries_of(entry, CHILD_SUBENTRY_TYPE)
         }
         if child_id in configured:
             return self.async_show_form(
@@ -181,6 +203,22 @@ class LernTauschChildSubentryFlow(ConfigSubentryFlow):
             person, target = split_notify_target(merged)
             if (problem := notify_target_error(target)) is not None:
                 raise ValueError(problem)
+            # A conflict with another child is refused only when the target
+            # actually changes: an existing duplicate stays editable, so one
+            # can clear the second child without touching anything else.
+            current = split_notify_target(subentry.data)[1]
+            if notify_service_name(target) != notify_service_name(current):
+                if (
+                    owner := notify_target_owner(
+                        entry,
+                        target,
+                        excluding=subentry.unique_id,
+                    )
+                ) is not None:
+                    raise FormError(
+                        "notify_target_taken",
+                        f"notify_service: {target!r} is already used by child {owner!r}",
+                    )
             data = normalise_child_data({**person, NAME_KEY: name})
             child_from_subentry(subentry.unique_id, data)
         except ValueError as err:

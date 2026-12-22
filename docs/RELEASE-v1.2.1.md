@@ -1,4 +1,4 @@
-# Release v0.23.1 -- Task ids are optional on import
+# Release v1.2.1 -- Task ids are optional on import
 
 ## What changes
 
@@ -19,7 +19,7 @@
 ## Update
 
 Update through the Marketplace, restart Home Assistant and reload the browser.
-**v0.23.1** must be shown next to "LernTausch" at the top of the panel.
+**v1.2.1** must be shown next to "LernTausch" at the top of the panel.
 
 ## Checked
 

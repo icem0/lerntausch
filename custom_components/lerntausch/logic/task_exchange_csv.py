@@ -24,7 +24,7 @@ Without ``#columns`` the first row names the columns. The cells per type:
 * ``text``: ``answer`` holds the accepted spellings, separated by ``|``;
 * ``cloze``: the cloze text goes into ``question``, ``answer`` stays empty.
 
-``tags`` are separated by spaces, as in Anki. The separator is one of the Anki
+``tags`` are separated by commas or spaces (written with commas). The separator is one of the Anki
 names (``Comma``, ``Semicolon``, ``Tab``) or the character itself; without the
 header it is guessed from the first row (tab, then semicolon, then comma).
 ``|`` is no separator: it separates alternatives inside a cell.
@@ -69,7 +69,8 @@ FORMAT_CSV = "csv"
 FORMATS: tuple[str, ...] = (FORMAT_JSON, FORMAT_CSV)
 
 COLUMNS: tuple[str, ...] = (
-    "id", "type", "question", "answer", "options", "grade", "tags", "subject", "lang", "image",
+    "id", "type", "question", "answer", "options", "title", "grade", "school_type", "tags",
+    "subject", "lang", "image", "solution_hint", "tip",
 )
 _REQUIRED_COLUMNS = ("type", "question")
 _SEPARATORS = {"comma": ",", "semicolon": ";", "tab": "\t", ",": ",", ";": ";", "\t": "\t"}
@@ -126,10 +127,10 @@ def _note_from_row(row: Mapping[str, str]) -> dict[str, Any]:
             msg = f"grade: expected a whole number, got {grade!r}"
             raise ValueError(msg)
         note["grade"] = int(grade)
-    tags = row.get("tags", "").split()
+    tags = [tag for tag in re.split(r"[,\s]+", row.get("tags", "")) if tag]
     if tags:
         note["tags"] = tags
-    for key in ("subject", "lang", "image"):
+    for key in ("title", "school_type", "subject", "lang", "image", "solution_hint", "tip"):
         cell = row.get(key, "").strip()
         if cell:
             note[key] = cell
@@ -219,9 +220,11 @@ def _cells(note: Mapping[str, Any]) -> list[str]:
     elif note_type == NOTE_TEXT:
         answer = "|".join(note["answers"])
     grade = str(note.get("grade", ""))
-    return [note["id"], note_type, str(question), answer, options, grade,
-            " ".join(note.get("tags", [])), note.get("subject", ""), note.get("lang", ""),
-            note.get("image", "")]
+    return [note["id"], note_type, str(question), answer, options, note.get("title", ""),
+            grade, note.get("school_type", ""), ", ".join(note.get("tags", [])),
+            note.get("subject", ""), note.get("lang", ""),
+            note.get("image", ""), note.get("solution_hint", ""),
+            note.get("tip", "")]
 
 
 def document_to_table(document: Mapping[str, Any]) -> str:

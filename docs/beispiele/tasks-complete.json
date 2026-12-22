@@ -6,9 +6,11 @@
     {
       "id": "math-7x8",
       "type": "number",
+      "title": "Times table: 7 times 8",
       "question": "7 · 8 = ?",
       "answer": 56,
       "grade": 3,
+      "school_type": "grundschule",
       "tags": ["multiplication"],
       "subject": "math",
       "lang": "en"
@@ -28,7 +30,9 @@
       "answer": 0.25,
       "grade": 5,
       "subject": "math",
-      "lang": "en"
+      "lang": "en",
+      "solution_hint": "Decimal number with a point or a comma, e.g. 0,5",
+      "tip": "A quarter is half of a half."
     },
     {
       "id": "geo-capital-fr",
@@ -73,7 +77,7 @@
       "type": "cloze",
       "text": "{{c1::Berlin}} is the capital of {{c2::Germany::country}}.",
       "grade": 4,
-      "tags": ["capitals"],
+      "tags": "capitals, europe",
       "subject": "geography",
       "lang": "en"
     }

@@ -20,13 +20,13 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from .const import NOTIFY_DOMAIN
-from .coordinator_config import options_from_entry
-from .logic import CHILD_ROLE, PARENT_ROLE, notify_allowed
-from .notify_helper import _service_payload
-from .notify_notes import NotificationNote, notification_tag
-from .notify_targets import notify_service_name, notify_targets, parent_targets_of_entry
-from .texts import async_load_texts, clock_time, text
+from ..const import NOTIFY_DOMAIN
+from ..coordinator_config import options_from_entry
+from ..logic import CHILD_ROLE, PARENT_ROLE, notify_allowed
+from ..texts import async_load_texts, clock_time, text
+from .delivery import _service_payload, call_notify_service
+from .notes import NotificationNote, notification_tag
+from .targets import notify_targets, parent_targets_of_entry, usable_notify_service
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -98,8 +98,7 @@ async def _send(hass: HomeAssistant, name: str, note: NotificationNote) -> bool:
     payload = _service_payload(service, note) if service is not None else None
     if payload is None:
         return False
-    await hass.services.async_call(NOTIFY_DOMAIN, name, payload, blocking=True)
-    return True
+    return await call_notify_service(hass, name, payload)
 
 
 async def push_exercise_notifications(
@@ -119,12 +118,12 @@ async def push_exercise_notifications(
     if notify_allowed(options, EXERCISE_KIND, CHILD_ROLE, now):
         targets = notify_targets(entry)
         for note in child_notes:
-            name = targets.get(note["child_id"] or "")
+            name = usable_notify_service(targets.get(note["child_id"] or ""))
             if name is not None and await _send(hass, name, note):
                 pushed.append(note["tag"])
     if parent_notes and notify_allowed(options, EXERCISE_KIND, PARENT_ROLE, now):
         names = sorted({
-            name for name in (notify_service_name(target)
+            name for name in (usable_notify_service(target)
                               for target in parent_targets_of_entry(hass, entry_id).values())
             if name is not None
         })

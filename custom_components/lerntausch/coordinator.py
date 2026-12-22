@@ -80,6 +80,7 @@ from typing import TYPE_CHECKING
 
 from homeassistant.util import dt as dt_util
 
+from .auto_offer import offer_due_tasks
 from .choreops_support import apply_choreops
 from .coordinator_challenges import request_challenge, submit_answer
 from .coordinator_config import (
@@ -165,6 +166,10 @@ class LernTauschCoordinator:
         """Adopt a new state and report the change to every listener."""
         previous = self._state
         self._state = replacement
+        self._report(previous, replacement)
+
+    def _report(self, previous: State, replacement: State) -> None:
+        """Report the change to every listener -- if the state really changed."""
         if replacement is not previous and replacement != previous:
             self._publish()
 
@@ -323,16 +328,17 @@ class LernTauschCoordinator:
         stored = await async_load_state(self.hass)
         state, issues = derive_subentries(stored, entry, self.options)
         issues += await self._apply_parents(entry)
-        self.state = state
+        # The state is in place for the helpers below, but reported only at the
+        # end: the notes are written before it, so a listener sees both halves.
+        previous = self._state
+        self._state = state
         issues += self._apply_rewards(entry)
         issues += await self._apply_choreops(entry)
         if state != stored:
             await async_save_state(self.hass, state)
-        # The notes are written *before* the state is adopted, so a listener of the
-        # AP17 push seam sees both halves of one transition (notify_helper reports
-        # them as the ``repair`` notification).
         self.repair_issues = issues
-        self.state = state
+        self._report(previous, state)
+        await offer_due_tasks(self)
 
     async def async_update(self, entry: ConfigEntry | None = None) -> None:
         """Reload the state from storage and re-read ``entry.options`` when given."""
@@ -344,11 +350,25 @@ class LernTauschCoordinator:
         # Never the bare stored state, not even while the parents are applied:
         # a command reading it then must see the tasks the entry configures.
         derived, issues = derive_subentries(stored, entry, self.options)
-        self.state = derived
+        previous = self._state
+        self._state = derived
         issues += await self._apply_parents(entry)
         issues += self._apply_rewards(entry)
         issues += await self._apply_choreops(entry)
+        # The notes come before the report, so a listener sees both halves of
+        # the transition at once.
         self.repair_issues = issues
+        self._report(previous, derived)
+        await offer_due_tasks(self)
+
+    async def async_auto_offer(
+        self,
+        now: str | None = None,
+        *,
+        broadcast_events: bool = True,
+    ) -> bool:
+        """Offer the next task of active assignments; return whether state changed."""
+        return await offer_due_tasks(self, now, broadcast_events=broadcast_events)
 
     async def async_save(self, *, now: bool = False) -> None:
         """Persist the current state: bundled with the next ones, or ``now``."""

@@ -27,8 +27,7 @@ from typing import TYPE_CHECKING
 from .logic import (
     Reward,
     RewardAction,
-    denied_privileges,
-    expired_privileges,
+    reverted_privileges,
     reward_payload,
     reward_service,
     solved_privileges,
@@ -72,8 +71,7 @@ async def run_reward_actions(
         note = await _run(hass, reward, reward.action)
         if note:
             notes.append(note)
-    refused = denied_privileges(before, after) + expired_privileges(before, after)
-    for privilege in refused:
+    for privilege in reverted_privileges(before, after):
         reward = by_privilege.get(privilege)
         if reward is None or reward.revert_action is None:
             continue

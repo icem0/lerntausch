@@ -80,6 +80,7 @@ function view(overrides: Partial<PanelViewState> = {}): PanelViewState {
         ha_user_id: "u-mum",
         notify_service: "notify.mobile_app_mum",
         notify_enabled: true,
+        notify_active: true,
         own_view: false,
       },
     ],
@@ -216,7 +217,15 @@ describe("the markup of the panel (AP21, AP80)", () => {
   });
 
   it("writes only through the task tools and the rewards page (AP81, AP82, AP83, task sets, rewards)", () => {
-    const reading = ['data-action="reload"', 'data-action="tab"', 'data-action="settings"', 'data-action="page"'];
+    const reading = [
+      'data-action="reload"',
+      'data-action="tab"',
+      'data-action="settings"',
+      'data-action="page"',
+      'data-action="task-preview"',
+      'data-action="task-preview-close"',
+      'data-action="filter-orphans"',
+    ];
     const exchange = [
       'data-action="filter-child"',
       ...["m-set-new", "m-set-edit", "m-set-export", "m-set-delete", "m-delete", "m-select-matches"].map(
@@ -252,11 +261,27 @@ describe("the markup of the panel (AP21, AP80)", () => {
     expect(html).not.toContain('data-tab="children" aria-selected="true"');
   });
 
+  it("names the page each tab controls and wraps the page in a tabpanel", () => {
+    const html = renderPanel(view({ tab: "tasks" }));
+    expect(html).toContain('id="tab-tasks" aria-controls="panel-page" tabindex="0"');
+    expect(html).toContain('role="tabpanel" id="panel-page" aria-labelledby="tab-tasks"');
+    expect(html).toContain('<details class="block"');
+  });
+
   it("gives the columns of ticks and numbers a class to keep them narrow (AP102)", () => {
     const html = renderPanel(view({ tab: "tasks" }));
     expect(html).toContain('<td class="pick">');
     expect(html).toContain('<th class="pick">');
-    expect(html).toContain('<td class="number">');
+  });
+
+  it("never shrinks a tab, so the names do not run into each other on a phone (v1.2.0)", () => {
+    expect(renderPanel(view())).toMatch(/\.tabs button \{ flex: 0 0 auto; white-space: nowrap;/);
+  });
+
+  it("keeps the page on screen while it is read again (v1.2.0)", () => {
+    const html = renderPanel(view({ tab: "tasks", refreshing: true }));
+    expect(html).toContain('data-action="reload" disabled');
+    expect(html).toContain('class="task-results"');
   });
 
   it("lists every child on the children page", () => {

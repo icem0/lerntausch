@@ -27,7 +27,14 @@ if TYPE_CHECKING:
     from .assignments import ExerciseAssignment
     from .exercises import Exercise
 
-__all__ = ["PERIODIC_MODES", "parse_clock", "parse_day", "period_start", "run_expired"]
+__all__ = [
+    "PERIODIC_MODES",
+    "next_period_start",
+    "parse_clock",
+    "parse_day",
+    "period_start",
+    "run_expired",
+]
 
 PERIODIC_MODES = ("daily", "weekly", "monthly")
 
@@ -77,6 +84,25 @@ def period_start(exercise: Exercise, now: str) -> datetime | None:
     if start <= local:
         return start
     year, month = (local.year, local.month - 1) if local.month > 1 else (local.year - 1, 12)
+    return start.replace(year=year, month=month)
+
+
+def next_period_start(exercise: Exercise, now: str) -> datetime | None:
+    """Return when the period after the current one begins; ``None`` without periods."""
+    if exercise.repeat not in PERIODIC_MODES:
+        return None
+    local = _local(now)
+    hour, minute = parse_clock(exercise.period_time)
+    start = local.replace(hour=hour, minute=minute, second=0, microsecond=0)
+    if exercise.repeat == "daily":
+        return start if start > local else start + timedelta(days=1)
+    if exercise.repeat == "weekly":
+        start -= timedelta(days=(local.weekday() - exercise.period_weekday) % 7)
+        return start + timedelta(days=7) if start <= local else start
+    start = start.replace(day=exercise.period_day)
+    if start > local:
+        return start
+    year, month = (local.year, local.month + 1) if local.month < 12 else (local.year + 1, 1)
     return start.replace(year=year, month=month)
 
 

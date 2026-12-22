@@ -37,9 +37,24 @@
     "shortAnswer": {"type": "string", "minLength": 1, "maxLength": 50},
     "grade": {"type": "integer", "minimum": 1, "maximum": 12},
     "tags": {
-      "type": "array",
-      "maxItems": 10,
-      "items": {"type": "string", "pattern": "^[\\w.-]{1,40}$"}
+      "description": "At most 10 tags: a list of words, or one comma-separated text such as \"Bruchrechnen, einheiten_umstellen\".",
+      "oneOf": [
+        {
+          "type": "array",
+          "maxItems": 10,
+          "items": {"type": "string", "pattern": "^[\\w.-]{1,40}$"}
+        },
+        {"type": "string", "pattern": "^\\s*[\\w.-]{1,40}(\\s*,\\s*[\\w.-]{1,40}){0,9}\\s*,?\\s*$"}
+      ]
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 100,
+      "description": "A short name for the task in the panel's lists. Never shown to the child."
+    },
+    "school_type": {
+      "enum": ["grundschule", "mittelschule", "realschule", "gymnasium"],
+      "description": "The school type the task is written for."
     },
     "subject": {"type": "string", "pattern": "^[a-z][a-z0-9_-]{0,39}$"},
     "lang": {"type": "string", "pattern": "^[a-z]{2,3}$"},
@@ -47,6 +62,16 @@
       "type": "string",
       "description": "/local/<file>, /lerntausch/media/<file>, an https URL or a data:image/(png|jpeg|webp|gif);base64 URL (max. 2 MB decoded).",
       "pattern": "^(/(local|lerntausch/media)/[A-Za-z0-9_./-]{1,200}\\.(png|jpe?g|webp|gif|svg)|https://[^\\s\"'<>]{4,500}|data:image/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=\\s]+)$"
+    },
+    "solution_hint": {
+      "type": "string",
+      "maxLength": 80,
+      "description": "How the child enters the result, e.g. \"12,4 g\" or \"34,34 km\". Shown with the question; may not contain the solution."
+    },
+    "tip": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "A small nudge the child can ask for (\"Give me a tip\"). May not contain the solution."
     },
     "number": {
       "type": "object",
@@ -57,11 +82,15 @@
         "type": {"const": "number"},
         "question": {"$ref": "#/$defs/question"},
         "answer": {"type": "number"},
+        "title": {"$ref": "#/$defs/title"},
         "grade": {"$ref": "#/$defs/grade"},
+        "school_type": {"$ref": "#/$defs/school_type"},
         "tags": {"$ref": "#/$defs/tags"},
         "subject": {"$ref": "#/$defs/subject"},
         "lang": {"$ref": "#/$defs/lang"},
-        "image": {"$ref": "#/$defs/image"}
+        "image": {"$ref": "#/$defs/image"},
+        "solution_hint": {"$ref": "#/$defs/solution_hint"},
+        "tip": {"$ref": "#/$defs/tip"}
       }
     },
     "choice": {
@@ -82,11 +111,15 @@
           "description": "Index (from 0) or exact text of the one correct option.",
           "oneOf": [{"type": "integer", "minimum": 0, "maximum": 7}, {"type": "string"}]
         },
+        "title": {"$ref": "#/$defs/title"},
         "grade": {"$ref": "#/$defs/grade"},
+        "school_type": {"$ref": "#/$defs/school_type"},
         "tags": {"$ref": "#/$defs/tags"},
         "subject": {"$ref": "#/$defs/subject"},
         "lang": {"$ref": "#/$defs/lang"},
-        "image": {"$ref": "#/$defs/image"}
+        "image": {"$ref": "#/$defs/image"},
+        "solution_hint": {"$ref": "#/$defs/solution_hint"},
+        "tip": {"$ref": "#/$defs/tip"}
       }
     },
     "text": {
@@ -98,11 +131,15 @@
         "type": {"const": "text"},
         "question": {"$ref": "#/$defs/question"},
         "answers": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/shortAnswer"}},
+        "title": {"$ref": "#/$defs/title"},
         "grade": {"$ref": "#/$defs/grade"},
+        "school_type": {"$ref": "#/$defs/school_type"},
         "tags": {"$ref": "#/$defs/tags"},
         "subject": {"$ref": "#/$defs/subject"},
         "lang": {"$ref": "#/$defs/lang"},
-        "image": {"$ref": "#/$defs/image"}
+        "image": {"$ref": "#/$defs/image"},
+        "solution_hint": {"$ref": "#/$defs/solution_hint"},
+        "tip": {"$ref": "#/$defs/tip"}
       }
     },
     "cloze": {
@@ -113,11 +150,15 @@
         "id": {"$ref": "#/$defs/id"},
         "type": {"const": "cloze"},
         "text": {"$ref": "#/$defs/question"},
+        "title": {"$ref": "#/$defs/title"},
         "grade": {"$ref": "#/$defs/grade"},
+        "school_type": {"$ref": "#/$defs/school_type"},
         "tags": {"$ref": "#/$defs/tags"},
         "subject": {"$ref": "#/$defs/subject"},
         "lang": {"$ref": "#/$defs/lang"},
-        "image": {"$ref": "#/$defs/image"}
+        "image": {"$ref": "#/$defs/image"},
+        "solution_hint": {"$ref": "#/$defs/solution_hint"},
+        "tip": {"$ref": "#/$defs/tip"}
       }
     }
   }

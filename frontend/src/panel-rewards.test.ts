@@ -131,6 +131,13 @@ describe("the rewards page", () => {
     expect(html).toContain("Noch in keiner Übung");
   });
 
+  it("does not use the class of the task sets (the panel finds that one)", () => {
+    // The panel renders the sets of the task page on its own and finds them by
+    // their class: a second block with the same name would take the place of
+    // the wrong one.
+    expect(renderRewardPage(view())).not.toContain("task-sets");
+  });
+
   it("names only the children who can earn a ChoreOps reward (v0.18.6)", () => {
     const html = renderRewardPage(view());
     expect(html).toContain('data-action="r-goto-children"');

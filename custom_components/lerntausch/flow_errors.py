@@ -108,7 +108,10 @@ _KEYS: Final[dict[str, dict[str, str]]] = {
     CHILD_SCOPE: {
         "": "invalid_child",
         "birth_year": "invalid_birth_year",
+        "class": "class_required",
         "child subentry": "invalid_child",
+        "grade": "invalid_grade",
+        "grade_school_year": "invalid_grade",
         "child subentry unique_id": "invalid_child",
         "ha_user_id": "invalid_account",
         "name": "invalid_name",
@@ -125,7 +128,6 @@ _KEYS: Final[dict[str, dict[str, str]]] = {
     PARENT_SCOPE: {
         "": "invalid_parent",
         "ha_user_id": "invalid_account",
-        "notify_enabled": "invalid_switch",
         "notify_service": "invalid_notify_target",
         "own_view": "invalid_switch",
         "parent subentry": "invalid_parent",

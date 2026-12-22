@@ -59,6 +59,7 @@ async def handle_get_dashboard(
     viewer = target_viewer(hass, connection, coordinator)
     require_role(CMD_GET_DASHBOARD, viewer)
     now = coordinator.clock()
+    await coordinator.async_auto_offer(now)
     goal = daily_goal_from_options(coordinator.options)
     badges = badges_enabled_from_options(coordinator.options)
     window = normalise_options(coordinator.options)[GRADE_WINDOW_KEY]

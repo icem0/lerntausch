@@ -144,6 +144,51 @@ describe("the card of the child (AP90)", () => {
     expect(markup).toContain("Antwort senden");
   });
 
+  it("opens the right keyboard for arithmetic and for short answers", async () => {
+    const math = await render(childDocument());
+    const mathInput = math.card.shadowRoot?.querySelector<HTMLInputElement>("[data-input='answer']");
+    expect(mathInput?.getAttribute("inputmode")).toBe("numeric");
+    const vocab = await render(
+      childDocument({
+        challenge: { id: "c2", kind: "vocab", question: "Hund auf Englisch?" },
+      }),
+    );
+    const vocabInput = vocab.card.shadowRoot?.querySelector<HTMLInputElement>("[data-input='answer']");
+    expect(vocabInput?.getAttribute("inputmode")).toBe("text");
+  });
+
+  it("names the badges for a screen reader", async () => {
+    const { card } = await render(childDocument());
+    const badge = card.shadowRoot?.querySelector<HTMLElement>(".badge");
+    expect(badge?.getAttribute("role")).toBe("img");
+    expect(badge?.getAttribute("aria-label")).toBe("first_task");
+  });
+
+  it("shows the solution hint and asks for the tip only on request", async () => {
+    const { card, markup, sent } = await render(
+      childDocument({
+        challenge: {
+          id: "c1",
+          kind: "math",
+          question: "Masse der Probe?",
+          solution_hint: "12,4 g",
+          has_tip: true,
+        },
+      }),
+    );
+    expect(markup).toContain("12,4 g");
+    expect(markup).toContain("Gib mir einen Tipp");
+    const button = card.shadowRoot?.querySelector<HTMLButtonElement>('[data-action="tip"]');
+    button?.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(sent).toContainEqual({ type: "lerntausch/get_tip", challenge_id: "c1" });
+  });
+
+  it("shows no tip button for a task without a tip", async () => {
+    const { markup } = await render(childDocument());
+    expect(markup).not.toContain("Gib mir einen Tipp");
+  });
+
   it("shows the options of a multiple choice task as buttons", async () => {
     const { markup } = await render(
       childDocument({
@@ -166,6 +211,7 @@ describe("the card of the child (AP90)", () => {
       childDocument({ phase: "awaiting_approval", challenge: undefined }),
     );
     expect(markup).toContain("Deine Antwort wartet auf die Freigabe.");
+    expect(markup).not.toContain("Keine offene Aufgabe.");
   });
 
   it("shows the lockout", async () => {
@@ -259,7 +305,10 @@ describe("the card of the child (AP90)", () => {
       correct: false,
     });
     await card.updateComplete;
-    expect(text(card.shadowRoot?.innerHTML || "")).toContain("Leider falsch.");
+    const markup = text(card.shadowRoot?.innerHTML || "");
+    expect(markup).toContain("Leider falsch.");
+    // The verdict stands next to the task, above grades and badges.
+    expect(markup.indexOf("Leider falsch.")).toBeLessThan(markup.indexOf("Noch keine abgeschlossene Übung"));
   });
 
   it("reads the document of the dashboard", async () => {

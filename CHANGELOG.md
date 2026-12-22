@@ -6,9 +6,7 @@ Alle nennenswerten Änderungen an LernTausch. Format nach
 Version stehen in `docs/RELEASE-v<version>.md` und auf der
 [Release-Seite](https://github.com/icem0/lerntausch/releases).
 
-## [Unreleased]
-
-## [0.23.1] - 2026-12-18
+## [1.2.1] - 2026-12-22
 
 ### Changed
 
@@ -19,8 +17,423 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
   subject means the same task, which is **updated** under its existing id.
   Otherwise the note gets a **new id derived from its content**, so importing a
   file twice never creates duplicates. A given id behaves as before (known:
-  update, unknown: taken over). Documented in `docs/task-format.md`; the JSON
-  Schema and the complete example follow.
+  update, unknown: taken over).
+
+### Documentation
+
+- README rewritten in English; new task format reference `docs/task-format.md`
+  with a JSON Schema (`docs/tasks.schema.json`) and a complete example
+  (`docs/beispiele/tasks-complete.json`).
+
+## [1.2.0] - 2026-12-22
+
+### Neu
+
+- **Vorschau direkt an jeder Aufgabe.** Sie öffnet sich unter der Zeile statt
+  oben auf der Seite und zeigt bei Auswahlaufgaben die Antwortmöglichkeiten so,
+  wie das Kind sie sieht. Daneben stehen Lösungshinweis, Tipp, Kennung und Bild
+  nur für Eltern.
+- **Hinweis auf Aufgaben ohne Satz** mit einem Knopf, der genau diese zeigt.
+
+### Geändert
+
+- **Übersichtlichere Aufgabenseite.** Die Aufgaben stehen oben, die Tabelle hat
+  vier statt neun Spalten, seltene Filter, Aufgabensätze und Werkzeuge sind
+  eingeklappt. Aufgeklappte Bereiche bleiben nach dem Speichern offen, und die
+  Seite verschwindet beim Neuladen nicht mehr kurz.
+
+### Behoben
+
+- **Überlappende Texte auf dem Handy.** Die Reiter des Panels wurden auf
+  schmalen Bildschirmen zusammengedrückt, bis die Namen übereinanderlagen. Die
+  Leiste lässt sich jetzt seitlich wischen.
+- **Schaltflächen außerhalb des Bildschirms.** Tabellen werden auf dem Handy zu
+  Karten; alle Schaltflächen sind sichtbar und groß genug zum Antippen.
+
+## [1.1.3] - 2026-12-22
+
+### Behoben
+
+- **Der allgemeine Dienst `notify.notify` wird nie mehr angesprochen.**
+  Home Assistant legt mit der Mobile-App den allgemeinen Dienst `notify.notify`
+  an; ohne Ziel schickt er eine Nachricht an **alle** angemeldeten
+  Push-Geräte. LernTausch bot ihn im Notify-Ziel-Auswahlfeld an, nahm ihn als
+  gespeichertes Ziel an und rief ihn dann für Kinder, Eltern und Übungen auf.
+  `notify` gilt jetzt als geteilter/broadcastender Dienst: Er wird nicht mehr
+  angeboten, von Formular und Zielprüfung abgelehnt, bei alten Einträgen als
+  Reparaturhinweis gemeldet und an jeder Zustellungsgrenze verworfen. Ein
+  gespeichertes Alt-Ziel zeigt im Formular „Kein Notify-Ziel“; gesendet wird
+  nur noch an ein ausdrücklich eingetragenes, gerätespezifisches Ziel wie
+  `notify.mobile_app_iphone_x`. Ohne Ziel geht weiterhin nichts hinaus.
+
+## [1.1.2] - 2026-12-22
+
+### Behoben
+
+- **Alte Eltern-Einträge bleiben lesbar.** Version v1.0.2 hatte den Schalter
+  `notify_enabled` entfernt und angekündigt, bestehende Eltern-Subentries
+  würden ihn beim Neuladen einfach ignorieren. Tatsächlich lehnte die Prüfung
+  unbekannte Schlüssel ab: Ein Elternteil aus einer älteren Version wurde beim
+  Start als unlesbar verworfen, verlor seine Elternrechte und bekam auch mit
+  eingetragenem Notify-Ziel keine Nachricht. Der alte Schlüssel wird jetzt
+  gelesen und ignoriert; neu gespeichert wird er nicht mehr, und ob
+  benachrichtigt wird, entscheidet weiterhin allein das eingetragene Ziel.
+- **Geteilte Dienste werden auch bei direkt gebauten Eltern-Zielen erkannt.**
+  `parent_receives_notes`, `parent_notify_targets` und
+  `parent_shared_target_notes` prüfen den Zielnamen jetzt normalisiert
+  (optionales `notify.`), so wie es die Zustellung auch tut. Ein Ziel wie
+  `notify.persistent_notification` wird dadurch nie als erreichbares Ziel
+  behandelt oder still durchgelassen, sondern als geteilter Dienst gemeldet.
+
+## [1.1.1] - 2026-12-21
+
+### Behoben
+
+- **Das Auswahl-Feld „Notify-Ziel" zeigt das gespeicherte Ziel.** Ein
+  gespeichertes Ziel mit dem Zusatz `notify.` (zum Beispiel
+  `notify.mobile_app_ada`) erschien im Formular von Kind und Elternteil als
+  wäre nichts ausgewählt, weil die Auswahl den Dienst nur ohne diesen Zusatz
+  anbietet. LernTausch hat trotzdem an diesen Dienst gesendet. Bei einem
+  Elternteil ohne Ziel erschien das Feld leer statt „Kein Notify-Ziel". Das
+  Feld zeigt jetzt genau das Ziel, das LernTausch verwendet. Die
+  gespeicherten Ziele und die Regeln für das Senden bleiben unverändert.
+
+## [1.1.0] - 2026-12-21
+
+### Geändert
+
+- **Die Benachrichtigungen liegen in einem Paket.** Die sechs Module der
+  Benachrichtigungen liegen jetzt unter `custom_components/lerntausch/notify/`
+  (`delivery.py`, `notes.py`, `exercises.py`, `targets.py`, `flow.py`,
+  `cleanup.py`). `notify/delivery.py` ist die einzige Stelle, die einen
+  Notify-Dienst aufruft. Zwei neue Tests achten dauerhaft darauf: Kein anderes
+  Modul ruft einen Notify-Dienst, und kein Modul schreibt direkt in den
+  Seitenleisten-Speicher. Das Verhalten und die Einstellungen ändern sich
+  nicht; die bisherigen Tests bleiben unverändert erhalten.
+
+## [1.0.7] - 2026-12-21
+
+### Geändert
+
+- **Der Start räumt auf.** Versionen bis v0.30 haben ihre Sidebar-Notizen
+  direkt in den gemeinsamen Store von Home Assistant geschrieben
+  (`persistent_notification`). Dort werden sie gespeichert und bei jedem
+  Neustart von jedem Konto eingelesen, selbst nachdem der Schutz von
+  v1.0.5/v1.0.6 das Schreiben neuer Notizen gestoppt hat. v1.0.7 entfernt
+  beim Einrichten eines Eintrags die alten Notizen von LernTausch aus dem
+  Store anhand ihrer Kennung (`lerntausch_<Eintrag>_<Art>`); Notizen anderer
+  Integrationen bleiben unberührt. Die Zustellung selbst ist unverändert: ein
+  Notify-Dienst wird nur aufgerufen, wenn ein Subentry ein Ziel benannt hat,
+  und der geteilte Store erreicht nie eine Nachricht.
+
+### Neu
+
+- `custom_components/lerntausch/notify_cleanup.py`: entfernt die
+  Sidebar-Notizen älterer LernTausch-Versionen beim Einrichten des Eintrags;
+  zwei Tests pinnen das Verhalten.
+
+## [1.0.6] - 2026-12-21
+
+### Behoben
+
+- **Keine Nachricht an jeden Account.** Das Notify-Ziel eines **Elternteils**
+  wurde gegen die geteilten Dienste geprüft, bevor der Name normalisiert war –
+  die Zustellung rief aber den normalisierten Namen. Ein Ziel wie
+  `notify.persistent_notification` kam thus durch die Prüfung und landete im
+  Store von `persistent_notification`, den **jedes** Konto liest: Nachbar,
+  Gast und jeder Account ohne Bezug zu LernTausch. Das Ziel wird jetzt
+  normalisiert geprüft, die Zustellung ruft **nie** einen geteilten Dienst
+  (auch nicht bei einem Kind oder einer Übung), und das Eltern-Formular weist
+  einen geteilten Dienst ab wie das Kind-Formular. Ein solches Ziel wird als
+  Reparaturhinweis gemeldet (`notify_target_shared_service`).
+
+## [1.0.4] - 2026-12-21
+
+### Behoben
+
+- **Eine Belohnungsanfrage war zu spät notiert.** Die Anfrage hinter
+  `lerntausch.request_reward` wurde erst nach dem Zustand notiert – wer in
+  diesem Moment antwortete, fand keine Anfrage, und die Ereignisse
+  `lerntausch_reward_granted` und `lerntausch_reward_denied` blieben aus.
+  Eine Automatisierung, die darauf wartet, lief nie. Die Anfrage steht jetzt
+  vor dem Zustand.
+- **Die Reparaturhinweise kamen nach dem Zustand.** Der Coordinator
+  veröffentlichte den Zustand, bevor die Hinweise der Übergabe standen –
+  der Kommentar im Code sagte das Gegenteil. Jetzt stehen die Hinweise da,
+  wenn der Zustand gemeldet wird.
+
+### Geändert
+
+- **Der Sprachfilter der Aufgaben kennt „Ohne Sprache".** Der Fall stand im
+  Code und der Text in den Übersetzungen, angeboten wurde er nie. Jetzt
+  filtert die Liste in einer gemischten Liste auch die Aufgaben ohne
+  Sprache heraus.
+
+## [1.0.3] - 2026-12-21
+
+### Behoben
+
+- **Die Klassenstufe zählte sich zwischen Januar und August herunter.** Der
+  Anker einer Klassenstufe (das Schuljahr, in dem sie eingestellt wurde) wurde
+  gegen das laufende Schuljahr geprüft – vorher gegen das Kalenderjahr. Am
+  15. März 2026 läuft aber das Schuljahr 2025/26: Ein Anker auf 2026 benannte
+  ein Schuljahr, das noch nicht begonnen hatte, und die Klasse wurde dadurch
+  eine Stufe **nach unten** gezählt. Jetzt muss der Anker ein Schuljahr
+  nennen, das bereits begonnen hat.
+- **Eine Belohnung wurde im selben Moment wieder zurückgenommen.** Löste ein
+  Kind eine Aufgabe und lief im selben Übergang die Frist einer zweiten Aufgabe
+  derselben Regel ab, lief erst die Belohnung und sofort danach die
+  Gegenaktion – das Licht ging an und im gleichen Moment wieder aus. Eine
+  Belohnung, die der Übergang selbst verdient, bleibt jetzt stehen. Kamen
+  Ablehnung und Ablauf zusammen, lief die Gegenaktion außerdem zweimal; sie
+  läuft jetzt einmal je Privileg.
+- **Die Tile-Karte zeigte „Versuch 0/3".** Das Karten-Feature zeigte die
+  verbrauchten Versuche, die Kindkarte den aktuellen. Beide zeigen jetzt den
+  Versuch, in dem das Kind ist.
+
+### Geändert
+
+- **Der Export der Aufgaben landet jetzt immer an.** Die Adresse der Datei
+  wurde im selben Moment freigegeben, in dem der Download ausgelöst wurde –
+  in Firefox brach der Download dadurch ab, während das Panel den Erfolg
+  meldete. Der Link liegt jetzt während des Klicks im Dokument, die Adresse
+  wird danach freigegeben.
+- **Eine unlesbare Datei wird gemeldet.** Scheiterte das Lesen der beim Import
+  ausgewählten Datei, blieb der Bereich leer und ohne Hinweis; der Fehler
+  steht jetzt dort.
+- **Die Belohnungsliste hat einen eigenen Klassennamen.** Das Panel zeichnet
+  den Block der Aufgabensätze allein neu und findet ihn über seinen
+  Klassennamen – die Belohnungsliste trug denselben und konnte dabei
+  überschrieben werden.
+- **Der Anker der Klassenstufe steht nicht mehr im gespeicherten Dokument.**
+  Er gehört zur Konfiguration des Kindes; das gespeicherte Dokument führte
+  nur eine ungelesene Kopie.
+
+## [1.0.2] - 2026-12-20
+
+### Geändert
+
+- **Kein überflüssiger Schalter mehr bei den Eltern.** Der Schalter
+  „Benachrichtigung ein/aus" bei den Elterneinstellungen entfällt – er hatte
+  keine Bedeutung. Ob ein Elternteil eine Benachrichtigung bekommt, entscheidet
+  allein das eingetragene Notify-Ziel: Ziel eingetragen, Benachrichtigung geht
+  raus; kein Ziel, keine Benachrichtigung. Einfach so.
+
+## [1.0.1] - 2026-12-20
+
+### Geändert
+
+- **Benachrichtigungen nur noch bei den Richtigen.** Der generische
+  ``persistent_notification``-Hinweis in der Seitenleiste entfällt komplett –
+  er war in der Seitenleiste jedes Kontos sichtbar, auch Kinder und
+  unbeteiligte User. Ein Kind bekommt Notes nur über den unter den
+  Kindereinstellungen eingestellten Notify-Dienst, ein Elternteil nur über sein
+  eigenes eingestelltes Ziel. Ohne Ziel keine Note, lieber gar keine Nachricht
+  als eine an alle.
+
+## [1.0.0] - 2026-12-20
+
+### Geändert
+
+- **LernTausch ist 1.0.** Die Version 1.0.0 gibt den Stand von 0.34.0 als
+  stabile Version frei. Karten, Panel, Befehle, Konfigurations- und
+  Exportformate bleiben unverändert; bestehende Einträge und Automationen
+  laufen ohne Anpassung weiter.
+
+## [0.34.0] - 2026-12-20
+
+### Geändert
+
+- **Kinderkarte: die richtige Tastatur und näheres Feedback.** Bei kurzen
+  Textantworten (`vocab`) öffnet das Eingabefeld jetzt die Texttastatur statt
+  der Zifferntastatur; Rechenaufgaben behalten die Zifferntastatur. Das Urteil
+  („Richtig!"/„Leider falsch.") steht direkt unter der Aufgabe statt unten
+  hinter Noten und Abzeichen, und Abzeichen bekommen einen Namen für
+  Screenreader. Der doppelte Hinweis „Keine offene Aufgabe." neben einem
+  echten Zustand (wartet auf Freigabe, gesperrt, abgelaufen, alles erledigt)
+  entfällt.
+- **Elternkarte: „Alle freigeben" fragt einmal nach.** Der Knopf öffnet
+  zuerst eine Rückfrage mit der Zahl der wartenden Antworten; erst der zweite
+  Klick gibt alle frei. Die Wochenbalken tragen eine lesbare Zusammenfassung
+  für Screenreader.
+- **Panel: klarere Navigation und aufgeräumte Aufgabenseite.** Die Tabs sind
+  mit ihrer Seite verbunden (`aria-controls`, `aria-labelledby`, `tabpanel`)
+  und lassen sich mit den Pfeiltasten, Pos1 und Ende wechseln. KI-Generator,
+  Tag-Verwaltung und Aufgaben-Austausch stehen als aufklappbare Bereiche unter
+  der Aufgabentabelle, damit die Tabelle zuerst sichtbar ist. Der
+  „Neu laden"-Knopf tritt optisch zurück, der Link zur Reset-Seite ist als
+  Warnung erkennbar, die Tab-Leiste scrollt auf schmalen Bildschirmen
+  horizontal, und auf Touch-Geräten sind auch kleine Tabellenknöpfe 44 px hoch.
+
+## [Unreleased]
+
+## [0.33.2] - 2026-12-20
+
+### Behoben
+
+- **Abgelaufene Aufgaben werden auch ohne Zuteilung als verpasst gespeichert.**
+  Der Weck-Timer und der Dashboard-Abruf riefen `offer_due_tasks` auf, das bei
+  leeren `assignments` aber sofort zurückkehrte -- vor `advance_expiry` und
+  `sync_runs`. Eine offene Challenge ohne Zuteilung blieb dadurch im Zustand
+  offen, und die automatische Verpasst-Markierung wurde nie persistiert. Jetzt
+  werden Ablauf und Läufe zuerst verbucht; nur das Öffnen neuer Aufgaben bleibt
+  ohne Zuteilung aus. Der Status-Sensor meldet weiterhin `expired`, und die
+  Kinderkarte zeigt den abgelaufenen Zustand statt „Alles erledigt".
+
+## [0.33.1] - 2026-12-19
+
+### Behoben
+
+- **Ein doppeltes Notify-Ziel blockiert den Eintrag nicht mehr.** Ein Ziel,
+  das zwei Kind-Subentries trugen, ließ die Einrichtung mit einem
+  `ValueError` abbrechen; der ganze Eintrag war nicht mehr ladbar. Jetzt lädt
+  der Eintrag wieder, das Ziel bleibt beim ersten Kind in Subentry-Reihenfolge,
+  weitere Kinder bekommen keine Notiz dorthin, und ein Reparaturhinweis
+  (`child_notify_target_shared`) meldet den Konflikt. Das Kind-Formular lehnt
+  ein bereits vergebenes Ziel mit dem Formfehler `notify_target_taken` ab,
+  statt es erneut zu speichern.
+
+## [0.33.0] - 2026-12-19
+
+### Behoben
+
+- **Aktive Zuteilungen liefern die Aufgabe automatisch.** Eine Zuteilung
+  (Übung, Kind, Datumsfenster) legte zwar beim Bearbeiten den Lauf an, öffnete
+  aber nie die erste Aufgabe: Die Kinderkarte blieb leer, bis ein Elternteil
+  manuell eine Aufgabe anbot. Jetzt wird die fällige Aufgabe beim Laden, beim
+  Speichern einer Zuteilung, nach jeder beantworteten/freigegebenen Aufgabe,
+  beim Öffnen der Karte und über den Weck-Timer automatisch geöffnet
+  (`auto_offer.py`, `logic/wakeups.py`). Der Weck-Timer plant zusätzlich
+  Fensterbeginn/-ende, Wartezeit nach einem Fehlversuch und Periodengrenzen.
+- **Keine freien Aufgaben ohne Zuteilung.** Ohne aktive Zuteilung bleibt die
+  Kinderkarte wie bisher leer; ein Geschwisterkind ohne Zuteilung bekommt
+  keine Aufgabe des anderen Kindes.
+
+## [0.32.0] - 2026-12-18
+
+### Behoben
+
+- **Benachrichtigungen bleiben bei der richtigen Person.** Ein Elternteil konnte
+  `persistent_notification` als eigenes Ziel eintragen -- und Core zeigt den
+  generischen Hinweis in der Seitenleiste **jedem** Konto, auch der Nachbarin,
+  die in LernTausch gar nicht registriert ist. Der Eltern-Pfad blockiert jetzt
+  geteilte Dienste (`persistent_notification`, `send_message`) wie schon der
+  Kind-Pfad (`logic/parents.py::parent_receives_notes`).
+- **Ein Notify-Ziel gehört nur noch einem Kind.** Trug dasselbe Ziel mehrere
+  Kinder, sah ein Gerät die Meldungen aller Kinder ohne offene Aufgabe. Der
+  Eintrag lädt jetzt nicht mehr, wenn ein Ziel doppelt vergeben ist
+  (`coordinator_config.py::configured_children` lehnt ein Duplikat ab).
+
+### Behoben
+
+- **Benachrichtigungen kommen nur noch bei den Richtigen an.** Vorher bekam der
+  ganze Haushalt jede Meldung: Der generische Hinweis in der Seitenleiste wurde
+  **immer** erzeugt, sobald es etwas zu melden gab -- und Core zeigt ihn in der
+  Seitenleiste **jedes** Kontos, auch das der Kinder. Jetzt ist er der letzte
+  Ausweg: Er entsteht nur noch, wenn **kein** Elternteil ein eigenes
+  Notify-Ziel hat. Wer ein Ziel hinterlegt hat, wird auf seinem Gerät erreicht
+  und sonst niemand.
+- **Das Eltern-Formular speichert kein Notify-Ziel als Namen.** Die leere
+  Auswahl („Kein Notify-Ziel“) wurde wörtlich gespeichert, stand so als Text in
+  der Spalte *Benachrichtigung* und ließ den Elternteil intern als erreichbar
+  gelten. Sie wird jetzt als *kein Ziel* gelesen -- auch in Einträgen, die den
+  alten Wert noch gespeichert haben; eine Migration ist nicht nötig.
+- **Die Elternverwaltung zeigt die Wirkung statt des Schalters.** Die Spalte
+  *Benachrichtigung aktiv* steht auf *aus*, wenn ein Elternteil zwar den Schalter
+  auf *an* hat, aber ohne Notify-Ziel keine Meldung erreichen kann. Die Spalte
+  *Benachrichtigung* zeigt bei einem Elternteil ohne Ziel ein „—" statt eines
+  Namens.
+
+## [0.29.0] - 2026-12-18
+
+### Hinzugefügt
+
+- **Vorschau einer Aufgabe in der Aufgabentabelle.** Jede Zeile hat jetzt einen Button
+  „Vorschau“. Er zeigt die Aufgabe so, wie das Kind sie auf der Kinderkarte sieht: Bild,
+  Frage, Lösungshinweis, Antwortfeld und den Tipp-Button, wenn die Aufgabe einen Tipp hat.
+  Der Titel steht nur für Eltern über der Karte. Gespeichert wird nichts.
+
+## [0.28.0] - 2026-12-18
+
+### Geändert
+
+- **Übungs-Filter: Klasse, Schulart, Fach, Tags.** Beim Anlegen einer Übung lässt sich der Filter
+  nun über Dropdowns wählen statt über freie Texteingaben: die Klasse (aus den vorhandenen
+  Aufgaben), die Schulart (neu: Grundschule, Mittelschule, Realschule, Gymnasium), das Fach
+  und die Tags (als auswählbare Themen, nicht mehr als kommaseparierter Text). Leer gelassene
+  Felder schränken nicht ein. Im Backend wertet `exercise_candidates` die Schulart aus
+  (`filter_school_type`).
+
+
+### Geändert
+
+- **Die Klassenstufe is configured and counts up on its own.** Im Kind-Formular
+  gets a new Field „Klassenstufe" (1–12): ein Elternteil names the class the child
+  is in **now**. LernTausch stores that class together with the school year it was
+  set for -- its **anchor** -- and raises it by one every school year, so one
+  setting follows the child through the whole time at school. Der Schuljahr starts
+  on 1 **September** now (was 1 August), the German school rhythm.
+- **Das Geburtsjahr stays the fallback.** Leaves the class field empty, and the
+  class follows from the birth year again -- exactly as it did before v0.27.0, so
+  an entry configured the older way reads unchanged. The add step refuses a form
+  that names neither a class nor a birth year.
+- **Manual adjustment stays.** The knob `number.grade` and the action
+  `lerntausch_set_child_grade` correct the class of the running school year; the
+  next time the child subentry is saved, today's class is written again together
+  with the school year that runs today.
+- **Config export carries the class.** JSON and CSV write the class and its anchor
+  (`grade`, `grade_school_year`); a CSV with the header of an older version is
+  still read (`CSV_LEGACY_COLUMNS`). The class of a child that names none stays
+  out of the document, as it is derived.
+
+## [0.30.0] - 2026-12-18
+
+### Behoben
+
+- **Zurücksetzen der Werte: Name-Bestätigung.** Das Zurücksetzen aller Werte eines Kindes
+  lehnte die Bestätigung ab, wenn der Name des Kindes unsichtbare Formatzeichen enthielt
+  (z. B. Zero-Width-Space durch Copy & Paste). `namesChild` streift solche Zeichen nun
+  vor dem Vergleich, damit „Maurice" auch dann erkannt wird, wenn der gespeicherte Name
+  unsichtbare Zeichen trägt.
+
+## [0.26.0] - 2026-12-18
+
+### Added
+
+- **Title (`title`) and school type (`school_type`).** Two optional task fields in
+  the JSON format, the JSON Schema, the CSV columns and the example. The title
+  (at most 100 characters) names the task in the panel's lists and never reaches
+  the child; the school type is `grundschule`, `mittelschule`, `realschule` or
+  `gymnasium`.
+- **Tags as comma-separated text.** A document may give `tags` as a list or as
+  one text (`"Bruchrechnen, einheiten_umstellen"`); the CSV column is written with
+  commas and still reads spaces.
+- **Tag management.** The Tasks page lists the tags of your own tasks with their
+  counts and renames, merges or deletes them (`lerntausch/manage_tags`, parent
+  only). Exercise filters follow a rename or merge; a tag an exercise still
+  filters by is not deleted.
+
+## [0.25.0] - 2026-12-18
+
+### Added
+
+- **Solution hint (`solution_hint`).** An optional text per task that says how the
+  result is to be entered, for example `12,4 g` or `34,34 km`, so answers are easy
+  to verify. It is shown with the question on the child card and in the task list
+  of the panel, and it is part of the JSON format, the JSON Schema, the CSV
+  import/export and the example. A hint that contains the solution is refused.
+- **Tip (`tip`).** An optional nudge per task. If a task has one, the child card
+  shows "Give me a tip"; the tip is only fetched (`lerntausch/get_tip`, own
+  challenge only) when the child presses it and never travels with the task.
+
+## [0.24.0] - 2026-12-18
+
+### Changed
+
+- **Parent card: the per-child task button is gone.** Children get their tasks
+  from the exercises assigned to them, so the card now has one
+  "Übungen verwalten" / "Manage exercises" link to the exercises page of the
+  panel. The state of the running exercise stays on each child's row.
 
 ## [0.23.0] - 2026-12-18
 
@@ -36,7 +449,6 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
 - **Eine laufende Übung neu starten** („Neu starten“ auf der Übungsseite) fragt jetzt
   nach und entfernt auch die offenen Aufgaben der Runde.
 - Neuer WebSocket-Befehl `lerntausch/reset_values` (nur Eltern).
-
 ## [0.22.4] - 2026-12-18
 
 ### Changed

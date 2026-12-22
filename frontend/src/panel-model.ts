@@ -95,6 +95,7 @@ export interface PanelExercise {
   task_ids?: string[];
   filter_subject?: string;
   filter_grade?: number | null;
+  filter_school_type?: string;
   filter_tags?: string[];
   filter_set_ids?: string[];
   filter_lang?: string;
@@ -114,16 +115,28 @@ export interface PanelTask {
   kind?: string;
   /** The question of the task -- the payload itself never travels. */
   question?: string;
+  /** The title of the task, when it has one. */
+  title?: string | null;
+  /** The school type the task is written for (``gymnasium`` …). */
+  school_type?: string | null;
   /** The class the task is meant for. */
   grade?: number | null;
   /** The Fach of a catalog task (``math``, ``geography`` …), ``null`` otherwise. */
   subject?: string | null;
   /** The tags of the task: its own and the ones the catalog gives it. */
   tags?: string[];
+  /** Only the tags stored with the task (the ones the parent can change). */
+  own_tags?: string[];
   /** The language the task is written in (``de``, ``en`` …), when it names one. */
   lang?: string | null;
   /** The picture of the task (a path or an https URL). */
   image?: string | null;
+  /** How the result is to be entered (``12,4 g``). */
+  solution_hint?: string | null;
+  /** The tip the child can ask for. */
+  tip?: string | null;
+  /** The options of a choice task, without which one is right. */
+  options?: string[];
   /** The task sets the task belongs to. */
   sets?: string[];
 }
@@ -173,6 +186,8 @@ export interface PanelParent {
   ha_user_id?: string;
   notify_service?: string | null;
   notify_enabled?: boolean;
+  /** Whether a note reaches this parent at all (a switch on a targetless parent does not). */
+  notify_active?: boolean;
   own_view?: boolean;
 }
 
@@ -259,16 +274,28 @@ export interface PanelChildRow {
 export interface PanelTaskRow {
   id: string;
   question: string;
+  /** The title of the task -- empty when it has none. */
+  title: string;
+  /** The school type key -- empty when the task names none. */
+  schoolType: string;
   kind: string;
   /** The class the task is meant for, when it names one. */
   grade?: number;
   /** The Fach of the task -- empty when it has none. */
   subject: string;
   tags: string[];
+  /** The tags stored with the task: the ones that can be renamed or deleted. */
+  ownTags: string[];
   /** The language of the task -- empty when it names none. */
   lang: string;
   /** The picture of the task -- empty when it has none. */
   image: string;
+  /** How the result is to be entered -- empty when the task has no hint. */
+  solutionHint: string;
+  /** The tip the child can ask for -- empty when the task has none. */
+  tip: string;
+  /** What the child chooses from -- empty when the task is answered with text. */
+  options: string[];
   /** The privileges of the rules that name this task. */
   privileges: string[];
   /** The ids of the task sets the task belongs to. */
@@ -393,14 +420,22 @@ function taskRow(task: PanelTask, privileges: Map<string, string[]>): PanelTaskR
   return {
     id,
     question: text(task.question),
+    title: text(task.title),
+    schoolType: text(task.school_type),
     kind: text(task.kind),
     grade: optionalNumber(task.grade),
     subject: text(task.subject),
     tags: list<unknown>(task.tags)
       .map((tag) => text(tag))
       .filter((tag) => tag !== ""),
+    ownTags: list<unknown>(task.own_tags)
+      .map((tag) => text(tag))
+      .filter((tag) => tag !== ""),
     lang: text(task.lang),
     image: text(task.image),
+    solutionHint: text(task.solution_hint),
+    tip: text(task.tip),
+    options: list<unknown>(task.options).map((one) => String(one)),
     privileges: privileges.get(id) ?? [],
     sets: ids(task.sets),
   };
@@ -464,7 +499,9 @@ function parentRow(parent: PanelParent): PanelParentRow {
   return {
     account: text(parent.ha_user_id),
     notify: text(parent.notify_service),
-    notifyEnabled: parent.notify_enabled === true,
+    // The switch on its own would say "on" for a parent without a target, which
+    // reaches nobody -- the backend sends what actually happens.
+    notifyEnabled: parent.notify_active === true,
     ownView: parent.own_view === true,
   };
 }

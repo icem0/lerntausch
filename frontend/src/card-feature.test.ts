@@ -79,8 +79,24 @@ describe("the card feature (AP21)", () => {
     await settle();
     const markup = markupOf(feature);
     expect(markup).toContain("Challenge open");
-    expect(markup).toContain("1/2");
+    // One attempt used: the child is on the second of the two.
+    expect(markup).toContain("2/2");
     expect(markup).toContain("Due");
+  });
+
+  it("counts the attempt the child is on", async () => {
+    const feature = new LernTauschProgressFeature();
+    feature.setConfig({ type: `custom:${FEATURE_TYPE}` });
+    const hass = hassWithStates();
+    hass.states["sensor.anna_status"] = {
+      state: "offered",
+      attributes: { ...STATUS_ATTRIBUTES, attempts_used: 0 },
+    };
+    feature.hass = hass;
+    feature.context = { entity_id: "sensor.anna_status" };
+    await settle();
+    // A fresh task: the first attempt of the two is open.
+    expect(markupOf(feature)).toContain("1/2");
   });
 
   it("shows nothing for an entity that is not a status sensor", async () => {

@@ -37,6 +37,7 @@ import { pinUnlocked, rememberUnlock } from "../card-pin";
 import {
   LernTauschElement,
   type DashboardBadge,
+  type DashboardChallenge,
   type DashboardDocument,
 } from "../ui/base-element";
 import { base, tokens } from "../ui/theme";
@@ -186,6 +187,22 @@ const cardStyles = css`
       border-radius: var(--lt-radius-small);
     }
 
+    .solution-hint {
+      font-size: 0.95rem;
+      color: var(--lt-text-muted);
+    }
+
+    .tip {
+      padding: 10px 12px;
+      border-radius: var(--lt-radius-small);
+      background: var(--lt-surface);
+      color: var(--lt-text);
+    }
+
+    .tip-button {
+      align-self: flex-start;
+    }
+
     .question {
       font-size: 1.45rem;
       font-weight: 600;
@@ -205,6 +222,7 @@ const cardStyles = css`
       gap: 12px;
       width: 100%;
       text-align: left;
+      overflow-wrap: anywhere;
       background: var(--lt-surface);
       color: var(--lt-text);
       border: 1px solid var(--lt-border);
@@ -225,7 +243,17 @@ const cardStyles = css`
 
     .answer {
       display: flex;
+      flex-wrap: wrap;
       gap: 10px;
+    }
+
+    /* On a very narrow card the button goes below the field instead of squeezing it. */
+    .answer input {
+      flex: 1 1 140px;
+    }
+
+    .answer button {
+      flex: 0 1 auto;
     }
 
     .task-meta {
@@ -417,6 +445,7 @@ export class LernTauschChildCard extends LernTauschElement {
     _config: { state: true },
     _verdict: { state: true },
     _draft: { state: true },
+    _tip: { state: true },
     _unlocked: { state: true },
     _celebrate: { state: true },
   };
@@ -429,6 +458,9 @@ export class LernTauschChildCard extends LernTauschElement {
 
   /** What the child has typed so far. */
   private _draft = "";
+
+  /** The tip the child asked for, with the challenge it belongs to. */
+  private _tip?: { challenge: string; text: string };
 
   /** Whether the PIN gate is open. */
   private _unlocked = true;
@@ -536,11 +568,11 @@ export class LernTauschChildCard extends LernTauschElement {
           ${this._renderHead(view)}
           ${this._renderProgress(view)}
           ${this._renderTask(view)}
+          ${this._renderFeedback()}
           ${this._renderState(view)}
           ${this._renderExercise(view)}
           ${this._renderGrades(view)}
           ${this._renderBadges(view)}
-          ${this._renderFeedback()}
         </div>
       </ha-card>
       ${this._celebrate ? html`<div class="celebrate" aria-hidden="true"></div>` : nothing}
@@ -605,9 +637,10 @@ export class LernTauschChildCard extends LernTauschElement {
   private _renderTask(view: ChildView): TemplateResult {
     const { strings } = this.text;
     const challenge = view.challenge;
-    if (!challenge) {
-      return html`<div class="muted">${strings.noChallenge}</div>`;
-    }
+    // The state below says what the child waits for ("all done", a lockout,
+    // a waiting approval). A second "no open task" line above it only spoke
+    // against the real state.
+    if (!challenge) return html``;
     const options = challenge.options?.length
       ? html`
           <div class="options">
@@ -630,8 +663,12 @@ export class LernTauschChildCard extends LernTauschElement {
           <form class="answer" @submit=${(event: Event) => this._onSubmit(event)}>
             <input
               data-input="answer"
-              inputmode="numeric"
+              inputmode=${challenge.kind === "math" ? "numeric" : "text"}
+              enterkeyhint="send"
               autocomplete="off"
+              autocapitalize="off"
+              autocorrect="off"
+              spellcheck="false"
               aria-label=${strings.answer}
               placeholder=${strings.answer}
               .value=${this._draft}
@@ -648,7 +685,11 @@ export class LernTauschChildCard extends LernTauschElement {
           ? html`<img class="task-image" src=${challenge.image} alt="" />`
           : nothing}
         <div class="question">${challenge.question}</div>
+        ${challenge.solution_hint
+          ? html`<div class="solution-hint">${challenge.solution_hint}</div>`
+          : nothing}
         ${options}
+        ${this._renderTip(challenge)}
         <div class="task-meta">
           ${view.attemptsUsed !== undefined &&
           view.attemptsUsed !== null &&
@@ -664,6 +705,34 @@ export class LernTauschChildCard extends LernTauschElement {
         </div>
       </div>
     `;
+  }
+
+  /** The "Give me a tip" button, or the tip once the child asked for it. */
+  private _renderTip(challenge: DashboardChallenge): TemplateResult | typeof nothing {
+    if (this._tip?.challenge === challenge.id) {
+      return html`<div class="tip" role="note">💡 ${this._tip.text}</div>`;
+    }
+    if (!challenge.has_tip) return nothing;
+    return html`<button
+      class="tip-button"
+      data-action="tip"
+      ?disabled=${this._busy}
+      @click=${() => void this._askTip(challenge.id)}
+    >
+      💡 ${this.text.strings.giveTip}
+    </button>`;
+  }
+
+  /** Fetch the tip of the open challenge; it stays visible until the challenge changes. */
+  private async _askTip(challengeId: string): Promise<void> {
+    const hass = this.hass;
+    if (!hass) return;
+    await this.run(async () => {
+      const result = (await hass.callWS(
+        this.message({ type: "lerntausch/get_tip", challenge_id: challengeId }),
+      )) as { tip?: string } | undefined;
+      if (result?.tip) this._tip = { challenge: challengeId, text: result.tip };
+    });
   }
 
   /** The state of the rotation: what the child waits for. */
@@ -795,8 +864,8 @@ export class LernTauschChildCard extends LernTauschElement {
       <div class="badges">
         ${view.badges.map(
           (badge) => html`
-            <span class="badge" title=${badge.id}>
-              <ha-icon icon=${badge.icon}></ha-icon>
+            <span class="badge" title=${badge.id} role="img" aria-label=${badge.id}>
+              <ha-icon icon=${badge.icon} aria-hidden="true"></ha-icon>
             </span>
           `,
         )}

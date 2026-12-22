@@ -37,12 +37,6 @@ from homeassistant.helpers import selector
 from custom_components.lerntausch.flow_accounts import (
     account_options,
 )
-from custom_components.lerntausch.flow_notify import (
-    NO_TARGET,
-    NO_TARGET_LABEL,
-    UNUSABLE_NOTIFY_SERVICES,
-    notify_service_options,
-)
 from custom_components.lerntausch.flow_options_schema import (
     OPTIONS_SCHEMA,
 )
@@ -64,12 +58,19 @@ from custom_components.lerntausch.flow_selectors import (
     task_schema,
 )
 from custom_components.lerntausch.logic import (
+    MAX_GRADE,
     MIN_BIRTH_YEAR,
     MIN_EXPIRY_MINUTES,
+    MIN_GRADE,
     MIN_LOCKOUT_MINUTES,
     MIN_MAX_ATTEMPTS,
     REQUIRE_APPROVAL_KEY,
-    school_year_start,
+)
+from custom_components.lerntausch.notify.flow import (
+    NO_TARGET,
+    NO_TARGET_LABEL,
+    UNUSABLE_NOTIFY_SERVICES,
+    notify_service_options,
 )
 
 
@@ -216,12 +217,22 @@ def test_the_birth_year_is_a_number_field_with_its_bounds() -> None:
     expect(field.config["min"] == MIN_BIRTH_YEAR, "the oldest year is the logic bound")
     expect(field.config["max"] == youngest, "the youngest year is the dynamic bound")
     expect(
-        youngest == school_year_start(date.today()) - 6,
-        "the youngest child that can be in class 1 sets the bound",
+        youngest == date.today().year,
+        "since v0.27.0 the class has its own field, so the bound says nothing "
+        "about the class: a birth year in the future is none",
     )
+    expect(oldest == MIN_BIRTH_YEAR, "the oldest year is the logic bound")
+
+
+def test_the_class_is_a_number_field_of_the_school() -> None:
+    """The class is a number field of the classes 1..12 (v0.27.0)."""
+    field = _field_of(child_schema(), "grade")
+    expect(isinstance(field, selector.NumberSelector), "the class is a number selector")
+    expect(field.config["min"] == MIN_GRADE, "the lowest class is the logic bound")
+    expect(field.config["max"] == MAX_GRADE, "the highest class is the logic bound")
     expect(
-        youngest == date.today().year - 6 or youngest == date.today().year - 7,
-        "the bound follows the current year",
+        field.config["mode"] == selector.NumberSelectorMode.BOX,
+        "the class is a box, so the parent types a number",
     )
 
 
@@ -404,12 +415,13 @@ def test_notify_service_options_read_and_filter_the_real_services() -> None:
     """
     The list comes from Home Assistant, minus the services a note cannot use.
 
-    ``persistent_notification`` is read by every account (AP35/F7) and
-    ``send_message`` is an entity service that needs an entity this integration
-    does not have, so neither is offered.
+    ``persistent_notification`` is read by every account (AP35/F7), the generic
+    ``notify`` broadcasts to every device, and ``send_message`` is an entity
+    service that needs an entity this integration does not have, so none is
+    offered.
     """
     hass = HomeAssistant()
-    for name in ("mobile_app_ada", "persistent_notification", "send_message"):
+    for name in ("mobile_app_ada", "persistent_notification", "notify", "send_message"):
         hass.services.async_register("notify", name, lambda call: None, None)
     options = asyncio.run(notify_service_options(hass))
     expect(
@@ -417,7 +429,8 @@ def test_notify_service_options_read_and_filter_the_real_services() -> None:
         "only the deliverable service is offered",
     )
     expect(
-        UNUSABLE_NOTIFY_SERVICES == {"persistent_notification", "send_message"},
+        UNUSABLE_NOTIFY_SERVICES
+        == {"persistent_notification", "notify", "send_message"},
         "the excluded services are named once",
     )
 
@@ -430,6 +443,7 @@ def test_child_flow_form_carries_the_notify_dropdown() -> None:
     hass = HomeAssistant()
     hass.auth.async_add_user(User("user-ada", name="Ada"))
     hass.services.async_register("notify", "mobile_app_ada", lambda call: None, None)
+    hass.services.async_register("notify", "notify", lambda call: None, None)
     entry = ConfigEntry("eid", {"title": "Familie"})
     asyncio.run(hass.config_entries.async_add(entry))
     flow = LernTauschChildSubentryFlow(hass)

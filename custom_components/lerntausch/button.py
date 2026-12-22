@@ -22,7 +22,7 @@ same way a WebSocket ``challenge_offer`` does (``services.py`` keeps that
 
 A child-facing notification follows the press, and only the press: pushing one
 needs a coroutine, while the coordinator's push seam is a ``@callback``
-(:func:`custom_components.lerntausch.notify_helper.push_child_notifications` is
+(:func:`custom_components.lerntausch.notify.delivery.push_child_notifications` is
 ``async`` because core's notify services are -- ``docs/entities_notifications.md``
 §3). That asymmetry is a documented caveat, not a silent one.
 """
@@ -40,7 +40,7 @@ from .const import (
 )
 from .coordinator import LernTauschCoordinator
 from .entities import child_device_entry, child_subentries
-from .notify_helper import push_child_notifications
+from .notify.delivery import push_child_notifications
 
 if TYPE_CHECKING:
     from homeassistant import ConfigEntry, HomeAssistant

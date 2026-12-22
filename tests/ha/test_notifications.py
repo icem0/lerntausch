@@ -1,27 +1,20 @@
 """
 Tests for the actionable notifications of one entry (AP17, AP35).
 
-Two delivery shapes, and this file drives both of them through the fake ``hass``:
-the **approver-facing** note is a core persistent notification, pushed by the
-notifier that hangs on the coordinator's push seam -- so *every* state
-assignment, the ones of the AP12 services and the AP13 WebSocket handlers
-included, re-places it by tag and dismisses it when there is nothing to report.
-Since AP35 (F7) that note carries a **generic** text only: core registers
-``persistent_notification/subscribe`` without an admin gate, so every account --
-a child included -- may read it. The approver information is on the
-rights-filtered WebSocket view instead.
-
 The **child-facing** kinds go through the notify service the **child's own**
 config subentry names (``notify_service``, AP35/F8): the services of the notify
 domain are shared by every device of the house, so a note that went to all of
 them would put the sibling's note on the children's tablet.
 
-Since AP56 (**Q15**'s matrix) a third half exists: the **parent-facing** kinds
+Since AP56 (**Q15**'s matrix) the **parent-facing** kinds
 (``answered``, ``approval``, ``expired``, ``lockout``) go to the notify target of
-the entry's ``parent`` subentries (AP55), with **generic** texts like the sidebar
-pointer, and all three halves are gated by the matrix switches and the two
-Ruhefenster of the entry's options -- which suppress the **delivery** only, never
-a step of the workflow.
+the entry's ``parent`` subentries (AP55), with **generic** texts, and both halves
+are gated by the matrix switches and the two Ruhefenster of the entry's options --
+which suppress the **delivery** only, never a step of the workflow.
+
+There is **no persistent-notification fallback**: an entry whose parents have no
+target gets no note at all -- better no message than one to the whole household.
+An account that no subentry configures is never notified.
 
 What both halves must never do is name a task, a challenge or an answer: an AP02
 ``task_id`` is a slug of its operands, so it *is* the answer, and a notify target
@@ -32,12 +25,14 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 from pathlib import Path
 from string import Formatter
 from typing import TYPE_CHECKING
 
 import probatio
 from homeassistant import ConfigEntry, HomeAssistant
+from homeassistant.components.persistent_notification import async_create
 from homeassistant.config_entries import ConfigSubentry
 
 from custom_components.lerntausch import (
@@ -48,14 +43,11 @@ from custom_components.lerntausch import (
 from custom_components.lerntausch.const import (
     DOMAIN,
     NOTIFICATION_KINDS,
-    NOTIFICATION_KINDS_APPROVER,
     NOTIFICATION_KINDS_CHILD,
     NOTIFICATION_KINDS_EXERCISE,
     NOTIFICATION_KINDS_PARENT,
     NOTIFY_DOMAIN,
-    NOTIFY_TAG_PREFIX,
     SERVICE_OFFER_CHALLENGE,
-    SERVICE_RESET_LOCKOUT,
     SERVICE_SUBMIT_ANSWER,
 )
 from custom_components.lerntausch.logic import (
@@ -67,19 +59,16 @@ from custom_components.lerntausch.logic import (
     generate_math_task,
 )
 from custom_components.lerntausch.logic.options import notify_allowed
-from custom_components.lerntausch.notify_exercises import push_exercise_notifications
-from custom_components.lerntausch.notify_helper import (
+from custom_components.lerntausch.notify.delivery import (
     CHILD_FACING_KINDS,
-    PN_DOMAIN,
-    TAG_SEPARATOR,
-    approver_note,
     child_facing_notes,
-    dismiss_entry_notifications,
     notification_tag,
     parent_facing_notes,
     push_approval_notifications,
     push_child_notifications,
+    push_parent_notifications,
 )
+from custom_components.lerntausch.notify.exercises import push_exercise_notifications
 from custom_components.lerntausch.storage import async_load_state, async_save_state
 from custom_components.lerntausch.texts import clock_time, texts_for
 from custom_components.lerntausch.ws_payload_filter import ENTITY_STATUS_FIELDS
@@ -169,7 +158,6 @@ def with_children(
             data={
                 "ha_user_id": f"user-{parent_id}",
                 "notify_service": parent_target,
-                "notify_enabled": True,
                 "own_view": True,
             },
             subentry_type="parent",
@@ -194,16 +182,6 @@ def _calls(hass: HomeAssistant, name: str) -> list[dict[str, object]]:
     return [
         data for domain, known, data in hass.services.calls() if (domain, known) == (DOMAIN, name)
     ]
-
-
-def _sidebar(hass: HomeAssistant, entry_id: str) -> dict[str, str]:
-    """Return one entry's notifications on the approver's sidebar, id to message."""
-    prefix = f"{NOTIFY_TAG_PREFIX}{TAG_SEPARATOR}{entry_id}{TAG_SEPARATOR}"
-    return {
-        notification_id: notification["message"]
-        for notification_id, notification in hass.data.get(PN_DOMAIN, {}).items()
-        if notification_id.startswith(prefix)
-    }
 
 
 def _ids(state: State) -> frozenset[str]:
@@ -233,7 +211,6 @@ def answer_of(coordinator: LernTauschCoordinator, challenge_id: str) -> object:
 
 def test_the_three_groups_of_the_kinds_are_disjoint() -> None:
     """Every kind is rendered by exactly one of the delivery shapes."""
-    approver = set(NOTIFICATION_KINDS_APPROVER)
     exercise = set(NOTIFICATION_KINDS_EXERCISE)
     child_facing = set(CHILD_FACING_KINDS)
     parent_facing = set(NOTIFICATION_KINDS_PARENT)
@@ -242,13 +219,11 @@ def test_the_three_groups_of_the_kinds_are_disjoint() -> None:
         "the child half is the child group of the const",
     )
     expect(
-        approver | child_facing | parent_facing | exercise == set(NOTIFICATION_KINDS),
+        child_facing | parent_facing | exercise == set(NOTIFICATION_KINDS),
         "every kind is rendered",
     )
-    expect(not approver & child_facing, "the approver half and the child half")
-    expect(not approver & parent_facing, "the approver half and the parent half")
-    expect(not child_facing & parent_facing, "and the child half and the parent half")
-    expect(not exercise & (approver | child_facing | parent_facing), "the exercise notes")
+    expect(not child_facing & parent_facing, "the child half and the parent half")
+    expect(not exercise & (child_facing | parent_facing), "the exercise notes")
 
 
 def test_a_parent_is_told_about_the_rotation() -> None:
@@ -345,17 +320,34 @@ def test_every_parent_is_told_about_a_new_pending_answer() -> None:
     expect(tags == () and delivered == [], "no new request, no second ping")
 
 
-def test_an_entry_without_a_parent_target_keeps_the_sidebar_pointer() -> None:
-    """**Q15**'s fallback: no parent target means the generic sidebar note only."""
+def test_a_parent_with_a_target_leaves_the_household_alone() -> None:
+    """
+    A parent that has a target is told there -- no note for anyone else.
+
+    The parent's note goes only to the target the parent's subentry names,
+    never on a shared service and never to an account no subentry configures.
+    """
+    hass = HomeAssistant()
+    delivered: list[dict[str, object]] = []
+
+    def deliver(call_data: dict[str, object]) -> None:
+        """Record one notification a fake notify target received."""
+        delivered.append(call_data)
+
+    hass.services.async_register(NOTIFY_DOMAIN, "parent_home", deliver)
+    entry = with_children("ada", "bo", parents={"pap": "parent_home"})
+    setup(hass, entry, LOCKED_STATE)
+    expect(
+        {service for _, service in _notify_calls(hass)} == {"parent_home"},
+        "the parent with a target is told on their own device -- and nobody else",
+    )
+
+
+def test_an_entry_without_a_parent_target_gets_no_note_at_all() -> None:
+    """No parent target means no note anywhere -- better no message than one to all."""
     hass = HomeAssistant()
     entry = with_children("ada", "bo")
     setup(hass, entry, LOCKED_STATE)
-    sidebar = _sidebar(hass, entry.entry_id)
-    expect(len(sidebar) == 1, "the one generic pointer is on the sidebar")
-    expect(
-        next(iter(sidebar)) == notification_tag(entry.entry_id, "approver"),
-        "and it is the approver's tag",
-    )
     expect(
         _notify_calls(hass) == [],
         "no parent target was called, so no parent note went out",
@@ -398,26 +390,36 @@ def test_a_switched_off_event_silences_the_note_only() -> None:
         any(child.locked_until is not None for child in coordinator.state.children),
         "the lockout is still in the state, so the workflow still holds it",
     )
-    expect(
-        _sidebar(hass, entry.entry_id) == {},
-        "and the parent switch silenced Q15's parent fallback as well",
-    )
 
 
-def test_a_child_switch_leaves_the_sidebar_pointer() -> None:
-    """The child switches of the matrix say nothing about the approver's sidebar."""
+def test_a_child_switch_silences_the_child_note_only() -> None:
+    """A switched-off child switch silences the child note; the parent half is independent."""
     hass = HomeAssistant()
+    delivered: list[dict[str, object]] = []
+
+    def deliver(call_data: dict[str, object]) -> None:
+        """Record one notification a fake notify target received."""
+        delivered.append(call_data)
+
+    for name in ("notify_home", "parent_home"):
+        hass.services.async_register(NOTIFY_DOMAIN, name, deliver)
     entry = with_children(
         "ada",
         "bo",
+        notify={"ada": "notify_home"},
+        parents={"pap": "parent_home"},
         options={"notify_offer_child": False, "notify_pending_child": False},
     )
-    setup(hass, entry, LOCKED_STATE)
-    sidebar = _sidebar(hass, entry.entry_id)
-    expect(len(sidebar) == 1, "the pointer is still on the sidebar")
+    coordinator = setup(hass, entry, LOCKED_STATE)
+    now = coordinator.clock()
+    tags = asyncio.run(push_child_notifications(hass, entry.entry_id, coordinator.state, now))
     expect(
-        next(iter(sidebar)) == notification_tag(entry.entry_id, "approver"),
-        "and no other note joined it",
+        all("child" not in tag for tag in tags),
+        "no child note went out",
+    )
+    expect(
+        {service for _, service in _notify_calls(hass)} == {"parent_home"},
+        "only the parent target was called -- the lockout note still goes out",
     )
 
 
@@ -447,16 +449,17 @@ def test_a_quiet_window_silences_the_delivery_only() -> None:
     # The setup's own push ran at the wall clock and is not what this test is
     # about; clear it so the assertions below see only the quiet-window test.
     delivered.clear()
-    # Dismiss the sidebar pointer the setup's listener put there with the wall
-    # clock, so the assertion below about the sidebar is about the T0-only push.
-    dismiss_entry_notifications(hass, entry.entry_id)
+    calls_before = _notify_calls(hass)
     # The test pins the moment of the quiet window (15:00-17:00) so the
     # suppression is deterministic -- ``coordinator.clock()`` would make the
     # test pass only when the CI runs between 15:00 and 17:00 UTC.
     tags = asyncio.run(push_child_notifications(hass, entry.entry_id, coordinator.state, T0))
     expect(tags == (), "the child half and the parent half both stayed quiet")
     expect(delivered == [], "so no target received anything")
-    expect(_sidebar(hass, entry.entry_id) == {}, "and the sidebar pointer stayed out too")
+    expect(
+        _notify_calls(hass) == calls_before,
+        "and no notify service was called at all",
+    )
     stored = asyncio.run(async_load_state(hass))
     expect(
         stored is not None and any(child.locked_until for child in stored.children),
@@ -478,41 +481,254 @@ def test_a_quiet_window_silences_the_delivery_only() -> None:
     expect(delivered == [], "while the notification stayed out")
 
 
-def test_approver_notifications_are_pushed_on_the_seam() -> None:
-    """A lockout shows up on the sidebar and the reset dismisses it."""
+def test_no_persistent_notification_is_ever_created() -> None:
+    """No account gets a sidebar note -- the entry notifies only its own targets."""
     hass = HomeAssistant()
-    entry = with_children("ada", "bo")
+    entry = with_children("ada", "bo", parents={"pap": "parent_home"})
     setup(hass, entry, LOCKED_STATE)
-    tag = notification_tag(entry.entry_id, "approver")
-    expect(tag in _sidebar(hass, entry.entry_id), "the approver is pointed at the card")
+    # The persistent-notification store of core stays empty for this entry.
+    expect(
+        hass.data.get("persistent_notification", {}) == {},
+        "no persistent notification was created for any account",
+    )
+    # And no notify call reached a target the entry did not configure.
+    expect(
+        _notify_calls(hass) == [],
+        "setup pushed nothing to a target no subentry named",
+    )
+
+
+_ROOT = Path(__file__).resolve().parents[2] / "custom_components" / "lerntausch"
+
+#: A call of a service of the notify domain, also when it is split over lines.
+_NOTIFY_CALL = re.compile(r"\.async_call\(\s*(?:NOTIFY_DOMAIN|[\"']notify[\"'])\s*,", re.S)
+
+
+def _production_sources() -> dict[str, str]:
+    """Return every production module's source, by path relative to the integration."""
+    return {
+        str(path.relative_to(_ROOT)): path.read_text(encoding="utf-8")
+        for path in sorted(_ROOT.rglob("*.py"))
+        if "__pycache__" not in path.parts
+    }
+
+
+def test_only_the_delivery_module_calls_a_notify_service() -> None:
+    """A guard: notify/delivery.py is the one module that may call a notify service."""
+    # The pattern sees a call that is split over lines and ignores another domain,
+    # so the guard below cannot pass just because it sees nothing at all.
+    expect(
+        _NOTIFY_CALL.search("services.async_call(\n    NOTIFY_DOMAIN,\n    name,\n)") is not None,
+        "the guard sees a call of the notify domain",
+    )
+    expect(
+        _NOTIFY_CALL.search("services.async_call(DOMAIN, name, payload)") is None,
+        "the guard does not mistake another domain for the notify domain",
+    )
+    callers = sorted(
+        path for path, text in _production_sources().items() if _NOTIFY_CALL.search(text)
+    )
+    expect(callers == ["notify/delivery.py"], f"the notify domain is called in: {callers}")
+
+
+def test_no_module_writes_into_the_sidebar_store_itself() -> None:
+    """A guard: nobody writes a sidebar note directly, not even into its store."""
+    offenders: list[str] = []
+    for path, text in _production_sources().items():
+        for number, line in enumerate(text.splitlines(), start=1):
+            code = line.strip()
+            if code.startswith("#") or "persistent_notification" not in code:
+                continue
+            direct = "homeassistant.components.persistent_notification" in code
+            if direct and path == "notify/cleanup.py" and "async_create" not in code:
+                continue  # the one allowed use: dismissing an old note
+            if direct or "hass.data" in code or "hass.components" in code:
+                offenders.append(f"{path}:{number}")
+    expect(offenders == [], f"the sidebar store is written in: {offenders}")
+
+
+def test_the_delivery_refuses_the_shared_store_whatever_the_mapping_says() -> None:
+    """The last line of defence: a shared service is never called."""
+    hass = HomeAssistant()
+    delivered: list = []
+    hass.services.async_register(NOTIFY_DOMAIN, "persistent_notification", delivered.append)
+    entry = with_children("ada", "bo", parents={"pap": "parent_home"})
+    coordinator = setup(hass, entry, LOCKED_STATE)
+    delivered.clear()
+    # The mapping of the coordinator holds the shared name -- a hand-written
+    # document, an older version, a bug: the delivery refuses it anyway.
+    coordinator.parent_targets = {"pap": "persistent_notification"}
     asyncio.run(
-        hass.services.async_call(
-            DOMAIN,
-            SERVICE_RESET_LOCKOUT,
-            {"child_id": "bo", "now": T0},
-            blocking=True,
+        push_parent_notifications(
+            hass, entry.entry_id, coordinator.state, coordinator.clock()
         )
     )
-    expect(tag not in _sidebar(hass, entry.entry_id), "the transition dismissed it")
+    expect(not delivered, "the shared store is no target")
+    expect(_notify_calls(hass) == [], "and no service was called")
 
 
-def test_the_approver_note_is_generic() -> None:
-    """The note of the sidebar names no child, no outcome and no attempt count."""
+def test_the_generic_broadcast_service_is_never_called() -> None:
+    """A stored target ``notify``/``notify.notify`` broadcast; the delivery refuses it."""
+    for target in ("notify", "notify.notify"):
+        hass = HomeAssistant()
+        delivered: list = []
+        hass.services.async_register(NOTIFY_DOMAIN, "notify", delivered.append)
+        entry = with_children(
+            "ada",
+            "bo",
+            notify={"ada": target},
+            parents={"pap": target},
+        )
+        coordinator = setup(hass, entry, LOCKED_STATE)
+        expect(delivered == [], f"the generic broadcast service got no note ({target!r})")
+        expect(_notify_calls(hass) == [], f"and no notify service was called ({target!r})")
+        expect(
+            any(
+                issue == "notify_target_shared_service: notify"
+                for issue in coordinator.repair_issues
+            ),
+            f"the broadcast target is reported ({target!r}): {coordinator.repair_issues}",
+        )
+
+
+def test_a_legacy_parent_switch_reaches_nobody_new() -> None:
+    """Old parent data with notify_enabled keeps working -- only real targets hear notes."""
+    hass = HomeAssistant()
+    got: dict[str, list[dict[str, object]]] = {"mom_app": [], "dad_app": []}
+    for name, bucket in got.items():
+        hass.services.async_register(NOTIFY_DOMAIN, name, bucket.append)
+    entry = with_children(
+        "ada", "bo",
+        parents={"mom": "mom_app", "dad": "none"},
+    )
+    for subentry_id, subentry in list(entry.subentries.items()):
+        if subentry.subentry_type == "parent":
+            entry.subentries[subentry_id] = ConfigSubentry(
+                data={**subentry.data, "notify_enabled": True},
+                subentry_type=subentry.subentry_type,
+                title=subentry.title,
+                unique_id=subentry.unique_id,
+                subentry_id=subentry_id,
+            )
+    coordinator = setup(hass, entry, LOCKED_STATE)
+    expect(
+        coordinator.parent_targets == {"mom": "mom_app"},
+        "the sentinel stays no target and the real target is taken over",
+    )
+    expect(
+        {service for _, service in _notify_calls(hass)} == {"mom_app"},
+        "only the parent with a target received the lockout note",
+    )
+    expect(got["mom_app"], "and that parent was really notified")
+    expect(got["dad_app"] == [], "the parent without a target received nothing")
+    expect(
+        hass.data.get("persistent_notification", {}) == {},
+        "and the store every account reads stayed empty",
+    )
+
+
+def test_the_startup_notifies_nobody_but_the_configured_targets() -> None:
+    """The report of a user: at the startup nobody else hears anything."""
+    hass = HomeAssistant()
+    own: list = []
+    shared: list = []
+    hass.services.async_register(NOTIFY_DOMAIN, "notify_xylophon", own.append)
+    hass.services.async_register(NOTIFY_DOMAIN, "persistent_notification", shared.append)
+    entry = with_children(
+        "xylophon",
+        notify={"xylophon": "notify_xylophon"},
+        parents={"mum": "notify.persistent_notification"},
+    )
+    setup(hass, entry, ONE_CHILD_STATE)
+    # The child hears its own note ...
+    expect(own, "the child's own target got the note")
+    # ... and nobody else hears anything at all.
+    expect(not shared, "the shared store of every account stayed empty")
+    expect(
+        hass.data.get("persistent_notification", {}) == {},
+        "and core's store of the sidebar notes stayed empty",
+    )
+    expect(
+        not [call for call in hass.services.calls() if call[1] == "persistent_notification"],
+        "and the shared service was never called",
+    )
+
+
+def test_only_the_configured_targets_are_called() -> None:
+    """No notify service is ever called but the ones the subentries name."""
+    hass = HomeAssistant()
+    hass.services.async_register(NOTIFY_DOMAIN, "notify_ada", lambda call: None)
+    hass.services.async_register(NOTIFY_DOMAIN, "notify_mum", lambda call: None)
+    hass.services.async_register(NOTIFY_DOMAIN, "persistent_notification", lambda call: None)
+    entry = with_children(
+        "ada", notify={"ada": "notify_ada"}, parents={"mum": "notify_mum"}
+    )
+    setup(hass, entry, LOCKED_STATE)
+    called = {call[1] for call in hass.services.calls() if call[0] == NOTIFY_DOMAIN}
+    expect(
+        called <= {"notify_ada", "notify_mum"},
+        f"only the configured targets were called: {called}",
+    )
+    expect(
+        "persistent_notification" not in called,
+        "the shared store of every account was never called",
+    )
+
+
+def test_no_target_no_notification_at_all() -> None:
+    """The rule of the report: no notify target anywhere means nothing is sent."""
+    hass = HomeAssistant()
+    # The services exist, so a call would be possible -- nothing stops it but
+    # the missing target.
+    hass.services.async_register(NOTIFY_DOMAIN, "mobile_app_ada", lambda call: None)
+    hass.services.async_register(NOTIFY_DOMAIN, "persistent_notification", lambda call: None)
+    entry = with_children("ada", "bo", parents={"pap": ""})
+    setup(hass, entry, LOCKED_STATE)
+    expect(_notify_calls(hass) == [], "no notify service was called")
+    expect(
+        hass.data.get("persistent_notification", {}) == {},
+        "and the store every account reads stayed empty",
+    )
+
+
+def test_the_start_removes_the_notes_old_versions_left_behind() -> None:
+    """
+    The report: without any target a note shows after every start.
+
+    Versions up to v0.30 wrote their notes into the store Home Assistant loads at
+    every start. Nothing removed them since, so they reappear at every start
+    until they are dismissed. The start of the entry now removes them -- and
+    only them: a note of another integration stays.
+    """
+    hass = HomeAssistant()
+    ours = async_create(hass, "old note", "LernTausch", "lerntausch_eid_approval")
+    gone_entry = async_create(hass, "older note", "LernTausch", "lerntausch_gone_offer_ada")
+    foreign = async_create(hass, "another integration", "Not LernTausch")
+    entry = with_children("ada", "bo", parents={"pap": ""})
+    setup(hass, entry, LOCKED_STATE)
+    store = hass.data.get("persistent_notification", {})
+    expect(ours not in store, "the note of this entry was removed")
+    expect(gone_entry not in store, "the note of an entry that is gone was removed too")
+    expect(foreign in store, "the note of another integration was left alone")
+
+
+def test_the_approver_note_is_gone() -> None:
+    """The generic sidebar pointer no longer exists: no approver-facing note is built."""
     hass = HomeAssistant()
     entry = with_children("ada", "bo")
     coordinator = setup(hass, entry, LOCKED_STATE)
-    note = approver_note(
-        coordinator.state, entry.entry_id, coordinator.clock(), (), texts_for(hass)
+    now = coordinator.clock()
+    notes = parent_facing_notes(
+        coordinator.state, entry.entry_id, now, (), texts_for(hass)
     )
-    expect(note is not None, "there is something to report")
-    expect("Bo" not in note["message"], "the note names no child")
-    expect("Bo" not in note["title"], "nor in the title")
-    expect(note["data"] == {}, "and it carries no data at all")
-    expect("bo" not in note["tag"], "the tag names no child either")
+    expect(
+        all(one["kind"] != "approver" for one in notes),
+        "no approver-facing kind is among the parent-facing notes",
+    )
 
 
-def test_a_sidebar_never_grows() -> None:
-    """Two graded challenges of one child leave one note on the sidebar."""
+def test_no_sidebar_note_grows_on_outcomes() -> None:
+    """Two graded challenges of one child leave no persistent note anywhere."""
     hass = HomeAssistant()
     entry = with_children("ada")
     coordinator = setup(hass, entry, ONE_CHILD_STATE)
@@ -538,8 +754,10 @@ def test_a_sidebar_never_grows() -> None:
                 blocking=True,
             )
         )
-    sidebar = _sidebar(hass, entry.entry_id)
-    expect(len(sidebar) == 1, "one note, re-placed")
+    expect(
+        hass.data.get("persistent_notification", {}) == {},
+        "no persistent notification was created for any account",
+    )
     expect(len(coordinator.state.results) == 2, "while both outcomes are in the state")
 
 
@@ -570,26 +788,20 @@ def test_notification_payloads_carry_no_answer() -> None:
         )
     )
     now = coordinator.clock()
-    note = approver_note(
-        coordinator.state, entry.entry_id, now, coordinator.repair_issues, texts_for(hass)
-    )
-    notes = (note,) if note is not None else ()
     child_notes = child_facing_notes(coordinator.state, entry.entry_id, now, texts_for(hass))
     expect(
-        {one["kind"] for one in notes} <= set(NOTIFICATION_KINDS_APPROVER),
-        "the approver half renders approver kinds only",
+        all(one["kind"] in set(NOTIFICATION_KINDS_CHILD) for one in child_notes),
+        "a child-facing note uses child-facing kinds only",
     )
-    kinds = {one["kind"] for one in child_notes}
-    expect(not kinds & set(NOTIFICATION_KINDS_APPROVER), "a child-facing note never does")
     ids = _ids(coordinator.state)
-    for one in (*notes, *child_notes):
+    for one in child_notes:
         expect(set(one["data"]) <= NOTE_FIELDS, "only the whitelisted keys")
         expect(_names_no_id(one["message"], ids), "the message names no id")
         expect(_names_no_id(one["title"], ids), "nor does the title")
-        tagged = {notification_tag(entry.entry_id, one["kind"])}
-        tagged |= {notification_tag(entry.entry_id, one["kind"], child.child_id)
-                  for child in coordinator.state.children}
-        expect(one["tag"] in tagged, "tagged by entry, kind and that child")
+        expect(
+            one["tag"] == notification_tag(entry.entry_id, one["kind"], one["child_id"]),
+            "tagged by entry, kind and that child",
+        )
 
 
 def test_child_facing_notes_reach_their_own_target() -> None:
@@ -683,18 +895,17 @@ def test_a_note_no_notify_service_can_show_is_not_reported() -> None:
 
 
 def test_unload_leaves_no_notifications_behind() -> None:
-    """Unloading dismisses this entry's notes and drops its listener."""
+    """Unloading drops the entry's listener and leaves no notify calls behind."""
     hass = HomeAssistant()
     entry = with_children("ada", "bo")
     coordinator = setup(hass, entry, LOCKED_STATE)
-    tag = notification_tag(entry.entry_id, "approver")
-    expect(tag in _sidebar(hass, entry.entry_id), "the approver is pointed at the card")
     asyncio.run(async_unload_entry(hass, entry))
-    expect(_sidebar(hass, entry.entry_id) == {}, "unload dismissed this entry's notes")
-    expect(dismiss_entry_notifications(hass, entry.entry_id) == (), "nothing was left to dismiss")
+    expect(
+        _notify_calls(hass) == [],
+        "no notify call was made by the unloaded entry",
+    )
     expect(asyncio.run(async_load_state(hass)) == coordinator.state, "the state was saved")
     coordinator.state = LOCKED_STATE
-    expect(_sidebar(hass, entry.entry_id) == {}, "and a listener no longer re-creates one")
 
 
 # --- The language of the notes (v0.18.1): de and en, fallback en. -------------
@@ -735,19 +946,15 @@ def test_a_regional_code_uses_its_language_and_an_unknown_one_english() -> None:
     expect(_pushed_in("fr")[-1]["title"] == "Ada: no challenge open", "fr falls back to en")
 
 
-def test_parent_and_approver_notes_are_german() -> None:
-    """The generic parent notes and the sidebar pointer follow the language too."""
+def test_parent_notes_are_german() -> None:
+    """The generic parent notes follow the language too."""
     hass = HomeAssistant()
     hass.config.language = "de"
     entry = with_children("ada", "bo")
-    coordinator = setup(hass, entry, LOCKED_STATE)
+    setup(hass, entry, LOCKED_STATE)
     notes = parent_facing_notes(LOCKED_STATE, entry.entry_id, T0, (), texts_for(hass))
     lockout = next(one for one in notes if one["kind"] == "lockout")
     expect(lockout["title"] == "LernTausch: Kind gesperrt", f"German title: {lockout['title']}")
-    note = approver_note(
-        coordinator.state, entry.entry_id, coordinator.clock(), (), texts_for(hass)
-    )
-    expect(note is not None and "Neuigkeiten" in note["message"], "German sidebar pointer")
 
 
 def test_the_pending_note_shows_the_local_clock_time() -> None:
@@ -856,3 +1063,41 @@ def test_the_exercise_switch_silences_the_child_note() -> None:
         hass, entry.entry_id, [("passed", "ada", "Ada", RECORD)], coordinator.clock()
     ))
     expect(not got and not tags, "switched off, no note")
+
+
+def test_the_shared_store_reaches_no_exercise_note() -> None:
+    """The store every account reads is no target -- for the child and the parent."""
+    for target in ("persistent_notification", "notify.persistent_notification"):
+        hass = HomeAssistant()
+        got: list = []
+        hass.services.async_register(NOTIFY_DOMAIN, "persistent_notification", got.append)
+        entry = with_children(
+            "ada",
+            notify={"ada": target},
+            parents={"mama": target},
+        )
+        coordinator = setup(hass, entry, ONE_CHILD_STATE)
+        got.clear()
+        asyncio.run(push_exercise_notifications(
+            hass, entry.entry_id, [("passed", "ada", "Ada", RECORD)], coordinator.clock()
+        ))
+        expect(not got, f"no note reaches the shared store ({target})")
+
+
+def test_the_broadcast_service_reaches_no_exercise_note() -> None:
+    """The generic ``notify`` service is refused for exercise notes too."""
+    for target in ("notify", "notify.notify"):
+        hass = HomeAssistant()
+        got: list = []
+        hass.services.async_register(NOTIFY_DOMAIN, "notify", got.append)
+        entry = with_children(
+            "ada",
+            notify={"ada": target},
+            parents={"mama": target},
+        )
+        coordinator = setup(hass, entry, ONE_CHILD_STATE)
+        got.clear()
+        asyncio.run(push_exercise_notifications(
+            hass, entry.entry_id, [("passed", "ada", "Ada", RECORD)], coordinator.clock()
+        ))
+        expect(not got, f"no note reaches the broadcast service ({target})")

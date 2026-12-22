@@ -1,6 +1,6 @@
 /*! LernTausch dashboard module -- built from frontend/src by tsup.
- * Version 0.23.1: the integration registers it as
- * /lerntausch/frontend/lerntausch-cards.js?v=0.23.1, and that query is the
+ * Version 1.2.1: the integration registers it as
+ * /lerntausch/frontend/lerntausch-cards.js?v=1.2.1, and that query is the
  * cache handle, since the file is served with long-lived cache headers. */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -25,7 +25,7 @@ var __spreadProps = (a3, b3) => __defProps(a3, __getOwnPropDescs(b3));
 // src/card-model.ts
 var CARD_TYPE = "lerntausch-cards";
 var DOMAIN = "lerntausch";
-var MODULE_VERSION = "0.23.1";
+var MODULE_VERSION = "1.2.1";
 function escapeHtml(value) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
@@ -66,12 +66,13 @@ var DE = {
   class: "Klasse",
   schoolType: "Schulart",
   noChallenge: "Keine offene Aufgabe.",
-  offer: "N\xE4chste Aufgabe starten",
+  manageExercises: "\xDCbungen verwalten",
   answer: "Deine Antwort",
   submit: "Antwort senden",
   correct: "Richtig!",
   wrong: "Leider falsch.",
   tryAgain: "Nochmal versuchen",
+  giveTip: "Gib mir einen Tipp",
   attempts: "Versuch",
   due: "F\xE4llig",
   remaining: "Noch",
@@ -102,6 +103,8 @@ var DE = {
   approved: "Antwort freigegeben.",
   denied_answer: "Antwort abgelehnt.",
   approveAll: "Alle freigeben",
+  approveAllConfirm: "Alle %count% offenen Antworten freigeben?",
+  cancel: "Abbrechen",
   parentOnly: "Diese Karte ist f\xFCr Elternkonten.",
   chooseChild: "Welches Kind soll diese Karte zeigen? Bearbeite die Karte und w\xE4hle das Kind aus der Liste.",
   unknownChild: "Diese Entit\xE4t gibt es nicht. Bearbeite die Karte und w\xE4hle das Kind aus der Liste.",
@@ -124,12 +127,13 @@ var EN = {
   class: "Class",
   schoolType: "School type",
   noChallenge: "No open challenge.",
-  offer: "Start next task",
+  manageExercises: "Manage exercises",
   answer: "Your answer",
   submit: "Send answer",
   correct: "Correct!",
   wrong: "Not quite.",
   tryAgain: "Try again",
+  giveTip: "Give me a tip",
   attempts: "Attempt",
   due: "Due",
   remaining: "Left",
@@ -160,6 +164,8 @@ var EN = {
   approved: "Answer approved.",
   denied_answer: "Answer denied.",
   approveAll: "Approve all",
+  approveAllConfirm: "Approve all %count% waiting answers?",
+  cancel: "Cancel",
   parentOnly: "This card is for parent accounts.",
   chooseChild: "Which child should this card show? Edit the card and pick the child from the list.",
   unknownChild: "This entity does not exist. Edit the card and pick the child from the list.",
@@ -207,12 +213,13 @@ var STRING_NAMES = {
   class: "class",
   schoolType: "school_type",
   noChallenge: "no_challenge",
-  offer: "offer",
+  manageExercises: "manage_exercises",
   answer: "answer",
   submit: "submit",
   correct: "correct",
   wrong: "wrong",
   tryAgain: "try_again",
+  giveTip: "give_tip",
   attempts: "attempts",
   due: "due",
   remaining: "remaining",
@@ -243,6 +250,8 @@ var STRING_NAMES = {
   approved: "approved",
   denied_answer: "denied_answer",
   approveAll: "approve_all",
+  approveAllConfirm: "approve_all_confirm",
+  cancel: "cancel",
   parentOnly: "parent_only",
   chooseChild: "choose_child",
   unknownChild: "unknown_child",
@@ -370,7 +379,7 @@ function renderProgress(facts, strings, phases, language2) {
   const parts = [`<span class="phase">${escapeHtml(phase)}</span>`];
   if (typeof facts.attempts === "number" && typeof facts.maxAttempts === "number") {
     parts.push(
-      `<span>${escapeHtml(strings.attempts)} ${facts.attempts}/${facts.maxAttempts}</span>`
+      `<span>${escapeHtml(strings.attempts)} ${facts.attempts + 1}/${facts.maxAttempts}</span>`
     );
   }
   if (facts.dueAt) {
@@ -1704,6 +1713,11 @@ function answerText(given, options2) {
   if (given === null || given === void 0) return "";
   return String(given);
 }
+function taskImage(value) {
+  if (typeof value !== "string") return void 0;
+  const text6 = value.trim();
+  return /^(\/(?!\/)|https:\/\/)/.test(text6) ? text6 : void 0;
+}
 function clamp01(value) {
   if (!Number.isFinite(value)) return 0;
   return Math.max(0, Math.min(1, value));
@@ -1845,6 +1859,22 @@ var cardStyles = i`
       border-radius: var(--lt-radius-small);
     }
 
+    .solution-hint {
+      font-size: 0.95rem;
+      color: var(--lt-text-muted);
+    }
+
+    .tip {
+      padding: 10px 12px;
+      border-radius: var(--lt-radius-small);
+      background: var(--lt-surface);
+      color: var(--lt-text);
+    }
+
+    .tip-button {
+      align-self: flex-start;
+    }
+
     .question {
       font-size: 1.45rem;
       font-weight: 600;
@@ -1864,6 +1894,7 @@ var cardStyles = i`
       gap: 12px;
       width: 100%;
       text-align: left;
+      overflow-wrap: anywhere;
       background: var(--lt-surface);
       color: var(--lt-text);
       border: 1px solid var(--lt-border);
@@ -1884,7 +1915,17 @@ var cardStyles = i`
 
     .answer {
       display: flex;
+      flex-wrap: wrap;
       gap: 10px;
+    }
+
+    /* On a very narrow card the button goes below the field instead of squeezing it. */
+    .answer input {
+      flex: 1 1 140px;
+    }
+
+    .answer button {
+      flex: 0 1 auto;
     }
 
     .task-meta {
@@ -2156,11 +2197,11 @@ var LernTauschChildCard = class extends LernTauschElement {
           ${this._renderHead(view)}
           ${this._renderProgress(view)}
           ${this._renderTask(view)}
+          ${this._renderFeedback()}
           ${this._renderState(view)}
           ${this._renderExercise(view)}
           ${this._renderGrades(view)}
           ${this._renderBadges(view)}
-          ${this._renderFeedback()}
         </div>
       </ha-card>
       ${this._celebrate ? b2`<div class="celebrate" aria-hidden="true"></div>` : A}
@@ -2217,9 +2258,7 @@ var LernTauschChildCard = class extends LernTauschElement {
     var _a6;
     const { strings } = this.text;
     const challenge = view.challenge;
-    if (!challenge) {
-      return b2`<div class="muted">${strings.noChallenge}</div>`;
-    }
+    if (!challenge) return b2``;
     const options2 = ((_a6 = challenge.options) == null ? void 0 : _a6.length) ? b2`
           <div class="options">
             ${challenge.options.map(
@@ -2240,8 +2279,12 @@ var LernTauschChildCard = class extends LernTauschElement {
           <form class="answer" @submit=${(event) => this._onSubmit(event)}>
             <input
               data-input="answer"
-              inputmode="numeric"
+              inputmode=${challenge.kind === "math" ? "numeric" : "text"}
+              enterkeyhint="send"
               autocomplete="off"
+              autocapitalize="off"
+              autocorrect="off"
+              spellcheck="false"
               aria-label=${strings.answer}
               placeholder=${strings.answer}
               .value=${this._draft}
@@ -2255,7 +2298,9 @@ var LernTauschChildCard = class extends LernTauschElement {
       <div class="task">
         ${challenge.image ? b2`<img class="task-image" src=${challenge.image} alt="" />` : A}
         <div class="question">${challenge.question}</div>
+        ${challenge.solution_hint ? b2`<div class="solution-hint">${challenge.solution_hint}</div>` : A}
         ${options2}
+        ${this._renderTip(challenge)}
         <div class="task-meta">
           ${view.attemptsUsed !== void 0 && view.attemptsUsed !== null && view.maxAttempts !== void 0 && view.maxAttempts !== null ? b2`<span
                 >${strings.attempts} ${view.attemptsUsed + 1}/${view.maxAttempts}</span
@@ -2264,6 +2309,33 @@ var LernTauschChildCard = class extends LernTauschElement {
         </div>
       </div>
     `;
+  }
+  /** The "Give me a tip" button, or the tip once the child asked for it. */
+  _renderTip(challenge) {
+    var _a6;
+    if (((_a6 = this._tip) == null ? void 0 : _a6.challenge) === challenge.id) {
+      return b2`<div class="tip" role="note">💡 ${this._tip.text}</div>`;
+    }
+    if (!challenge.has_tip) return A;
+    return b2`<button
+      class="tip-button"
+      data-action="tip"
+      ?disabled=${this._busy}
+      @click=${() => void this._askTip(challenge.id)}
+    >
+      💡 ${this.text.strings.giveTip}
+    </button>`;
+  }
+  /** Fetch the tip of the open challenge; it stays visible until the challenge changes. */
+  async _askTip(challengeId) {
+    const hass = this.hass;
+    if (!hass) return;
+    await this.run(async () => {
+      const result = await hass.callWS(
+        this.message({ type: "lerntausch/get_tip", challenge_id: challengeId })
+      );
+      if (result == null ? void 0 : result.tip) this._tip = { challenge: challengeId, text: result.tip };
+    });
   }
   /** The state of the rotation: what the child waits for. */
   _renderState(view) {
@@ -2383,8 +2455,8 @@ var LernTauschChildCard = class extends LernTauschElement {
       <div class="badges">
         ${view.badges.map(
       (badge) => b2`
-            <span class="badge" title=${badge.id}>
-              <ha-icon icon=${badge.icon}></ha-icon>
+            <span class="badge" title=${badge.id} role="img" aria-label=${badge.id}>
+              <ha-icon icon=${badge.icon} aria-hidden="true"></ha-icon>
             </span>
           `
     )}
@@ -2502,6 +2574,7 @@ LernTauschChildCard.properties = __spreadProps(__spreadValues({}, LernTauschElem
   _config: { state: true },
   _verdict: { state: true },
   _draft: { state: true },
+  _tip: { state: true },
   _unlocked: { state: true },
   _celebrate: { state: true }
 });
@@ -2542,613 +2615,6 @@ var LernTauschLegacyCard = class extends LernTauschChildCard {
   }
 };
 
-// src/parent-card/parent-view.ts
-function buildParentView(document2, phases) {
-  const isParent = (document2 == null ? void 0 : document2.role) === "parent";
-  const groups = isParent ? groupApprovals((document2 == null ? void 0 : document2.pending_approvals) || []) : [];
-  const week = (document2 == null ? void 0 : document2.week) || {};
-  return {
-    groups,
-    pending: groups.reduce((sum, group) => sum + group.entries.length, 0),
-    children: ((document2 == null ? void 0 : document2.children) || []).map((child) => childRow(child, phases, week)),
-    isParent
-  };
-}
-function groupApprovals(approvals) {
-  const groups = [];
-  for (const approval of approvals) {
-    const childId = approval.child_id || "";
-    let group = groups.find((one) => one.childId === childId);
-    if (!group) {
-      group = { childId, childName: approval.child_name || childId, entries: [] };
-      groups.push(group);
-    }
-    group.entries.push({
-      challengeId: approval.challenge_id,
-      question: approval.question,
-      answer: answerText(approval.given_answer, approval.options),
-      attempts: approval.attempts,
-      resolvedAt: approval.resolved_at,
-      reward: approval.reward || ""
-    });
-  }
-  return groups;
-}
-function childRow(child, phases, week) {
-  var _a6, _b2, _c, _d, _e;
-  const phase = child.phase || "idle";
-  return {
-    childId: child.child_id || "",
-    name: child.name || "",
-    grade: child.grade,
-    phase,
-    phaseLabel: phases[phase] || phase,
-    level: (_a6 = child.level) != null ? _a6 : 1,
-    points: (_b2 = child.points) != null ? _b2 : 0,
-    streak: (_c = child.day_streak) != null ? _c : 0,
-    badges: child.badges || [],
-    today: (_d = child.today) != null ? _d : 0,
-    goal: (_e = child.goal) != null ? _e : 0,
-    locked: Boolean(child.locked),
-    lockedUntil: child.locked_until,
-    exercise: child.exercise,
-    subjects: subjectGrades(child.subjects),
-    week: week[child.child_id || ""] || []
-  };
-}
-
-// src/parent-card/parent-card.ts
-var PARENT_CARD_TYPE = "lerntausch-parent-card";
-var cardStyles2 = i`
-  :host {
-    display: block;
-  }
-
-  .head {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .name {
-    font-size: 1.2rem;
-    font-weight: 700;
-    color: var(--lt-text);
-  }
-
-  .counter {
-    display: grid;
-    place-items: center;
-    min-width: 28px;
-    height: 28px;
-    padding: 0 8px;
-    border-radius: 999px;
-    background: var(--lt-primary);
-    color: var(--lt-on-primary);
-    font-size: 0.9rem;
-    font-weight: 700;
-  }
-
-  .approvals {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding-top: 12px;
-    border-top: 1px solid var(--lt-border);
-  }
-
-  .approvals-head {
-    font-weight: 700;
-    color: var(--lt-text);
-  }
-
-  .group {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .group-name {
-    font-size: 0.85rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--lt-text-muted);
-  }
-
-  .approval {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 14px 16px;
-    border-radius: var(--lt-radius-small);
-    background: var(--lt-surface-alt);
-  }
-
-  .question {
-    font-size: 1.1rem;
-    font-weight: 600;
-    color: var(--lt-text);
-  }
-
-  .meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    color: var(--lt-text-muted);
-    font-size: 0.85rem;
-  }
-
-  .reward {
-    font-size: 0.9rem;
-    font-weight: 600;
-    color: var(--lt-success);
-  }
-
-  .actions {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-
-  .children {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding-top: 12px;
-    border-top: 1px solid var(--lt-border);
-  }
-
-  .child {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 14px 16px;
-    border-radius: var(--lt-radius-small);
-    background: var(--lt-surface-alt);
-  }
-
-  .child-head {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-  }
-
-  .child-name {
-    font-weight: 700;
-    color: var(--lt-text);
-  }
-
-  .level {
-    padding: 2px 10px;
-    border-radius: 999px;
-    background: var(--lt-primary);
-    color: var(--lt-on-primary);
-    font-size: 0.8rem;
-    font-weight: 700;
-  }
-
-  .points,
-  .streak {
-    color: var(--lt-text-muted);
-    font-size: 0.85rem;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .child-meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    color: var(--lt-text-muted);
-    font-size: 0.85rem;
-  }
-
-  .phase {
-    padding: 2px 10px;
-    border-radius: 999px;
-    background: var(--lt-surface);
-    font-weight: 600;
-  }
-
-  .phase.locked {
-    background: color-mix(in srgb, var(--lt-error) 18%, var(--lt-surface));
-    color: var(--lt-error);
-  }
-
-  .week {
-    display: flex;
-    align-items: flex-end;
-    gap: 4px;
-    height: 36px;
-  }
-
-  .day {
-    flex: 1;
-    height: max(8%, var(--lt-day));
-    min-height: 4px;
-    border-radius: 4px;
-    background: linear-gradient(180deg, var(--lt-primary), var(--lt-accent));
-  }
-
-  /* Ein Tag ohne Aufgabe ist kein gruener Balken, sondern ein leerer. */
-  .day.empty {
-    height: 4px;
-    background: var(--lt-border);
-  }
-
-  .decision {
-    padding: 12px 16px;
-    border-radius: var(--lt-radius-small);
-    background: color-mix(in srgb, var(--lt-success) 16%, var(--lt-surface));
-    color: var(--lt-success);
-    font-weight: 700;
-    text-align: center;
-  }
-`;
-var LernTauschParentCard = class extends LernTauschElement {
-  constructor() {
-    super(...arguments);
-    /** The configuration of the card. */
-    this._config = {};
-  }
-  /** The card is asked for its configuration by the editor. */
-  static getConfigForm() {
-    return parentCardForm();
-  }
-  _onConfig(config) {
-    const raw = config || {};
-    const title = raw.title;
-    this._config = { title: typeof title === "string" ? title : void 0 };
-  }
-  /** The view the card renders. */
-  _view() {
-    const { phases } = this.text;
-    return buildParentView(this._document, phases);
-  }
-  render() {
-    const view = this._view();
-    if (!view.isParent) {
-      return b2`
-        <ha-card>
-          <div class="lt">
-            <div class="muted">${this.text.strings.parentOnly}</div>
-          </div>
-        </ha-card>
-      `;
-    }
-    return b2`
-      <ha-card>
-        <div class="lt">
-          ${this._renderHead(view)}
-          ${this._renderApprovals(view)}
-          ${this._renderChildren(view)}
-          ${this._renderDecision()}
-          ${this._error ? b2`<div class="error" role="alert"
-                >${this.text.strings.error}: ${this._error}</div
-              >` : A}
-        </div>
-      </ha-card>
-    `;
-  }
-  /** The head: the title and how many answers wait. */
-  _renderHead(view) {
-    const { strings } = this.text;
-    return b2`
-      <div class="head">
-        <div class="name">${this._config.title || strings.children}</div>
-        <span class="counter">${view.pending}</span>
-        <span class="grow"></span>
-        ${view.pending > 0 ? b2`<button
-              class="secondary"
-              ?disabled=${this._busy}
-              @click=${() => this._approveAll(view)}
-            >
-              ${strings.approveAll}
-            </button>` : A}
-      </div>
-    `;
-  }
-  /** The waiting answers, grouped by child. */
-  _renderApprovals(view) {
-    const { strings } = this.text;
-    if (!view.groups.length) {
-      return b2`<div class="muted">${strings.noApprovals}</div>`;
-    }
-    return b2`
-      <div class="approvals">
-        <div class="approvals-head">${strings.approvals}</div>
-        ${view.groups.map(
-      (group) => b2`
-            <div class="group">
-              <div class="group-name">${group.childName}</div>
-              ${group.entries.map((entry) => this._renderApproval(entry))}
-            </div>
-          `
-    )}
-      </div>
-    `;
-  }
-  /** One waiting answer with its two decisions. */
-  _renderApproval(entry) {
-    const { strings } = this.text;
-    return b2`
-      <div class="approval">
-        <div class="question">${entry.question}</div>
-        <div class="meta">
-          <span>${strings.answer}: ${entry.answer}</span>
-          ${entry.attempts !== void 0 ? b2`<span>${strings.attempts} ${entry.attempts}</span>` : A}
-          ${entry.resolvedAt ? b2`<span>${formatTime3(entry.resolvedAt)}</span>` : A}
-        </div>
-        ${entry.reward ? b2`<div class="reward">🔓 ${strings.unlockReward}: ${entry.reward}</div>` : A}
-        <div class="actions">
-          <button
-            ?disabled=${this._busy}
-            @click=${() => this._decide(entry.challengeId, true)}
-          >
-            ${strings.approve}
-          </button>
-          <button
-            class="danger"
-            ?disabled=${this._busy}
-            @click=${() => this._decide(entry.challengeId, false)}
-          >
-            ${strings.deny}
-          </button>
-        </div>
-      </div>
-    `;
-  }
-  /** The children with their score and the week behind them. */
-  _renderChildren(view) {
-    if (!view.children.length) return b2``;
-    return b2`
-      <div class="children">
-        ${view.children.map((child) => this._renderChild(child))}
-      </div>
-    `;
-  }
-  /** One child in the overview. */
-  _renderChild(child) {
-    const { strings } = this.text;
-    const max = Math.max(1, ...child.week);
-    return b2`
-      <div class="child">
-        <div class="child-head">
-          <span class="child-name">${child.name}</span>
-          <span class="level">${strings.level} ${child.level}</span>
-          <span class="points">${child.points} ${strings.points}</span>
-          ${child.streak > 0 ? b2`<span class="streak">🔥 ${child.streak}</span>` : A}
-        </div>
-        <div class="child-meta">
-          <span class="phase ${child.locked ? "locked" : ""}">${child.phaseLabel}</span>
-          ${child.goal > 0 ? b2`<span>${strings.today}: ${child.today}/${child.goal}</span>` : A}
-          ${child.exercise ? b2`<span
-                >${child.exercise.name}: ${child.exercise.grade !== null && child.exercise.grade !== void 0 ? `${strings.grade} ${child.exercise.grade}` : `${child.exercise.right}/${child.exercise.count} ${strings.exerciseProgress}`}</span
-              >` : A}
-          ${child.subjects.map(
-      (one) => b2`<span
-              >${subjectLabel(one.subject, this.language())}: ${one.grade.toFixed(2)}</span
-            >`
-    )}
-        </div>
-        ${child.week.length ? b2`
-              <div class="week" aria-label=${strings.week}>
-                ${child.week.map(
-      (count3) => b2`
-                    <span
-                      class="day ${count3 ? "" : "empty"}"
-                      style="--lt-day: ${Math.round(100 * count3 / max)}%"
-                      title=${String(count3)}
-                    ></span>
-                  `
-    )}
-              </div>
-            ` : A}
-        <div class="actions">
-          <button
-            class="secondary"
-            ?disabled=${this._busy || ["offered", "answered", "awaiting_approval"].includes(child.phase)}
-            title=${child.exercise ? `${strings.offer}: ${child.exercise.name}` : strings.offer}
-            @click=${() => this._offer(child.childId)}
-          >
-            ${strings.offer}
-          </button>
-        </div>
-      </div>
-    `;
-  }
-  /** The announced outcome of the last decision. */
-  _renderDecision() {
-    if (!this._decision) return b2``;
-    return b2`<div class="decision" role="status" aria-live="polite">${this._decision}</div>`;
-  }
-  /** Decide about one waiting answer. */
-  async _decide(challengeId, approve) {
-    const { strings } = this.text;
-    await this.run(async () => {
-      await this.call({
-        type: approve ? "lerntausch/approve_answer" : "lerntausch/deny_answer",
-        challenge_id: challengeId
-      });
-      this._decision = approve ? strings.approved : strings.denied_answer;
-    });
-  }
-  /**
-   * Decide about every waiting answer.
-   *
-   * The decisions go one after the other, but the card reads the document
-   **once** at the end -- a bulk approval must not make the card flicker.
-   */
-  async _approveAll(view) {
-    const entries = [];
-    for (const group of view.groups) entries.push(...group.entries);
-    if (!entries.length) return;
-    const hass = this.hass;
-    if (!hass) return;
-    await this.run(async () => {
-      for (const entry of entries) {
-        await hass.callWS(
-          this.message({
-            type: "lerntausch/approve_answer",
-            challenge_id: entry.challengeId
-          })
-        );
-      }
-      this._decision = this.text.strings.approved;
-      await this.refresh();
-    });
-  }
-  /** Offer a child a fresh task. */
-  async _offer(childId) {
-    if (!childId) return;
-    await this.run(async () => {
-      await this.call({ type: "lerntausch/offer_challenge", child_id: childId });
-    });
-  }
-};
-/** The reactive properties of the card. */
-LernTauschParentCard.properties = __spreadProps(__spreadValues({}, LernTauschElement.properties), {
-  _config: { state: true },
-  _decision: { state: true }
-});
-LernTauschParentCard.styles = [tokens, base, cardStyles2];
-function formatTime3(value) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  try {
-    return date.toLocaleString(void 0, {
-      hour: "2-digit",
-      minute: "2-digit",
-      day: "2-digit",
-      month: "2-digit"
-    });
-  } catch (e6) {
-    return date.toLocaleString();
-  }
-}
-
-// node_modules/lit-html/directive.js
-var t3 = { CHILD: 2};
-var e4 = (t4) => (...e6) => ({ _$litDirective$: t4, values: e6 });
-var i5 = class {
-  constructor(t4) {
-  }
-  get _$AU() {
-    return this._$AM._$AU;
-  }
-  _$AT(t4, e6, i6) {
-    this._$Ct = t4, this._$AM = e6, this._$Ci = i6;
-  }
-  _$AS(t4, e6) {
-    return this.update(t4, e6);
-  }
-  update(t4, e6) {
-    return this.render(...e6);
-  }
-};
-
-// node_modules/lit-html/directives/unsafe-html.js
-var e5 = class extends i5 {
-  constructor(i6) {
-    if (super(i6), this.it = A, i6.type !== t3.CHILD) throw Error(this.constructor.directiveName + "() can only be used in child bindings");
-  }
-  render(r4) {
-    if (r4 === A || null == r4) return this._t = void 0, this.it = r4;
-    if (r4 === E) return r4;
-    if ("string" != typeof r4) throw Error(this.constructor.directiveName + "() called with a non-string value");
-    if (r4 === this.it) return this._t;
-    this.it = r4;
-    const s4 = [r4];
-    return s4.raw = s4, this._t = { _$litType$: this.constructor.resultType, strings: s4, values: [] };
-  }
-};
-e5.directiveName = "unsafeHTML", e5.resultType = 1;
-var o5 = e4(e5);
-
-// src/panel-assignments-model.ts
-function text2(value) {
-  return typeof value === "string" ? value.trim() : "";
-}
-function count(value, fallback = 0) {
-  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
-}
-function item(one) {
-  return {
-    id: text2(one.assignment_id),
-    exerciseId: text2(one.exercise_id),
-    childId: text2(one.child_id),
-    reward: text2(one.reward),
-    passGrade: count(one.pass_grade, 3),
-    startDate: text2(one.start_date),
-    endDate: text2(one.end_date),
-    enabled: one.enabled !== false
-  };
-}
-function resolveAssignmentPage(document2) {
-  var _a6;
-  const items = (Array.isArray(document2 == null ? void 0 : document2.assignments) ? document2.assignments : []).map(item);
-  const exercises = (Array.isArray(document2 == null ? void 0 : document2.exercises) ? document2.exercises : []).map((one) => ({
-    id: text2(one.exercise_id),
-    name: text2(one.name) || text2(one.exercise_id)
-  }));
-  const children = (Array.isArray(document2 == null ? void 0 : document2.children) ? document2.children : []).map((one) => ({
-    id: text2(one.child_id),
-    name: text2(one.name) || text2(one.child_id)
-  }));
-  const grades = {};
-  for (const child of Array.isArray(document2 == null ? void 0 : document2.children) ? document2.children : []) {
-    const id = text2(child.child_id);
-    const own = (_a6 = child.subject_grades) != null ? _a6 : {};
-    grades[id] = Object.entries(own).map(([subject, value]) => ({
-      subject,
-      grade: count(value)
-    }));
-  }
-  return {
-    items,
-    exercises,
-    children,
-    rewards: (Array.isArray(document2 == null ? void 0 : document2.reward_defs) ? document2.reward_defs : []).map((one) => text2(one)).filter((one) => one !== ""),
-    grades
-  };
-}
-function exerciseName(page, exerciseId) {
-  var _a6, _b2;
-  return (_b2 = (_a6 = page.exercises.find((one) => one.id === exerciseId)) == null ? void 0 : _a6.name) != null ? _b2 : exerciseId;
-}
-function childName(page, childId) {
-  var _a6, _b2;
-  return (_b2 = (_a6 = page.children.find((one) => one.id === childId)) == null ? void 0 : _a6.name) != null ? _b2 : childId;
-}
-
-// src/panel-sets-model.ts
-function ids(value) {
-  if (!Array.isArray(value)) return [];
-  return value.map((item3) => typeof item3 === "string" ? item3.trim() : "").filter((item3) => item3 !== "");
-}
-function taskSetRow(set) {
-  const id = typeof set.set_id === "string" ? set.set_id.trim() : "";
-  const name = typeof set.name === "string" ? set.name.trim() : "";
-  const childIds = ids(set.child_ids);
-  return {
-    id,
-    name: name || id,
-    enabled: set.enabled !== false,
-    allChildren: typeof set.all_children === "boolean" ? set.all_children : !childIds.length,
-    matchGrade: set.match_grade !== false,
-    childIds,
-    taskIds: ids(set.task_ids)
-  };
-}
-function setReaches(set, childId) {
-  return set.enabled && (set.allChildren || set.childIds.includes(childId));
-}
-function orphanIds(taskIds, sets) {
-  const members = new Set(sets.reduce((all, set) => all.concat(set.taskIds), []));
-  return taskIds.filter((id) => !members.has(id));
-}
-
 // src/panel-labels.ts
 function fill(template, values) {
   return template.replace(
@@ -3171,445 +2637,14 @@ function languageLabel(code, language2) {
 function topicLabel(key, labels) {
   return (labels == null ? void 0 : labels("catalog_topic", key)) || key;
 }
+function schoolTypeLabel2(key, labels) {
+  return (labels == null ? void 0 : labels("catalog_school_type", key)) || key;
+}
 function kindLabel(kind, strings) {
   if (kind === "math") return strings.kindMath;
   if (kind === "mc") return strings.kindMc;
   if (kind === "vocab") return strings.kindVocab;
   return kind;
-}
-
-// src/panel-rewards.ts
-var CMD_SAVE_REWARD = "lerntausch/save_reward";
-var CMD_DELETE_REWARD = "lerntausch/delete_reward";
-var CMD_SAVE_CHOREOPS_CHILD = "lerntausch/save_choreops_child";
-function text3(value) {
-  return typeof value === "string" ? value.trim() : "";
-}
-function names(value) {
-  return Array.isArray(value) ? value.map(text3).filter((one) => one !== "") : [];
-}
-function resolveRewardPage(document2) {
-  var _a6, _b2, _c, _d, _e, _f, _g, _h;
-  const choreops = (_a6 = document2 == null ? void 0 : document2.choreops) != null ? _a6 : {};
-  const instances = (Array.isArray(choreops.entries) ? choreops.entries : []).map((one) => ({
-    id: text3(one.entry_id),
-    title: text3(one.title) || text3(one.entry_id),
-    users: names(one.users),
-    rewards: names(one.rewards)
-  }));
-  const choreopsRewards = new Map(
-    ((_b2 = document2 == null ? void 0 : document2.choreops_rewards) != null ? _b2 : []).map((one) => [text3(one.privilege), one])
-  );
-  const devices = new Map(((_c = document2 == null ? void 0 : document2.rewards) != null ? _c : []).map((one) => [text3(one.privilege), one]));
-  const privileges = [
-    ...names(document2 == null ? void 0 : document2.reward_defs),
-    ...((_d = document2 == null ? void 0 : document2.rules) != null ? _d : []).map((rule) => text3(rule.privilege))
-  ].filter((one, index, all) => one !== "" && all.indexOf(one) === index);
-  const exercises = (_e = document2 == null ? void 0 : document2.exercises) != null ? _e : [];
-  const assignments = (_f = document2 == null ? void 0 : document2.assignments) != null ? _f : [];
-  const enabled = new Set(
-    exercises.filter((one) => one.enabled !== false).map((one) => text3(one.exercise_id))
-  );
-  const items = privileges.map((privilege) => {
-    const booked = choreopsRewards.get(privilege);
-    const device = devices.get(privilege);
-    const cost = booked == null ? void 0 : booked.cost_override;
-    return {
-      privilege,
-      exercises: [
-        ...new Set(
-          assignments.filter((one) => text3(one.reward) === privilege).map(
-            (one) => {
-              var _a7;
-              return text3((_a7 = exercises.find((two) => text3(two.exercise_id) === text3(one.exercise_id))) == null ? void 0 : _a7.name);
-            }
-          ).filter((one) => one !== "")
-        )
-      ],
-      choreopsReward: text3(booked == null ? void 0 : booked.reward_name),
-      choreopsEntry: text3(booked == null ? void 0 : booked.choreops_entry_id),
-      cost: typeof cost === "number" ? String(cost) : "",
-      device: device ? `${text3(device.entity_id)} (${text3(device.action)})` : ""
-    };
-  });
-  const links = new Map(((_g = document2 == null ? void 0 : document2.choreops_links) != null ? _g : []).map((one) => [text3(one.child_id), one]));
-  const children = ((_h = document2 == null ? void 0 : document2.children) != null ? _h : []).map((child) => {
-    const id = text3(child.child_id);
-    const link = links.get(id);
-    return {
-      childId: id,
-      name: text3(child.name) || id,
-      entry: text3(link == null ? void 0 : link.choreops_entry_id),
-      user: text3(link == null ? void 0 : link.user_name)
-    };
-  });
-  const booking = new Set(items.filter((item3) => item3.choreopsReward).map((item3) => item3.privilege));
-  const bookingChildren = children.map((child) => child.childId).filter(
-    (id) => assignments.some(
-      (one) => enabled.has(text3(one.exercise_id)) && booking.has(text3(one.reward)) && text3(one.child_id) === id
-    )
-  );
-  return {
-    installed: choreops.installed === true,
-    instances,
-    items,
-    children,
-    bookingChildren
-  };
-}
-function emptyRewards() {
-  return { childForms: {}, busy: false };
-}
-function childForm(state, page, child) {
-  var _a6;
-  const open = state.childForms[child.childId];
-  if (open) return open;
-  const entry = child.entry || ((_a6 = page.instances[0]) == null ? void 0 : _a6.id) || "";
-  const instance = page.instances.find((one) => one.id === entry);
-  const user = child.user || (instance == null ? void 0 : instance.users.find((one) => one.toLowerCase() === child.name.toLowerCase())) || "";
-  return { entry, user };
-}
-function mark(target2) {
-  target2.focus({ preventScroll: true });
-  target2.classList.remove("mark");
-  void target2.offsetWidth;
-  target2.classList.add("mark");
-}
-var RewardEditor = class {
-  constructor(render, changed) {
-    this.render = render;
-    this.changed = changed;
-    this.state = emptyRewards();
-  }
-  set(patch) {
-    this.state = __spreadValues(__spreadValues({}, this.state), patch);
-    this.render();
-  }
-  /** A button of the page. */
-  action(action, element, ctx) {
-    var _a6, _b2;
-    const page = ctx.resolution.rewardPage;
-    const privilege = (_a6 = element.dataset.privilege) != null ? _a6 : "";
-    if (action === "r-new") {
-      const entry = page.instances.length === 1 ? page.instances[0].id : "";
-      this.set({
-        form: { existing: false, privilege: "", choreopsReward: "", choreopsEntry: entry, cost: "" },
-        message: void 0,
-        error: void 0
-      });
-    } else if (action === "r-edit") {
-      const item3 = page.items.find((one) => one.privilege === privilege);
-      if (!item3) return;
-      const entry = item3.choreopsEntry || (page.instances.length === 1 ? page.instances[0].id : "");
-      const { privilege: name, choreopsReward, cost } = item3;
-      this.set({ form: { existing: true, privilege: name, choreopsReward, cost, choreopsEntry: entry }, message: void 0, error: void 0 });
-    } else if (action === "r-cancel") this.set({ form: void 0, confirmDelete: void 0 });
-    else if (action === "r-save") void this.save(ctx);
-    else if (action === "r-delete") this.set({ confirmDelete: privilege });
-    else if (action === "r-delete-yes") void this.remove(ctx, privilege);
-    else if (action === "r-connect") void this.connect(ctx, (_b2 = element.dataset.child) != null ? _b2 : "");
-    else if (action === "r-goto-children") {
-      const root = element.getRootNode();
-      const target2 = root.querySelector("#rw-children");
-      if (!target2) return;
-      target2.scrollIntoView({ behavior: "smooth", block: "start" });
-      mark(target2);
-    }
-  }
-  /** A field of the page changed. */
-  input(field, target2, ctx) {
-    var _a6;
-    const value = String((_a6 = target2.value) != null ? _a6 : "");
-    const form = this.state.form;
-    if (["privilege", "choreopsReward", "choreopsEntry", "cost"].includes(field)) {
-      if (form) this.state = __spreadProps(__spreadValues({}, this.state), { form: __spreadProps(__spreadValues({}, form), { [field]: value }) });
-      if (field === "choreopsEntry") this.render();
-    } else if (field.startsWith("child-")) {
-      const page = ctx.resolution.rewardPage;
-      const child = page.children.find((one) => one.childId === target2.dataset.child);
-      if (!child) return;
-      const key = field.slice("child-".length);
-      const current = childForm(this.state, page, child);
-      const next = key === "entry" ? { entry: value, user: "" } : __spreadProps(__spreadValues({}, current), { [key]: value });
-      this.set({ childForms: __spreadProps(__spreadValues({}, this.state.childForms), { [child.childId]: next }) });
-    }
-  }
-  async call(ctx, message) {
-    if (!ctx.hass) return false;
-    if (ctx.entryId) message.config_entry_id = ctx.entryId;
-    this.set({ busy: true, message: void 0, error: void 0 });
-    try {
-      await ctx.hass.callWS(message);
-      return true;
-    } catch (error) {
-      this.set({ error: errorMessage(error) });
-      return false;
-    } finally {
-      this.state = __spreadProps(__spreadValues({}, this.state), { busy: false });
-    }
-  }
-  async save(ctx) {
-    const form = this.state.form;
-    if (!form) return;
-    const { strings } = ctx;
-    const privilege = form.privilege.trim();
-    if (!privilege) return this.set({ error: strings.rwNeedName });
-    const message = {
-      type: CMD_SAVE_REWARD,
-      privilege,
-      choreops_reward: form.choreopsReward
-    };
-    if (form.choreopsEntry) message.choreops_entry_id = form.choreopsEntry;
-    const cost = form.cost.trim().replace(",", ".");
-    if (form.choreopsReward) message.cost_override = cost === "" ? null : Number(cost);
-    if (await this.call(ctx, message)) {
-      this.set({ form: void 0, message: fill(strings.rwSaved, { name: privilege }) });
-      this.changed();
-    }
-  }
-  async remove(ctx, privilege) {
-    if (await this.call(ctx, { type: CMD_DELETE_REWARD, privilege })) {
-      this.set({ confirmDelete: void 0, form: void 0, message: ctx.strings.rwDeleted });
-      this.changed();
-    }
-  }
-  async connect(ctx, childId) {
-    var _a6;
-    const page = ctx.resolution.rewardPage;
-    const child = page.children.find((one) => one.childId === childId);
-    if (!child) return;
-    const form = (_a6 = this.state.childForms[childId]) != null ? _a6 : childForm(this.state, page, child);
-    const message = {
-      type: CMD_SAVE_CHOREOPS_CHILD,
-      child_id: childId,
-      user_name: form.user
-    };
-    if (form.entry) message.choreops_entry_id = form.entry;
-    if (await this.call(ctx, message)) {
-      const rest = __spreadValues({}, this.state.childForms);
-      delete rest[childId];
-      this.set({ childForms: rest, message: fill(ctx.strings.rwConnected, { name: child.name }) });
-      this.changed();
-    }
-  }
-};
-
-// src/panel-exercises-model.ts
-var REPEAT_MODES = ["once", "again", "daily", "weekly", "monthly"];
-function isRepeatMode(value) {
-  return typeof value === "string" && REPEAT_MODES.includes(value);
-}
-function text4(value) {
-  return typeof value === "string" ? value.trim() : "";
-}
-function count2(value, fallback = 0) {
-  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
-}
-function texts(value) {
-  return Array.isArray(value) ? value.map(text4).filter((one) => one !== "") : [];
-}
-function item2(exercise) {
-  var _a6;
-  const available = {};
-  for (const [child, number] of Object.entries((_a6 = exercise.available) != null ? _a6 : {})) available[child] = count2(number);
-  const grade = exercise.filter_grade;
-  return {
-    id: text4(exercise.exercise_id),
-    name: text4(exercise.name) || text4(exercise.exercise_id),
-    enabled: exercise.enabled !== false,
-    source: exercise.source === "tasks" ? "tasks" : "filter",
-    taskIds: texts(exercise.task_ids),
-    filterSubject: text4(exercise.filter_subject),
-    filterGrade: typeof grade === "number" ? String(grade) : "",
-    filterTags: texts(exercise.filter_tags),
-    filterSetIds: texts(exercise.filter_set_ids),
-    filterLang: text4(exercise.filter_lang),
-    count: count2(exercise.count, 10),
-    repeat: isRepeatMode(exercise.repeat) ? exercise.repeat : "once",
-    retryMinutes: count2(exercise.retry_minutes),
-    requireApproval: exercise.require_approval === true,
-    periodWeekday: count2(exercise.period_weekday),
-    periodDay: count2(exercise.period_day, 1),
-    periodTime: text4(exercise.period_time) || "00:00",
-    available
-  };
-}
-function run(one) {
-  const grade = one.grade;
-  const passGrade = one.pass_grade;
-  return {
-    exerciseId: text4(one.exercise_id),
-    name: text4(one.name) || text4(one.exercise_id),
-    status: text4(one.status) || "open",
-    current: one.current === true,
-    count: count2(one.count),
-    right: count2(one.right),
-    wrong: count2(one.wrong),
-    grade: typeof grade === "number" ? grade : void 0,
-    passGrade: typeof passGrade === "number" ? passGrade : void 0,
-    subject: text4(one.subject),
-    startedAt: text4(one.started_at),
-    finishedAt: text4(one.finished_at)
-  };
-}
-function resolveExercisePage(document2) {
-  const items = (Array.isArray(document2 == null ? void 0 : document2.exercises) ? document2.exercises : []).map(item2);
-  const children = (Array.isArray(document2 == null ? void 0 : document2.children) ? document2.children : []).map((child) => ({
-    id: text4(child.child_id),
-    name: text4(child.name) || text4(child.child_id),
-    runs: (Array.isArray(child.runs) ? child.runs : []).map(run)
-  }));
-  return { items, children };
-}
-function periodic(mode) {
-  return mode === "daily" || mode === "weekly" || mode === "monthly";
-}
-function history2(child, exerciseId) {
-  return child.runs.filter((one) => one.exerciseId === exerciseId && one.status !== "open");
-}
-function latestRun(child, exerciseId) {
-  return child.runs.find((one) => one.exerciseId === exerciseId);
-}
-
-// src/panel-model.ts
-var PANEL_TYPE = "lerntausch-panel";
-function text5(value) {
-  if (typeof value !== "string") return "";
-  return value.trim();
-}
-function optionalNumber(value) {
-  if (typeof value !== "number" || Number.isNaN(value)) return void 0;
-  return value;
-}
-function list(value) {
-  return Array.isArray(value) ? value : [];
-}
-function childRow2(child) {
-  var _a6;
-  const id = text5(child.child_id);
-  return {
-    id,
-    name: text5(child.name) || id,
-    account: text5(child.ha_user_id),
-    grade: optionalNumber(child.grade),
-    birthYear: optionalNumber(child.birth_year),
-    schoolType: text5(child.school_type) || void 0,
-    taskIds: ids(child.task_ids),
-    setTaskIds: ids((_a6 = child.set_task_ids) != null ? _a6 : child.task_ids),
-    exceptions: ids(child.exceptions),
-    generateMath: child.generate_math !== false,
-    points: optionalNumber(child.points),
-    level: optionalNumber(child.level),
-    dayStreak: optionalNumber(child.day_streak)
-  };
-}
-function taskRow(task, privileges) {
-  var _a6;
-  const id = text5(task.task_id);
-  return {
-    id,
-    question: text5(task.question),
-    kind: text5(task.kind),
-    grade: optionalNumber(task.grade),
-    subject: text5(task.subject),
-    tags: list(task.tags).map((tag) => text5(tag)).filter((tag) => tag !== ""),
-    lang: text5(task.lang),
-    image: text5(task.image),
-    privileges: (_a6 = privileges.get(id)) != null ? _a6 : [],
-    sets: ids(task.sets)
-  };
-}
-function ruleRow(rule, questions) {
-  const ids2 = Array.isArray(rule.task_ids) ? rule.task_ids : [];
-  return {
-    id: text5(rule.rule_id),
-    privilege: text5(rule.privilege),
-    tasks: ids2.map((id) => {
-      var _a6;
-      return (_a6 = questions.get(text5(id))) != null ? _a6 : text5(id);
-    }),
-    maxAttempts: optionalNumber(rule.max_attempts),
-    expiryMinutes: optionalNumber(rule.expiry_minutes),
-    lockoutMinutes: optionalNumber(rule.lockout_minutes),
-    requiresApproval: rule.require_approval === true
-  };
-}
-function rewardRow(reward) {
-  return {
-    privilege: text5(reward.privilege),
-    entity: text5(reward.entity_id),
-    action: text5(reward.action),
-    value: text5(reward.value),
-    revert: text5(reward.revert_action)
-  };
-}
-function linkRow(link) {
-  const cost = optionalNumber(link.cost_override);
-  return {
-    child: text5(link.child_id),
-    privilege: text5(link.privilege),
-    user: text5(link.user_name),
-    reward: text5(link.reward_name),
-    cost: cost === void 0 ? "" : String(cost),
-    bonus: text5(link.bonus_name)
-  };
-}
-function choreopsRewardRow(reward) {
-  const cost = optionalNumber(reward.cost_override);
-  return {
-    privilege: text5(reward.privilege),
-    reward: text5(reward.reward_name),
-    cost: cost === void 0 ? "" : String(cost)
-  };
-}
-function parentRow(parent) {
-  return {
-    account: text5(parent.ha_user_id),
-    notify: text5(parent.notify_service),
-    notifyEnabled: parent.notify_enabled === true,
-    ownView: parent.own_view === true
-  };
-}
-function resolvePanel(document2) {
-  var _a6;
-  const children = list(document2 == null ? void 0 : document2.children);
-  const tasks = list(document2 == null ? void 0 : document2.tasks);
-  const rules = list(document2 == null ? void 0 : document2.rules);
-  const questions = /* @__PURE__ */ new Map();
-  for (const task of tasks) {
-    const id = text5(task.task_id);
-    if (id) questions.set(id, text5(task.question));
-  }
-  const privileges = /* @__PURE__ */ new Map();
-  for (const rule of rules) {
-    const privilege = text5(rule.privilege);
-    for (const id of list(rule.task_ids)) {
-      const key = text5(id);
-      const known = (_a6 = privileges.get(key)) != null ? _a6 : [];
-      if (privilege && !known.includes(privilege)) known.push(privilege);
-      privileges.set(key, known);
-    }
-  }
-  const issues = list(document2 == null ? void 0 : document2.repair_issues);
-  return {
-    // The command is parent-only, so a document that carries no key at all is
-    // not a parent's document: the panel says so instead of showing nothing.
-    isParent: document2 !== void 0 && document2 !== null,
-    children: children.map(childRow2),
-    tasks: tasks.map((task) => taskRow(task, privileges)),
-    taskSets: list(document2 == null ? void 0 : document2.task_sets).map(taskSetRow),
-    rules: rules.map((rule) => ruleRow(rule, questions)),
-    rewards: list(document2 == null ? void 0 : document2.rewards).map(rewardRow),
-    choreopsLinks: list(document2 == null ? void 0 : document2.choreops_links).map(linkRow),
-    choreopsRewards: list(document2 == null ? void 0 : document2.choreops_rewards).map(
-      choreopsRewardRow
-    ),
-    parents: list(document2 == null ? void 0 : document2.parents).map(parentRow),
-    repairIssues: issues.map((issue) => text5(issue)).filter((issue) => issue !== ""),
-    rewardPage: resolveRewardPage(document2),
-    exercisePage: resolveExercisePage(document2),
-    assignmentPage: resolveAssignmentPage(document2)
-  };
 }
 
 // src/panel-strings-notes.ts
@@ -3693,755 +2728,6 @@ function parseNote(note) {
   detail = detail.replace(/^\[([\s\S]*)\]$/, (_all, inner) => inner.replace(/'/g, ""));
   return { key: match[1], detail };
 }
-
-// src/panel-strings-rewards.ts
-var REWARDS_DE = {
-  tabRewards: "Belohnungen",
-  rwHowTitle: "So h\xE4ngt es zusammen",
-  rwHowTask: "Eine \xDCbung legt fest, welche Aufgaben dein Kind wie gut l\xF6sen muss (Reiter \u201E\xDCbungen\u201C).",
-  rwHowReward: "Eine Belohnung ist das, was es f\xFCr eine bestandene \xDCbung bekommt. Hier legst du sie an; welche \xDCbung sie gibt, w\xE4hlst du bei der \xDCbung.",
-  rwHowChoreops: "Mit ChoreOps w\xE4hlst du einfach eine ChoreOps-Belohnung aus: LernTausch bucht sie dann direkt in ChoreOps. Daf\xFCr muss jedes Kind einmal unten mit seinem ChoreOps-Konto verbunden sein.",
-  rwListTitle: "Belohnungen",
-  rwNone: "Noch keine Belohnung. Lege eine an.",
-  rwName: "Name der Belohnung",
-  rwNameHint: "z. B. \u201E30 Minuten Tablet\u201C. Der Name l\xE4sst sich sp\xE4ter nicht mehr \xE4ndern.",
-  rwChoreops: "ChoreOps-Belohnung",
-  rwChoreopsNone: "keine (nur in LernTausch)",
-  rwInstance: "ChoreOps-Instanz",
-  rwCost: "Punkte",
-  rwCostHint: "Leer: Preis aus ChoreOps, die Punkte werden abgezogen. 0: geschenkt.",
-  rwDevice: "Ger\xE4t",
-  rwUsedBy: "Gegeben von: %names%",
-  rwUnused: "Noch in keiner \xDCbung, dein Kind kann sie so nicht bekommen.",
-  rwNew: "Neue Belohnung",
-  rwEdit: "Bearbeiten",
-  rwSave: "Speichern",
-  rwCancel: "Abbrechen",
-  rwDelete: "L\xF6schen",
-  rwDeleteConfirm: "Belohnung \u201E%name%\u201C l\xF6schen? \xDCbungen bleiben, geben sie dann aber nicht mehr.",
-  rwSaved: "Belohnung \u201E%name%\u201C gespeichert.",
-  rwDeleted: "Belohnung gel\xF6scht.",
-  rwNeedName: "Gib der Belohnung einen Namen.",
-  rwChildrenTitle: "Kinder mit ChoreOps verbinden",
-  rwChildrenHint: "ChoreOps bucht eine Belohnung immer f\xFCr eine Person. W\xE4hle deshalb f\xFCr jedes Kind sein ChoreOps-Konto. Best\xE4tigen darf jedes Elternkonto; ChoreOps bucht dabei unter dem Namen des Elternteils, der best\xE4tigt.",
-  rwUser: "ChoreOps-Konto des Kindes",
-  rwNotConnected: "nicht verbunden",
-  rwConnect: "Speichern",
-  rwConnected: "%name% ist mit ChoreOps verbunden.",
-  rwMissingChild: "In LernTausch noch nicht mit ihrem ChoreOps-Konto verkn\xFCpft: %name%. In ChoreOps selbst ist daf\xFCr nichts zu tun: LernTausch muss nur einmal wissen, welches ChoreOps-Konto zu welchem Kind geh\xF6rt. Bis dahin bucht LernTausch f\xFCr diese Kinder nichts in ChoreOps. W\xE4hle unten unter \u201EKinder mit ChoreOps verbinden\u201C das ChoreOps-Konto und tippe auf Speichern.",
-  rwGotoChildren: "Jetzt verbinden",
-  rwNoChoreops: "ChoreOps ist nicht installiert. Belohnungen funktionieren trotzdem: in der Karte und als Ereignis f\xFCr Automationen.",
-  rwChoreopsEmpty: "ChoreOps zeigt noch keine Namen. Lege in ChoreOps Kinder und Belohnungen an und lade die Seite neu.",
-  rwDetails: "Technische Details",
-  rwDetailsHint: "So ist es intern gespeichert. Ger\xE4te-Aktionen, Versuche und Sperren \xE4nderst du unter Konfigurieren."
-};
-var REWARDS_EN = {
-  tabRewards: "Rewards",
-  rwHowTitle: "How it fits together",
-  rwHowTask: "An exercise says which tasks your child solves and how well (the \u201CExercises\u201D tab).",
-  rwHowReward: "A reward is what it gets for a passed exercise. You create it here; which exercise gives it is chosen on the exercise.",
-  rwHowChoreops: "With ChoreOps you simply pick a ChoreOps reward: LernTausch then books it in ChoreOps directly. For that, connect every child once below with its ChoreOps account.",
-  rwListTitle: "Rewards",
-  rwNone: "No reward yet. Create one.",
-  rwName: "Name of the reward",
-  rwNameHint: "e.g. \u201C30 minutes tablet\u201D. The name cannot be changed later.",
-  rwChoreops: "ChoreOps reward",
-  rwChoreopsNone: "none (LernTausch only)",
-  rwInstance: "ChoreOps instance",
-  rwCost: "Points",
-  rwCostHint: "Empty: the ChoreOps price, the points are deducted. 0: free.",
-  rwDevice: "Device",
-  rwUsedBy: "Given by: %names%",
-  rwUnused: "Not in any exercise yet, so your child cannot earn it.",
-  rwNew: "New reward",
-  rwEdit: "Edit",
-  rwSave: "Save",
-  rwCancel: "Cancel",
-  rwDelete: "Delete",
-  rwDeleteConfirm: "Delete the reward \u201C%name%\u201D? Exercises stay but no longer give it.",
-  rwSaved: "Reward \u201C%name%\u201D saved.",
-  rwDeleted: "Reward deleted.",
-  rwNeedName: "Give the reward a name.",
-  rwChildrenTitle: "Connect children with ChoreOps",
-  rwChildrenHint: "ChoreOps always books a reward for one person. Pick each child's ChoreOps account. Every parent account may confirm; ChoreOps books under the name of the parent who confirms.",
-  rwUser: "The child's ChoreOps account",
-  rwNotConnected: "not connected",
-  rwConnect: "Save",
-  rwConnected: "%name% is connected with ChoreOps.",
-  rwMissingChild: "Not linked to their ChoreOps account in LernTausch yet: %name%. Nothing needs doing in ChoreOps itself: LernTausch only has to know once which ChoreOps account belongs to which child. Until then LernTausch books nothing in ChoreOps for these children. Below, under \u201CConnect children with ChoreOps\u201D, choose the ChoreOps account and tap Save.",
-  rwGotoChildren: "Connect now",
-  rwNoChoreops: "ChoreOps is not installed. Rewards still work: in the card and as an event for automations.",
-  rwChoreopsEmpty: "ChoreOps shows no names yet. Add children and rewards in ChoreOps and reload the page.",
-  rwDetails: "Technical details",
-  rwDetailsHint: "This is how it is stored. Device actions, attempts and lockouts are changed under Configure."
-};
-function snake2(field) {
-  return field.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
-}
-var REWARD_STRING_NAMES = Object.keys(REWARDS_EN).reduce(
-  (names2, field) => __spreadProps(__spreadValues({}, names2), { [field]: snake2(field) }),
-  {}
-);
-
-// src/panel-strings-exercises.ts
-var EXERCISES_DE = {
-  tabExercises: "\xDCbungen",
-  exHowTitle: "So funktionieren \xDCbungen",
-  exHowTasks: "Eine \xDCbung legt fest, welche Aufgaben dein Kind bekommt: alle, die zu einem Filter passen (z. B. Fach Mathematik), oder eine feste Liste.",
-  exHowNote: "Daraus zieht LernTausch X Aufgaben pro Runde. Es z\xE4hlt nur der erste Versuch. Am Ende steht eine Note von 1 bis 6; ob die \xDCbung bestanden ist, entscheidet die Zuteilung.",
-  exHowOnly: "Dein Kind bekommt nur Aufgaben aus den \xDCbungen, die ihm zugeteilt sind. Abgelaufene Aufgaben z\xE4hlen nicht als falsch.",
-  exListTitle: "\xDCbungen",
-  exNone: "Noch keine \xDCbung. Lege eine an.",
-  exNew: "Neue \xDCbung",
-  exEdit: "Bearbeiten",
-  exSave: "Speichern",
-  exCancel: "Abbrechen",
-  exDelete: "L\xF6schen",
-  exDeleteConfirm: "\xDCbung \u201E%name%\u201C l\xF6schen? Ihre Fortschritt geht verloren, die Aufgaben bleiben.",
-  exSaved: "\xDCbung \u201E%name%\u201C gespeichert.",
-  exDeleted: "\xDCbung gel\xF6scht.",
-  exName: "Name der \xDCbung",
-  exEnabled: "Aktiv",
-  exPaused: "pausiert",
-  exSource: "Aufgaben",
-  exSourceFilter: "Nach Filter",
-  exSourceTasks: "Feste Aufgaben",
-  exAny: "beliebig",
-  exGrade: "Klasse",
-  exTags: "Themen (mit Komma getrennt)",
-  exSets: "Nur aus diesen S\xE4tzen",
-  exFilterHint: "Leer gelassene Felder schr\xE4nken nicht ein. Es kommen nur Aufgaben in Frage, die dem Kind zugewiesen sind.",
-  exTasksCount: "%count% Aufgaben gew\xE4hlt",
-  exFromSet: "Aufgaben aus einem Satz \xFCbernehmen",
-  exTakeSet: "\xDCbernehmen",
-  exClearTasks: "Alle abw\xE4hlen",
-  exCount: "Anzahl Aufgaben (X)",
-  exRepeat: "Wiederholen",
-  exRepeatOnce: "Einmal: nach dem Bestehen ist Schluss",
-  exRepeatAgain: "Immer wieder: nach dem Bestehen startet die n\xE4chste Runde",
-  exRetry: "Wartezeit nach \u201Enicht bestanden\u201C (Minuten)",
-  exRetryHint: "0: sofort neu. Beim Neustart zieht LernTausch neue Aufgaben, wenn es genug gibt.",
-  exRetryNever: "Bei \u201EEinmal\u201C hei\xDFt 0: kein neuer Versuch.",
-  exApproval: "Best\xE4tigung",
-  exApprovalYes: "Ein Elternteil best\xE4tigt jede Antwort",
-  exApprovalNo: "Ohne Best\xE4tigung",
-  exPreview: "Passende Aufgaben z\xE4hlen",
-  exPreviewResult: "%name%: %count% passende Aufgaben",
-  exShort: "Zu wenig Aufgaben f\xFCr %name%: %available% passen, %count% werden gebraucht. F\xFCr dieses Kind startet die \xDCbung erst, wenn es genug gibt.",
-  exNeedName: "Gib der \xDCbung einen Namen.",
-  exNeedTasks: "W\xE4hle mindestens eine Aufgabe.",
-  exProgress: "%name%: %done% von %count% erledigt, %right% richtig",
-  exPassed: "%name%: bestanden (Note %grade%, %right% von %count% richtig)",
-  exFailed: "%name%: nicht bestanden (Note %grade%, %right% von %count% richtig)",
-  exNotStarted: "%name%: noch nicht begonnen",
-  exReset: "Neu starten",
-  exResetDone: "\xDCbung f\xFCr %name% zur\xFCckgesetzt.",
-  exGoal: "Umfang",
-  exProgressTitle: "Stand",
-  exFixedTasks: "%count% feste Aufgaben",
-  exFilterAll: "alle zugewiesenen Aufgaben",
-  exRepeatDaily: "T\xE4glich: einmal pro Tag",
-  exRepeatWeekly: "W\xF6chentlich: einmal pro Woche",
-  exRepeatMonthly: "Monatlich: einmal pro Monat",
-  exPeriodWeekday: "Neue Woche beginnt am",
-  exPeriodDay: "Neuer Monat beginnt am Tag (1\u201328)",
-  exPeriodTime: "um (HH:MM)",
-  exPeriodHint: "Pro Zeitraum kann die \xDCbung einmal bestanden werden. Eine nicht fertige Runde verf\xE4llt am Ende des Zeitraums: sie z\xE4hlt nicht als \u201Enicht bestanden\u201C, und es startet eine neue.",
-  exWeekdays: "Montag,Dienstag,Mittwoch,Donnerstag,Freitag,Samstag,Sonntag",
-  exPeriodDaily: "t\xE4glich ab %time%",
-  exPeriodWeekly: "w\xF6chentlich ab %day% %time%",
-  exPeriodMonthly: "monatlich ab dem %day%. um %time%",
-  exExpired: "%name%: letzte Runde verfallen (Note %grade%)",
-  exHistory: "Verlauf",
-  exHistoryNone: "Noch keine abgeschlossene Runde.",
-  exRunPassed: "bestanden",
-  exRunFailed: "nicht bestanden",
-  exRunExpired: "verfallen",
-  exHistoryLine: "%date% \xB7 %name%: %status% (Note %grade%)"
-};
-var EXERCISES_EN = {
-  tabExercises: "Exercises",
-  exHowTitle: "How exercises work",
-  exHowTasks: "An exercise says which tasks your child gets: all that match a filter (e.g. the subject mathematics), or a fixed list.",
-  exHowNote: "LernTausch draws X tasks per round from them. Only the first try counts. At the end there is a grade from 1 to 6; the assignment says which grade passes.",
-  exHowOnly: "Your child only gets tasks of the exercises that are assigned to them. Expired tasks do not count as wrong.",
-  exListTitle: "Exercises",
-  exNone: "No exercise yet. Create one.",
-  exNew: "New exercise",
-  exEdit: "Edit",
-  exSave: "Save",
-  exCancel: "Cancel",
-  exDelete: "Delete",
-  exDeleteConfirm: "Delete the exercise \u201C%name%\u201D? Its progress is lost, the tasks stay.",
-  exSaved: "Exercise \u201C%name%\u201D saved.",
-  exDeleted: "Exercise deleted.",
-  exName: "Name of the exercise",
-  exEnabled: "Active",
-  exPaused: "paused",
-  exSource: "Tasks",
-  exSourceFilter: "By filter",
-  exSourceTasks: "Fixed tasks",
-  exAny: "any",
-  exGrade: "Class",
-  exTags: "Topics (separated by commas)",
-  exSets: "Only from these sets",
-  exFilterHint: "Empty fields do not narrow anything. Only tasks assigned to the child qualify.",
-  exTasksCount: "%count% tasks chosen",
-  exFromSet: "Take the tasks of a set",
-  exTakeSet: "Take",
-  exClearTasks: "Clear",
-  exCount: "Number of tasks (X)",
-  exRepeat: "Repeat",
-  exRepeatOnce: "Once: it ends when passed",
-  exRepeatAgain: "Again and again: a passed round starts the next one",
-  exRetry: "Waiting time after \u201Cnot passed\u201D (minutes)",
-  exRetryHint: "0: at once. A restart draws new tasks when there are enough.",
-  exRetryNever: "With \u201COnce\u201D, 0 means: no new try.",
-  exApproval: "Confirmation",
-  exApprovalYes: "A parent confirms every answer",
-  exApprovalNo: "Without confirmation",
-  exPreview: "Count matching tasks",
-  exPreviewResult: "%name%: %count% matching tasks",
-  exShort: "Too few tasks for %name%: %available% match, %count% are needed. The exercise starts for this child once there are enough.",
-  exNeedName: "Give the exercise a name.",
-  exNeedTasks: "Choose at least one task.",
-  exProgress: "%name%: %done% of %count% done, %right% right",
-  exPassed: "%name%: passed (grade %grade%, %right% of %count% right)",
-  exFailed: "%name%: not passed (grade %grade%, %right% of %count% right)",
-  exNotStarted: "%name%: not started yet",
-  exReset: "Restart",
-  exResetDone: "Exercise reset for %name%.",
-  exGoal: "Scope",
-  exProgressTitle: "Progress",
-  exFixedTasks: "%count% fixed tasks",
-  exFilterAll: "all assigned tasks",
-  exRepeatDaily: "Daily: once a day",
-  exRepeatWeekly: "Weekly: once a week",
-  exRepeatMonthly: "Monthly: once a month",
-  exPeriodWeekday: "A new week starts on",
-  exPeriodDay: "A new month starts on day (1\u201328)",
-  exPeriodTime: "at (HH:MM)",
-  exPeriodHint: "The exercise can be passed once per period. An unfinished round expires at the end of the period: it does not count as \u201Cnot passed\u201D, and a new one starts.",
-  exWeekdays: "Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday",
-  exPeriodDaily: "daily from %time%",
-  exPeriodWeekly: "weekly from %day% %time%",
-  exPeriodMonthly: "monthly from day %day% at %time%",
-  exExpired: "%name%: last round expired (grade %grade%)",
-  exHistory: "History",
-  exHistoryNone: "No finished round yet.",
-  exRunPassed: "passed",
-  exRunFailed: "not passed",
-  exRunExpired: "expired",
-  exHistoryLine: "%date% \xB7 %name%: %status% (grade %grade%)"
-};
-function snake3(field) {
-  return field.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
-}
-var EXERCISE_STRING_NAMES = Object.keys(EXERCISES_EN).reduce(
-  (names2, field) => __spreadProps(__spreadValues({}, names2), { [field]: snake3(field) }),
-  {}
-);
-
-// src/panel-strings-reset.ts
-var RESET_DE = {
-  resetLink: "Werte zur\xFCcksetzen \u2026",
-  resetTitle: "Werte zur\xFCcksetzen",
-  resetHint: "Hier setzt du Werte eines Kindes zur\xFCck, zum Beispiel nach einem Test, um frisch zu beginnen. Einstellungen, Kinder, Aufgaben, \xDCbungen und Zuteilungen bleiben. Das Zur\xFCcksetzen l\xE4sst sich nicht r\xFCckg\xE4ngig machen.",
-  resetChild: "Kind",
-  resetPickChild: "Kind w\xE4hlen",
-  resetNoChildren: "Es gibt noch kein Kind.",
-  resetSubjectTitle: "Note eines Fachs zur\xFCcksetzen",
-  resetSubjectText: "Entfernt alle \xDCbungsrunden des Kindes in diesem Fach, auch die laufende. Damit beginnt die Fachnote neu. Punkte und Abzeichen bleiben.",
-  resetSubject: "Fach",
-  resetPickSubject: "Fach w\xE4hlen",
-  resetNoSubjects: "Dieses Kind hat noch keine \xDCbungsrunden in einem Fach.",
-  resetSubjectButton: "Note zur\xFCcksetzen \u2026",
-  resetSubjectConfirm: "Note von %name% im Fach \u201E%subject%\u201C wirklich zur\xFCcksetzen? %count% Runden werden gel\xF6scht.",
-  resetSubjectDone: "Note von %name% im Fach \u201E%subject%\u201C zur\xFCckgesetzt (%count% Runden entfernt).",
-  resetAllTitle: "Alle Werte eines Kindes zur\xFCcksetzen",
-  resetAllText: "Entfernt alle \xDCbungsrunden, Aufgabenversuche, Punkte, Level, Serien, Abzeichen, freigeschaltete Privilegien und Sperren des Kindes. Name, Klasse, Konto und Aufgabenzuweisung bleiben. Belohnungen, die schon in ChoreOps stehen, bleiben dort unver\xE4ndert.",
-  resetAllButton: "Alles zur\xFCcksetzen \u2026",
-  resetAllConfirm: "Wirklich ALLE Werte von %name% zur\xFCcksetzen? Zur Best\xE4tigung tippe den Namen des Kindes.",
-  resetAllTyped: "Name des Kindes",
-  resetAllMismatch: "Der Name stimmt nicht. Tippe \u201E%name%\u201C, um das Zur\xFCcksetzen zu best\xE4tigen.",
-  resetAllDone: "Alle Werte von %name% zur\xFCckgesetzt (%count% Runden entfernt).",
-  resetYes: "Ja, zur\xFCcksetzen",
-  resetCancel: "Abbrechen",
-  resetBack: "Zur\xFCck",
-  exResetConfirm: "\xDCbung f\xFCr %name% wirklich neu starten? Die laufende Runde und ihre Antworten gehen verloren."
-};
-var RESET_EN = {
-  resetLink: "Reset values \u2026",
-  resetTitle: "Reset values",
-  resetHint: "Reset values of a child here, for example after a test, to start fresh. Settings, children, tasks, exercises and assignments stay. A reset cannot be undone.",
-  resetChild: "Child",
-  resetPickChild: "Choose a child",
-  resetNoChildren: "There is no child yet.",
-  resetSubjectTitle: "Reset the grade of a subject",
-  resetSubjectText: "Removes all exercise rounds of the child in this subject, including the running one. The subject grade starts over. Points and badges stay.",
-  resetSubject: "Subject",
-  resetPickSubject: "Choose a subject",
-  resetNoSubjects: "This child has no exercise rounds in a subject yet.",
-  resetSubjectButton: "Reset grade \u2026",
-  resetSubjectConfirm: "Really reset the grade of %name% in \u201C%subject%\u201D? %count% rounds will be deleted.",
-  resetSubjectDone: "Grade of %name% in \u201C%subject%\u201D reset (%count% rounds removed).",
-  resetAllTitle: "Reset all values of a child",
-  resetAllText: "Removes all exercise rounds, task attempts, points, level, streaks, badges, unlocked privileges and lockouts of the child. Name, class, account and task assignment stay. Rewards already in ChoreOps stay there unchanged.",
-  resetAllButton: "Reset everything \u2026",
-  resetAllConfirm: "Really reset ALL values of %name%? To confirm, type the child's name.",
-  resetAllTyped: "Name of the child",
-  resetAllMismatch: "The name does not match. Type \u201C%name%\u201D to confirm the reset.",
-  resetAllDone: "All values of %name% reset (%count% rounds removed).",
-  resetYes: "Yes, reset",
-  resetCancel: "Cancel",
-  resetBack: "Back",
-  exResetConfirm: "Restart the exercise for %name%? The running round and its answers are lost."
-};
-function snake4(field) {
-  return field.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
-}
-var RESET_STRING_NAMES = Object.keys(RESET_EN).reduce(
-  (names2, field) => __spreadProps(__spreadValues({}, names2), { [field]: snake4(field) }),
-  {}
-);
-
-// src/panel-strings-assignments.ts
-var ASSIGNMENTS_DE = {
-  tabAssignments: "Zuteilungen",
-  asHowTitle: "So funktionieren Zuteilungen",
-  asHowText: "Eine Zuteilung sagt, wer welche \xDCbung bekommt: f\xFCr wie lange, wof\xFCr und ab welcher Note die \xDCbung bestanden ist. Ohne Zuteilung bekommt ein Kind keine \xDCbung.",
-  asListTitle: "Zuteilungen",
-  asNone: "Noch keine Zuteilung. Lege eine an.",
-  asNew: "Neue Zuteilung",
-  asEdit: "Bearbeiten",
-  asSave: "Speichern",
-  asCancel: "Abbrechen",
-  asDelete: "L\xF6schen",
-  asDeleteConfirm: "Zuteilung \u201E%name%\u201C l\xF6schen? Die \xDCbung selbst bleibt.",
-  asSaved: "Zuteilung \u201E%name%\u201C gespeichert.",
-  asDeleted: "Zuteilung gel\xF6scht.",
-  asExercise: "\xDCbung",
-  asChild: "Kind",
-  asReward: "Belohnung",
-  asRewardNone: "keine",
-  asRewardNew: "oder neue Belohnung",
-  asRewardHint: "Eine neue Belohnung wird beim Speichern angelegt. Mit ChoreOps verkn\xFCpfst du sie unter \u201EBelohnungen\u201C.",
-  asPassGrade: "Bestanden ab Note",
-  asPassGradeHint: "Die Note 1 ist die beste, die Note 6 die schlechteste. Bestanden ist, wenn die Note der \xDCbung gleich oder besser ist.",
-  asStartDate: "Ab",
-  asEndDate: "Bis",
-  asDatesHint: "Leer: ohne Begrenzung. Au\xDFerhalb dieser Tage bekommt dein Kind die \xDCbung nicht.",
-  asEnabled: "Aktiv",
-  asPaused: "pausiert",
-  asWindow: "Zeitraum",
-  asNoWindow: "ohne Begrenzung",
-  asNeedExercise: "W\xE4hle eine \xDCbung.",
-  asNeedChild: "W\xE4hle ein Kind.",
-  asGrades: "Noten",
-  asGradeHint: "Die Fach-Note ist der Durchschnitt der letzten abgeschlossenen \xDCbungss\xE4tze.",
-  asSubject: "Fach",
-  asFrom: "ab %date%",
-  asUntil: "bis %date%",
-  asNoGrades: "Noch keine abgeschlossene \xDCbung: es gibt noch keine Note."
-};
-var ASSIGNMENTS_EN = {
-  tabAssignments: "Assignments",
-  asHowTitle: "How assignments work",
-  asHowText: "An assignment says who gets which exercise: for how long, what for and from which grade the exercise is passed. Without an assignment a child gets no exercise.",
-  asListTitle: "Assignments",
-  asNone: "No assignment yet. Create one.",
-  asNew: "New assignment",
-  asEdit: "Edit",
-  asSave: "Save",
-  asCancel: "Cancel",
-  asDelete: "Delete",
-  asDeleteConfirm: "Delete the assignment \u201C%name%\u201D? The exercise itself stays.",
-  asSaved: "Assignment \u201C%name%\u201D saved.",
-  asDeleted: "Assignment deleted.",
-  asExercise: "Exercise",
-  asChild: "Child",
-  asReward: "Reward",
-  asRewardNone: "none",
-  asRewardNew: "or a new reward",
-  asRewardHint: "A new reward is created on saving. Connect it with ChoreOps under \u201CRewards\u201D.",
-  asPassGrade: "Passed from grade",
-  asPassGradeHint: "Grade 1 is the best, grade 6 the worst. The exercise is passed when its grade is equal or better.",
-  asStartDate: "From",
-  asEndDate: "Until",
-  asDatesHint: "Empty: no limit. Outside these days your child does not get the exercise.",
-  asEnabled: "Active",
-  asNeedExercise: "Choose an exercise.",
-  asNeedChild: "Choose a child.",
-  asPaused: "paused",
-  asWindow: "Period",
-  asNoWindow: "without limit",
-  asGrades: "Grades",
-  asGradeHint: "The subject grade is the average of the last finished exercise rounds.",
-  asSubject: "Subject",
-  asFrom: "from %date%",
-  asUntil: "until %date%",
-  asNoGrades: "No finished exercise yet: there is no grade."
-};
-function snake5(field) {
-  return field.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
-}
-var ASSIGNMENT_STRING_NAMES = Object.keys(ASSIGNMENTS_EN).reduce(
-  (names2, field) => __spreadProps(__spreadValues({}, names2), { [field]: snake5(field) }),
-  {}
-);
-
-// src/panel-strings-sets.ts
-var TASK_SETS_DE = {
-  taskSets: "Aufgabens\xE4tze",
-  taskSetsHint: "Ein Kind bekommt genau die Aufgaben der aktiven S\xE4tze, die in seiner Spalte angehakt sind. \u201EAn Klasse anpassen\u201C gibt nur Aufgaben passend zur Klasse (\xB11), sonst alle des Satzes. Aufgaben ohne Satz bekommt niemand.",
-  noTaskSets: "Noch keine Aufgabens\xE4tze. Lege einen an und ordne ihm unten Aufgaben zu, oder importiere eine Datei mit Deck-Namen.",
-  setName: "Name",
-  setChildren: "Kinder",
-  setAllChildren: "alle Kinder",
-  setChildrenHint: "Die Kinder hakst du in der Tabelle an.",
-  setActive: "Aktiv",
-  setInactive: "inaktiv",
-  setNew: "Neuer Aufgabensatz",
-  setEdit: "Bearbeiten",
-  setSave: "Speichern",
-  setCancel: "Abbrechen",
-  setExport: "Exportieren",
-  setDeleteConfirm: "Aufgabensatz \u201E%name%\u201C l\xF6schen? Die Aufgaben bleiben erhalten; ohne anderen Satz bekommt sie niemand.",
-  setSaved: "Aufgabensatz \u201E%name%\u201C gespeichert.",
-  setDeleted: "Aufgabensatz gel\xF6scht.",
-  setColumn: "S\xE4tze",
-  allSets: "Alle S\xE4tze",
-  noSet: "Ohne Satz",
-  childFilter: "F\xFCr Kind",
-  allChildren: "Alle Kinder",
-  whoGets: "Was \xFCbt jedes Kind",
-  whoGetsHint: "Die S\xE4tze aus der Tabelle, abz\xFCglich der Aufgaben, die du f\xFCr ein Kind ausgeblendet hast (Aufgaben unten anhaken, \u201EF\xFCr Kind ausblenden\u201C).",
-  childOffered: "%count% Aufgaben",
-  childNone: "keine passenden Aufgaben",
-  showTasks: "Zeigen",
-  importTarget: "Neue Aufgaben aus Import und KI-Generator kommen in",
-  importTargetNone: "Deck-Name der Datei, sonst \u201EAllgemein\u201C",
-  selected: "%count% ausgew\xE4hlt",
-  selectPage: "Alle auf dieser Seite ausw\xE4hlen",
-  selectMatches: "Alle %count% Treffer ausw\xE4hlen",
-  selectNone: "Auswahl aufheben",
-  chooseSet: "Satz w\xE4hlen \u2026",
-  addToSet: "Zum Satz hinzuf\xFCgen",
-  removeFromSet: "Aus Satz entfernen",
-  delete: "L\xF6schen",
-  deleteConfirm: "%count% Aufgaben endg\xFCltig l\xF6schen? Das l\xE4sst sich nicht r\xFCckg\xE4ngig machen.",
-  deleteRules: "Regeln nutzen sie: %rules%. Eine Regel ohne verbleibende Aufgabe wird mit gel\xF6scht.",
-  deleteYes: "Ja, endg\xFCltig l\xF6schen",
-  deleted: "%count% Aufgaben gel\xF6scht.",
-  deletedRules: "Mit gel\xF6schte Regeln: %rules%.",
-  addedToSet: "%count% Aufgaben zu \u201E%name%\u201C hinzugef\xFCgt.",
-  removedFromSet: "%count% Aufgaben aus \u201E%name%\u201C entfernt.",
-  setAllColumn: "Alle (auch neue Kinder)",
-  setMatchGrade: "An Klasse anpassen",
-  orphanRow: "Ohne Satz",
-  orphanHint: "%count% Aufgaben sind in keinem Satz und gehen an niemanden.",
-  childCounts: "%count% Aufgaben, davon %fit% passend zur Klasse",
-  childSets: "\xFCbt: %sets%",
-  childNoSets: "kein Satz angehakt",
-  generateMath: "Wenn nichts passt: Rechenaufgaben erzeugen",
-  exceptions: "Ausgeblendet",
-  showAgain: "Wieder einblenden",
-  hideForChild: "F\xFCr Kind ausblenden",
-  chooseChild: "Kind w\xE4hlen \u2026",
-  hiddenFor: "%count% Aufgaben f\xFCr %name% ausgeblendet.",
-  shownFor: "F\xFCr %name% gespeichert.",
-  planSaved: "Gespeichert."
-};
-var TASK_SETS_EN = {
-  taskSets: "Task sets",
-  taskSetsHint: "A child gets exactly the tasks of the active sets ticked in its column. \u201CMatch the class\u201D gives only tasks that fit the class (\xB11), otherwise every task of the set. Tasks in no set go to nobody.",
-  noTaskSets: "No task sets yet. Create one and add tasks to it below, or import a file with a deck name.",
-  setName: "Name",
-  setChildren: "Children",
-  setAllChildren: "all children",
-  setChildrenHint: "Tick the children in the table.",
-  setActive: "Active",
-  setInactive: "inactive",
-  setNew: "New task set",
-  setEdit: "Edit",
-  setSave: "Save",
-  setCancel: "Cancel",
-  setExport: "Export",
-  setDeleteConfirm: "Delete the task set \u201C%name%\u201D? The tasks stay; without another set nobody gets them.",
-  setSaved: "Task set \u201C%name%\u201D saved.",
-  setDeleted: "Task set deleted.",
-  setColumn: "Sets",
-  allSets: "All sets",
-  noSet: "No set",
-  childFilter: "For child",
-  allChildren: "All children",
-  whoGets: "What each child practises",
-  whoGetsHint: "The sets of the table, minus the tasks you hid for a child (tick tasks below, \u201CHide for child\u201D).",
-  childOffered: "%count% tasks",
-  childNone: "no fitting tasks",
-  showTasks: "Show",
-  importTarget: "New tasks from the import and the AI generator go into",
-  importTargetNone: "the file's deck name, else \u201CAllgemein\u201D",
-  selected: "%count% selected",
-  selectPage: "Select all on this page",
-  selectMatches: "Select all %count% matches",
-  selectNone: "Clear selection",
-  chooseSet: "Choose a set \u2026",
-  addToSet: "Add to set",
-  removeFromSet: "Remove from set",
-  delete: "Delete",
-  deleteConfirm: "Delete %count% tasks for good? This cannot be undone.",
-  deleteRules: "Rules use them: %rules%. A rule left without a task is deleted too.",
-  deleteYes: "Yes, delete for good",
-  deleted: "%count% tasks deleted.",
-  deletedRules: "Rules deleted with them: %rules%.",
-  addedToSet: "%count% tasks added to \u201C%name%\u201D.",
-  removedFromSet: "%count% tasks removed from \u201C%name%\u201D.",
-  setAllColumn: "All (also new children)",
-  setMatchGrade: "Match the class",
-  orphanRow: "No set",
-  orphanHint: "%count% tasks are in no set and go to nobody.",
-  childCounts: "%count% tasks, %fit% of them fit the class",
-  childSets: "practises: %sets%",
-  childNoSets: "no set ticked",
-  generateMath: "When nothing fits: generate math questions",
-  exceptions: "Hidden",
-  showAgain: "Show again",
-  hideForChild: "Hide for child",
-  chooseChild: "Choose a child \u2026",
-  hiddenFor: "%count% tasks hidden for %name%.",
-  shownFor: "Saved for %name%.",
-  planSaved: "Saved."
-};
-function snake6(field) {
-  return field.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
-}
-var TASK_SET_STRING_NAMES = Object.keys(TASK_SETS_EN).reduce(
-  (names2, field) => __spreadProps(__spreadValues({}, names2), { [field]: snake6(field) }),
-  {}
-);
-
-// src/panel-strings-tasks.ts
-var TASK_TOOLS_DE = {
-  language: "Sprache",
-  allLanguages: "Alle Sprachen",
-  noLanguage: "Ohne Sprache",
-  image: "Bild",
-  imageAdd: "Bild hochladen",
-  imageRemove: "Bild entfernen",
-  imageTooLarge: "Das Bild ist gr\xF6\xDFer als 2 MB. Bitte ein kleineres Bild w\xE4hlen.",
-  generate: "Aufgaben mit KI generieren",
-  generateHint: "Eine KI-Aufgaben-Entit\xE4t von Home Assistant (z. B. Ollama) schreibt Vorschl\xE4ge. Jeder Vorschlag wird wie beim Import gepr\xFCft: genau eine eindeutige L\xF6sung. Erst \u201E\xDCbernehmen\u201C speichert.",
-  generateEntity: "KI-Entit\xE4t",
-  generateDefault: "Standard von Home Assistant",
-  generateNoEntity: "Keine KI-Aufgaben-Entit\xE4t gefunden. Richte unter Einstellungen \u2192 Ger\xE4te & Dienste eine ein, z. B. Ollama, und f\xFCge dort einen \u201EAI Task\u201C hinzu.",
-  generateCount: "Anzahl",
-  generateKinds: "Aufgabenarten",
-  generatePrompt: "Wunsch an die KI",
-  generatePromptPlaceholder: "z. B. Bayern, Bruchrechnung, Kapitel 4 im Buch",
-  generateRun: "Generieren",
-  generateBusy: "Die KI schreibt \u2026 Mit einem lokalen Modell kann das einige Minuten dauern.",
-  generatePreview: "%count% gepr\xFCfte Vorschl\xE4ge",
-  generateProblems: "%count% Vorschl\xE4ge wurden verworfen:",
-  generateAccept: "\xDCbernehmen",
-  generateAgain: "Neu generieren",
-  generateDiscard: "Verwerfen",
-  generateAccepted: "%count% Aufgaben \xFCbernommen.",
-  generateEmpty: "Die KI hat keine brauchbare Aufgabe geliefert. Versuche es erneut oder \xE4ndere den Wunsch.",
-  solution: "L\xF6sung",
-  kindCloze: "L\xFCckentext"
-};
-var TASK_TOOLS_EN = {
-  language: "Language",
-  allLanguages: "All languages",
-  noLanguage: "No language",
-  image: "Picture",
-  imageAdd: "Upload picture",
-  imageRemove: "Remove picture",
-  imageTooLarge: "The picture is larger than 2 MB. Please choose a smaller one.",
-  generate: "Generate tasks with AI",
-  generateHint: "An AI Task entity of Home Assistant (for example Ollama) writes suggestions. Every suggestion is checked like an import: exactly one unambiguous solution. Only \u201CAccept\u201D saves.",
-  generateEntity: "AI entity",
-  generateDefault: "Home Assistant default",
-  generateNoEntity: "No AI Task entity found. Set one up under Settings \u2192 Devices & services, for example Ollama, and add an \u201CAI Task\u201D there.",
-  generateCount: "Number",
-  generateKinds: "Task kinds",
-  generatePrompt: "Wish for the AI",
-  generatePromptPlaceholder: "e.g. fractions, chapter 4 of the textbook",
-  generateRun: "Generate",
-  generateBusy: "The AI is writing \u2026 With a local model this can take a few minutes.",
-  generatePreview: "%count% checked suggestions",
-  generateProblems: "%count% suggestions were dropped:",
-  generateAccept: "Accept",
-  generateAgain: "Generate again",
-  generateDiscard: "Discard",
-  generateAccepted: "%count% tasks accepted.",
-  generateEmpty: "The AI did not deliver a usable task. Try again or change the wish.",
-  solution: "Solution",
-  kindCloze: "Gap text"
-};
-function snake7(field) {
-  return field.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
-}
-var TASK_TOOL_STRING_NAMES = Object.keys(TASK_TOOLS_EN).reduce(
-  (names2, field) => __spreadProps(__spreadValues({}, names2), { [field]: snake7(field) }),
-  {}
-);
-
-// src/panel-i18n.ts
-var PANEL_CATEGORY = "selector";
-var PANEL_DOMAIN = "lerntausch";
-var PANEL_BLOCK = "panel";
-function panelKey(name) {
-  return `component.${PANEL_DOMAIN}.${PANEL_CATEGORY}.${PANEL_BLOCK}.options.${name}`;
-}
-var PANEL_STRING_NAMES = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, TASK_TOOL_STRING_NAMES), TASK_SET_STRING_NAMES), REWARD_STRING_NAMES), EXERCISE_STRING_NAMES), RESET_STRING_NAMES), ASSIGNMENT_STRING_NAMES), NOTE_STRING_NAMES), {
-  heading: "heading",
-  reload: "reload",
-  hint: "hint",
-  loading: "loading",
-  error: "error",
-  noRights: "no_rights",
-  timeout: "timeout",
-  empty: "empty",
-  children: "children",
-  tasks: "tasks",
-  rules: "rules",
-  rewards: "rewards",
-  choreopsLinks: "choreops_links",
-  choreopsRewards: "choreops_rewards",
-  parents: "parents",
-  repairIssues: "repair_issues",
-  name: "name",
-  account: "account",
-  noAccount: "no_account",
-  grade: "grade",
-  birthYear: "birth_year",
-  schoolType: "school_type",
-  question: "question",
-  kind: "kind",
-  privilege: "privilege",
-  ruleTasks: "rule_tasks",
-  attempts: "attempts",
-  expiry: "expiry",
-  lockout: "lockout",
-  approval: "approval",
-  noApproval: "no_approval",
-  entity: "entity",
-  action: "action",
-  value: "value",
-  revert: "revert",
-  child: "child",
-  choreopsUser: "choreops_user",
-  choreopsReward: "choreops_reward",
-  cost: "cost",
-  bonus: "bonus",
-  notify: "notify",
-  notifyEnabled: "notify_enabled",
-  ownView: "own_view",
-  on: "on",
-  off: "off",
-  none: "none",
-  noChildren: "no_children",
-  noTasks: "no_tasks",
-  noRules: "no_rules",
-  noRewards: "no_rewards",
-  noLinks: "no_links",
-  noChoreOpsRewards: "no_choreops_rewards",
-  noParents: "no_parents",
-  tabOverview: "tab_overview",
-  tabChoreops: "tab_choreops",
-  pages: "pages",
-  openSettings: "open_settings",
-  overviewHint: "overview_hint",
-  search: "search",
-  searchPlaceholder: "search_placeholder",
-  subject: "subject",
-  topics: "topics",
-  allSubjects: "all_subjects",
-  noSubject: "no_subject",
-  allGrades: "all_grades",
-  noGrade: "no_grade",
-  gradeN: "grade_n",
-  allKinds: "all_kinds",
-  allTopics: "all_topics",
-  groupBy: "group_by",
-  groupNone: "group_none",
-  usedBy: "used_by",
-  notUsed: "not_used",
-  range: "range",
-  filtered: "filtered",
-  noMatch: "no_match",
-  resetFilters: "reset_filters",
-  previous: "previous",
-  next: "next",
-  pageOf: "page_of",
-  perPage: "per_page",
-  more: "more",
-  kindMath: "kind_math",
-  kindMc: "kind_mc",
-  kindVocab: "kind_vocab",
-  exchange: "exchange",
-  exchangeHint: "exchange_hint",
-  exportJson: "export_json",
-  exportCsv: "export_csv",
-  exportDone: "export_done",
-  exchangeSkipped: "exchange_skipped",
-  importDocument: "import_document",
-  importFile: "import_file",
-  importCheck: "import_check",
-  importRun: "import_run",
-  exchangeChecked: "exchange_checked",
-  exchangeImported: "exchange_imported"
-});
-async function loadPanelTranslations(hass) {
-  const overrides = {};
-  const load = hass.loadBackendTranslation;
-  if (!load) return { overrides };
-  let localize;
-  try {
-    localize = await load(PANEL_CATEGORY, PANEL_DOMAIN);
-  } catch (e6) {
-    return { overrides };
-  }
-  for (const [field, name] of Object.entries(PANEL_STRING_NAMES)) {
-    const value = localize(panelKey(name));
-    if (value) overrides[field] = value;
-  }
-  const labels = (block, key) => {
-    try {
-      return localize(`component.${PANEL_DOMAIN}.${PANEL_CATEGORY}.${block}.options.${key}`) || "";
-    } catch (e6) {
-      return "";
-    }
-  };
-  return { overrides, labels };
-}
-var PanelStringsLoader = class {
-  /** The names of Fächer and topics, once the translations have arrived. */
-  get labels() {
-    return this._labels;
-  }
-  /** The strings of Home Assistant, once they have arrived. */
-  get overrides() {
-    return this._overrides;
-  }
-  /**
-   * Load the strings of a language and report whether they have arrived.
-   *
-   * The panel renders again when they have: the strings are part of the
-   * markup, so the panel has to show them as soon as they are there.
-   */
-  async load(hass, language2) {
-    if (this._language === language2) return false;
-    this._language = language2;
-    const { overrides, labels } = await loadPanelTranslations(hass);
-    if (this._language !== language2) return false;
-    this._overrides = overrides;
-    this._labels = labels;
-    return true;
-  }
-};
 
 // src/panel-pages.ts
 var RULE_TASKS_SHOWN = 3;
@@ -4638,6 +2924,84 @@ function emptyRow(columns, text6) {
   return `<tr><td colspan="${columns}" class="muted">${escapeHtml(text6)}</td></tr>`;
 }
 
+// src/panel-exercises-model.ts
+var REPEAT_MODES = ["once", "again", "daily", "weekly", "monthly"];
+function isRepeatMode(value) {
+  return typeof value === "string" && REPEAT_MODES.includes(value);
+}
+function text2(value) {
+  return typeof value === "string" ? value.trim() : "";
+}
+function count(value, fallback = 0) {
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+}
+function texts(value) {
+  return Array.isArray(value) ? value.map(text2).filter((one) => one !== "") : [];
+}
+function item(exercise) {
+  var _a6;
+  const available = {};
+  for (const [child, number] of Object.entries((_a6 = exercise.available) != null ? _a6 : {})) available[child] = count(number);
+  const grade = exercise.filter_grade;
+  return {
+    id: text2(exercise.exercise_id),
+    name: text2(exercise.name) || text2(exercise.exercise_id),
+    enabled: exercise.enabled !== false,
+    source: exercise.source === "tasks" ? "tasks" : "filter",
+    taskIds: texts(exercise.task_ids),
+    filterSubject: text2(exercise.filter_subject),
+    filterGrade: typeof grade === "number" ? String(grade) : "",
+    filterSchoolType: text2(exercise.filter_school_type),
+    filterTags: texts(exercise.filter_tags),
+    filterSetIds: texts(exercise.filter_set_ids),
+    filterLang: text2(exercise.filter_lang),
+    count: count(exercise.count, 10),
+    repeat: isRepeatMode(exercise.repeat) ? exercise.repeat : "once",
+    retryMinutes: count(exercise.retry_minutes),
+    requireApproval: exercise.require_approval === true,
+    periodWeekday: count(exercise.period_weekday),
+    periodDay: count(exercise.period_day, 1),
+    periodTime: text2(exercise.period_time) || "00:00",
+    available
+  };
+}
+function run(one) {
+  const grade = one.grade;
+  const passGrade = one.pass_grade;
+  return {
+    exerciseId: text2(one.exercise_id),
+    name: text2(one.name) || text2(one.exercise_id),
+    status: text2(one.status) || "open",
+    current: one.current === true,
+    count: count(one.count),
+    right: count(one.right),
+    wrong: count(one.wrong),
+    grade: typeof grade === "number" ? grade : void 0,
+    passGrade: typeof passGrade === "number" ? passGrade : void 0,
+    subject: text2(one.subject),
+    startedAt: text2(one.started_at),
+    finishedAt: text2(one.finished_at)
+  };
+}
+function resolveExercisePage(document2) {
+  const items = (Array.isArray(document2 == null ? void 0 : document2.exercises) ? document2.exercises : []).map(item);
+  const children = (Array.isArray(document2 == null ? void 0 : document2.children) ? document2.children : []).map((child) => ({
+    id: text2(child.child_id),
+    name: text2(child.name) || text2(child.child_id),
+    runs: (Array.isArray(child.runs) ? child.runs : []).map(run)
+  }));
+  return { items, children };
+}
+function periodic(mode) {
+  return mode === "daily" || mode === "weekly" || mode === "monthly";
+}
+function history2(child, exerciseId) {
+  return child.runs.filter((one) => one.exerciseId === exerciseId && one.status !== "open");
+}
+function latestRun(child, exerciseId) {
+  return child.runs.find((one) => one.exerciseId === exerciseId);
+}
+
 // src/panel-exercises.ts
 var CMD_SAVE_EXERCISE = "lerntausch/save_exercise";
 var CMD_DELETE_EXERCISE = "lerntausch/delete_exercise";
@@ -4647,7 +3011,7 @@ function emptyExercises() {
   return { busy: false };
 }
 function exerciseForm(item3) {
-  var _a6, _b2, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q;
+  var _a6, _b2, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r;
   return {
     id: (_a6 = item3 == null ? void 0 : item3.id) != null ? _a6 : "",
     name: (_b2 = item3 == null ? void 0 : item3.name) != null ? _b2 : "",
@@ -4656,16 +3020,17 @@ function exerciseForm(item3) {
     taskIds: (_e = item3 == null ? void 0 : item3.taskIds) != null ? _e : [],
     filterSubject: (_f = item3 == null ? void 0 : item3.filterSubject) != null ? _f : "",
     filterGrade: (_g = item3 == null ? void 0 : item3.filterGrade) != null ? _g : "",
-    filterTags: ((_h = item3 == null ? void 0 : item3.filterTags) != null ? _h : []).join(", "),
-    filterSetIds: (_i = item3 == null ? void 0 : item3.filterSetIds) != null ? _i : [],
-    filterLang: (_j = item3 == null ? void 0 : item3.filterLang) != null ? _j : "",
-    count: String((_k = item3 == null ? void 0 : item3.count) != null ? _k : 10),
-    repeat: (_l = item3 == null ? void 0 : item3.repeat) != null ? _l : "once",
-    retryMinutes: String((_m = item3 == null ? void 0 : item3.retryMinutes) != null ? _m : 0),
-    requireApproval: (_n = item3 == null ? void 0 : item3.requireApproval) != null ? _n : false,
-    periodWeekday: String((_o = item3 == null ? void 0 : item3.periodWeekday) != null ? _o : 0),
-    periodDay: String((_p = item3 == null ? void 0 : item3.periodDay) != null ? _p : 1),
-    periodTime: (_q = item3 == null ? void 0 : item3.periodTime) != null ? _q : "00:00",
+    filterSchoolType: (_h = item3 == null ? void 0 : item3.filterSchoolType) != null ? _h : "",
+    filterTags: (_i = item3 == null ? void 0 : item3.filterTags) != null ? _i : [],
+    filterSetIds: (_j = item3 == null ? void 0 : item3.filterSetIds) != null ? _j : [],
+    filterLang: (_k = item3 == null ? void 0 : item3.filterLang) != null ? _k : "",
+    count: String((_l = item3 == null ? void 0 : item3.count) != null ? _l : 10),
+    repeat: (_m = item3 == null ? void 0 : item3.repeat) != null ? _m : "once",
+    retryMinutes: String((_n = item3 == null ? void 0 : item3.retryMinutes) != null ? _n : 0),
+    requireApproval: (_o = item3 == null ? void 0 : item3.requireApproval) != null ? _o : false,
+    periodWeekday: String((_p = item3 == null ? void 0 : item3.periodWeekday) != null ? _p : 0),
+    periodDay: String((_q = item3 == null ? void 0 : item3.periodDay) != null ? _q : 1),
+    periodTime: (_r = item3 == null ? void 0 : item3.periodTime) != null ? _r : "00:00",
     set: ""
   };
 }
@@ -4682,7 +3047,8 @@ function exerciseFields(form) {
     task_ids: form.source === "tasks" ? form.taskIds : [],
     filter_subject: form.filterSubject,
     filter_grade: grade === "" ? null : whole(grade),
-    filter_tags: form.filterTags.split(",").map((one) => one.trim()).filter((one) => one !== ""),
+    filter_school_type: form.filterSchoolType.trim(),
+    filter_tags: form.filterTags.filter((one) => one !== ""),
     filter_set_ids: form.filterSetIds,
     filter_lang: form.filterLang,
     count: whole(form.count),
@@ -4694,7 +3060,7 @@ function exerciseFields(form) {
     period_time: form.periodTime.trim() || "00:00"
   };
 }
-var TYPED = ["name", "filterGrade", "filterTags", "count", "retryMinutes", "periodDay", "periodTime"];
+var TYPED = ["name", "count", "retryMinutes", "periodDay", "periodTime"];
 var ExerciseEditor = class {
   constructor(render, changed) {
     this.render = render;
@@ -4746,11 +3112,12 @@ var ExerciseEditor = class {
     if (typing) return;
     if (field === "task") this.patchForm({ taskIds: toggle(form.taskIds, target2.dataset.task, checked) });
     else if (field === "filterSet") this.patchForm({ filterSetIds: toggle(form.filterSetIds, target2.dataset.set, checked) });
+    else if (field === "filterTag") this.patchForm({ filterTags: toggle(form.filterTags, target2.dataset.tag, checked) });
     else if (field === "enabled") this.patchForm({ enabled: checked });
     else if (field === "approval") this.patchForm({ requireApproval: value === "yes" });
     else if (field === "source") this.patchForm({ source: value === "tasks" ? "tasks" : "filter", set: "" });
     else if (field === "repeat") this.patchForm({ repeat: isRepeatMode(value) ? value : "once" });
-    else if (["filterSubject", "filterLang", "set", "periodWeekday"].includes(field)) {
+    else if (["filterSubject", "filterLang", "filterGrade", "filterSchoolType", "set", "periodWeekday"].includes(field)) {
       this.patchForm({ [field]: value });
     }
   }
@@ -4846,6 +3213,7 @@ function source(item3, view) {
   const parts = [
     item3.filterSubject ? subjectLabel2(item3.filterSubject, view.language, view.labels) : "",
     item3.filterGrade ? `${strings.exGrade} ${item3.filterGrade}` : "",
+    item3.filterSchoolType ? schoolTypeLabel2(item3.filterSchoolType, view.labels) : "",
     item3.filterTags.join(", "),
     sets.join(", "),
     item3.filterLang ? languageLabel(item3.filterLang, view.language) : ""
@@ -4966,9 +3334,19 @@ function unique(values) {
 function filterFields(form, view) {
   const { strings, resolution } = view;
   const subjects = unique(resolution.tasks.map((task) => task.subject));
+  const grades = unique(
+    resolution.tasks.map((task) => typeof task.grade === "number" ? String(task.grade) : "")
+  );
+  const schoolTypes = unique(resolution.tasks.map((task) => task.schoolType));
+  const tags = [];
+  for (const task of resolution.tasks) for (const tag of task.tags) tags.push(tag);
+  const tagList = unique(tags);
   const langs = unique(resolution.tasks.map((task) => task.lang));
   const sets = resolution.taskSets.map(
     (set) => `<label class="check"><input type="checkbox" data-exercise="filterSet" data-set="${esc(set.id)}"${form.filterSetIds.includes(set.id) ? " checked" : ""}> ${esc(set.name)}</label>`
+  ).join(" ");
+  const tagBoxes = tagList.map(
+    (tag) => `<label class="check"><input type="checkbox" data-exercise="filterTag" data-tag="${esc(tag)}"${form.filterTags.includes(tag) ? " checked" : ""}> ${esc(topicLabel(tag, view.labels))}</label>`
   ).join(" ");
   return `<div class="toolbar">
       <label>${esc(strings.subject)}<select data-exercise="filterSubject">${choices(
@@ -4977,8 +3355,19 @@ function filterFields(form, view) {
     (key) => subjectLabel2(key, view.language, view.labels),
     strings.exAny
   )}</select></label>
-      <label>${esc(strings.exGrade)}<input type="text" inputmode="numeric" data-exercise="filterGrade" value="${esc(form.filterGrade)}" placeholder="${esc(strings.exAny)}" style="min-width:60px"></label>
-      <label>${esc(strings.exTags)}<input type="text" data-exercise="filterTags" value="${esc(form.filterTags)}"></label>
+      <label>${esc(strings.exGrade)}<select data-exercise="filterGrade">${choices(
+    grades,
+    form.filterGrade,
+    (grade) => fill(strings.gradeN, { grade }),
+    strings.exAny
+  )}</select></label>
+      <label>${esc(strings.schoolType)}<select data-exercise="filterSchoolType">${choices(
+    schoolTypes,
+    form.filterSchoolType,
+    (key) => schoolTypeLabel2(key, view.labels),
+    strings.exAny
+  )}</select></label>
+      ${tagBoxes ? `<div class="toolbar"><strong>${esc(strings.exTags)}</strong> ${tagBoxes}</div>` : ""}
       <label>${esc(strings.language)}<select data-exercise="filterLang">${choices(
     langs,
     form.filterLang,
@@ -5208,6 +3597,62 @@ var AssignmentEditor = class {
   }
 };
 
+// src/panel-assignments-model.ts
+function text3(value) {
+  return typeof value === "string" ? value.trim() : "";
+}
+function count2(value, fallback = 0) {
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+}
+function item2(one) {
+  return {
+    id: text3(one.assignment_id),
+    exerciseId: text3(one.exercise_id),
+    childId: text3(one.child_id),
+    reward: text3(one.reward),
+    passGrade: count2(one.pass_grade, 3),
+    startDate: text3(one.start_date),
+    endDate: text3(one.end_date),
+    enabled: one.enabled !== false
+  };
+}
+function resolveAssignmentPage(document2) {
+  var _a6;
+  const items = (Array.isArray(document2 == null ? void 0 : document2.assignments) ? document2.assignments : []).map(item2);
+  const exercises = (Array.isArray(document2 == null ? void 0 : document2.exercises) ? document2.exercises : []).map((one) => ({
+    id: text3(one.exercise_id),
+    name: text3(one.name) || text3(one.exercise_id)
+  }));
+  const children = (Array.isArray(document2 == null ? void 0 : document2.children) ? document2.children : []).map((one) => ({
+    id: text3(one.child_id),
+    name: text3(one.name) || text3(one.child_id)
+  }));
+  const grades = {};
+  for (const child of Array.isArray(document2 == null ? void 0 : document2.children) ? document2.children : []) {
+    const id = text3(child.child_id);
+    const own = (_a6 = child.subject_grades) != null ? _a6 : {};
+    grades[id] = Object.entries(own).map(([subject, value]) => ({
+      subject,
+      grade: count2(value)
+    }));
+  }
+  return {
+    items,
+    exercises,
+    children,
+    rewards: (Array.isArray(document2 == null ? void 0 : document2.reward_defs) ? document2.reward_defs : []).map((one) => text3(one)).filter((one) => one !== ""),
+    grades
+  };
+}
+function exerciseName(page, exerciseId) {
+  var _a6, _b2;
+  return (_b2 = (_a6 = page.exercises.find((one) => one.id === exerciseId)) == null ? void 0 : _a6.name) != null ? _b2 : exerciseId;
+}
+function childName(page, childId) {
+  var _a6, _b2;
+  return (_b2 = (_a6 = page.children.find((one) => one.id === childId)) == null ? void 0 : _a6.name) != null ? _b2 : childId;
+}
+
 // src/panel-assignments-view.ts
 function esc2(value) {
   return escapeHtml(value);
@@ -5331,6 +3776,222 @@ function renderAssignmentPage(view) {
     </section>
     ${gradesBlock(page, view)}`;
 }
+
+// src/panel-rewards.ts
+var CMD_SAVE_REWARD = "lerntausch/save_reward";
+var CMD_DELETE_REWARD = "lerntausch/delete_reward";
+var CMD_SAVE_CHOREOPS_CHILD = "lerntausch/save_choreops_child";
+function text4(value) {
+  return typeof value === "string" ? value.trim() : "";
+}
+function names(value) {
+  return Array.isArray(value) ? value.map(text4).filter((one) => one !== "") : [];
+}
+function resolveRewardPage(document2) {
+  var _a6, _b2, _c, _d, _e, _f, _g, _h;
+  const choreops = (_a6 = document2 == null ? void 0 : document2.choreops) != null ? _a6 : {};
+  const instances = (Array.isArray(choreops.entries) ? choreops.entries : []).map((one) => ({
+    id: text4(one.entry_id),
+    title: text4(one.title) || text4(one.entry_id),
+    users: names(one.users),
+    rewards: names(one.rewards)
+  }));
+  const choreopsRewards = new Map(
+    ((_b2 = document2 == null ? void 0 : document2.choreops_rewards) != null ? _b2 : []).map((one) => [text4(one.privilege), one])
+  );
+  const devices = new Map(((_c = document2 == null ? void 0 : document2.rewards) != null ? _c : []).map((one) => [text4(one.privilege), one]));
+  const privileges = [
+    ...names(document2 == null ? void 0 : document2.reward_defs),
+    ...((_d = document2 == null ? void 0 : document2.rules) != null ? _d : []).map((rule) => text4(rule.privilege))
+  ].filter((one, index, all) => one !== "" && all.indexOf(one) === index);
+  const exercises = (_e = document2 == null ? void 0 : document2.exercises) != null ? _e : [];
+  const assignments = (_f = document2 == null ? void 0 : document2.assignments) != null ? _f : [];
+  const enabled = new Set(
+    exercises.filter((one) => one.enabled !== false).map((one) => text4(one.exercise_id))
+  );
+  const items = privileges.map((privilege) => {
+    const booked = choreopsRewards.get(privilege);
+    const device = devices.get(privilege);
+    const cost = booked == null ? void 0 : booked.cost_override;
+    return {
+      privilege,
+      exercises: [
+        ...new Set(
+          assignments.filter((one) => text4(one.reward) === privilege).map(
+            (one) => {
+              var _a7;
+              return text4((_a7 = exercises.find((two) => text4(two.exercise_id) === text4(one.exercise_id))) == null ? void 0 : _a7.name);
+            }
+          ).filter((one) => one !== "")
+        )
+      ],
+      choreopsReward: text4(booked == null ? void 0 : booked.reward_name),
+      choreopsEntry: text4(booked == null ? void 0 : booked.choreops_entry_id),
+      cost: typeof cost === "number" ? String(cost) : "",
+      device: device ? `${text4(device.entity_id)} (${text4(device.action)})` : ""
+    };
+  });
+  const links = new Map(((_g = document2 == null ? void 0 : document2.choreops_links) != null ? _g : []).map((one) => [text4(one.child_id), one]));
+  const children = ((_h = document2 == null ? void 0 : document2.children) != null ? _h : []).map((child) => {
+    const id = text4(child.child_id);
+    const link = links.get(id);
+    return {
+      childId: id,
+      name: text4(child.name) || id,
+      entry: text4(link == null ? void 0 : link.choreops_entry_id),
+      user: text4(link == null ? void 0 : link.user_name)
+    };
+  });
+  const booking = new Set(items.filter((item3) => item3.choreopsReward).map((item3) => item3.privilege));
+  const bookingChildren = children.map((child) => child.childId).filter(
+    (id) => assignments.some(
+      (one) => enabled.has(text4(one.exercise_id)) && booking.has(text4(one.reward)) && text4(one.child_id) === id
+    )
+  );
+  return {
+    installed: choreops.installed === true,
+    instances,
+    items,
+    children,
+    bookingChildren
+  };
+}
+function emptyRewards() {
+  return { childForms: {}, busy: false };
+}
+function childForm(state, page, child) {
+  var _a6;
+  const open = state.childForms[child.childId];
+  if (open) return open;
+  const entry = child.entry || ((_a6 = page.instances[0]) == null ? void 0 : _a6.id) || "";
+  const instance = page.instances.find((one) => one.id === entry);
+  const user = child.user || (instance == null ? void 0 : instance.users.find((one) => one.toLowerCase() === child.name.toLowerCase())) || "";
+  return { entry, user };
+}
+function mark(target2) {
+  target2.focus({ preventScroll: true });
+  target2.classList.remove("mark");
+  void target2.offsetWidth;
+  target2.classList.add("mark");
+}
+var RewardEditor = class {
+  constructor(render, changed) {
+    this.render = render;
+    this.changed = changed;
+    this.state = emptyRewards();
+  }
+  set(patch) {
+    this.state = __spreadValues(__spreadValues({}, this.state), patch);
+    this.render();
+  }
+  /** A button of the page. */
+  action(action, element, ctx) {
+    var _a6, _b2;
+    const page = ctx.resolution.rewardPage;
+    const privilege = (_a6 = element.dataset.privilege) != null ? _a6 : "";
+    if (action === "r-new") {
+      const entry = page.instances.length === 1 ? page.instances[0].id : "";
+      this.set({
+        form: { existing: false, privilege: "", choreopsReward: "", choreopsEntry: entry, cost: "" },
+        message: void 0,
+        error: void 0
+      });
+    } else if (action === "r-edit") {
+      const item3 = page.items.find((one) => one.privilege === privilege);
+      if (!item3) return;
+      const entry = item3.choreopsEntry || (page.instances.length === 1 ? page.instances[0].id : "");
+      const { privilege: name, choreopsReward, cost } = item3;
+      this.set({ form: { existing: true, privilege: name, choreopsReward, cost, choreopsEntry: entry }, message: void 0, error: void 0 });
+    } else if (action === "r-cancel") this.set({ form: void 0, confirmDelete: void 0 });
+    else if (action === "r-save") void this.save(ctx);
+    else if (action === "r-delete") this.set({ confirmDelete: privilege });
+    else if (action === "r-delete-yes") void this.remove(ctx, privilege);
+    else if (action === "r-connect") void this.connect(ctx, (_b2 = element.dataset.child) != null ? _b2 : "");
+    else if (action === "r-goto-children") {
+      const root = element.getRootNode();
+      const target2 = root.querySelector("#rw-children");
+      if (!target2) return;
+      target2.scrollIntoView({ behavior: "smooth", block: "start" });
+      mark(target2);
+    }
+  }
+  /** A field of the page changed. */
+  input(field, target2, ctx) {
+    var _a6;
+    const value = String((_a6 = target2.value) != null ? _a6 : "");
+    const form = this.state.form;
+    if (["privilege", "choreopsReward", "choreopsEntry", "cost"].includes(field)) {
+      if (form) this.state = __spreadProps(__spreadValues({}, this.state), { form: __spreadProps(__spreadValues({}, form), { [field]: value }) });
+      if (field === "choreopsEntry") this.render();
+    } else if (field.startsWith("child-")) {
+      const page = ctx.resolution.rewardPage;
+      const child = page.children.find((one) => one.childId === target2.dataset.child);
+      if (!child) return;
+      const key = field.slice("child-".length);
+      const current = childForm(this.state, page, child);
+      const next = key === "entry" ? { entry: value, user: "" } : __spreadProps(__spreadValues({}, current), { [key]: value });
+      this.set({ childForms: __spreadProps(__spreadValues({}, this.state.childForms), { [child.childId]: next }) });
+    }
+  }
+  async call(ctx, message) {
+    if (!ctx.hass) return false;
+    if (ctx.entryId) message.config_entry_id = ctx.entryId;
+    this.set({ busy: true, message: void 0, error: void 0 });
+    try {
+      await ctx.hass.callWS(message);
+      return true;
+    } catch (error) {
+      this.set({ error: errorMessage(error) });
+      return false;
+    } finally {
+      this.state = __spreadProps(__spreadValues({}, this.state), { busy: false });
+    }
+  }
+  async save(ctx) {
+    const form = this.state.form;
+    if (!form) return;
+    const { strings } = ctx;
+    const privilege = form.privilege.trim();
+    if (!privilege) return this.set({ error: strings.rwNeedName });
+    const message = {
+      type: CMD_SAVE_REWARD,
+      privilege,
+      choreops_reward: form.choreopsReward
+    };
+    if (form.choreopsEntry) message.choreops_entry_id = form.choreopsEntry;
+    const cost = form.cost.trim().replace(",", ".");
+    if (form.choreopsReward) message.cost_override = cost === "" ? null : Number(cost);
+    if (await this.call(ctx, message)) {
+      this.set({ form: void 0, message: fill(strings.rwSaved, { name: privilege }) });
+      this.changed();
+    }
+  }
+  async remove(ctx, privilege) {
+    if (await this.call(ctx, { type: CMD_DELETE_REWARD, privilege })) {
+      this.set({ confirmDelete: void 0, form: void 0, message: ctx.strings.rwDeleted });
+      this.changed();
+    }
+  }
+  async connect(ctx, childId) {
+    var _a6;
+    const page = ctx.resolution.rewardPage;
+    const child = page.children.find((one) => one.childId === childId);
+    if (!child) return;
+    const form = (_a6 = this.state.childForms[childId]) != null ? _a6 : childForm(this.state, page, child);
+    const message = {
+      type: CMD_SAVE_CHOREOPS_CHILD,
+      child_id: childId,
+      user_name: form.user
+    };
+    if (form.entry) message.choreops_entry_id = form.entry;
+    if (await this.call(ctx, message)) {
+      const rest = __spreadValues({}, this.state.childForms);
+      delete rest[childId];
+      this.set({ childForms: rest, message: fill(ctx.strings.rwConnected, { name: child.name }) });
+      this.changed();
+    }
+  }
+};
 
 // src/panel-rewards-view.ts
 function esc3(value) {
@@ -5462,7 +4123,7 @@ function renderRewardPage(view) {
       </table></div>` : `<p class="muted">${esc3(strings.rwNone)}</p>`;
   const create = state.form ? "" : `<div class="exchange-row"><button data-action="r-new">${esc3(strings.rwNew)}</button></div>`;
   return `${how3(strings, page)}
-    <section class="block task-sets">
+    <section class="block reward-list">
       <h2>${esc3(strings.rwListTitle)}</h2>
       ${status3(state)}${missing(page, strings)}${table}${create}${editor3(view, state)}
     </section>
@@ -5492,8 +4153,10 @@ function roundsOf(resolution, childId, subject) {
   const child = resolution.exercisePage.children.find((one) => one.id === childId);
   return ((_a6 = child == null ? void 0 : child.runs) != null ? _a6 : []).filter((run2) => run2.subject === subject).length;
 }
+var INVISIBLE_CHARS = /[\u200B\u200C\u200D\u200E\u200F]/g;
 function namesChild(typed, name) {
-  return typed.trim().toLocaleLowerCase() === name.trim().toLocaleLowerCase() && name.trim() !== "";
+  const clean = (value) => value.replace(INVISIBLE_CHARS, "").trim();
+  return clean(typed).toLocaleLowerCase() === clean(name).toLocaleLowerCase() && clean(name) !== "";
 }
 var ResetEditor = class {
   constructor(render, changed) {
@@ -5625,6 +4288,76 @@ function renderAll(view, state, name) {
     </section>`;
 }
 
+// src/panel-style-mobile.ts
+var PANEL_STYLE_MOBILE = `
+  @media (max-width: 720px) {
+    .panel { padding: 10px; gap: var(--lt-gap-small); }
+    h1 { font-size: 1.2rem; }
+    .block { padding: 12px; }
+    .tabpanel { display: flex; flex-direction: column; gap: var(--lt-gap-small); min-width: 0; }
+    .tabs { margin: 0 -10px; padding: 0 10px; scrollbar-width: none; }
+    .tabs::-webkit-scrollbar { display: none; }
+
+    /* Two fields side by side, a tick on a line of its own. */
+    .toolbar { gap: 10px; }
+    .toolbar label { flex: 1 1 calc(50% - 10px); min-width: 130px; }
+    .toolbar label.check { flex: 1 1 100%; }
+    .toolbar input[type="date"], .toolbar input[type="number"], .toolbar input[inputmode="numeric"] { width: 100%; }
+    .tiles { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+    input[type="file"] { width: 100%; min-width: 0; }
+
+    /* The buttons share the row and wrap; a long name wraps inside its button. */
+    button { max-width: 100%; overflow-wrap: anywhere; }
+    .exchange-row > button, .confirm button, .bulk > button { flex: 1 1 auto; }
+    .exchange-row > button.plain { border-color: var(--lt-border); }
+    .confirm .buttons { flex: 1 1 100%; flex-wrap: wrap; }
+    .bulk > select { flex: 1 1 100%; }
+    .bulk > .muted { flex: 1 1 100%; }
+    .pager .buttons { flex: 1 1 100%; justify-content: space-between; }
+
+    /* A row is a card. */
+    table, tbody, tr, td { display: block; width: auto; }
+    table { font-size: 0.92rem; }
+    thead { display: none; }
+    tbody { display: flex; flex-direction: column; gap: 10px; }
+    tbody tr { border: 1px solid var(--lt-border); border-radius: var(--lt-radius-small); padding: 8px 12px; overflow: hidden; }
+    tbody tr td, tbody tr:nth-of-type(even) td, tbody tr:hover td { background: transparent; }
+    td, tr:last-child td { border-bottom: none; padding: 5px 0; overflow-wrap: anywhere; }
+    td:first-child { font-size: 1rem; }
+    td:empty { display: none; }
+    td[data-label]:not(:first-child)::before { content: attr(data-label); display: block; color: var(--lt-text-muted); font-size: 0.78rem; }
+    td.pick, td.number, td.center { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: auto; text-align: left; }
+    td.pick[data-label]:not(:first-child)::before, td.number[data-label]:not(:first-child)::before, td.center[data-label]:not(:first-child)::before { font-size: 0.88rem; }
+    td.actions { display: flex; flex-wrap: wrap; gap: 8px; white-space: normal; }
+    .tag-actions button, td.actions button { flex: 1 1 auto; }
+    td.actions button + button { margin-left: 0; }
+    td.actions::before { display: none !important; }
+
+    /* The list of the tasks: the tick beside the question. */
+    table.tasks tbody tr { display: grid; grid-template-columns: 38px minmax(0, 1fr); }
+    table.tasks tbody td { grid-column: 2; }
+    table.tasks tbody td[data-label]::before { display: none; }
+    table.tasks tbody td.pick { grid-column: 1; grid-row: 1; align-items: flex-start; }
+    table.tasks tbody td.actions, table.tasks tbody td[colspan] { grid-column: 1 / -1; }
+    table.tasks tbody tr.group { display: block; border: none; padding: 6px 0 0; }
+    table.tasks tbody tr.group td { background: transparent; padding: 0; }
+    tbody tr.preview-row { border-color: var(--lt-primary); }
+    tbody tr.preview-row td, tbody tr.preview-row:hover td { border-left: none; padding: 4px 0; }
+  }
+
+  /* A screen that is touched: the tick and the buttons get their full size
+     back, so a finger does not aim at a 20px box. 16px in a field keeps the
+     iPhone from zooming into the page when the field is tapped. */
+  @media (pointer: coarse) {
+    input[type="checkbox"] { width: 26px; min-width: 26px; height: 26px; min-height: 26px; }
+    label.check, label.check.small { min-height: var(--lt-touch); }
+    td button, button.small, .pager button, .tabs button, .head button[data-action="reload"] { min-height: var(--lt-touch); }
+    input:not([type="checkbox"]), select, textarea { min-height: var(--lt-touch); font-size: 16px; }
+    .toolbar input:not([type="checkbox"]), .toolbar select { font-size: 16px; }
+    details summary { min-height: var(--lt-touch); }
+  }
+`;
+
 // src/panel-style.ts
 var PANEL_STYLE = `
   :host {
@@ -5657,12 +4390,18 @@ var PANEL_STYLE = `
 
   .panel { max-width: 1120px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: var(--lt-gap); }
   .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  /* Reload repeats a read that failed; it is a quiet secondary action, not the page's main button. */
+  .head button[data-action="reload"] { min-height: 36px; padding: 6px 12px; background: transparent; border-color: var(--lt-border); color: var(--lt-text); font-weight: 500; }
+  .head button[data-action="reload"]:hover:not(:disabled) { border-color: var(--lt-primary); color: var(--lt-primary); box-shadow: none; }
 
   /* The type: a heading per area, one readable size in the tables. */
   h1 { font-size: 1.4rem; font-weight: 700; margin: 0; }
   h2 { font-size: 1.15rem; font-weight: 600; margin: 0 0 6px; }
   h3 { font-size: 1.02rem; font-weight: 600; margin: 0 0 6px; }
   .hint { color: var(--lt-text-muted); font-size: 0.92rem; margin: 0; }
+  /* The way to the destructive reset page is kept quiet, but visible as a warning. */
+  .head-links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+  .head-links button[data-tab="reset"] { color: var(--lt-error); }
   .small { font-size: 0.8rem; }
   .muted { color: var(--lt-text-muted); }
   .count { color: var(--lt-text-muted); font-weight: 500; margin-left: 8px; font-variant-numeric: tabular-nums; }
@@ -5674,8 +4413,9 @@ var PANEL_STYLE = `
 
   /* The blocks: a card per area, so the page has a shape of its own. */
   .block { background: var(--lt-surface); border: 1px solid var(--lt-border); border-radius: var(--lt-radius); padding: 14px 16px; box-shadow: var(--lt-shadow); }
-  details.block summary { cursor: pointer; font-weight: 600; }
+  details.block summary { cursor: pointer; font-weight: 600; min-height: 32px; display: flex; align-items: center; }
   details.block { padding: 12px 16px; }
+  details.block[open] summary { margin-bottom: 10px; }
   .scroll { overflow-x: auto; overscroll-behavior-x: contain; }
 
   /* The tables: even rows are tinted and the row under the pointer is
@@ -5695,6 +4435,7 @@ var PANEL_STYLE = `
   td.pick, th.pick { width: 40px; min-width: 40px; text-align: center; }
   td.number, th.number { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
   td.actions { white-space: nowrap; }
+  td.actions button + button { margin-left: 6px; }
   .thumb { display: block; max-width: 64px; max-height: 48px; border-radius: 4px; }
 
   /* The buttons: one shape, a quiet secondary, a loud destructive. */
@@ -5703,6 +4444,9 @@ var PANEL_STYLE = `
   button:active:not(:disabled) { transform: scale(0.97); }
   button:focus-visible { outline: 2px solid var(--lt-accent); outline-offset: 2px; }
   button.plain { background: transparent; border-color: transparent; color: var(--lt-primary); }
+  /* A small plain button keeps an outline: without one a row of them reads as running text. */
+  button.plain.small { border-color: var(--lt-border); background: var(--lt-surface); }
+  button.plain.small[data-action$="delete"] { color: var(--lt-error); }
   button.plain:hover:not(:disabled) { background: var(--lt-tint); color: var(--lt-text); }
   button.danger { background: var(--lt-error); border-color: var(--lt-error); color: var(--lt-on-primary); }
   button.danger:hover:not(:disabled) { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.26); }
@@ -5729,7 +4473,11 @@ var PANEL_STYLE = `
   input:not([type="checkbox"]), select, textarea { min-height: var(--lt-field); padding: 6px 10px; border-radius: var(--lt-radius-small); border: 1px solid var(--lt-border); background: var(--lt-surface); color: var(--lt-text); font: inherit; font-size: 0.92rem; }
   input:not([type="checkbox"]):focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--lt-accent); outline-offset: 1px; }
   input[type="file"] { min-height: 30px; min-width: 150px; }
-  details summary { cursor: pointer; font-weight: 600; }
+  details summary { cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 10px; list-style: none; }
+  details summary::-webkit-details-marker { display: none; }
+  /* A fold shows that it opens: an arrow that turns. */
+  details summary::before { content: ""; flex: none; width: 7px; height: 7px; margin: 0 3px; border: solid var(--lt-text-muted); border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform 120ms ease; }
+  details[open] > summary::before { transform: rotate(45deg); }
 
   /* The toolbar: the label above its field, every field of the same height,
      a number as narrow as it is -- so the fields line up and the row can be
@@ -5756,7 +4504,46 @@ var PANEL_STYLE = `
   .pager .buttons { display: flex; gap: var(--lt-gap-small); align-items: center; }
   .pager button { min-height: 36px; }
   .task-exchange { display: flex; flex-direction: column; gap: var(--lt-gap-small); }
-  .task-sets { display: flex; flex-direction: column; gap: var(--lt-gap-small); }
+  /* The sets of the task page and the list of the rewards page share the
+     layout -- but not the class: the panel renders the sets block on its own
+     and finds it by its class, so a second block with the same name would
+     take the place of the wrong one. */
+  .task-sets, .reward-list { display: flex; flex-direction: column; gap: var(--lt-gap-small); }
+
+  /* The preview of a task: the card as the child sees it, with the title above it. */
+  .task-preview { display: flex; flex-direction: column; gap: var(--lt-gap-small); margin-bottom: var(--lt-gap-small); }
+  .preview-head { display: flex; justify-content: space-between; align-items: center; }
+  .preview-parent-title { font-weight: 600; }
+  .preview-card { max-width: 420px; padding: 16px; border-radius: 12px; border: 1px solid var(--divider-color, #ddd); display: flex; flex-direction: column; gap: 10px; }
+  .preview-image { max-width: 100%; border-radius: 8px; }
+  .preview-question { font-size: 1.2em; font-weight: 600; }
+  .preview-solution { color: var(--secondary-text-color, #666); font-style: italic; }
+  .preview-answer { display: flex; flex-wrap: wrap; gap: 8px; }
+  .preview-answer input { flex: 1 1 140px; min-width: 0; }
+  .preview-options { display: flex; flex-direction: column; gap: 8px; }
+  .preview-option { display: flex; align-items: center; gap: 12px; min-height: var(--lt-touch); padding: 6px 12px; border: 1px solid var(--lt-border); border-radius: var(--lt-radius-small); background: var(--lt-surface); overflow-wrap: anywhere; }
+  .preview-option .key { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--lt-primary); color: var(--lt-on-primary); font-weight: 700; font-size: 0.85rem; }
+  .preview-body { display: flex; flex-wrap: wrap; gap: var(--lt-gap); align-items: flex-start; }
+  .preview-body .preview-card { flex: 1 1 280px; background: var(--lt-surface-alt); }
+  .preview-parent { flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+  .preview-parent dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 0; overflow-wrap: anywhere; }
+  .preview-parent dt { color: var(--lt-text-muted); }
+  .preview-parent dd { margin: 0; }
+  tbody tr.preview-row td, tbody tr.preview-row:hover td { background: var(--lt-surface); border-left: 3px solid var(--lt-primary); padding: 12px 14px; }
+
+  /* The list of the tasks: what the task is, in one readable cell. */
+  .task-title { font-weight: 600; overflow-wrap: anywhere; }
+  .task-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin-top: 2px; color: var(--lt-text-muted); font-size: 0.82rem; }
+  .task-line { display: flex; gap: 10px; align-items: flex-start; }
+  .task-line .thumb { flex: none; }
+  .task-preview p { margin: 0; }
+  .hint + .scroll, .scroll + .exchange-row { margin-top: 10px; }
+  a.settings { margin-left: -8px; }
+  .notice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 10px 0 0; padding: 8px 12px; border-radius: var(--lt-radius-small); background: rgba(255, 167, 38, 0.14); }
+  .tag-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  details.filters { margin: 10px 0; }
+  details.filters .toolbar { margin-top: 10px; }
+  .preview-tip { align-self: flex-start; }
 
   /* The form that is being filled in: the card says "you are editing this". */
   .set-editor { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border: 1.5px solid var(--lt-primary); border-radius: var(--lt-radius); background: var(--lt-surface-alt); }
@@ -5781,8 +4568,10 @@ var PANEL_STYLE = `
   .chip.off { opacity: 0.55; text-decoration: line-through; }
 
   /* The pages: the tab bar is the address of the page the parent is on. */
-  .tabs { display: flex; flex-wrap: wrap; gap: 2px 4px; align-items: center; border-bottom: 1px solid var(--lt-border); }
-  .tabs button { min-height: 40px; padding: 6px 14px; background: transparent; border: none; border-bottom: 3px solid transparent; border-radius: var(--lt-radius-small) var(--lt-radius-small) 0 0; color: var(--lt-text-muted); font-weight: 500; }
+  .tabs { display: flex; flex-wrap: nowrap; gap: 2px 4px; align-items: center; border-bottom: 1px solid var(--lt-border); overflow-x: auto; scrollbar-width: thin; }
+  .tabpanel:focus-visible { outline: 2px solid var(--lt-accent); outline-offset: 4px; border-radius: var(--lt-radius-small); }
+  /* A tab never shrinks: the bar scrolls. A shrunk tab let its name run into the next one. */
+  .tabs button { flex: 0 0 auto; white-space: nowrap; min-height: 40px; padding: 6px 14px; background: transparent; border: none; border-bottom: 3px solid transparent; border-radius: var(--lt-radius-small) var(--lt-radius-small) 0 0; color: var(--lt-text-muted); font-weight: 500; }
   .tabs button:hover { color: var(--lt-text); background: var(--lt-tint); }
   .tabs button[aria-selected="true"] { color: var(--lt-primary); border-bottom-color: var(--lt-primary); font-weight: 700; }
   .tabs button .count { font-size: 0.8rem; }
@@ -5815,25 +4604,7 @@ var PANEL_STYLE = `
     #rw-children.mark { animation: none; }
   }
 
-  /* A narrow screen: fewer pixels of padding, the same rhythm. */
-  @media (max-width: 720px) {
-    .panel { padding: 10px; gap: var(--lt-gap-small); }
-    h1 { font-size: 1.2rem; }
-    table { font-size: 0.85rem; }
-    th, td { padding: 6px 8px; }
-    .toolbar { gap: 8px 10px; }
-    .toolbar label { min-width: 130px; flex: 1 1 150px; }
-    .tiles { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
-    .block { padding: 12px 14px; }
-  }
-
-  /* A screen that is touched: the tick and the buttons get their full size
-     back, so a finger does not aim at a 20px box. */
-  @media (pointer: coarse) {
-    input[type="checkbox"] { width: 26px; min-width: 26px; height: 26px; min-height: 26px; }
-    td button { min-height: 36px; }
-    .tabs button { min-height: var(--lt-touch); }
-  }
+  ${PANEL_STYLE_MOBILE}
 `;
 
 // src/panel-exchange.ts
@@ -5881,8 +4652,7 @@ function renderExchange(state, strings) {
   const error = state.error ? `<pre class="error" role="alert">${escapeHtml(state.error)}</pre>` : "";
   const skipped = state.skipped.length ? `<p class="muted">${escapeHtml(fill(strings.exchangeSkipped, { count: state.skipped.length }))}</p>
        <ul class="list">${state.skipped.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>` : "";
-  return `<h3>${escapeHtml(strings.exchange)}</h3>
-    <p class="hint">${escapeHtml(strings.exchangeHint)}</p>
+  return `<p class="hint">${escapeHtml(strings.exchangeHint)}</p>
     <div class="exchange-row">
       <button class="plain" data-action="export-tasks" data-format="json"${disabled}>${escapeHtml(strings.exportJson)}</button>
       <button class="plain" data-action="export-tasks" data-format="csv"${disabled}>${escapeHtml(strings.exportCsv)}</button>
@@ -5904,8 +4674,11 @@ function download(name, content, mime) {
   const link = document.createElement("a");
   link.href = url;
   link.download = name;
+  link.style.display = "none";
+  document.body.appendChild(link);
   link.click();
-  URL.revokeObjectURL(url);
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 var TaskExchange = class {
   constructor(render, imported, save = download) {
@@ -5918,6 +4691,11 @@ var TaskExchange = class {
   setText(text6, rerender = false) {
     this.state = __spreadProps(__spreadValues({}, this.state), { text: text6 });
     if (rerender) this.render();
+  }
+  /** The picked file could not be read: the block says so instead of staying silent. */
+  setError(error) {
+    this.state = __spreadProps(__spreadValues({}, this.state), { error: errorText(error) });
+    this.render();
   }
   async exportTasks(hass, entryId, format, strings, setId) {
     var _a6;
@@ -5954,6 +4732,138 @@ var TaskExchange = class {
     this.render();
   }
 };
+function readExchangeFile(file, exchange) {
+  void file.text().then((text6) => exchange.setText(text6, true)).catch((error) => exchange.setError(error));
+}
+
+// src/panel-tags.ts
+var CMD_MANAGE_TAGS = "lerntausch/manage_tags";
+function emptyTags() {
+  return { target: "", busy: false };
+}
+function tagCounts(tasks) {
+  var _a6;
+  const counts2 = /* @__PURE__ */ new Map();
+  for (const task of tasks) {
+    for (const tag of task.ownTags) counts2.set(tag, ((_a6 = counts2.get(tag)) != null ? _a6 : 0) + 1);
+  }
+  return [...counts2.entries()].map(([tag, count3]) => ({ tag, count: count3 })).sort((a3, b3) => b3.count - a3.count || a3.tag.localeCompare(b3.tag));
+}
+function tagMessage(entryId, mode, tag, target2) {
+  return __spreadValues(__spreadValues({
+    type: CMD_MANAGE_TAGS,
+    action: mode,
+    tags: [tag]
+  }, mode === "delete" ? {} : { target: target2 }), entryId ? { config_entry_id: entryId } : {});
+}
+function validTag(value) {
+  return /^[\p{L}\p{N}_.-]{1,40}$/u.test(value);
+}
+function row(item3, state, strings) {
+  const tag = escapeHtml(item3.tag);
+  const open = state.tag === item3.tag && state.mode;
+  const buttons = ["rename", "merge", "delete"].map((mode) => {
+    const label = { rename: strings.tagRename, merge: strings.tagMerge, delete: strings.delete }[mode];
+    return `<button class="plain small" data-action="t-open" data-mode="${mode}" data-tag="${tag}">${escapeHtml(label)}</button>`;
+  }).join(" ");
+  let form = "";
+  if (open === "delete") {
+    form = `<div class="confirm" role="alertdialog">${escapeHtml(
+      fill(strings.tagDeleteConfirm, { tag: item3.tag, count: item3.count })
+    )} <button class="danger" data-action="t-apply" data-tag="${tag}"${state.busy ? " disabled" : ""}>${escapeHtml(strings.delete)}</button>
+      <button class="plain small" data-action="t-cancel">${escapeHtml(strings.setCancel)}</button></div>`;
+  } else if (open) {
+    const label = open === "rename" ? strings.tagNewName : strings.tagMergeInto;
+    form = `<div class="confirm"><label>${escapeHtml(label)}
+        <input type="text" data-tags="target" maxlength="40" value="${escapeHtml(state.target)}"></label>
+      <button data-action="t-apply" data-tag="${tag}"${state.busy ? " disabled" : ""}>${escapeHtml(strings.tagApply)}</button>
+      <button class="plain small" data-action="t-cancel">${escapeHtml(strings.setCancel)}</button></div>`;
+  }
+  return `<tr><td><span class="chip">${tag}</span></td><td class="number">${item3.count}</td>
+    <td><div class="tag-actions">${buttons}</div>${form}</td></tr>`;
+}
+function renderTags(state, tasks, strings) {
+  const counts2 = tagCounts(tasks);
+  const message = state.message ? `<p class="ok" role="status">${escapeHtml(state.message)}</p>` : "";
+  const error = state.error ? `<pre class="error" role="alert">${escapeHtml(state.error)}</pre>` : "";
+  const body = counts2.length ? `<div class="scroll"><table><thead><tr><th>${escapeHtml(strings.topics)}</th>
+        <th class="number">${escapeHtml(strings.tasks)}</th><th></th></tr></thead>
+        <tbody>${counts2.map((item3) => row(item3, state, strings)).join("")}</tbody></table></div>` : `<p class="muted">${escapeHtml(strings.noTags)}</p>`;
+  return `<p class="hint">${escapeHtml(strings.tagsHint)}</p>${message}${error}${body}`;
+}
+var TagManager = class {
+  constructor(render, changed) {
+    this.render = render;
+    this.changed = changed;
+    this.state = emptyTags();
+  }
+  /** The parent typed the new name; nothing renders while typing. */
+  setTarget(value) {
+    this.state = __spreadProps(__spreadValues({}, this.state), { target: value.trim() });
+  }
+  /** A button of the block was pressed (its action starts with ``t-``). */
+  action(action, element, hass, entryId, strings) {
+    var _a6;
+    if (action === "t-cancel") {
+      this.state = __spreadProps(__spreadValues({}, this.state), { tag: void 0, mode: void 0, target: "", error: void 0 });
+    } else if (action === "t-open") {
+      const mode = element.dataset.mode;
+      const tag = (_a6 = element.dataset.tag) != null ? _a6 : "";
+      this.state = __spreadProps(__spreadValues({}, this.state), { tag, mode, target: "", message: void 0, error: void 0 });
+    } else if (action === "t-apply" && hass) {
+      return void this._apply(hass, entryId, strings);
+    }
+    this.render();
+  }
+  async _apply(hass, entryId, strings) {
+    const { tag, mode, target: target2 } = this.state;
+    if (!tag || !mode) return;
+    if (mode !== "delete" && !validTag(target2)) {
+      this.state = __spreadProps(__spreadValues({}, this.state), { error: strings.tagInvalid });
+      return this.render();
+    }
+    this.state = __spreadProps(__spreadValues({}, this.state), { busy: true, error: void 0 });
+    this.render();
+    try {
+      await hass.callWS(tagMessage(entryId, mode, tag, target2));
+      const text6 = { rename: strings.tagRenamed, merge: strings.tagMerged, delete: strings.tagDeleted }[mode];
+      this.state = __spreadProps(__spreadValues({}, emptyTags()), { message: fill(text6, { tag, target: target2 }) });
+      this.render();
+      this.changed();
+      return;
+    } catch (error) {
+      this.state = __spreadProps(__spreadValues({}, this.state), { busy: false, error: errorMessage(error) });
+    }
+    this.render();
+  }
+};
+
+// src/panel-sets-model.ts
+function ids(value) {
+  if (!Array.isArray(value)) return [];
+  return value.map((item3) => typeof item3 === "string" ? item3.trim() : "").filter((item3) => item3 !== "");
+}
+function taskSetRow(set) {
+  const id = typeof set.set_id === "string" ? set.set_id.trim() : "";
+  const name = typeof set.name === "string" ? set.name.trim() : "";
+  const childIds = ids(set.child_ids);
+  return {
+    id,
+    name: name || id,
+    enabled: set.enabled !== false,
+    allChildren: typeof set.all_children === "boolean" ? set.all_children : !childIds.length,
+    matchGrade: set.match_grade !== false,
+    childIds,
+    taskIds: ids(set.task_ids)
+  };
+}
+function setReaches(set, childId) {
+  return set.enabled && (set.allChildren || set.childIds.includes(childId));
+}
+function orphanIds(taskIds, sets) {
+  const members = new Set(sets.reduce((all, set) => all.concat(set.taskIds), []));
+  return taskIds.filter((id) => !members.has(id));
+}
 
 // src/panel-generate.ts
 var CMD_GENERATE_TASKS = "lerntausch/generate_tasks";
@@ -6044,8 +4954,7 @@ function renderGenerate(state, strings, entities, language2, labels) {
     (kind) => `<label class="check"><input type="checkbox" data-gen="kind" value="${kind}"${form.kinds.includes(kind) ? " checked" : ""}> ${escapeHtml(kindOf(kind, strings))}</label>`
   ).join("");
   const missing2 = entities.length ? "" : `<p class="muted" role="note">${escapeHtml(strings.generateNoEntity)}</p>`;
-  return `<h3>${escapeHtml(strings.generate)}</h3>
-    <p class="hint">${escapeHtml(strings.generateHint)}</p>${missing2}
+  return `<p class="hint">${escapeHtml(strings.generateHint)}</p>${missing2}
     <div class="toolbar">
       <label>${escapeHtml(strings.generateEntity)}<select data-gen="entity">${entityOptions}</select></label>
       <label>${escapeHtml(strings.subject)}<select data-gen="subject">${subjects}</select></label>
@@ -6277,6 +5186,7 @@ function taskOptions(tasks) {
   const langs = /* @__PURE__ */ new Set();
   let withoutSubject = false;
   let withoutGrade = false;
+  let withoutLang = false;
   for (const task of tasks) {
     if (task.subject) subjects.add(task.subject);
     else withoutSubject = true;
@@ -6285,6 +5195,7 @@ function taskOptions(tasks) {
     if (task.kind) kinds.add(task.kind);
     for (const tag of task.tags) topics.add(tag);
     if (task.lang) langs.add(task.lang);
+    else withoutLang = true;
   }
   return {
     subjects: [...subjects].sort(),
@@ -6293,7 +5204,8 @@ function taskOptions(tasks) {
     topics: [...topics].sort(),
     langs: [...langs].sort(),
     withoutSubject,
-    withoutGrade
+    withoutGrade,
+    withoutLang
   };
 }
 function queryTasks(tasks, query, offered) {
@@ -6360,7 +5272,7 @@ function manageContext(view, hass, entryId) {
     entryId,
     strings: view.strings,
     resolution: view.resolution,
-    pageIds: page.groups.reduce((all, group) => all.concat(group.rows.map((row) => row.id)), []),
+    pageIds: page.groups.reduce((all, group) => all.concat(group.rows.map((row2) => row2.id)), []),
     matchedIds: page.matchedIds
   };
 }
@@ -6677,7 +5589,7 @@ function renderSetsBlock(view) {
   const state = (_a6 = view.manage) != null ? _a6 : emptyManage();
   const sets = resolution.taskSets;
   const heads = resolution.children.map(
-    (child) => `<th class="center">${escapeHtml(child.name)}<br><span class="muted small">${child.setTaskIds.length}/${child.taskIds.length}</span></th>`
+    (child) => `<th class="center" data-label="${escapeHtml(child.name)}">${escapeHtml(child.name)}<br><span class="muted small">${child.setTaskIds.length}/${child.taskIds.length}</span></th>`
   ).join("");
   const orphans = orphanIds(
     resolution.tasks.map((task) => task.id),
@@ -6698,8 +5610,7 @@ function renderSetsBlock(view) {
     state.target,
     strings.importTargetNone
   )}</select></label></div>` : "";
-  return `<h2>${escapeHtml(strings.taskSets)}</h2>
-    <p class="hint">${escapeHtml(strings.taskSetsHint)}</p>
+  return `<p class="hint">${escapeHtml(strings.taskSetsHint)}</p>
     ${status4(state, "sets")}${table}
     ${state.editor ? editor4(view, state) : `<div class="exchange-row"><button data-action="m-set-new">${escapeHtml(strings.setNew)}</button></div>`}
     ${target2}
@@ -6752,7 +5663,7 @@ function renderDeleteConfirm(view, state) {
 function renderPageCheckbox(view, page) {
   var _a6;
   const state = (_a6 = view.manage) != null ? _a6 : emptyManage();
-  const ids2 = page.groups.reduce((all2, group) => all2.concat(group.rows.map((row) => row.id)), []);
+  const ids2 = page.groups.reduce((all2, group) => all2.concat(group.rows.map((row2) => row2.id)), []);
   const all = ids2.length > 0 && ids2.every((id) => state.selected.includes(id));
   return `<input type="checkbox" data-manage="select-page" aria-label="${escapeHtml(view.strings.selectPage)}"${all ? " checked" : ""}>`;
 }
@@ -6772,6 +5683,37 @@ function renderSetChips(view, task) {
   }).join("");
 }
 
+// src/panel-task-preview.ts
+function answerArea(task, answer, submit) {
+  if (task.options.length) {
+    const options2 = task.options.map(
+      (option3, index) => `<div class="preview-option"><span class="key">${String.fromCharCode(65 + index)}</span><span>${escapeHtml(option3)}</span></div>`
+    ).join("");
+    return `<div class="preview-options">${options2}</div>`;
+  }
+  return `<div class="preview-answer">
+          <input disabled aria-label="${escapeHtml(answer)}" placeholder="${escapeHtml(answer)}">
+          <button disabled>${escapeHtml(submit)}</button>
+        </div>`;
+}
+function renderTaskPreview(task, strings, language2, details = "") {
+  const image = taskImage(task.image);
+  const card = textFor(language2).strings;
+  return `<section class="task-preview" aria-label="${escapeHtml(strings.preview)}">
+      <p class="muted small">${escapeHtml(strings.previewHint)}</p>
+      <div class="preview-body">
+      <div class="preview-card">
+        ${image ? `<img class="preview-image" src="${escapeHtml(image)}" alt="">` : ""}
+        <div class="preview-question">${escapeHtml(task.question || task.id)}</div>
+        ${task.solutionHint ? `<div class="preview-solution">${escapeHtml(task.solutionHint)}</div>` : ""}
+        ${answerArea(task, card.answer, card.submit)}
+        ${task.tip ? `<button class="preview-tip" disabled>\u{1F4A1} ${escapeHtml(card.giveTip)}</button>` : ""}
+      </div>
+      ${details}
+      </div>
+    </section>`;
+}
+
 // src/panel-tasks-view.ts
 function option2(value, label, selected) {
   const mark2 = value === selected ? " selected" : "";
@@ -6787,7 +5729,7 @@ function renderTaskToolbar(view, options2) {
   const grades = option2(ALL, strings.allGrades, query.grade) + options2.grades.map((grade) => option2(String(grade), fill(strings.gradeN, { grade }), query.grade)).join("") + (options2.withoutGrade ? option2(NONE, strings.noGrade, query.grade) : "");
   const kinds = option2(ALL, strings.allKinds, query.kind) + options2.kinds.map((kind) => option2(kind, kindLabel(kind, strings), query.kind)).join("");
   const topics = option2(ALL, strings.allTopics, query.topic) + options2.topics.map((tag) => option2(tag, topicLabel(tag, view.labels), query.topic)).join("");
-  const langs = option2(ALL, strings.allLanguages, query.lang) + options2.langs.map((code) => option2(code, languageLabel(code, view.language), query.lang)).join("");
+  const langs = option2(ALL, strings.allLanguages, query.lang) + options2.langs.map((code) => option2(code, languageLabel(code, view.language), query.lang)).join("") + (options2.withoutLang ? option2(NONE, strings.noLanguage, query.lang) : "");
   const sets = option2(ALL, strings.allSets, query.set) + view.resolution.taskSets.map((set) => option2(set.id, set.name, query.set)).join("") + option2(NONE, strings.noSet, query.set);
   const children = option2(ALL, strings.allChildren, query.child) + view.resolution.children.map((child) => option2(child.id, child.name, query.child)).join("");
   const groupings = [
@@ -6800,20 +5742,33 @@ function renderTaskToolbar(view, options2) {
   const sizes = PAGE_SIZES.map(
     (size) => option2(String(size), `${size} ${strings.perPage}`, String(query.pageSize))
   ).join("");
-  return `<div class="toolbar" role="search">
-      <label>${escapeHtml(strings.search)}<input type="search" data-filter="search"
-        value="${escapeHtml(query.search)}" placeholder="${escapeHtml(strings.searchPlaceholder)}"></label>
-      ${select("subject", strings.subject, subjects)}
-      ${select("grade", strings.grade, grades)}
-      ${select("kind", strings.kind, kinds)}
-      ${options2.topics.length ? select("topic", strings.topics, topics) : ""}
-      ${options2.langs.length ? select("lang", strings.language, langs) : ""}
-      ${view.resolution.taskSets.length ? select("set", strings.setColumn, sets) : ""}
-      ${view.resolution.children.length ? select("child", strings.childFilter, children) : ""}
-      ${select("group", strings.groupBy, group)}
-      ${select("pageSize", strings.perPage, sizes)}
+  const extra = [query.kind, query.topic, query.lang, query.child].some((value) => value !== ALL) || isOpen(view, "filters");
+  return `<div role="search">
+      <div class="toolbar">
+        <label>${escapeHtml(strings.search)}<input type="search" data-filter="search"
+          value="${escapeHtml(query.search)}" placeholder="${escapeHtml(strings.searchPlaceholder)}"></label>
+        ${select("subject", strings.subject, subjects)}
+        ${select("grade", strings.grade, grades)}
+        ${view.resolution.taskSets.length ? select("set", strings.setColumn, sets) : ""}
+      </div>
+      <details class="filters" data-fold="filters"${extra ? " open" : ""}>
+        <summary>${escapeHtml(strings.moreFilters)}</summary>
+        <div class="toolbar">
+          ${select("kind", strings.kind, kinds)}
+          ${options2.topics.length ? select("topic", strings.topics, topics) : ""}
+          ${options2.langs.length ? select("lang", strings.language, langs) : ""}
+          ${view.resolution.children.length ? select("child", strings.childFilter, children) : ""}
+          ${select("group", strings.groupBy, group)}
+          ${select("pageSize", strings.perPage, sizes)}
+        </div>
+      </details>
     </div>`;
 }
+function isOpen(view, fold2) {
+  var _a6;
+  return ((_a6 = view.open) == null ? void 0 : _a6.has(fold2)) === true;
+}
+var COLUMNS = 4;
 function groupHeading(group, grouping, view) {
   if (grouping === "none") return "";
   const { strings } = view;
@@ -6825,7 +5780,7 @@ function groupHeading(group, grouping, view) {
   } else {
     label = kindLabel(group.key, strings);
   }
-  return `<tr class="group"><td colspan="9">${escapeHtml(label)}<span class="count">${group.total}</span></td></tr>`;
+  return `<tr class="group"><td colspan="${COLUMNS}">${escapeHtml(label)}<span class="count">${group.total}</span></td></tr>`;
 }
 function renderTaskResults(view) {
   const { strings } = view;
@@ -6840,34 +5795,16 @@ function renderTaskResults(view) {
   }
   const rows = page.groups.map(
     (group) => groupHeading(group, view.taskQuery.group, view) + group.rows.map(
-      (task) => `<tr>
-        <td class="pick">${renderRowCheckbox(view, task)}</td>
-        <td>${escapeHtml(task.question || task.id)}<div class="muted small">${escapeHtml(task.id)}${task.lang ? ` \xB7 ${escapeHtml(languageLabel(task.lang, view.language))}` : ""}</div></td>
-        <td class="number">${task.grade === void 0 ? "" : escapeHtml(String(task.grade))}</td>
-        <td>${escapeHtml(task.subject ? subjectLabel2(task.subject, view.language, view.labels) : strings.none)}
-          ${task.tags.map((tag) => `<span class="chip">${escapeHtml(topicLabel(tag, view.labels))}</span>`).join("")}</td>
-        <td>${escapeHtml(kindLabel(task.kind, strings))}</td>
-        <td>${task.privileges.length ? task.privileges.map((name) => `<span class="chip">${escapeHtml(name)}</span>`).join("") : `<span class="muted">${escapeHtml(strings.notUsed)}</span>`}</td>
-        <td>${renderSetChips(view, task)}</td>
-        <td>${imageCell(task.id, task.image, strings)}</td>
-        <td><button class="plain small" data-action="m-delete" data-task="${escapeHtml(task.id)}"
-          aria-label="${escapeHtml(`${strings.delete}: ${task.question || task.id}`)}">${escapeHtml(strings.delete)}</button></td>
-      </tr>`
+      (task) => taskRow(task, view)
     ).join("")
   ).join("");
-  const imageError = view.imageError ? `<pre class="error" role="alert">${escapeHtml(view.imageError)}</pre>` : "";
-  return `${imageError}<div class="pager"><span class="muted">${escapeHtml(summary)}</span>${reset}</div>
+  return `<div class="pager"><span class="muted">${escapeHtml(summary)}</span>${reset}</div>
     ${renderSelectionBar(view, page)}
-    <div class="scroll"><table>
+    <div class="scroll"><table class="tasks">
       <thead><tr>
         <th class="pick">${renderPageCheckbox(view, page)}</th>
         <th>${escapeHtml(strings.question)}</th>
-        <th class="number">${escapeHtml(strings.grade)}</th>
-        <th>${escapeHtml(strings.subject)} / ${escapeHtml(strings.topics)}</th>
-        <th>${escapeHtml(strings.kind)}</th>
-        <th>${escapeHtml(strings.usedBy)}</th>
         <th>${escapeHtml(strings.setColumn)}</th>
-        <th>${escapeHtml(strings.image)}</th>
         <th></th>
       </tr></thead>
       <tbody>${rows}</tbody>
@@ -6881,33 +5818,104 @@ function renderTaskResults(view) {
       </span>
     </div>`;
 }
-function imageCell(taskId, image, strings) {
-  const id = escapeHtml(taskId);
-  const upload = `<label class="file small">${escapeHtml(strings.imageAdd)}
+function taskRow(task, view) {
+  const { strings } = view;
+  const id = escapeHtml(task.id);
+  const name = task.title || task.question || task.id;
+  const open = view.preview === task.id;
+  const image = taskImage(task.image);
+  const facts = [
+    task.subject ? subjectLabel2(task.subject, view.language, view.labels) : strings.noSubject,
+    task.grade === void 0 ? "" : fill(strings.gradeN, { grade: task.grade }),
+    kindLabel(task.kind, strings),
+    task.lang ? languageLabel(task.lang, view.language) : "",
+    task.schoolType ? schoolTypeLabel(task.schoolType, view.language) : ""
+  ].filter((fact) => fact);
+  const tags = task.tags.map((tag) => `<span class="chip">${escapeHtml(topicLabel(tag, view.labels))}</span>`).join("");
+  const sets = renderSetChips(view, task) || `<span class="muted small">${escapeHtml(strings.noSet)}</span>`;
+  const row2 = `<tr>
+      <td class="pick">${renderRowCheckbox(view, task)}</td>
+      <td><div class="task-line">${image ? `<img class="thumb" src="${escapeHtml(image)}" alt="" loading="lazy">` : ""}<div>
+        <div class="task-title">${escapeHtml(name)}</div>
+        ${task.title ? `<div class="small">${escapeHtml(task.question)}</div>` : ""}
+        <div class="task-meta"><span>${escapeHtml(facts.join(" \xB7 "))}</span><span>${tags}</span></div>
+      </div></div></td>
+      <td>${sets}</td>
+      <td class="actions"><button class="plain small" data-action="task-preview" data-task="${id}" aria-expanded="${open}"
+          aria-label="${escapeHtml(`${strings.preview}: ${name}`)}">${escapeHtml(open ? strings.previewClose : strings.preview)}</button><button class="plain small" data-action="m-delete" data-task="${id}"
+          aria-label="${escapeHtml(`${strings.delete}: ${name}`)}">${escapeHtml(strings.delete)}</button></td>
+    </tr>`;
+  if (!open) return row2;
+  return `${row2}<tr class="preview-row"><td colspan="${COLUMNS}">${renderTaskPreview(
+    task,
+    strings,
+    view.language,
+    parentDetails(task, view)
+  )}</td></tr>`;
+}
+function parentDetails(task, view) {
+  const { strings } = view;
+  const facts = [
+    [strings.title, task.title],
+    [strings.solutionHint, task.solutionHint],
+    [strings.tip, task.tip],
+    [strings.usedBy, task.privileges.join(", ")],
+    [strings.taskId, task.id]
+  ];
+  const lines = facts.filter(([, value]) => value).map(([label, value]) => `<dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd>`).join("");
+  const error = view.imageError ? `<pre class="error" role="alert">${escapeHtml(view.imageError)}</pre>` : "";
+  return `<div class="preview-parent small"><strong>${escapeHtml(strings.taskDetails)}</strong>
+      <dl>${lines}</dl>${imageControl(task, strings)}${error}</div>`;
+}
+function imageControl(task, strings) {
+  const id = escapeHtml(task.id);
+  if (task.image) {
+    return `<div><button class="plain small" data-action="image-remove" data-task="${id}">${escapeHtml(strings.imageRemove)}</button></div>`;
+  }
+  return `<label class="file small">${escapeHtml(strings.imageAdd)}
     <input type="file" accept="${IMAGE_ACCEPT}" data-image="${id}"></label>`;
-  if (!image) return upload;
-  return `<img class="thumb" src="${escapeHtml(image)}" alt="" loading="lazy"
-      style="max-width:64px;max-height:48px;border-radius:4px;display:block">
-    <button class="plain small" data-action="image-remove" data-task="${id}">${escapeHtml(strings.imageRemove)}</button>`;
+}
+function fold(view, name, title, body) {
+  return `<details class="block" data-fold="${name}"${isOpen(view, name) ? " open" : ""}>
+      <summary>${escapeHtml(title)}</summary>
+      ${body}
+    </details>`;
+}
+function orphanNotice(view) {
+  const { strings, resolution } = view;
+  const count3 = orphanIds(resolution.tasks.map((task) => task.id), resolution.taskSets).length;
+  if (!count3) return "";
+  return `<div class="notice small"><span>${escapeHtml(fill(strings.orphanHint, { count: count3 }))}</span>
+      <button class="plain small" data-action="filter-orphans">${escapeHtml(strings.showTasks)}</button></div>`;
 }
 function renderTaskPage(view) {
-  var _a6, _b2, _c;
+  var _a6, _b2, _c, _d;
   const { strings } = view;
   const toolbar = view.resolution.tasks.length ? renderTaskToolbar(view, taskOptions(view.resolution.tasks)) : "";
-  return `<section class="block task-sets">${renderSetsBlock(view)}</section>
-    <section class="block">
+  const sets = view.resolution.taskSets.length;
+  return `<section class="block">
       <h2>${escapeHtml(strings.tasks)}</h2>
       ${toolbar}
+      ${orphanNotice(view)}
       <div class="task-results">${renderTaskResults(view)}</div>
     </section>
-    <section class="block task-generate">${renderGenerate(
+    ${fold(view, "sets", `${strings.taskSets} (${sets})`, `<div class="task-sets">${renderSetsBlock(view)}</div>`)}
+    ${fold(view, "generate", strings.generate, `<div class="task-generate">${renderGenerate(
     (_a6 = view.generate) != null ? _a6 : emptyGenerate(),
     strings,
     (_b2 = view.aiEntities) != null ? _b2 : [],
     view.language,
     view.labels
-  )}</section>
-    <section class="block task-exchange">${renderExchange((_c = view.exchange) != null ? _c : emptyExchange(), strings)}</section>`;
+  )}</div>`)}
+    ${fold(view, "tags", strings.tagsManage, `<div class="task-tags">${renderTags(
+    (_c = view.tags) != null ? _c : emptyTags(),
+    view.resolution.tasks,
+    strings
+  )}</div>`)}
+    ${fold(view, "exchange", strings.exchange, `<div class="task-exchange">${renderExchange(
+    (_d = view.exchange) != null ? _d : emptyExchange(),
+    strings
+  )}</div>`)}`;
 }
 
 // src/panel-view.ts
@@ -6935,11 +5943,12 @@ function renderPanel(view) {
     <div class="panel">
       <div class="head">
         <h1>${escapeHtml(strings.heading)} <span class="muted small">v${escapeHtml(MODULE_VERSION)}</span></h1>
-        <button data-action="reload">${escapeHtml(strings.reload)}</button>
+        <button data-action="reload"${view.refreshing ? " disabled" : ""}>${escapeHtml(view.refreshing ? strings.loading : strings.reload)}</button>
       </div>
-      <p class="hint">${escapeHtml(strings.hint)}
+      <p class="hint">${escapeHtml(strings.hint)}</p>
+      <div class="head-links">
         <a class="settings" href="${SETTINGS_PATH}" data-action="settings">${escapeHtml(strings.openSettings)}</a>
-        <button class="plain small" data-action="tab" data-tab="reset">${escapeHtml(strings.resetLink)}</button></p>
+        <button class="plain small" data-action="tab" data-tab="reset">${escapeHtml(strings.resetLink)}</button></div>
       ${error}${loading}${body}
     </div>`;
 }
@@ -6973,13 +5982,20 @@ function renderBody(resolution, view) {
     return `<div class="block"><div class="muted">${escapeHtml(strings.empty)}</div></div>`;
   }
   const active = (_a6 = view.tab) != null ? _a6 : "overview";
-  if (active === "reset") return renderResetPage(view);
+  if (active === "reset") {
+    return `<div class="tabpanel" role="tabpanel" id="panel-page">${renderResetPage(view)}</div>`;
+  }
   const tabs = PANEL_TABS.map((tab) => {
     const count3 = tab === "overview" ? "" : `<span class="count">${numbers[tab]}</span>`;
-    return `<button role="tab" data-action="tab" data-tab="${tab}" aria-selected="${tab === active ? "true" : "false"}">${escapeHtml(tabLabel(tab, strings))}${count3}</button>`;
+    const selected = tab === active;
+    return `<button role="tab" data-action="tab" data-tab="${tab}" aria-selected="${selected ? "true" : "false"}" id="tab-${tab}" aria-controls="panel-page" tabindex="${selected ? "0" : "-1"}">${escapeHtml(
+      tabLabel(tab, strings)
+    )}${count3}</button>`;
   }).join("");
   return `<nav class="tabs" role="tablist" aria-label="${escapeHtml(strings.pages)}">${tabs}</nav>
-    ${renderPage(active, resolution, view, numbers)}`;
+    <div class="tabpanel" role="tabpanel" id="panel-page" aria-labelledby="tab-${active}" tabindex="0">
+      ${renderPage(active, resolution, view, numbers)}
+    </div>`;
 }
 function renderPage(tab, resolution, view, numbers) {
   switch (tab) {
@@ -7011,6 +6027,1532 @@ function renderOverview(resolution, view, numbers) {
     <div class="tiles">${tiles}</div>
     ${renderIssues(resolution.repairIssues, view)}`;
 }
+
+// src/panel-nav.ts
+function isUnauthorized(error) {
+  if (!error || typeof error !== "object") return false;
+  const record = error;
+  const code = typeof record.code === "string" ? record.code.toLowerCase() : "";
+  if (code === "unauthorized") return true;
+  const message = typeof record.message === "string" ? record.message.toLowerCase() : "";
+  return message.includes("unauthorized");
+}
+function readTab() {
+  const hash = typeof location === "undefined" ? "" : location.hash.replace(/^#/, "");
+  if (hash === "rules" || hash === "choreops") return "rewards";
+  return isPanelTab(hash) && hash !== "reset" ? hash : "overview";
+}
+function writeTab(tab) {
+  if (tab === "reset") return;
+  if (typeof history === "undefined" || typeof location === "undefined") return;
+  history.replaceState(history.state, "", `${location.pathname}${location.search}#${tab}`);
+}
+function navigate(path) {
+  if (typeof history === "undefined" || typeof window === "undefined") return;
+  history.pushState(null, "", path);
+  window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+}
+
+// src/parent-card/parent-view.ts
+function buildParentView(document2, phases) {
+  const isParent = (document2 == null ? void 0 : document2.role) === "parent";
+  const groups = isParent ? groupApprovals((document2 == null ? void 0 : document2.pending_approvals) || []) : [];
+  const week = (document2 == null ? void 0 : document2.week) || {};
+  return {
+    groups,
+    pending: groups.reduce((sum, group) => sum + group.entries.length, 0),
+    children: ((document2 == null ? void 0 : document2.children) || []).map((child) => childRow(child, phases, week)),
+    isParent
+  };
+}
+function groupApprovals(approvals) {
+  const groups = [];
+  for (const approval of approvals) {
+    const childId = approval.child_id || "";
+    let group = groups.find((one) => one.childId === childId);
+    if (!group) {
+      group = { childId, childName: approval.child_name || childId, entries: [] };
+      groups.push(group);
+    }
+    group.entries.push({
+      challengeId: approval.challenge_id,
+      question: approval.question,
+      answer: answerText(approval.given_answer, approval.options),
+      attempts: approval.attempts,
+      resolvedAt: approval.resolved_at,
+      reward: approval.reward || ""
+    });
+  }
+  return groups;
+}
+function childRow(child, phases, week) {
+  var _a6, _b2, _c, _d, _e;
+  const phase = child.phase || "idle";
+  return {
+    childId: child.child_id || "",
+    name: child.name || "",
+    grade: child.grade,
+    phase,
+    phaseLabel: phases[phase] || phase,
+    level: (_a6 = child.level) != null ? _a6 : 1,
+    points: (_b2 = child.points) != null ? _b2 : 0,
+    streak: (_c = child.day_streak) != null ? _c : 0,
+    badges: child.badges || [],
+    today: (_d = child.today) != null ? _d : 0,
+    goal: (_e = child.goal) != null ? _e : 0,
+    locked: Boolean(child.locked),
+    lockedUntil: child.locked_until,
+    exercise: child.exercise,
+    subjects: subjectGrades(child.subjects),
+    week: week[child.child_id || ""] || []
+  };
+}
+
+// src/parent-card/parent-card.ts
+var PARENT_CARD_TYPE = "lerntausch-parent-card";
+var cardStyles2 = i`
+  :host {
+    display: block;
+  }
+
+  .head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .name {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--lt-text);
+  }
+
+  .counter {
+    display: grid;
+    place-items: center;
+    min-width: 28px;
+    height: 28px;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: var(--lt-primary);
+    color: var(--lt-on-primary);
+    font-size: 0.9rem;
+    font-weight: 700;
+  }
+
+  .approvals {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--lt-border);
+  }
+
+  .approvals-head {
+    font-weight: 700;
+    color: var(--lt-text);
+  }
+
+  .group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .group-name {
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--lt-text-muted);
+  }
+
+  .approval {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px 16px;
+    border-radius: var(--lt-radius-small);
+    background: var(--lt-surface-alt);
+  }
+
+  .question {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--lt-text);
+  }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    color: var(--lt-text-muted);
+    font-size: 0.85rem;
+  }
+
+  .reward {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--lt-success);
+  }
+
+  .actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .children {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--lt-border);
+  }
+
+  .child {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px 16px;
+    border-radius: var(--lt-radius-small);
+    background: var(--lt-surface-alt);
+  }
+
+  .child-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .child-name {
+    font-weight: 700;
+    color: var(--lt-text);
+  }
+
+  .level {
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--lt-primary);
+    color: var(--lt-on-primary);
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+
+  .points,
+  .streak {
+    color: var(--lt-text-muted);
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .child-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    color: var(--lt-text-muted);
+    font-size: 0.85rem;
+  }
+
+  .phase {
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--lt-surface);
+    font-weight: 600;
+  }
+
+  .phase.locked {
+    background: color-mix(in srgb, var(--lt-error) 18%, var(--lt-surface));
+    color: var(--lt-error);
+  }
+
+  .week {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    height: 36px;
+  }
+
+  .day {
+    flex: 1;
+    height: max(8%, var(--lt-day));
+    min-height: 4px;
+    border-radius: 4px;
+    background: linear-gradient(180deg, var(--lt-primary), var(--lt-accent));
+  }
+
+  /* Ein Tag ohne Aufgabe ist kein gruener Balken, sondern ein leerer. */
+  .day.empty {
+    height: 4px;
+    background: var(--lt-border);
+  }
+
+  .decision {
+    padding: 12px 16px;
+    border-radius: var(--lt-radius-small);
+    background: color-mix(in srgb, var(--lt-success) 16%, var(--lt-surface));
+    color: var(--lt-success);
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .confirm {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    border: 1px solid var(--lt-primary);
+    border-radius: var(--lt-radius-small);
+    background: color-mix(in srgb, var(--lt-primary) 10%, var(--lt-surface));
+    font-weight: 600;
+  }
+`;
+var LernTauschParentCard = class extends LernTauschElement {
+  constructor() {
+    super(...arguments);
+    /** The configuration of the card. */
+    this._config = {};
+    /** Whether "approve all" waits for a second click. */
+    this._confirmAll = false;
+  }
+  /** The card is asked for its configuration by the editor. */
+  static getConfigForm() {
+    return parentCardForm();
+  }
+  _onConfig(config) {
+    const raw = config || {};
+    const title = raw.title;
+    this._config = { title: typeof title === "string" ? title : void 0 };
+  }
+  /** The view the card renders. */
+  _view() {
+    const { phases } = this.text;
+    return buildParentView(this._document, phases);
+  }
+  render() {
+    const view = this._view();
+    if (!view.isParent) {
+      return b2`
+        <ha-card>
+          <div class="lt">
+            <div class="muted">${this.text.strings.parentOnly}</div>
+          </div>
+        </ha-card>
+      `;
+    }
+    return b2`
+      <ha-card>
+        <div class="lt">
+          ${this._renderHead(view)}
+          ${this._renderConfirmAll(view)}
+          ${this._renderApprovals(view)}
+          ${this._renderChildren(view)}
+          ${this._renderDecision()}
+          ${this._error ? b2`<div class="error" role="alert"
+                >${this.text.strings.error}: ${this._error}</div
+              >` : A}
+        </div>
+      </ha-card>
+    `;
+  }
+  /** The head: the title and how many answers wait. */
+  _renderHead(view) {
+    const { strings } = this.text;
+    return b2`
+      <div class="head">
+        <div class="name">${this._config.title || strings.children}</div>
+        <span class="counter">${view.pending}</span>
+        <span class="grow"></span>
+        ${view.pending > 0 && !this._confirmAll ? b2`<button
+              class="secondary"
+              ?disabled=${this._busy}
+              @click=${() => this._confirmAll = true}
+            >
+              ${strings.approveAll}
+            </button>` : A}
+      </div>
+    `;
+  }
+  /** A bulk approval asks once before approving every waiting answer. */
+  _renderConfirmAll(view) {
+    if (!this._confirmAll || view.pending <= 0) return A;
+    const { strings } = this.text;
+    return b2`
+      <div class="confirm" role="alertdialog" aria-live="polite">
+        <span>${fill(strings.approveAllConfirm, { count: view.pending })}</span>
+        <span class="actions">
+          <button ?disabled=${this._busy} @click=${() => void this._approveAll(view)}>
+            ${strings.approveAll}
+          </button>
+          <button class="secondary" ?disabled=${this._busy} @click=${() => this._confirmAll = false}>
+            ${strings.cancel}
+          </button>
+        </span>
+      </div>
+    `;
+  }
+  /** The waiting answers, grouped by child. */
+  _renderApprovals(view) {
+    const { strings } = this.text;
+    if (!view.groups.length) {
+      return b2`<div class="muted">${strings.noApprovals}</div>`;
+    }
+    return b2`
+      <div class="approvals">
+        <div class="approvals-head">${strings.approvals}</div>
+        ${view.groups.map(
+      (group) => b2`
+            <div class="group">
+              <div class="group-name">${group.childName}</div>
+              ${group.entries.map((entry) => this._renderApproval(entry))}
+            </div>
+          `
+    )}
+      </div>
+    `;
+  }
+  /** One waiting answer with its two decisions. */
+  _renderApproval(entry) {
+    const { strings } = this.text;
+    return b2`
+      <div class="approval">
+        <div class="question">${entry.question}</div>
+        <div class="meta">
+          <span>${strings.answer}: ${entry.answer}</span>
+          ${entry.attempts !== void 0 ? b2`<span>${strings.attempts} ${entry.attempts}</span>` : A}
+          ${entry.resolvedAt ? b2`<span>${formatTime3(entry.resolvedAt)}</span>` : A}
+        </div>
+        ${entry.reward ? b2`<div class="reward">🔓 ${strings.unlockReward}: ${entry.reward}</div>` : A}
+        <div class="actions">
+          <button
+            ?disabled=${this._busy}
+            @click=${() => this._decide(entry.challengeId, true)}
+          >
+            ${strings.approve}
+          </button>
+          <button
+            class="danger"
+            ?disabled=${this._busy}
+            @click=${() => this._decide(entry.challengeId, false)}
+          >
+            ${strings.deny}
+          </button>
+        </div>
+      </div>
+    `;
+  }
+  /** The children with their score and the week behind them. */
+  _renderChildren(view) {
+    if (!view.children.length) return b2``;
+    return b2`
+      <div class="children">
+        ${view.children.map((child) => this._renderChild(child))}
+        <div class="actions">
+          <button class="secondary" @click=${() => this._openExercises()}>
+            ${this.text.strings.manageExercises}
+          </button>
+        </div>
+      </div>
+    `;
+  }
+  /** One child in the overview. */
+  _renderChild(child) {
+    const { strings } = this.text;
+    const max = Math.max(1, ...child.week);
+    return b2`
+      <div class="child">
+        <div class="child-head">
+          <span class="child-name">${child.name}</span>
+          <span class="level">${strings.level} ${child.level}</span>
+          <span class="points">${child.points} ${strings.points}</span>
+          ${child.streak > 0 ? b2`<span class="streak">🔥 ${child.streak}</span>` : A}
+        </div>
+        <div class="child-meta">
+          <span class="phase ${child.locked ? "locked" : ""}">${child.phaseLabel}</span>
+          ${child.goal > 0 ? b2`<span>${strings.today}: ${child.today}/${child.goal}</span>` : A}
+          ${child.exercise ? b2`<span
+                >${child.exercise.name}: ${child.exercise.grade !== null && child.exercise.grade !== void 0 ? `${strings.grade} ${child.exercise.grade}` : `${child.exercise.right}/${child.exercise.count} ${strings.exerciseProgress}`}</span
+              >` : A}
+          ${child.subjects.map(
+      (one) => b2`<span
+              >${subjectLabel(one.subject, this.language())}: ${one.grade.toFixed(2)}</span
+            >`
+    )}
+        </div>
+        ${child.week.length ? b2`
+              <div
+                class="week"
+                role="img"
+                aria-label="${strings.week}: ${child.week.join(" / ")}"
+              >
+                ${child.week.map(
+      (count3) => b2`
+                    <span
+                      class="day ${count3 ? "" : "empty"}"
+                      style="--lt-day: ${Math.round(100 * count3 / max)}%"
+                      title=${String(count3)}
+                      aria-hidden="true"
+                    ></span>
+                  `
+    )}
+              </div>
+            ` : A}
+      </div>
+    `;
+  }
+  /** The announced outcome of the last decision. */
+  _renderDecision() {
+    if (!this._decision) return b2``;
+    return b2`<div class="decision" role="status" aria-live="polite">${this._decision}</div>`;
+  }
+  /** Decide about one waiting answer. */
+  async _decide(challengeId, approve) {
+    const { strings } = this.text;
+    await this.run(async () => {
+      await this.call({
+        type: approve ? "lerntausch/approve_answer" : "lerntausch/deny_answer",
+        challenge_id: challengeId
+      });
+      this._decision = approve ? strings.approved : strings.denied_answer;
+    });
+  }
+  /**
+   * Decide about every waiting answer.
+   *
+   * The decisions go one after the other, but the card reads the document
+   **once** at the end -- a bulk approval must not make the card flicker.
+   */
+  async _approveAll(view) {
+    const entries = [];
+    for (const group of view.groups) entries.push(...group.entries);
+    if (!entries.length) return;
+    const hass = this.hass;
+    if (!hass) return;
+    this._confirmAll = false;
+    await this.run(async () => {
+      for (const entry of entries) {
+        await hass.callWS(
+          this.message({
+            type: "lerntausch/approve_answer",
+            challenge_id: entry.challengeId
+          })
+        );
+      }
+      this._decision = this.text.strings.approved;
+      await this.refresh();
+    });
+  }
+  /** Open the exercises page of the panel. */
+  _openExercises() {
+    navigate("/lerntausch#exercises");
+  }
+};
+/** The reactive properties of the card. */
+LernTauschParentCard.properties = __spreadProps(__spreadValues({}, LernTauschElement.properties), {
+  _config: { state: true },
+  _decision: { state: true },
+  _confirmAll: { state: true }
+});
+LernTauschParentCard.styles = [tokens, base, cardStyles2];
+function formatTime3(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  try {
+    return date.toLocaleString(void 0, {
+      hour: "2-digit",
+      minute: "2-digit",
+      day: "2-digit",
+      month: "2-digit"
+    });
+  } catch (e6) {
+    return date.toLocaleString();
+  }
+}
+
+// node_modules/lit-html/directive.js
+var t3 = { CHILD: 2};
+var e4 = (t4) => (...e6) => ({ _$litDirective$: t4, values: e6 });
+var i5 = class {
+  constructor(t4) {
+  }
+  get _$AU() {
+    return this._$AM._$AU;
+  }
+  _$AT(t4, e6, i6) {
+    this._$Ct = t4, this._$AM = e6, this._$Ci = i6;
+  }
+  _$AS(t4, e6) {
+    return this.update(t4, e6);
+  }
+  update(t4, e6) {
+    return this.render(...e6);
+  }
+};
+
+// node_modules/lit-html/directives/unsafe-html.js
+var e5 = class extends i5 {
+  constructor(i6) {
+    if (super(i6), this.it = A, i6.type !== t3.CHILD) throw Error(this.constructor.directiveName + "() can only be used in child bindings");
+  }
+  render(r4) {
+    if (r4 === A || null == r4) return this._t = void 0, this.it = r4;
+    if (r4 === E) return r4;
+    if ("string" != typeof r4) throw Error(this.constructor.directiveName + "() called with a non-string value");
+    if (r4 === this.it) return this._t;
+    this.it = r4;
+    const s4 = [r4];
+    return s4.raw = s4, this._t = { _$litType$: this.constructor.resultType, strings: s4, values: [] };
+  }
+};
+e5.directiveName = "unsafeHTML", e5.resultType = 1;
+var o5 = e4(e5);
+
+// src/panel-model.ts
+var PANEL_TYPE = "lerntausch-panel";
+function text5(value) {
+  if (typeof value !== "string") return "";
+  return value.trim();
+}
+function optionalNumber(value) {
+  if (typeof value !== "number" || Number.isNaN(value)) return void 0;
+  return value;
+}
+function list(value) {
+  return Array.isArray(value) ? value : [];
+}
+function childRow2(child) {
+  var _a6;
+  const id = text5(child.child_id);
+  return {
+    id,
+    name: text5(child.name) || id,
+    account: text5(child.ha_user_id),
+    grade: optionalNumber(child.grade),
+    birthYear: optionalNumber(child.birth_year),
+    schoolType: text5(child.school_type) || void 0,
+    taskIds: ids(child.task_ids),
+    setTaskIds: ids((_a6 = child.set_task_ids) != null ? _a6 : child.task_ids),
+    exceptions: ids(child.exceptions),
+    generateMath: child.generate_math !== false,
+    points: optionalNumber(child.points),
+    level: optionalNumber(child.level),
+    dayStreak: optionalNumber(child.day_streak)
+  };
+}
+function taskRow2(task, privileges) {
+  var _a6;
+  const id = text5(task.task_id);
+  return {
+    id,
+    question: text5(task.question),
+    title: text5(task.title),
+    schoolType: text5(task.school_type),
+    kind: text5(task.kind),
+    grade: optionalNumber(task.grade),
+    subject: text5(task.subject),
+    tags: list(task.tags).map((tag) => text5(tag)).filter((tag) => tag !== ""),
+    ownTags: list(task.own_tags).map((tag) => text5(tag)).filter((tag) => tag !== ""),
+    lang: text5(task.lang),
+    image: text5(task.image),
+    solutionHint: text5(task.solution_hint),
+    tip: text5(task.tip),
+    options: list(task.options).map((one) => String(one)),
+    privileges: (_a6 = privileges.get(id)) != null ? _a6 : [],
+    sets: ids(task.sets)
+  };
+}
+function ruleRow(rule, questions) {
+  const ids2 = Array.isArray(rule.task_ids) ? rule.task_ids : [];
+  return {
+    id: text5(rule.rule_id),
+    privilege: text5(rule.privilege),
+    tasks: ids2.map((id) => {
+      var _a6;
+      return (_a6 = questions.get(text5(id))) != null ? _a6 : text5(id);
+    }),
+    maxAttempts: optionalNumber(rule.max_attempts),
+    expiryMinutes: optionalNumber(rule.expiry_minutes),
+    lockoutMinutes: optionalNumber(rule.lockout_minutes),
+    requiresApproval: rule.require_approval === true
+  };
+}
+function rewardRow(reward) {
+  return {
+    privilege: text5(reward.privilege),
+    entity: text5(reward.entity_id),
+    action: text5(reward.action),
+    value: text5(reward.value),
+    revert: text5(reward.revert_action)
+  };
+}
+function linkRow(link) {
+  const cost = optionalNumber(link.cost_override);
+  return {
+    child: text5(link.child_id),
+    privilege: text5(link.privilege),
+    user: text5(link.user_name),
+    reward: text5(link.reward_name),
+    cost: cost === void 0 ? "" : String(cost),
+    bonus: text5(link.bonus_name)
+  };
+}
+function choreopsRewardRow(reward) {
+  const cost = optionalNumber(reward.cost_override);
+  return {
+    privilege: text5(reward.privilege),
+    reward: text5(reward.reward_name),
+    cost: cost === void 0 ? "" : String(cost)
+  };
+}
+function parentRow(parent) {
+  return {
+    account: text5(parent.ha_user_id),
+    notify: text5(parent.notify_service),
+    // The switch on its own would say "on" for a parent without a target, which
+    // reaches nobody -- the backend sends what actually happens.
+    notifyEnabled: parent.notify_active === true,
+    ownView: parent.own_view === true
+  };
+}
+function resolvePanel(document2) {
+  var _a6;
+  const children = list(document2 == null ? void 0 : document2.children);
+  const tasks = list(document2 == null ? void 0 : document2.tasks);
+  const rules = list(document2 == null ? void 0 : document2.rules);
+  const questions = /* @__PURE__ */ new Map();
+  for (const task of tasks) {
+    const id = text5(task.task_id);
+    if (id) questions.set(id, text5(task.question));
+  }
+  const privileges = /* @__PURE__ */ new Map();
+  for (const rule of rules) {
+    const privilege = text5(rule.privilege);
+    for (const id of list(rule.task_ids)) {
+      const key = text5(id);
+      const known = (_a6 = privileges.get(key)) != null ? _a6 : [];
+      if (privilege && !known.includes(privilege)) known.push(privilege);
+      privileges.set(key, known);
+    }
+  }
+  const issues = list(document2 == null ? void 0 : document2.repair_issues);
+  return {
+    // The command is parent-only, so a document that carries no key at all is
+    // not a parent's document: the panel says so instead of showing nothing.
+    isParent: document2 !== void 0 && document2 !== null,
+    children: children.map(childRow2),
+    tasks: tasks.map((task) => taskRow2(task, privileges)),
+    taskSets: list(document2 == null ? void 0 : document2.task_sets).map(taskSetRow),
+    rules: rules.map((rule) => ruleRow(rule, questions)),
+    rewards: list(document2 == null ? void 0 : document2.rewards).map(rewardRow),
+    choreopsLinks: list(document2 == null ? void 0 : document2.choreops_links).map(linkRow),
+    choreopsRewards: list(document2 == null ? void 0 : document2.choreops_rewards).map(
+      choreopsRewardRow
+    ),
+    parents: list(document2 == null ? void 0 : document2.parents).map(parentRow),
+    repairIssues: issues.map((issue) => text5(issue)).filter((issue) => issue !== ""),
+    rewardPage: resolveRewardPage(document2),
+    exercisePage: resolveExercisePage(document2),
+    assignmentPage: resolveAssignmentPage(document2)
+  };
+}
+
+// src/panel-strings-rewards.ts
+var REWARDS_DE = {
+  tabRewards: "Belohnungen",
+  rwHowTitle: "So h\xE4ngt es zusammen",
+  rwHowTask: "Eine \xDCbung legt fest, welche Aufgaben dein Kind wie gut l\xF6sen muss (Reiter \u201E\xDCbungen\u201C).",
+  rwHowReward: "Eine Belohnung ist das, was es f\xFCr eine bestandene \xDCbung bekommt. Hier legst du sie an; welche \xDCbung sie gibt, w\xE4hlst du bei der \xDCbung.",
+  rwHowChoreops: "Mit ChoreOps w\xE4hlst du einfach eine ChoreOps-Belohnung aus: LernTausch bucht sie dann direkt in ChoreOps. Daf\xFCr muss jedes Kind einmal unten mit seinem ChoreOps-Konto verbunden sein.",
+  rwListTitle: "Belohnungen",
+  rwNone: "Noch keine Belohnung. Lege eine an.",
+  rwName: "Name der Belohnung",
+  rwNameHint: "z. B. \u201E30 Minuten Tablet\u201C. Der Name l\xE4sst sich sp\xE4ter nicht mehr \xE4ndern.",
+  rwChoreops: "ChoreOps-Belohnung",
+  rwChoreopsNone: "keine (nur in LernTausch)",
+  rwInstance: "ChoreOps-Instanz",
+  rwCost: "Punkte",
+  rwCostHint: "Leer: Preis aus ChoreOps, die Punkte werden abgezogen. 0: geschenkt.",
+  rwDevice: "Ger\xE4t",
+  rwUsedBy: "Gegeben von: %names%",
+  rwUnused: "Noch in keiner \xDCbung, dein Kind kann sie so nicht bekommen.",
+  rwNew: "Neue Belohnung",
+  rwEdit: "Bearbeiten",
+  rwSave: "Speichern",
+  rwCancel: "Abbrechen",
+  rwDelete: "L\xF6schen",
+  rwDeleteConfirm: "Belohnung \u201E%name%\u201C l\xF6schen? \xDCbungen bleiben, geben sie dann aber nicht mehr.",
+  rwSaved: "Belohnung \u201E%name%\u201C gespeichert.",
+  rwDeleted: "Belohnung gel\xF6scht.",
+  rwNeedName: "Gib der Belohnung einen Namen.",
+  rwChildrenTitle: "Kinder mit ChoreOps verbinden",
+  rwChildrenHint: "ChoreOps bucht eine Belohnung immer f\xFCr eine Person. W\xE4hle deshalb f\xFCr jedes Kind sein ChoreOps-Konto. Best\xE4tigen darf jedes Elternkonto; ChoreOps bucht dabei unter dem Namen des Elternteils, der best\xE4tigt.",
+  rwUser: "ChoreOps-Konto des Kindes",
+  rwNotConnected: "nicht verbunden",
+  rwConnect: "Speichern",
+  rwConnected: "%name% ist mit ChoreOps verbunden.",
+  rwMissingChild: "In LernTausch noch nicht mit ihrem ChoreOps-Konto verkn\xFCpft: %name%. In ChoreOps selbst ist daf\xFCr nichts zu tun: LernTausch muss nur einmal wissen, welches ChoreOps-Konto zu welchem Kind geh\xF6rt. Bis dahin bucht LernTausch f\xFCr diese Kinder nichts in ChoreOps. W\xE4hle unten unter \u201EKinder mit ChoreOps verbinden\u201C das ChoreOps-Konto und tippe auf Speichern.",
+  rwGotoChildren: "Jetzt verbinden",
+  rwNoChoreops: "ChoreOps ist nicht installiert. Belohnungen funktionieren trotzdem: in der Karte und als Ereignis f\xFCr Automationen.",
+  rwChoreopsEmpty: "ChoreOps zeigt noch keine Namen. Lege in ChoreOps Kinder und Belohnungen an und lade die Seite neu.",
+  rwDetails: "Technische Details",
+  rwDetailsHint: "So ist es intern gespeichert. Ger\xE4te-Aktionen, Versuche und Sperren \xE4nderst du unter Konfigurieren."
+};
+var REWARDS_EN = {
+  tabRewards: "Rewards",
+  rwHowTitle: "How it fits together",
+  rwHowTask: "An exercise says which tasks your child solves and how well (the \u201CExercises\u201D tab).",
+  rwHowReward: "A reward is what it gets for a passed exercise. You create it here; which exercise gives it is chosen on the exercise.",
+  rwHowChoreops: "With ChoreOps you simply pick a ChoreOps reward: LernTausch then books it in ChoreOps directly. For that, connect every child once below with its ChoreOps account.",
+  rwListTitle: "Rewards",
+  rwNone: "No reward yet. Create one.",
+  rwName: "Name of the reward",
+  rwNameHint: "e.g. \u201C30 minutes tablet\u201D. The name cannot be changed later.",
+  rwChoreops: "ChoreOps reward",
+  rwChoreopsNone: "none (LernTausch only)",
+  rwInstance: "ChoreOps instance",
+  rwCost: "Points",
+  rwCostHint: "Empty: the ChoreOps price, the points are deducted. 0: free.",
+  rwDevice: "Device",
+  rwUsedBy: "Given by: %names%",
+  rwUnused: "Not in any exercise yet, so your child cannot earn it.",
+  rwNew: "New reward",
+  rwEdit: "Edit",
+  rwSave: "Save",
+  rwCancel: "Cancel",
+  rwDelete: "Delete",
+  rwDeleteConfirm: "Delete the reward \u201C%name%\u201D? Exercises stay but no longer give it.",
+  rwSaved: "Reward \u201C%name%\u201D saved.",
+  rwDeleted: "Reward deleted.",
+  rwNeedName: "Give the reward a name.",
+  rwChildrenTitle: "Connect children with ChoreOps",
+  rwChildrenHint: "ChoreOps always books a reward for one person. Pick each child's ChoreOps account. Every parent account may confirm; ChoreOps books under the name of the parent who confirms.",
+  rwUser: "The child's ChoreOps account",
+  rwNotConnected: "not connected",
+  rwConnect: "Save",
+  rwConnected: "%name% is connected with ChoreOps.",
+  rwMissingChild: "Not linked to their ChoreOps account in LernTausch yet: %name%. Nothing needs doing in ChoreOps itself: LernTausch only has to know once which ChoreOps account belongs to which child. Until then LernTausch books nothing in ChoreOps for these children. Below, under \u201CConnect children with ChoreOps\u201D, choose the ChoreOps account and tap Save.",
+  rwGotoChildren: "Connect now",
+  rwNoChoreops: "ChoreOps is not installed. Rewards still work: in the card and as an event for automations.",
+  rwChoreopsEmpty: "ChoreOps shows no names yet. Add children and rewards in ChoreOps and reload the page.",
+  rwDetails: "Technical details",
+  rwDetailsHint: "This is how it is stored. Device actions, attempts and lockouts are changed under Configure."
+};
+function snake2(field) {
+  return field.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+}
+var REWARD_STRING_NAMES = Object.keys(REWARDS_EN).reduce(
+  (names2, field) => __spreadProps(__spreadValues({}, names2), { [field]: snake2(field) }),
+  {}
+);
+
+// src/panel-strings-exercises.ts
+var EXERCISES_DE = {
+  tabExercises: "\xDCbungen",
+  exHowTitle: "So funktionieren \xDCbungen",
+  exHowTasks: "Eine \xDCbung legt fest, welche Aufgaben dein Kind bekommt: alle, die zu einem Filter passen (z. B. Fach Mathematik), oder eine feste Liste.",
+  exHowNote: "Daraus zieht LernTausch X Aufgaben pro Runde. Es z\xE4hlt nur der erste Versuch. Am Ende steht eine Note von 1 bis 6; ob die \xDCbung bestanden ist, entscheidet die Zuteilung.",
+  exHowOnly: "Dein Kind bekommt nur Aufgaben aus den \xDCbungen, die ihm zugeteilt sind. Abgelaufene Aufgaben z\xE4hlen nicht als falsch.",
+  exListTitle: "\xDCbungen",
+  exNone: "Noch keine \xDCbung. Lege eine an.",
+  exNew: "Neue \xDCbung",
+  exEdit: "Bearbeiten",
+  exSave: "Speichern",
+  exCancel: "Abbrechen",
+  exDelete: "L\xF6schen",
+  exDeleteConfirm: "\xDCbung \u201E%name%\u201C l\xF6schen? Ihre Fortschritt geht verloren, die Aufgaben bleiben.",
+  exSaved: "\xDCbung \u201E%name%\u201C gespeichert.",
+  exDeleted: "\xDCbung gel\xF6scht.",
+  exName: "Name der \xDCbung",
+  exEnabled: "Aktiv",
+  exPaused: "pausiert",
+  exSource: "Aufgaben",
+  exSourceFilter: "Nach Filter",
+  exSourceTasks: "Feste Aufgaben",
+  exAny: "beliebig",
+  exGrade: "Klasse",
+  exTags: "Themen",
+  exSets: "Nur aus diesen S\xE4tzen",
+  exFilterHint: "Leer gelassene Felder schr\xE4nken nicht ein. Es kommen nur Aufgaben in Frage, die dem Kind zugewiesen sind.",
+  exTasksCount: "%count% Aufgaben gew\xE4hlt",
+  exFromSet: "Aufgaben aus einem Satz \xFCbernehmen",
+  exTakeSet: "\xDCbernehmen",
+  exClearTasks: "Alle abw\xE4hlen",
+  exCount: "Anzahl Aufgaben (X)",
+  exRepeat: "Wiederholen",
+  exRepeatOnce: "Einmal: nach dem Bestehen ist Schluss",
+  exRepeatAgain: "Immer wieder: nach dem Bestehen startet die n\xE4chste Runde",
+  exRetry: "Wartezeit nach \u201Enicht bestanden\u201C (Minuten)",
+  exRetryHint: "0: sofort neu. Beim Neustart zieht LernTausch neue Aufgaben, wenn es genug gibt.",
+  exRetryNever: "Bei \u201EEinmal\u201C hei\xDFt 0: kein neuer Versuch.",
+  exApproval: "Best\xE4tigung",
+  exApprovalYes: "Ein Elternteil best\xE4tigt jede Antwort",
+  exApprovalNo: "Ohne Best\xE4tigung",
+  exPreview: "Passende Aufgaben z\xE4hlen",
+  exPreviewResult: "%name%: %count% passende Aufgaben",
+  exShort: "Zu wenig Aufgaben f\xFCr %name%: %available% passen, %count% werden gebraucht. F\xFCr dieses Kind startet die \xDCbung erst, wenn es genug gibt.",
+  exNeedName: "Gib der \xDCbung einen Namen.",
+  exNeedTasks: "W\xE4hle mindestens eine Aufgabe.",
+  exProgress: "%name%: %done% von %count% erledigt, %right% richtig",
+  exPassed: "%name%: bestanden (Note %grade%, %right% von %count% richtig)",
+  exFailed: "%name%: nicht bestanden (Note %grade%, %right% von %count% richtig)",
+  exNotStarted: "%name%: noch nicht begonnen",
+  exReset: "Neu starten",
+  exResetDone: "\xDCbung f\xFCr %name% zur\xFCckgesetzt.",
+  exGoal: "Umfang",
+  exProgressTitle: "Stand",
+  exFixedTasks: "%count% feste Aufgaben",
+  exFilterAll: "alle zugewiesenen Aufgaben",
+  exRepeatDaily: "T\xE4glich: einmal pro Tag",
+  exRepeatWeekly: "W\xF6chentlich: einmal pro Woche",
+  exRepeatMonthly: "Monatlich: einmal pro Monat",
+  exPeriodWeekday: "Neue Woche beginnt am",
+  exPeriodDay: "Neuer Monat beginnt am Tag (1\u201328)",
+  exPeriodTime: "um (HH:MM)",
+  exPeriodHint: "Pro Zeitraum kann die \xDCbung einmal bestanden werden. Eine nicht fertige Runde verf\xE4llt am Ende des Zeitraums: sie z\xE4hlt nicht als \u201Enicht bestanden\u201C, und es startet eine neue.",
+  exWeekdays: "Montag,Dienstag,Mittwoch,Donnerstag,Freitag,Samstag,Sonntag",
+  exPeriodDaily: "t\xE4glich ab %time%",
+  exPeriodWeekly: "w\xF6chentlich ab %day% %time%",
+  exPeriodMonthly: "monatlich ab dem %day%. um %time%",
+  exExpired: "%name%: letzte Runde verfallen (Note %grade%)",
+  exHistory: "Verlauf",
+  exHistoryNone: "Noch keine abgeschlossene Runde.",
+  exRunPassed: "bestanden",
+  exRunFailed: "nicht bestanden",
+  exRunExpired: "verfallen",
+  exHistoryLine: "%date% \xB7 %name%: %status% (Note %grade%)"
+};
+var EXERCISES_EN = {
+  tabExercises: "Exercises",
+  exHowTitle: "How exercises work",
+  exHowTasks: "An exercise says which tasks your child gets: all that match a filter (e.g. the subject mathematics), or a fixed list.",
+  exHowNote: "LernTausch draws X tasks per round from them. Only the first try counts. At the end there is a grade from 1 to 6; the assignment says which grade passes.",
+  exHowOnly: "Your child only gets tasks of the exercises that are assigned to them. Expired tasks do not count as wrong.",
+  exListTitle: "Exercises",
+  exNone: "No exercise yet. Create one.",
+  exNew: "New exercise",
+  exEdit: "Edit",
+  exSave: "Save",
+  exCancel: "Cancel",
+  exDelete: "Delete",
+  exDeleteConfirm: "Delete the exercise \u201C%name%\u201D? Its progress is lost, the tasks stay.",
+  exSaved: "Exercise \u201C%name%\u201D saved.",
+  exDeleted: "Exercise deleted.",
+  exName: "Name of the exercise",
+  exEnabled: "Active",
+  exPaused: "paused",
+  exSource: "Tasks",
+  exSourceFilter: "By filter",
+  exSourceTasks: "Fixed tasks",
+  exAny: "any",
+  exGrade: "Class",
+  exTags: "Topics",
+  exSets: "Only from these sets",
+  exFilterHint: "Empty fields do not narrow anything. Only tasks assigned to the child qualify.",
+  exTasksCount: "%count% tasks chosen",
+  exFromSet: "Take the tasks of a set",
+  exTakeSet: "Take",
+  exClearTasks: "Clear",
+  exCount: "Number of tasks (X)",
+  exRepeat: "Repeat",
+  exRepeatOnce: "Once: it ends when passed",
+  exRepeatAgain: "Again and again: a passed round starts the next one",
+  exRetry: "Waiting time after \u201Cnot passed\u201D (minutes)",
+  exRetryHint: "0: at once. A restart draws new tasks when there are enough.",
+  exRetryNever: "With \u201COnce\u201D, 0 means: no new try.",
+  exApproval: "Confirmation",
+  exApprovalYes: "A parent confirms every answer",
+  exApprovalNo: "Without confirmation",
+  exPreview: "Count matching tasks",
+  exPreviewResult: "%name%: %count% matching tasks",
+  exShort: "Too few tasks for %name%: %available% match, %count% are needed. The exercise starts for this child once there are enough.",
+  exNeedName: "Give the exercise a name.",
+  exNeedTasks: "Choose at least one task.",
+  exProgress: "%name%: %done% of %count% done, %right% right",
+  exPassed: "%name%: passed (grade %grade%, %right% of %count% right)",
+  exFailed: "%name%: not passed (grade %grade%, %right% of %count% right)",
+  exNotStarted: "%name%: not started yet",
+  exReset: "Restart",
+  exResetDone: "Exercise reset for %name%.",
+  exGoal: "Scope",
+  exProgressTitle: "Progress",
+  exFixedTasks: "%count% fixed tasks",
+  exFilterAll: "all assigned tasks",
+  exRepeatDaily: "Daily: once a day",
+  exRepeatWeekly: "Weekly: once a week",
+  exRepeatMonthly: "Monthly: once a month",
+  exPeriodWeekday: "A new week starts on",
+  exPeriodDay: "A new month starts on day (1\u201328)",
+  exPeriodTime: "at (HH:MM)",
+  exPeriodHint: "The exercise can be passed once per period. An unfinished round expires at the end of the period: it does not count as \u201Cnot passed\u201D, and a new one starts.",
+  exWeekdays: "Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday",
+  exPeriodDaily: "daily from %time%",
+  exPeriodWeekly: "weekly from %day% %time%",
+  exPeriodMonthly: "monthly from day %day% at %time%",
+  exExpired: "%name%: last round expired (grade %grade%)",
+  exHistory: "History",
+  exHistoryNone: "No finished round yet.",
+  exRunPassed: "passed",
+  exRunFailed: "not passed",
+  exRunExpired: "expired",
+  exHistoryLine: "%date% \xB7 %name%: %status% (grade %grade%)"
+};
+function snake3(field) {
+  return field.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+}
+var EXERCISE_STRING_NAMES = Object.keys(EXERCISES_EN).reduce(
+  (names2, field) => __spreadProps(__spreadValues({}, names2), { [field]: snake3(field) }),
+  {}
+);
+
+// src/panel-strings-reset.ts
+var RESET_DE = {
+  resetLink: "Werte zur\xFCcksetzen \u2026",
+  resetTitle: "Werte zur\xFCcksetzen",
+  resetHint: "Hier setzt du Werte eines Kindes zur\xFCck, zum Beispiel nach einem Test, um frisch zu beginnen. Einstellungen, Kinder, Aufgaben, \xDCbungen und Zuteilungen bleiben. Das Zur\xFCcksetzen l\xE4sst sich nicht r\xFCckg\xE4ngig machen.",
+  resetChild: "Kind",
+  resetPickChild: "Kind w\xE4hlen",
+  resetNoChildren: "Es gibt noch kein Kind.",
+  resetSubjectTitle: "Note eines Fachs zur\xFCcksetzen",
+  resetSubjectText: "Entfernt alle \xDCbungsrunden des Kindes in diesem Fach, auch die laufende. Damit beginnt die Fachnote neu. Punkte und Abzeichen bleiben.",
+  resetSubject: "Fach",
+  resetPickSubject: "Fach w\xE4hlen",
+  resetNoSubjects: "Dieses Kind hat noch keine \xDCbungsrunden in einem Fach.",
+  resetSubjectButton: "Note zur\xFCcksetzen \u2026",
+  resetSubjectConfirm: "Note von %name% im Fach \u201E%subject%\u201C wirklich zur\xFCcksetzen? %count% Runden werden gel\xF6scht.",
+  resetSubjectDone: "Note von %name% im Fach \u201E%subject%\u201C zur\xFCckgesetzt (%count% Runden entfernt).",
+  resetAllTitle: "Alle Werte eines Kindes zur\xFCcksetzen",
+  resetAllText: "Entfernt alle \xDCbungsrunden, Aufgabenversuche, Punkte, Level, Serien, Abzeichen, freigeschaltete Privilegien und Sperren des Kindes. Name, Klasse, Konto und Aufgabenzuweisung bleiben. Belohnungen, die schon in ChoreOps stehen, bleiben dort unver\xE4ndert.",
+  resetAllButton: "Alles zur\xFCcksetzen \u2026",
+  resetAllConfirm: "Wirklich ALLE Werte von %name% zur\xFCcksetzen? Zur Best\xE4tigung tippe den Namen des Kindes.",
+  resetAllTyped: "Name des Kindes",
+  resetAllMismatch: "Der Name stimmt nicht. Tippe \u201E%name%\u201C, um das Zur\xFCcksetzen zu best\xE4tigen.",
+  resetAllDone: "Alle Werte von %name% zur\xFCckgesetzt (%count% Runden entfernt).",
+  resetYes: "Ja, zur\xFCcksetzen",
+  resetCancel: "Abbrechen",
+  resetBack: "Zur\xFCck",
+  exResetConfirm: "\xDCbung f\xFCr %name% wirklich neu starten? Die laufende Runde und ihre Antworten gehen verloren."
+};
+var RESET_EN = {
+  resetLink: "Reset values \u2026",
+  resetTitle: "Reset values",
+  resetHint: "Reset values of a child here, for example after a test, to start fresh. Settings, children, tasks, exercises and assignments stay. A reset cannot be undone.",
+  resetChild: "Child",
+  resetPickChild: "Choose a child",
+  resetNoChildren: "There is no child yet.",
+  resetSubjectTitle: "Reset the grade of a subject",
+  resetSubjectText: "Removes all exercise rounds of the child in this subject, including the running one. The subject grade starts over. Points and badges stay.",
+  resetSubject: "Subject",
+  resetPickSubject: "Choose a subject",
+  resetNoSubjects: "This child has no exercise rounds in a subject yet.",
+  resetSubjectButton: "Reset grade \u2026",
+  resetSubjectConfirm: "Really reset the grade of %name% in \u201C%subject%\u201D? %count% rounds will be deleted.",
+  resetSubjectDone: "Grade of %name% in \u201C%subject%\u201D reset (%count% rounds removed).",
+  resetAllTitle: "Reset all values of a child",
+  resetAllText: "Removes all exercise rounds, task attempts, points, level, streaks, badges, unlocked privileges and lockouts of the child. Name, class, account and task assignment stay. Rewards already in ChoreOps stay there unchanged.",
+  resetAllButton: "Reset everything \u2026",
+  resetAllConfirm: "Really reset ALL values of %name%? To confirm, type the child's name.",
+  resetAllTyped: "Name of the child",
+  resetAllMismatch: "The name does not match. Type \u201C%name%\u201D to confirm the reset.",
+  resetAllDone: "All values of %name% reset (%count% rounds removed).",
+  resetYes: "Yes, reset",
+  resetCancel: "Cancel",
+  resetBack: "Back",
+  exResetConfirm: "Restart the exercise for %name%? The running round and its answers are lost."
+};
+function snake4(field) {
+  return field.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+}
+var RESET_STRING_NAMES = Object.keys(RESET_EN).reduce(
+  (names2, field) => __spreadProps(__spreadValues({}, names2), { [field]: snake4(field) }),
+  {}
+);
+
+// src/panel-strings-assignments.ts
+var ASSIGNMENTS_DE = {
+  tabAssignments: "Zuteilungen",
+  asHowTitle: "So funktionieren Zuteilungen",
+  asHowText: "Eine Zuteilung sagt, wer welche \xDCbung bekommt: f\xFCr wie lange, wof\xFCr und ab welcher Note die \xDCbung bestanden ist. Ohne Zuteilung bekommt ein Kind keine \xDCbung.",
+  asListTitle: "Zuteilungen",
+  asNone: "Noch keine Zuteilung. Lege eine an.",
+  asNew: "Neue Zuteilung",
+  asEdit: "Bearbeiten",
+  asSave: "Speichern",
+  asCancel: "Abbrechen",
+  asDelete: "L\xF6schen",
+  asDeleteConfirm: "Zuteilung \u201E%name%\u201C l\xF6schen? Die \xDCbung selbst bleibt.",
+  asSaved: "Zuteilung \u201E%name%\u201C gespeichert.",
+  asDeleted: "Zuteilung gel\xF6scht.",
+  asExercise: "\xDCbung",
+  asChild: "Kind",
+  asReward: "Belohnung",
+  asRewardNone: "keine",
+  asRewardNew: "oder neue Belohnung",
+  asRewardHint: "Eine neue Belohnung wird beim Speichern angelegt. Mit ChoreOps verkn\xFCpfst du sie unter \u201EBelohnungen\u201C.",
+  asPassGrade: "Bestanden ab Note",
+  asPassGradeHint: "Die Note 1 ist die beste, die Note 6 die schlechteste. Bestanden ist, wenn die Note der \xDCbung gleich oder besser ist.",
+  asStartDate: "Ab",
+  asEndDate: "Bis",
+  asDatesHint: "Leer: ohne Begrenzung. Au\xDFerhalb dieser Tage bekommt dein Kind die \xDCbung nicht.",
+  asEnabled: "Aktiv",
+  asPaused: "pausiert",
+  asWindow: "Zeitraum",
+  asNoWindow: "ohne Begrenzung",
+  asNeedExercise: "W\xE4hle eine \xDCbung.",
+  asNeedChild: "W\xE4hle ein Kind.",
+  asGrades: "Noten",
+  asGradeHint: "Die Fach-Note ist der Durchschnitt der letzten abgeschlossenen \xDCbungss\xE4tze.",
+  asSubject: "Fach",
+  asFrom: "ab %date%",
+  asUntil: "bis %date%",
+  asNoGrades: "Noch keine abgeschlossene \xDCbung: es gibt noch keine Note."
+};
+var ASSIGNMENTS_EN = {
+  tabAssignments: "Assignments",
+  asHowTitle: "How assignments work",
+  asHowText: "An assignment says who gets which exercise: for how long, what for and from which grade the exercise is passed. Without an assignment a child gets no exercise.",
+  asListTitle: "Assignments",
+  asNone: "No assignment yet. Create one.",
+  asNew: "New assignment",
+  asEdit: "Edit",
+  asSave: "Save",
+  asCancel: "Cancel",
+  asDelete: "Delete",
+  asDeleteConfirm: "Delete the assignment \u201C%name%\u201D? The exercise itself stays.",
+  asSaved: "Assignment \u201C%name%\u201D saved.",
+  asDeleted: "Assignment deleted.",
+  asExercise: "Exercise",
+  asChild: "Child",
+  asReward: "Reward",
+  asRewardNone: "none",
+  asRewardNew: "or a new reward",
+  asRewardHint: "A new reward is created on saving. Connect it with ChoreOps under \u201CRewards\u201D.",
+  asPassGrade: "Passed from grade",
+  asPassGradeHint: "Grade 1 is the best, grade 6 the worst. The exercise is passed when its grade is equal or better.",
+  asStartDate: "From",
+  asEndDate: "Until",
+  asDatesHint: "Empty: no limit. Outside these days your child does not get the exercise.",
+  asEnabled: "Active",
+  asNeedExercise: "Choose an exercise.",
+  asNeedChild: "Choose a child.",
+  asPaused: "paused",
+  asWindow: "Period",
+  asNoWindow: "without limit",
+  asGrades: "Grades",
+  asGradeHint: "The subject grade is the average of the last finished exercise rounds.",
+  asSubject: "Subject",
+  asFrom: "from %date%",
+  asUntil: "until %date%",
+  asNoGrades: "No finished exercise yet: there is no grade."
+};
+function snake5(field) {
+  return field.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+}
+var ASSIGNMENT_STRING_NAMES = Object.keys(ASSIGNMENTS_EN).reduce(
+  (names2, field) => __spreadProps(__spreadValues({}, names2), { [field]: snake5(field) }),
+  {}
+);
+
+// src/panel-strings-sets.ts
+var TASK_SETS_DE = {
+  taskSets: "Aufgabens\xE4tze",
+  taskSetsHint: "Ein Kind bekommt genau die Aufgaben der aktiven S\xE4tze, die in seiner Spalte angehakt sind. \u201EAn Klasse anpassen\u201C gibt nur Aufgaben passend zur Klasse (\xB11), sonst alle des Satzes. Aufgaben ohne Satz bekommt niemand.",
+  noTaskSets: "Noch keine Aufgabens\xE4tze. Lege einen an und ordne ihm oben Aufgaben zu, oder importiere eine Datei mit Deck-Namen.",
+  setName: "Name",
+  setChildren: "Kinder",
+  setAllChildren: "alle Kinder",
+  setChildrenHint: "Die Kinder hakst du in der Tabelle an.",
+  setActive: "Aktiv",
+  setInactive: "inaktiv",
+  setNew: "Neuer Aufgabensatz",
+  setEdit: "Bearbeiten",
+  setSave: "Speichern",
+  setCancel: "Abbrechen",
+  setExport: "Exportieren",
+  setDeleteConfirm: "Aufgabensatz \u201E%name%\u201C l\xF6schen? Die Aufgaben bleiben erhalten; ohne anderen Satz bekommt sie niemand.",
+  setSaved: "Aufgabensatz \u201E%name%\u201C gespeichert.",
+  setDeleted: "Aufgabensatz gel\xF6scht.",
+  setColumn: "S\xE4tze",
+  allSets: "Alle S\xE4tze",
+  noSet: "Ohne Satz",
+  childFilter: "F\xFCr Kind",
+  allChildren: "Alle Kinder",
+  whoGets: "Was \xFCbt jedes Kind",
+  whoGetsHint: "Die S\xE4tze aus der Tabelle, abz\xFCglich der Aufgaben, die du f\xFCr ein Kind ausgeblendet hast (Aufgaben oben anhaken, \u201EF\xFCr Kind ausblenden\u201C).",
+  childOffered: "%count% Aufgaben",
+  childNone: "keine passenden Aufgaben",
+  showTasks: "Zeigen",
+  importTarget: "Neue Aufgaben aus Import und KI-Generator kommen in",
+  importTargetNone: "Deck-Name der Datei, sonst \u201EAllgemein\u201C",
+  selected: "%count% ausgew\xE4hlt",
+  selectPage: "Alle auf dieser Seite ausw\xE4hlen",
+  selectMatches: "Alle %count% Treffer ausw\xE4hlen",
+  selectNone: "Auswahl aufheben",
+  chooseSet: "Satz w\xE4hlen \u2026",
+  addToSet: "Zum Satz hinzuf\xFCgen",
+  removeFromSet: "Aus Satz entfernen",
+  delete: "L\xF6schen",
+  deleteConfirm: "%count% Aufgaben endg\xFCltig l\xF6schen? Das l\xE4sst sich nicht r\xFCckg\xE4ngig machen.",
+  deleteRules: "Regeln nutzen sie: %rules%. Eine Regel ohne verbleibende Aufgabe wird mit gel\xF6scht.",
+  deleteYes: "Ja, endg\xFCltig l\xF6schen",
+  deleted: "%count% Aufgaben gel\xF6scht.",
+  deletedRules: "Mit gel\xF6schte Regeln: %rules%.",
+  addedToSet: "%count% Aufgaben zu \u201E%name%\u201C hinzugef\xFCgt.",
+  removedFromSet: "%count% Aufgaben aus \u201E%name%\u201C entfernt.",
+  setAllColumn: "Alle (auch neue Kinder)",
+  setMatchGrade: "An Klasse anpassen",
+  orphanRow: "Ohne Satz",
+  orphanHint: "%count% Aufgaben sind in keinem Satz und gehen an niemanden.",
+  childCounts: "%count% Aufgaben, davon %fit% passend zur Klasse",
+  childSets: "\xFCbt: %sets%",
+  childNoSets: "kein Satz angehakt",
+  generateMath: "Wenn nichts passt: Rechenaufgaben erzeugen",
+  exceptions: "Ausgeblendet",
+  showAgain: "Wieder einblenden",
+  hideForChild: "F\xFCr Kind ausblenden",
+  chooseChild: "Kind w\xE4hlen \u2026",
+  hiddenFor: "%count% Aufgaben f\xFCr %name% ausgeblendet.",
+  shownFor: "F\xFCr %name% gespeichert.",
+  planSaved: "Gespeichert."
+};
+var TASK_SETS_EN = {
+  taskSets: "Task sets",
+  taskSetsHint: "A child gets exactly the tasks of the active sets ticked in its column. \u201CMatch the class\u201D gives only tasks that fit the class (\xB11), otherwise every task of the set. Tasks in no set go to nobody.",
+  noTaskSets: "No task sets yet. Create one and add tasks to it above, or import a file with a deck name.",
+  setName: "Name",
+  setChildren: "Children",
+  setAllChildren: "all children",
+  setChildrenHint: "Tick the children in the table.",
+  setActive: "Active",
+  setInactive: "inactive",
+  setNew: "New task set",
+  setEdit: "Edit",
+  setSave: "Save",
+  setCancel: "Cancel",
+  setExport: "Export",
+  setDeleteConfirm: "Delete the task set \u201C%name%\u201D? The tasks stay; without another set nobody gets them.",
+  setSaved: "Task set \u201C%name%\u201D saved.",
+  setDeleted: "Task set deleted.",
+  setColumn: "Sets",
+  allSets: "All sets",
+  noSet: "No set",
+  childFilter: "For child",
+  allChildren: "All children",
+  whoGets: "What each child practises",
+  whoGetsHint: "The sets of the table, minus the tasks you hid for a child (tick tasks above, \u201CHide for child\u201D).",
+  childOffered: "%count% tasks",
+  childNone: "no fitting tasks",
+  showTasks: "Show",
+  importTarget: "New tasks from the import and the AI generator go into",
+  importTargetNone: "the file's deck name, else \u201CAllgemein\u201D",
+  selected: "%count% selected",
+  selectPage: "Select all on this page",
+  selectMatches: "Select all %count% matches",
+  selectNone: "Clear selection",
+  chooseSet: "Choose a set \u2026",
+  addToSet: "Add to set",
+  removeFromSet: "Remove from set",
+  delete: "Delete",
+  deleteConfirm: "Delete %count% tasks for good? This cannot be undone.",
+  deleteRules: "Rules use them: %rules%. A rule left without a task is deleted too.",
+  deleteYes: "Yes, delete for good",
+  deleted: "%count% tasks deleted.",
+  deletedRules: "Rules deleted with them: %rules%.",
+  addedToSet: "%count% tasks added to \u201C%name%\u201D.",
+  removedFromSet: "%count% tasks removed from \u201C%name%\u201D.",
+  setAllColumn: "All (also new children)",
+  setMatchGrade: "Match the class",
+  orphanRow: "No set",
+  orphanHint: "%count% tasks are in no set and go to nobody.",
+  childCounts: "%count% tasks, %fit% of them fit the class",
+  childSets: "practises: %sets%",
+  childNoSets: "no set ticked",
+  generateMath: "When nothing fits: generate math questions",
+  exceptions: "Hidden",
+  showAgain: "Show again",
+  hideForChild: "Hide for child",
+  chooseChild: "Choose a child \u2026",
+  hiddenFor: "%count% tasks hidden for %name%.",
+  shownFor: "Saved for %name%.",
+  planSaved: "Saved."
+};
+function snake6(field) {
+  return field.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+}
+var TASK_SET_STRING_NAMES = Object.keys(TASK_SETS_EN).reduce(
+  (names2, field) => __spreadProps(__spreadValues({}, names2), { [field]: snake6(field) }),
+  {}
+);
+
+// src/panel-strings-tasks.ts
+var TASK_TOOLS_DE = {
+  language: "Sprache",
+  allLanguages: "Alle Sprachen",
+  noLanguage: "Ohne Sprache",
+  image: "Bild",
+  solutionHint: "L\xF6sungshinweis",
+  tip: "Tipp",
+  title: "Titel",
+  tagsManage: "Tags verwalten",
+  tagsHint: "Tags ordnen Aufgaben zu, z. B. Bruchrechnen. Umbenennen, zusammenf\xFChren oder l\xF6schen gilt f\xFCr alle eigenen Aufgaben (und \xDCbungs-Filter). Die Tags des Katalogs sind fest.",
+  noTags: "Noch keine Tags. Tags stehen im Feld \u201Etags\u201C einer Aufgabe, kommagetrennt.",
+  tagRename: "Umbenennen",
+  tagMerge: "Zusammenf\xFChren",
+  tagNewName: "Neuer Name",
+  tagMergeInto: "Zusammenf\xFChren mit Tag",
+  tagApply: "\xDCbernehmen",
+  preview: "Vorschau",
+  previewHint: "So sieht das Kind die Aufgabe auf der Kinderkarte. Nichts wird gespeichert.",
+  previewAnswer: "Antwort des Kindes",
+  previewClose: "Schlie\xDFen",
+  taskDetails: "Nur f\xFCr Eltern",
+  taskId: "Kennung",
+  moreFilters: "Weitere Filter und Ansicht",
+  tagInvalid: "Ein Tag besteht aus Buchstaben, Ziffern und _ . - (ohne Leerzeichen, h\xF6chstens 40 Zeichen).",
+  tagDeleteConfirm: "Tag \u201E%tag%\u201C von %count% Aufgaben entfernen?",
+  tagRenamed: "Tag \u201E%tag%\u201C hei\xDFt jetzt \u201E%target%\u201C.",
+  tagMerged: "Tag \u201E%tag%\u201C wurde mit \u201E%target%\u201C zusammengef\xFChrt.",
+  tagDeleted: "Tag \u201E%tag%\u201C wurde entfernt.",
+  imageAdd: "Bild hochladen",
+  imageRemove: "Bild entfernen",
+  imageTooLarge: "Das Bild ist gr\xF6\xDFer als 2 MB. Bitte ein kleineres Bild w\xE4hlen.",
+  generate: "Aufgaben mit KI generieren",
+  generateHint: "Eine KI-Aufgaben-Entit\xE4t von Home Assistant (z. B. Ollama) schreibt Vorschl\xE4ge. Jeder Vorschlag wird wie beim Import gepr\xFCft: genau eine eindeutige L\xF6sung. Erst \u201E\xDCbernehmen\u201C speichert.",
+  generateEntity: "KI-Entit\xE4t",
+  generateDefault: "Standard von Home Assistant",
+  generateNoEntity: "Keine KI-Aufgaben-Entit\xE4t gefunden. Richte unter Einstellungen \u2192 Ger\xE4te & Dienste eine ein, z. B. Ollama, und f\xFCge dort einen \u201EAI Task\u201C hinzu.",
+  generateCount: "Anzahl",
+  generateKinds: "Aufgabenarten",
+  generatePrompt: "Wunsch an die KI",
+  generatePromptPlaceholder: "z. B. Bayern, Bruchrechnung, Kapitel 4 im Buch",
+  generateRun: "Generieren",
+  generateBusy: "Die KI schreibt \u2026 Mit einem lokalen Modell kann das einige Minuten dauern.",
+  generatePreview: "%count% gepr\xFCfte Vorschl\xE4ge",
+  generateProblems: "%count% Vorschl\xE4ge wurden verworfen:",
+  generateAccept: "\xDCbernehmen",
+  generateAgain: "Neu generieren",
+  generateDiscard: "Verwerfen",
+  generateAccepted: "%count% Aufgaben \xFCbernommen.",
+  generateEmpty: "Die KI hat keine brauchbare Aufgabe geliefert. Versuche es erneut oder \xE4ndere den Wunsch.",
+  solution: "L\xF6sung",
+  kindCloze: "L\xFCckentext"
+};
+var TASK_TOOLS_EN = {
+  language: "Language",
+  allLanguages: "All languages",
+  noLanguage: "No language",
+  image: "Picture",
+  solutionHint: "Solution hint",
+  tip: "Tip",
+  title: "Title",
+  tagsManage: "Manage tags",
+  tagsHint: "Tags group tasks, for example fractions. Rename, merge or delete applies to all your own tasks (and exercise filters). The catalog's tags are fixed.",
+  noTags: 'No tags yet. Tags are the comma-separated "tags" field of a task.',
+  tagRename: "Rename",
+  tagMerge: "Merge",
+  tagNewName: "New name",
+  tagMergeInto: "Merge into tag",
+  tagApply: "Apply",
+  preview: "Preview",
+  previewHint: "This is how the child sees the task on the child card. Nothing is saved.",
+  previewAnswer: "The child's answer",
+  previewClose: "Close",
+  taskDetails: "For parents only",
+  taskId: "Id",
+  moreFilters: "More filters and view",
+  tagInvalid: "A tag has letters, digits and _ . - only (no spaces, at most 40 characters).",
+  tagDeleteConfirm: 'Remove the tag "%tag%" from %count% tasks?',
+  tagRenamed: 'The tag "%tag%" is now "%target%".',
+  tagMerged: 'The tag "%tag%" was merged into "%target%".',
+  tagDeleted: 'The tag "%tag%" was removed.',
+  imageAdd: "Upload picture",
+  imageRemove: "Remove picture",
+  imageTooLarge: "The picture is larger than 2 MB. Please choose a smaller one.",
+  generate: "Generate tasks with AI",
+  generateHint: "An AI Task entity of Home Assistant (for example Ollama) writes suggestions. Every suggestion is checked like an import: exactly one unambiguous solution. Only \u201CAccept\u201D saves.",
+  generateEntity: "AI entity",
+  generateDefault: "Home Assistant default",
+  generateNoEntity: "No AI Task entity found. Set one up under Settings \u2192 Devices & services, for example Ollama, and add an \u201CAI Task\u201D there.",
+  generateCount: "Number",
+  generateKinds: "Task kinds",
+  generatePrompt: "Wish for the AI",
+  generatePromptPlaceholder: "e.g. fractions, chapter 4 of the textbook",
+  generateRun: "Generate",
+  generateBusy: "The AI is writing \u2026 With a local model this can take a few minutes.",
+  generatePreview: "%count% checked suggestions",
+  generateProblems: "%count% suggestions were dropped:",
+  generateAccept: "Accept",
+  generateAgain: "Generate again",
+  generateDiscard: "Discard",
+  generateAccepted: "%count% tasks accepted.",
+  generateEmpty: "The AI did not deliver a usable task. Try again or change the wish.",
+  solution: "Solution",
+  kindCloze: "Gap text"
+};
+function snake7(field) {
+  return field.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+}
+var TASK_TOOL_STRING_NAMES = Object.keys(TASK_TOOLS_EN).reduce(
+  (names2, field) => __spreadProps(__spreadValues({}, names2), { [field]: snake7(field) }),
+  {}
+);
+
+// src/panel-i18n.ts
+var PANEL_CATEGORY = "selector";
+var PANEL_DOMAIN = "lerntausch";
+var PANEL_BLOCK = "panel";
+function panelKey(name) {
+  return `component.${PANEL_DOMAIN}.${PANEL_CATEGORY}.${PANEL_BLOCK}.options.${name}`;
+}
+var PANEL_STRING_NAMES = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, TASK_TOOL_STRING_NAMES), TASK_SET_STRING_NAMES), REWARD_STRING_NAMES), EXERCISE_STRING_NAMES), RESET_STRING_NAMES), ASSIGNMENT_STRING_NAMES), NOTE_STRING_NAMES), {
+  heading: "heading",
+  reload: "reload",
+  hint: "hint",
+  loading: "loading",
+  error: "error",
+  noRights: "no_rights",
+  timeout: "timeout",
+  empty: "empty",
+  children: "children",
+  tasks: "tasks",
+  rules: "rules",
+  rewards: "rewards",
+  choreopsLinks: "choreops_links",
+  choreopsRewards: "choreops_rewards",
+  parents: "parents",
+  repairIssues: "repair_issues",
+  name: "name",
+  account: "account",
+  noAccount: "no_account",
+  grade: "grade",
+  birthYear: "birth_year",
+  schoolType: "school_type",
+  question: "question",
+  kind: "kind",
+  privilege: "privilege",
+  ruleTasks: "rule_tasks",
+  attempts: "attempts",
+  expiry: "expiry",
+  lockout: "lockout",
+  approval: "approval",
+  noApproval: "no_approval",
+  entity: "entity",
+  action: "action",
+  value: "value",
+  revert: "revert",
+  child: "child",
+  choreopsUser: "choreops_user",
+  choreopsReward: "choreops_reward",
+  cost: "cost",
+  bonus: "bonus",
+  notify: "notify",
+  notifyEnabled: "notify_enabled",
+  ownView: "own_view",
+  on: "on",
+  off: "off",
+  none: "none",
+  noChildren: "no_children",
+  noTasks: "no_tasks",
+  noRules: "no_rules",
+  noRewards: "no_rewards",
+  noLinks: "no_links",
+  noChoreOpsRewards: "no_choreops_rewards",
+  noParents: "no_parents",
+  tabOverview: "tab_overview",
+  tabChoreops: "tab_choreops",
+  pages: "pages",
+  openSettings: "open_settings",
+  overviewHint: "overview_hint",
+  search: "search",
+  searchPlaceholder: "search_placeholder",
+  subject: "subject",
+  topics: "topics",
+  allSubjects: "all_subjects",
+  noSubject: "no_subject",
+  allGrades: "all_grades",
+  noGrade: "no_grade",
+  gradeN: "grade_n",
+  allKinds: "all_kinds",
+  allTopics: "all_topics",
+  groupBy: "group_by",
+  groupNone: "group_none",
+  usedBy: "used_by",
+  notUsed: "not_used",
+  range: "range",
+  filtered: "filtered",
+  noMatch: "no_match",
+  resetFilters: "reset_filters",
+  previous: "previous",
+  next: "next",
+  pageOf: "page_of",
+  perPage: "per_page",
+  more: "more",
+  kindMath: "kind_math",
+  kindMc: "kind_mc",
+  kindVocab: "kind_vocab",
+  exchange: "exchange",
+  exchangeHint: "exchange_hint",
+  exportJson: "export_json",
+  exportCsv: "export_csv",
+  exportDone: "export_done",
+  exchangeSkipped: "exchange_skipped",
+  importDocument: "import_document",
+  importFile: "import_file",
+  importCheck: "import_check",
+  importRun: "import_run",
+  exchangeChecked: "exchange_checked",
+  exchangeImported: "exchange_imported"
+});
+async function loadPanelTranslations(hass) {
+  const overrides = {};
+  const load = hass.loadBackendTranslation;
+  if (!load) return { overrides };
+  let localize;
+  try {
+    localize = await load(PANEL_CATEGORY, PANEL_DOMAIN);
+  } catch (e6) {
+    return { overrides };
+  }
+  for (const [field, name] of Object.entries(PANEL_STRING_NAMES)) {
+    const value = localize(panelKey(name));
+    if (value) overrides[field] = value;
+  }
+  const labels = (block, key) => {
+    try {
+      return localize(`component.${PANEL_DOMAIN}.${PANEL_CATEGORY}.${block}.options.${key}`) || "";
+    } catch (e6) {
+      return "";
+    }
+  };
+  return { overrides, labels };
+}
+var PanelStringsLoader = class {
+  /** The names of Fächer and topics, once the translations have arrived. */
+  get labels() {
+    return this._labels;
+  }
+  /** The strings of Home Assistant, once they have arrived. */
+  get overrides() {
+    return this._overrides;
+  }
+  /**
+   * Load the strings of a language and report whether they have arrived.
+   *
+   * The panel renders again when they have: the strings are part of the
+   * markup, so the panel has to show them as soon as they are there.
+   */
+  async load(hass, language2) {
+    if (this._language === language2) return false;
+    this._language = language2;
+    const { overrides, labels } = await loadPanelTranslations(hass);
+    if (this._language !== language2) return false;
+    this._overrides = overrides;
+    this._labels = labels;
+    return true;
+  }
+};
 
 // src/panel-strings.ts
 var DE2 = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, TASK_TOOLS_DE), TASK_SETS_DE), REWARDS_DE), NOTES_DE), EXERCISES_DE), RESET_DE), ASSIGNMENTS_DE), {
@@ -7223,29 +7765,29 @@ function panelStringsFor(language2, overrides) {
   return strings;
 }
 
-// src/panel-nav.ts
-function isUnauthorized(error) {
-  if (!error || typeof error !== "object") return false;
-  const record = error;
-  const code = typeof record.code === "string" ? record.code.toLowerCase() : "";
-  if (code === "unauthorized") return true;
-  const message = typeof record.message === "string" ? record.message.toLowerCase() : "";
-  return message.includes("unauthorized");
+// src/panel-dom.ts
+function labelCells(root) {
+  root.querySelectorAll("table").forEach((table) => {
+    const names2 = Array.from(table.querySelectorAll("thead th")).map(
+      (head) => {
+        var _a6, _b2;
+        return ((_b2 = (_a6 = head.dataset.label) != null ? _a6 : head.textContent) != null ? _b2 : "").replace(/\s+/g, " ").trim();
+      }
+    );
+    table.querySelectorAll("tbody tr").forEach((row2) => {
+      const cells = Array.from(row2.children);
+      if (cells.some((cell) => cell.hasAttribute("colspan"))) return;
+      cells.forEach((cell, index) => {
+        if (names2[index]) cell.setAttribute("data-label", names2[index]);
+      });
+    });
+  });
 }
-function readTab() {
-  const hash = typeof location === "undefined" ? "" : location.hash.replace(/^#/, "");
-  if (hash === "rules" || hash === "choreops") return "rewards";
-  return isPanelTab(hash) && hash !== "reset" ? hash : "overview";
-}
-function writeTab(tab) {
-  if (tab === "reset") return;
-  if (typeof history === "undefined" || typeof location === "undefined") return;
-  history.replaceState(history.state, "", `${location.pathname}${location.search}#${tab}`);
-}
-function navigate(path) {
-  if (typeof history === "undefined" || typeof window === "undefined") return;
-  history.pushState(null, "", path);
-  window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+function revealTab(root) {
+  const bar = root.querySelector(".tabs");
+  const tab = bar == null ? void 0 : bar.querySelector('[aria-selected="true"]');
+  if (!bar || !tab) return;
+  bar.scrollLeft = tab.offsetLeft - bar.offsetLeft - (bar.clientWidth - tab.offsetWidth) / 2;
 }
 
 // src/panel.ts
@@ -7283,6 +7825,8 @@ var LernTauschPanel = class extends i4 {
     this._tab = readTab();
     /** The search and filters of the task page. */
     this._taskQuery = defaultTaskQuery();
+    /** The folded blocks (``data-fold``) the parent opened. */
+    this._open = /* @__PURE__ */ new Set();
     /** The task exchange (AP81): an import that wrote reads the configuration again. */
     this._exchange = new TaskExchange(
       () => this._renderExchange(),
@@ -7295,6 +7839,11 @@ var LernTauschPanel = class extends i4 {
         const view = this._view();
         return renderGenerate(this._generator.state, view.strings, (_a6 = view.aiEntities) != null ? _a6 : [], view.language, view.labels);
       }),
+      () => void this._load(true)
+    );
+    /** The tag management: rename, merge, delete; a write reads again. */
+    this._tags = new TagManager(
+      () => this._renderBlock(".task-tags", () => renderTags(this._tags.state, this._resolution.tasks, this._view().strings)),
       () => void this._load(true)
     );
     /** The task management: selection, deleting, task sets; a write reads again. */
@@ -7327,6 +7876,20 @@ var LernTauschPanel = class extends i4 {
     root.addEventListener("click", (event) => this._onClick(event));
     root.addEventListener("input", (event) => this._onInput(event));
     root.addEventListener("change", (event) => this._onInput(event));
+    root.addEventListener("keydown", (event) => this._onKeyDown(event));
+    root.addEventListener("toggle", (event) => {
+      var _a6;
+      const fold2 = event.target;
+      const name = (_a6 = fold2.dataset) == null ? void 0 : _a6.fold;
+      if (!name) return;
+      if (fold2.open) this._open.add(name);
+      else this._open.delete(name);
+    }, true);
+  }
+  /** The names of the columns and the tab in view: both need the finished DOM. */
+  updated() {
+    labelCells(this.renderRoot);
+    revealTab(this.renderRoot);
   }
   /**
    * The panel was attached (again).
@@ -7464,7 +8027,10 @@ var LernTauschPanel = class extends i4 {
     return {
       strings: panelStringsFor(this._language(), this._strings.overrides),
       resolution: this._resolution,
-      loading: this._pending || this._waiting,
+      // A page that is on screen stays there while it is read again.
+      loading: (this._pending || this._waiting) && !this._loaded,
+      refreshing: this._pending && this._loaded,
+      open: this._open,
       error: this._error,
       noRights: this._noRights,
       language: this._language(),
@@ -7472,10 +8038,12 @@ var LernTauschPanel = class extends i4 {
       taskQuery: this._taskQuery,
       labels: this._strings.labels,
       exchange: this._exchange.state,
+      tags: this._tags.state,
       generate: this._generator.state,
       aiEntities: aiTaskEntities(this._hass),
       imageError: this._imageError,
       manage: this._manager.state,
+      preview: this._previewTask,
       rewards: this._rewards.state,
       exercises: this._exercises.state,
       assignments: this._assignments.state,
@@ -7532,6 +8100,17 @@ var LernTauschPanel = class extends i4 {
         return;
       }
       container.innerHTML = renderTaskResults(this._view());
+      labelCells(container);
+    });
+  }
+  /** Open or close the preview of a task; the focus stays on the button of its row. */
+  _showPreview(taskId, focus) {
+    this._previewTask = taskId;
+    this._renderResults();
+    void this.updateComplete.then(() => {
+      var _a6;
+      const buttons = this.renderRoot.querySelectorAll('[data-action="task-preview"]');
+      (_a6 = Array.from(buttons).find((one) => one.dataset.task === focus)) == null ? void 0 : _a6.focus({ preventScroll: true });
     });
   }
   /** Render the exchange block only, so the pasted text keeps its caret. */
@@ -7545,6 +8124,7 @@ var LernTauschPanel = class extends i4 {
       const container = (_a6 = this.shadowRoot) == null ? void 0 : _a6.querySelector(selector);
       if (container) {
         container.innerHTML = markup();
+        labelCells(container);
         return;
       }
       this._render();
@@ -7585,13 +8165,23 @@ var LernTauschPanel = class extends i4 {
       const target3 = this._manager.target(this._resolution);
       void this._generator.accept(this._hass, this._entryId(), this._view().strings, target3);
     } else if (action === "gen-discard") this._generator.discard();
-    else if ((action == null ? void 0 : action.startsWith("m-")) && element) this._manager.action(action, element, this._manageContext());
+    else if ((action == null ? void 0 : action.startsWith("t-")) && element) {
+      this._tags.action(action, element, this._hass, this._entryId(), this._view().strings);
+    } else if ((action == null ? void 0 : action.startsWith("m-")) && element) this._manager.action(action, element, this._manageContext());
     else if ((action == null ? void 0 : action.startsWith("r-")) && element) this._rewards.action(action, element, this._rewardContext());
     else if ((action == null ? void 0 : action.startsWith("x-")) && element) this._exercises.action(action, element, this._rewardContext());
     else if (action == null ? void 0 : action.startsWith("v-")) this._reset.action(action, __spreadProps(__spreadValues({}, this._rewardContext()), { language: this._language() }));
     else if ((action == null ? void 0 : action.startsWith("z-")) && element) this._assignments.action(action, element, this._assignmentContext());
     else if (action === "filter-child") {
       this._taskQuery = __spreadProps(__spreadValues({}, this._taskQuery), { child: (_a6 = element == null ? void 0 : element.dataset.child) != null ? _a6 : "", page: 1 });
+      this._render();
+    } else if (action === "task-preview") {
+      const id = element == null ? void 0 : element.dataset.task;
+      this._showPreview(id && id !== this._previewTask ? id : void 0, id);
+    } else if (action === "task-preview-close") {
+      this._showPreview(void 0, this._previewTask);
+    } else if (action === "filter-orphans") {
+      this._taskQuery = __spreadProps(__spreadValues({}, defaultTaskQuery()), { group: this._taskQuery.group, set: NONE });
       this._render();
     } else if (action === "image-remove") void this._setImage((_b2 = element == null ? void 0 : element.dataset.task) != null ? _b2 : "", null);
     else if (action === "tab" && isPanelTab(element == null ? void 0 : element.dataset.tab)) this._showTab(element.dataset.tab);
@@ -7606,6 +8196,30 @@ var LernTauschPanel = class extends i4 {
       navigate(SETTINGS_PATH);
     }
   }
+  /** The arrow keys walk the tab bar, as a tab list is expected to. */
+  _onKeyDown(event) {
+    const key = event.key;
+    if (key !== "ArrowLeft" && key !== "ArrowRight" && key !== "Home" && key !== "End") return;
+    const target2 = event.target;
+    const tab = target2 == null ? void 0 : target2.closest('[role="tab"]');
+    if (!tab) return;
+    const tabs = Array.from(this.renderRoot.querySelectorAll('[role="tab"]'));
+    const index = tabs.indexOf(tab);
+    if (index < 0) return;
+    event.preventDefault();
+    let next = index;
+    if (key === "ArrowLeft") next = (index - 1 + tabs.length) % tabs.length;
+    else if (key === "ArrowRight") next = (index + 1) % tabs.length;
+    else if (key === "Home") next = 0;
+    else next = tabs.length - 1;
+    const name = tabs[next].dataset.tab;
+    if (!isPanelTab(name) || name === "reset") return;
+    this._showTab(name);
+    void this.updateComplete.then(() => {
+      var _a6;
+      (_a6 = this.renderRoot.querySelector(`[role="tab"][data-tab="${name}"]`)) == null ? void 0 : _a6.focus();
+    });
+  }
   /** Show one page and remember it in the URL's hash. */
   _showTab(tab) {
     if (tab !== "reset") this._reset.leave();
@@ -7615,24 +8229,28 @@ var LernTauschPanel = class extends i4 {
   }
   /** A filter of the task page changed. */
   _onInput(event) {
-    var _a6, _b2, _c, _d, _e, _f, _g, _h;
+    var _a6, _b2, _c, _d, _e, _f, _g, _h, _i, _j;
     const target2 = event.target;
     const exchange = (_a6 = target2 == null ? void 0 : target2.dataset) == null ? void 0 : _a6.exchange;
     if (target2 && exchange) {
       this._onExchangeInput(exchange, target2, event.type);
       return;
     }
-    const gen = (_b2 = target2 == null ? void 0 : target2.dataset) == null ? void 0 : _b2.gen;
+    if (target2 && ((_b2 = target2.dataset) == null ? void 0 : _b2.tags) === "target") {
+      if (event.type === "input") this._tags.setTarget(String((_c = target2.value) != null ? _c : ""));
+      return;
+    }
+    const gen = (_d = target2 == null ? void 0 : target2.dataset) == null ? void 0 : _d.gen;
     if (target2 && gen) {
       this._generator.set(gen, target2);
       return;
     }
-    const manage = (_c = target2 == null ? void 0 : target2.dataset) == null ? void 0 : _c.manage;
+    const manage = (_e = target2 == null ? void 0 : target2.dataset) == null ? void 0 : _e.manage;
     if (target2 && manage) {
       this._manager.input(manage, target2, this._manageContext(), event.type);
       return;
     }
-    const { reward, exercise, assignment, reset } = (_d = target2 == null ? void 0 : target2.dataset) != null ? _d : {};
+    const { reward, exercise, assignment, reset } = (_f = target2 == null ? void 0 : target2.dataset) != null ? _f : {};
     if (target2 && (reward || exercise || assignment || reset)) {
       const typing = target2.tagName === "INPUT" && target2.type === "text";
       if (event.type !== (typing ? "input" : "change")) return;
@@ -7642,15 +8260,15 @@ var LernTauschPanel = class extends i4 {
       else if (reward) this._rewards.input(reward, target2, this._rewardContext());
       return;
     }
-    const image = (_e = target2 == null ? void 0 : target2.dataset) == null ? void 0 : _e.image;
+    const image = (_g = target2 == null ? void 0 : target2.dataset) == null ? void 0 : _g.image;
     if (target2 && image) {
-      const file = (_f = target2.files) == null ? void 0 : _f[0];
+      const file = (_h = target2.files) == null ? void 0 : _h[0];
       if (event.type === "change" && file) void this._setImage(image, file);
       return;
     }
-    const filter = (_g = target2 == null ? void 0 : target2.dataset) == null ? void 0 : _g.filter;
+    const filter = (_i = target2 == null ? void 0 : target2.dataset) == null ? void 0 : _i.filter;
     if (!target2 || !filter) return;
-    const value = String((_h = target2.value) != null ? _h : "");
+    const value = String((_j = target2.value) != null ? _j : "");
     const query = __spreadProps(__spreadValues({}, this._taskQuery), { page: 1 });
     if (filter === "search") {
       if (event.type !== "input" || value === query.search) return;
@@ -7673,7 +8291,7 @@ var LernTauschPanel = class extends i4 {
       this._exchange.setText(String((_a6 = target2.value) != null ? _a6 : ""));
     } else if (field === "file" && type === "change") {
       const file = (_b2 = target2.files) == null ? void 0 : _b2[0];
-      if (file) void file.text().then((text6) => this._exchange.setText(text6, true));
+      if (file) readExchangeFile(file, this._exchange);
     }
   }
 };

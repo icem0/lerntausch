@@ -31,12 +31,12 @@ exception split out to ``flow_tasks.py`` (kind-specific payload shape).
 
 from __future__ import annotations
 
+from datetime import date
 from typing import TYPE_CHECKING, Any
 
 import probatio
 
 from .const import NOTIFY_SERVICE_KEY
-from .flow_notify import NO_TARGET
 from .flow_selectors import text_selector
 from .flow_tasks import (
     task_data_from_form,
@@ -47,6 +47,8 @@ from .logic import (
     BIRTH_YEAR_KEY,
     EXPIRY_MINUTES_KEY,
     FILTER_KEYS,
+    GRADE_KEY,
+    GRADE_SCHOOL_YEAR_KEY,
     HA_USER_ID_KEY,
     LOCKOUT_MINUTES_KEY,
     MAX_ATTEMPTS_KEY,
@@ -54,14 +56,20 @@ from .logic import (
     REQUIRE_APPROVAL_KEY,
     SCHOOL_TYPE_KEY,
     TASK_IDS_KEY,
+    class_after_school_year_change,
+    class_for_birth_year,
+    school_year_start,
 )
+from .notify.flow import NO_TARGET
+from .notify.targets import usable_notify_service
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
 __all__ = [
     "ENTRY_SCHEMA",
-    "child_birth_year",
+    "child_class",
+    "child_class_value",
     "child_data_from_form",
     "child_form_values",
     "rule_data_from_form",
@@ -81,38 +89,35 @@ ENTRY_SCHEMA = probatio.Schema(
 )
 
 
-def child_birth_year(user_input: Mapping[str, Any]) -> int:
+def child_class(user_input: Mapping[str, Any]) -> int | None:
     """
-    Return the birth year the child form names, or refuse a missing one.
+    Return the class the child form names, ``None`` when it derives one.
 
-    The class of a child follows from the birth year (``logic/school.py``), so
-    a child without one has no class at all. The field is **optional** in the
-    schema (a required field with an empty default blocks the submit in the
-    frontend), so the flow asks for the number here and reports the refusal as
-    a form error.
+    Since v0.27.0 the class is a field of the form: the parent says which class
+    the child is in now, and the integration counts it up every 1 September. An
+    empty class field means "derive it from the birth year", which is how an
+    entry configured before v0.27.0 reads; a form that names neither is up to
+    the flow -- only the **add** step refuses it, a reconfigure keeps the class
+    the subentry already has.
     """
-    year = optional_int(user_input.get(BIRTH_YEAR_KEY), BIRTH_YEAR_KEY)
-    if year is None:
-        # The label is the field the rejection is about -- it is what maps the
-        # rejection to a stable translation key (``flow_errors.py``).
-        msg = "birth_year: a birth year is required -- the class is derived from it"
-        raise ValueError(msg)
-    return year
+    return optional_int(user_input.get(GRADE_KEY), GRADE_KEY)
 
 
 def child_data_from_form(user_input: Mapping[str, Any]) -> dict[str, object]:
     """
     Convert one submitted child form (or subentry mapping) to logic data.
 
-    The form carries the **person's** data: the account, the birth
-    year and the school type. The class, the privileges and the PIN are not
-    fields of the form any more.
+    The form carries the **person's** data: the account, the **class**, the
+    birth year and the school type. The privileges and the PIN are no fields
+    of the form.
 
-    The birth year is **required** here: the class follows from it, so a form
-    without one names no class. The field is optional in the schema (a
-    required field with an empty default blocks the submit in the frontend),
-    which is why the flow asks for the number and reports the refusal as a
-    form error.
+    The **class** is what the parent typed, and it is anchored to the school
+    year that runs today: the class the form names is the class of the child
+    *now*, and :func:`custom_components.lerntausch.logic.school.class_after_school_year_change`
+    counts it up from that anchor every 1 September. A form that names **no**
+    class says nothing about it -- the field stays out of the data, which is
+    both the birth-year rule of an entry configured before v0.27.0 and what
+    keeps the class of a reconfigured subentry.
 
     The **notify target** of the child (AP35/F8) is a runtime key of the
     subentry: the logic layer knows the person's data only and refuses every
@@ -125,7 +130,18 @@ def child_data_from_form(user_input: Mapping[str, Any]) -> dict[str, object]:
     **lists**, never to one typed comma-separated string.
     """
     data: dict[str, object] = dict(user_input)
-    data[BIRTH_YEAR_KEY] = child_birth_year(user_input)
+    grade = child_class(user_input)
+    if grade is None:
+        # The form says nothing about the class: both keys stay out, so a
+        # reconfigure keeps what the subentry has and an add falls back to the
+        # birth year.
+        data.pop(GRADE_KEY, None)
+        data.pop(GRADE_SCHOOL_YEAR_KEY, None)
+    else:
+        data[GRADE_KEY] = grade
+        data[GRADE_SCHOOL_YEAR_KEY] = school_year_start(date.today())
+    if BIRTH_YEAR_KEY in data:
+        data[BIRTH_YEAR_KEY] = optional_int(data[BIRTH_YEAR_KEY], BIRTH_YEAR_KEY)
     if HA_USER_ID_KEY in data:
         data[HA_USER_ID_KEY] = optional_text(data[HA_USER_ID_KEY])
     if SCHOOL_TYPE_KEY in data:
@@ -151,7 +167,7 @@ def split_notify_target(data: Mapping[str, Any]) -> tuple[dict[str, Any], str | 
     other key, so the flow takes it out before it validates the data and stores
     it beside it.
 
-    The sentinel of the dropdown (``flow_notify.NO_TARGET``) means *no target*:
+    The sentinel of the dropdown (``notify.flow.NO_TARGET``) means *no target*:
     it becomes the empty string, and a child without a target gets no note
     (the safe default).
     """
@@ -162,14 +178,45 @@ def split_notify_target(data: Mapping[str, Any]) -> tuple[dict[str, Any], str | 
     return rest, target
 
 
+def child_class_value(data: Mapping[str, Any]) -> int | None:
+    """
+    Return the class one stored child is in now, ``None`` when nothing names one.
+
+    This is what the class field of a reconfigure form suggests: the stored
+    class counted up since its anchor school year, or the class the birth year
+    gives. A birth year that names no class at all has no suggestion -- and
+    naming none must not raise out of a flow that only shows a form.
+    """
+    grade = optional_int(data.get(GRADE_KEY), GRADE_KEY)
+    if grade is not None:
+        return class_after_school_year_change(
+            grade,
+            optional_int(data.get(GRADE_SCHOOL_YEAR_KEY), GRADE_SCHOOL_YEAR_KEY),
+            date.today(),
+        )
+    birth_year = optional_int(data.get(BIRTH_YEAR_KEY), BIRTH_YEAR_KEY)
+    if birth_year is None:
+        return None
+    try:
+        return class_for_birth_year(birth_year, date.today())
+    except ValueError:
+        return None
+
+
 def child_form_values(data: Mapping[str, Any]) -> dict[str, object]:
     """Return the form values that suggest one stored child subentry."""
-    birth_year = data.get(BIRTH_YEAR_KEY)
     values: dict[str, object] = {
         HA_USER_ID_KEY: str(data.get(HA_USER_ID_KEY) or ""),
         SCHOOL_TYPE_KEY: str(data.get(SCHOOL_TYPE_KEY) or ""),
-        NOTIFY_SERVICE_KEY: str(data.get(NOTIFY_SERVICE_KEY) or "") or NO_TARGET,
+        NOTIFY_SERVICE_KEY: usable_notify_service(data.get(NOTIFY_SERVICE_KEY)) or NO_TARGET,
     }
+    # The class is suggested as the one the child is in **now**: the stored
+    # class counted up since its anchor, or the one the birth year gives.
+    # Suggesting the stored base instead would move a child back to school the
+    # moment the form is re-saved in a later school year.
+    if suggested := child_class_value(data):
+        values[GRADE_KEY] = suggested
+    birth_year = data.get(BIRTH_YEAR_KEY)
     # The birth year is a **number** field, so the suggestion is a number --
     # and a child without one suggests nothing at all.
     if birth_year is not None:

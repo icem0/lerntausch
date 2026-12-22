@@ -169,40 +169,38 @@ describe("the card of the parent (AP91)", () => {
     expect((decisions[0] as { challenge_id?: string }).challenge_id).toBe("c1");
   });
 
+  it("asks once before approving every waiting answer", async () => {
+    const { card, sent } = await render(parentDocument());
+    const buttons = card.shadowRoot?.querySelectorAll<HTMLButtonElement>("button") || [];
+    const start = Array.from(buttons).find((one) => one.textContent?.includes("Alle freigeben"));
+    expect(start).toBeTruthy();
+    start?.click();
+    await card.updateComplete;
+    expect(sent.filter((message) => (message as { type?: string })?.type === "lerntausch/approve_answer")).toHaveLength(0);
+    const markup = text(card.shadowRoot?.innerHTML || "");
+    expect(markup).toContain("Alle 1 offenen Antworten freigeben?");
+    const confirm = Array.from(
+      card.shadowRoot?.querySelectorAll<HTMLButtonElement>('[role="alertdialog"] button') || [],
+    ).find((one) => one.textContent?.includes("Alle freigeben"));
+    confirm?.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await card.updateComplete;
+    expect(sent.filter((message) => (message as { type?: string })?.type === "lerntausch/approve_answer")).toHaveLength(1);
+  });
+
+  it("gives the week bars a readable summary", async () => {
+    const { markup } = await render(parentDocument());
+    expect(markup).toContain('role="img" aria-label="Diese Woche: 1 / 0 / 2 / 1 / 3 / 0 / 2"');
+  });
+
   it("says that it is for parents when the account is no parent", async () => {
     const { markup } = await render(parentDocument({ role: "child" }));
     expect(markup).toContain("Diese Karte ist für Elternkonten.");
   });
 
-  it("shows the refusal of the offer in words", async () => {
-    const card = document.createElement("lerntausch-parent-card") as LernTauschParentCard;
-    document.body.appendChild(card);
-    card.setConfig({});
-    const { hass } = hassWithRefusedOffer(
-      parentDocument({ children: [{ child_id: "ada", name: "Ada", phase: "idle" }] }),
-      "offer_challenge: child 'ada' produced no new challenge",
-    );
-    card.hass = hass;
-    await card.updateComplete;
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    await card.updateComplete;
-    const buttons = card.shadowRoot?.querySelectorAll<HTMLButtonElement>("button") || [];
-    const offer = Array.from(buttons).find((one) => one.textContent?.includes("Nächste Aufgabe starten"));
-    expect(offer).toBeTruthy();
-    offer?.click();
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    await card.updateComplete;
-    const markup = text(card.shadowRoot?.innerHTML || "");
-    expect(markup).toContain("offer_challenge: child 'ada' produced no new challenge");
-    expect(markup).not.toContain("[object Object]");
-  });
-
-  it("keeps the start button off while a task is open", async () => {
-    const { card } = await render(parentDocument());
-    const buttons = card.shadowRoot?.querySelectorAll<HTMLButtonElement>("button") || [];
-    const offer = Array.from(buttons).find((one) =>
-      one.textContent?.includes("Nächste Aufgabe starten"),
-    );
-    expect(offer?.disabled).toBe(true);
+  it("links to the exercises instead of offering single tasks", async () => {
+    const { markup } = await render(parentDocument());
+    expect(markup).toContain("Übungen verwalten");
+    expect(markup).not.toContain("Nächste Aufgabe starten");
   });
 });

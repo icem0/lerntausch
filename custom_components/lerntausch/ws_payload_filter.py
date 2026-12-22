@@ -140,14 +140,14 @@ ANSWER_FIELDS: tuple[str, ...] = (
     "word",
 )
 
-# Commands a child may invoke. Everything else (offer, grade, reset) needs the
-# parent (privilege-holder) role.
+# Commands a child may invoke; everything else needs the parent role.
 CHILD_COMMANDS: frozenset[str] = frozenset(
     {
         "lerntausch/subscribe_state",
         "lerntausch/get_state",
         "lerntausch/get_dashboard",
         "lerntausch/submit_answer",
+        "lerntausch/get_tip",
     }
 )
 
@@ -240,10 +240,12 @@ def child_open_challenge(challenge: Challenge) -> dict[str, Any]:
     options = payload.get("options")
     if isinstance(options, (list, tuple)):
         view["options"] = [str(option) for option in options]
-    image = payload.get("image")
-    if isinstance(image, str) and image:
-        view["image"] = image
-    return view
+    for key in ("image", "solution_hint"):
+        value = payload.get(key)
+        if isinstance(value, str) and value:
+            view[key] = value
+    view["has_tip"] = bool(payload.get("tip")) or None
+    return {key: value for key, value in view.items() if value is not None}
 
 
 def sanitize_task_payload(task: Task) -> dict[str, Any]:

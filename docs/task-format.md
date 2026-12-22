@@ -63,11 +63,15 @@ yields **one task per gap**.
 |-------|------|----------|-------------|
 | `id` | string | no | **Optional.** Lowercase letters, digits and `-._:`; starts with a letter or digit; 1-80 characters; unique in the document. See [Ids](#ids). |
 | `type` | string | **yes** | `number`, `choice`, `text` or `cloze`. |
+| `title` | string | no | A short name for the task in the panel's lists, at most 100 characters. Never shown to the child, so it may say what the task is about. |
 | `grade` | integer | no | School grade (Jahrgangsstufe), 1-12. |
-| `tags` | array of strings | no | At most 10; each 1-40 characters of letters, digits, `_`, `.`, `-` (no spaces). |
+| `school_type` | string | no | The school type the task is written for: `grundschule`, `mittelschule`, `realschule` or `gymnasium`. |
+| `tags` | array of strings or comma-separated string | no | At most 10; each 1-40 characters of letters, digits, `_`, `.`, `-` (no spaces). Either a list (`["Bruchrechnen", "einheiten_umstellen"]`) or one text (`"Bruchrechnen, einheiten_umstellen"`); a text is stored as a list. Tags can be renamed, merged and deleted in the panel (see [Tag management](#tag-management)). |
 | `subject` | string | no | Subject key: lowercase, starts with a letter, letters/digits/`_`/`-`, at most 40 characters. Examples: `math`, `german`, `english`, `geography`. |
 | `lang` | string | no | Language of the task as an ISO 639 code of 2-3 lowercase letters: `en`, `de`, `tr`. |
 | `image` | string | no | Picture shown with the question (see [Images](#images)). |
+| `solution_hint` | string | no | How the result is to be entered, at most 80 characters, e.g. `12,4 g` or `34,34 km`. Shown with the question so the answer can be verified. Must not contain the solution (see [Solution hint and tip](#solution-hint-and-tip)). |
+| `tip` | string | no | A small nudge toward the solution, at most 200 characters. Shown only when the child presses "Give me a tip" (see [Solution hint and tip](#solution-hint-and-tip)). |
 
 ### Ids
 
@@ -172,6 +176,23 @@ under `/config/www/lerntausch/` and keeps only the path. The path may not
 contain `..`. Because the path reaches the child, it may not spell out the
 answer (`/local/paris.png` for "capital of France?" is refused).
 
+### Solution hint and tip
+
+Both are optional texts that belong to the whole note (for `cloze`, to every gap).
+
+- `solution_hint` tells the child **how to enter the result**: unit, number of
+  decimals, spelling. Examples: `12,4 g`, `34,34 km`, `one word, lowercase`. It is
+  shown together with the question.
+- `tip` is a small nudge toward the solution. The child's card shows a button
+  "Give me a tip" only for tasks that have one; the tip is not sent to the card
+  until the child asks for it.
+
+Neither field may contain the solution: for `number` notes every number in the
+text is compared by value with the answer (`12,40` equals `12.4`), for the other
+types the answers are matched word by word like in the question. A hint such as
+`12,4 g` is therefore fine for the answer `56` but refused for the answer `12.4`.
+The newline and repeated spaces of both texts are folded into single spaces.
+
 ## Validation rules
 
 | Rule | Why |
@@ -179,6 +200,7 @@ answer (`/local/paris.png` for "capital of France?" is refused).
 | The answer may not appear **in the question** (also not in a cloze hint) | Otherwise it is no task. |
 | The answer may not appear **in the task id** (`capital-paris`), matched word by word | The id reaches the child's card. |
 | The answer may not appear in the **image path** | Same reason. |
+| The answer may not appear in the **solution hint** or the **tip** | Both reach the child. |
 | Several correct options are refused | The card offers one choice. |
 | Options that differ only in spelling are refused | The choice would be ambiguous. |
 | Unknown keys, unknown `format`, unknown `version` are refused | Never guess. |
@@ -196,7 +218,7 @@ the task document has 1 problem(s):
 
 The file [`beispiele/tasks-complete.json`](beispiele/tasks-complete.json) is
 tested together with the code. It uses all four note types and all optional
-fields:
+fields (`title`, `school_type`, tags as a list and as comma-separated text, ...):
 
 ```json
 {
@@ -240,11 +262,11 @@ The same notes can be written as a table with Anki-style file headers; see
 ```
 #separator:Semicolon
 #deck:Example grade 5
-id;type;question;answer;options;grade;tags;subject;lang;image
-math-7x8;number;7 · 8 = ?;56;;3;multiplication;math;en;
-geo-capital-fr;choice;What is the capital of France?;Paris;Lyon|Paris|Marseille;4;capitals europe;geography;en;
-english-animals-1;text;English word for 'Hund'?;dog;;5;;english;en;
-geo-cities-de;cloze;{{c1::Berlin}} is the capital of {{c2::Germany}}.;;;;capitals;geography;en;
+id;type;question;answer;options;title;grade;school_type;tags;subject;lang;image;solution_hint;tip
+math-7x8;number;7 · 8 = ?;56;;Times table;3;grundschule;multiplication;math;en;;;
+geo-capital-fr;choice;What is the capital of France?;Paris;Lyon|Paris|Marseille;;4;;capitals, europe;geography;en;;;
+english-animals-1;text;English word for 'Hund'?;dog;;;5;;;english;en;;;
+geo-cities-de;cloze;{{c1::Berlin}} is the capital of {{c2::Germany}}.;;;;;;capitals;geography;en;;;
 ```
 
 | Column | Required | Meaning |
@@ -253,8 +275,8 @@ geo-cities-de;cloze;{{c1::Berlin}} is the capital of {{c2::Germany}}.;;;;capital
 | `id` | no | As in JSON. The column can be left out, or a cell left empty (see [Ids](#ids)). |
 | `answer` | per type | `number`: the number (decimal comma or point). `choice`: the text of the correct option. `text`: the spellings separated by `\|`. `cloze`: empty. |
 | `options` | `choice` | Options separated by `\|`. |
-| `grade`, `subject`, `lang`, `image` | no | As in JSON. |
-| `tags` | no | Separated by **spaces**, as in Anki. |
+| `title`, `grade`, `school_type`, `subject`, `lang`, `image`, `solution_hint`, `tip` | no | As in JSON. |
+| `tags` | no | Separated by **commas** (`Bruchrechnen, einheiten_umstellen`); spaces work too, as in Anki. Exports use commas. |
 
 Headers (all optional): `#separator:` (`Semicolon`, `Comma`, `Tab` or the
 character; guessed from the first row if absent), `#deck:` and `#columns:`
@@ -296,6 +318,23 @@ same id.
 "Exchange tasks": download all tasks as JSON or CSV, paste a document or pick a
 file, **Check** (writes nothing) and **Import**. It uses the WebSocket commands
 `lerntausch/export_tasks` and `lerntausch/import_tasks` ([ws_api.md](ws_api.md)).
+
+### Tag management
+
+The block "Manage tags" on the **Tasks** page lists every tag your own tasks
+carry with the number of tasks, and offers three actions per tag:
+
+- **Rename** -- the tag gets a new name in every task. If the new name exists
+  already, both tags become one.
+- **Merge** -- the tag is merged into another tag; a task that carries both
+  keeps the target once.
+- **Delete** -- the tag is removed from every task after one confirmation. A tag
+  that an exercise filters by is **not** deleted (the filter would match every
+  task); change the exercise first. Rename and merge update the exercise
+  filters as well.
+
+The tags the built-in catalog gives its own tasks are fixed and not listed. The
+action is the WebSocket command `lerntausch/manage_tags` ([ws_api.md](ws_api.md)).
 
 ## Differences from Anki
 

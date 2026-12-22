@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `0.23.1`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `1.2.1`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,10 +22,185 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
-- v0.23.1: **Task ids are optional on import.** A note without `id` takes the id of the
+- v1.2.1: **Task ids are optional on import.** A note without `id` takes the id of the
   existing task with the same kind, question and subject, else gets a new id derived
   from its content (`logic/task_exchange_ids.py`); the CSV `id` column is optional.
   Documented in `docs/task-format.md`.
+- v1.2.0: **Panel auf dem Handy und neue Aufgabenseite.** Reiter schrumpfen
+  nicht mehr ineinander, Tabellen werden unter 720 px zu Karten
+  (`panel-style-mobile.ts`, `panel-dom.ts`), die Aufgabenliste hat vier statt
+  neun Spalten, und die Vorschau öffnet sich unter der Zeile mit den
+  Antwortmöglichkeiten (`options` in `lerntausch/get_config`).
+- v1.1.3: **Der allgemeine Dienst `notify.notify` wird nie mehr benutzt.**
+  Home Assistant registriert mit der Mobile-App einen allgemeinen Dienst
+  `notify.notify`; Home Assistant schickt ihn ohne Ziel an alle angemeldeten
+  Push-Geräte. LernTausch bot diesen Dienst im Formular an und hat ein so
+  gespeichertes Ziel weitergereicht. Jetzt ist `notify` überall gesperrt:
+  nicht im Auswahlfeld, nicht als gespeichertes Ziel, nicht in den
+  Zielprüfungen und nicht in der Zustellung für Kinder, Eltern oder Übungen.
+  Ein solches Alt-Ziel wird als `notify_target_shared_service: notify`
+  gemeldet; die Formulare zeigen dafür „Kein Notify-Ziel". Ohne ein
+  ausdrücklich eingetragenes Geräteziel wie `notify.mobile_app_iphone_x`
+  wird nichts gesendet -- an niemanden.
+- v1.1.2: **Alte Eltern-Subentries bleiben erhalten.** Der in v1.0.2
+  entfernte Schalter `notify_enabled` wird beim Lesen eines bestehenden
+  `parent`-Subentry ignoriert, statt den ganzen Subentry als unlesbar zu
+  verwerfen (`logic/parents.py`). Eltern aus älteren Versionen behalten damit
+  Konto, Rolle und Notify-Ziel; neu gespeichert wird der alte Schlüssel nicht
+  mehr. Zusätzlich prüfen die Eltern-Ziel-Funktionen den Namen normalisiert
+  gegen geteilte Dienste, sodass auch ein direkt gebautes
+  `notify.persistent_notification` nie durchrutscht.
+- v1.1.1: **Das Auswahl-Feld zeigt das gespeicherte Ziel.** Ein
+  gespeichertes Ziel mit dem Zusatz `notify.` erschien im Formular von Kind
+  und Elternteil als wäre nichts ausgewählt; LernTausch hat aber an diesen
+  Dienst gesendet. Bei einem Elternteil ohne Ziel erschien das Feld leer
+  statt „Kein Notify-Ziel". Das Feld (`flow_schemas.py`, `flow_parents.py`)
+  zeigt jetzt genau das Ziel, das die Zustellung verwendet. Die gespeicherten
+  Ziele und die Regeln für das Senden bleiben unverändert.
+- v1.1.0: **Die Benachrichtigungen liegen in einem Paket.** Die sechs Module
+  der Benachrichtigungen liegen jetzt unter
+  `custom_components/lerntausch/notify/`: Zustellung (`delivery.py`, vorher
+  `notify_helper.py`), Notizen (`notes.py`, vorher `notify_notes.py`),
+  Übungsnotizen (`exercises.py`, vorher `notify_exercises.py`), Ziele
+  (`targets.py`, vorher `notify_targets.py`), Auswahl im Formular
+  (`flow.py`, vorher `flow_notify.py`) und Aufräumen beim Start
+  (`cleanup.py`, vorher `notify_cleanup.py`). `notify/delivery.py` ist die
+  einzige Stelle, die einen Notify-Dienst aufruft. Zwei Tests achten darauf:
+  Kein anderes Modul ruft einen Notify-Dienst, und kein Modul schreibt direkt
+  in den Seitenleisten-Speicher. Das Verhalten und die Einstellungen ändern
+  sich nicht; die bisherigen Tests bleiben unverändert erhalten.
+- v1.0.7: **Der Start räumt auf.** Bis v0.30 haben LernTausch-Versionen ihre
+  Sidebar-Notizen direkt in den gemeinsamen Store von Home Assistant
+  (`persistent_notification`) geschrieben. Dort werden sie gespeichert und
+  bei jedem Neustart von jedem Konto eingelesen -- selbst nachdem der Schutz
+  von v1.0.5/v1.0.6 das Schreiben neuer Notizen gestoppt hat. v1.0.7 entfernt
+  beim Einrichten eines Eintrags die alten Notizen von LernTausch aus dem
+  Store anhand ihrer Kennung; Notizen anderer Integrationen bleiben
+  unberührt. Die Zustellung ist unverändert: ein Notify-Dienst wird nur
+  aufgerufen, wenn ein Subentry ein Ziel benannt hat, und der geteilte Store
+  erreicht nie eine Nachricht.
+- v1.0.6: **Der Schutz ist jetzt strukturell.** v1.0.5 hat den geteilten
+  Store (`persistent_notification`) ausgesperrt; v1.0.6 führt einen
+  einzigen Zustellungs-Helfer (`call_notify_service` in `notify_helper.py`)
+  ein, der jeden Aufruf als letztes Wort gegen geteilte Dienste prüft --
+  kein künftiger Pfad kann den Schutz vergessen. Zwei neue Tests pinnen
+  den gesamten Pfad (Kind, Elternteil, Übung) und den genauen Startup-Fall
+  des Meldenden.
+- v1.0.5: **Keine Nachricht an jeden Account.** Das Notify-Ziel eines
+  **Elternteils** wurde gegen die geteilten Dienste geprüft, bevor der Name
+  normalisiert war -- die Zustellung rief aber den normalisierten Namen. Ein
+  Ziel wie `notify.persistent_notification` kam durch die Prüfung und landete
+  im Store von `persistent_notification`, den **jedes** Konto liest (Nachbar,
+  Gast, jeder Account ohne Bezug zu LernTausch). Jetzt wird der Zielname
+  normalisiert geprüft (`logic/parents.py`), die Zustellung ruft **nie** einen
+  geteilten Dienst (`notify_helper.py`, `notify_exercises.py`), das
+  Eltern-Formular weist einen geteilten Dienst ab wie das Kind-Formular, und
+  ein solches Ziel wird als Reparaturhinweis gemeldet
+  (`notify_target_shared_service`).
+- v1.0.4: **Zwei Reihenfolgen und ein Filter.** Der zweite Scan (HA-Schicht
+  und Karten) fand drei Stellen, an denen die Reihenfolge nicht stimmte: Die
+  Belohnungsanfrage hinter `lerntausch.request_reward` wurde **nach** dem
+  Zustand notiert – wer in diesem Moment antwortete, fand keine Anfrage, und
+  die Ereignisse `lerntausch_reward_granted`/`denied` blieben aus
+  (`services_reward.py`); die Reparaturhinweise standen **nach** dem Zustand,
+  obwohl der Kommentar im Coordinator das Gegenteil sagt
+  (`coordinator.py`); der Sprachfilter der Aufgaben kannte den Fall „Ohne
+  Sprache" im Code, bot ihn aber nicht an (`frontend/src/panel-tasks.ts`).
+- v1.0.3: **Ein Scan durch die Logik und die Karten.** Sieben Fehler, die nur
+  in bestimmten Momenten auffielen: Der Anker einer Klassenstufe wurde gegen
+  das **Kalenderjahr** geprüft statt gegen das laufende Schuljahr -- zwischen
+  Januar und August zählte sich die Klasse dadurch eine Stufe **herunter**
+  (`logic/validation.py::validate_school_year`, jetzt mit dem Tag als
+  Parameter). Eine Belohnung, die der Übergang selbst verdient, wurde im
+  selben Übergang wieder zurückgenommen (die Gegenaktion lief direkt nach der
+  Belohnung), und bei Ablehnung **und** Ablauf lief sie zweimal
+  (`logic/reward_transitions.py::reverted_privileges`). Der Anker der
+  Klassenstufe stand als ungenutzte Kopie im gespeicherten Dokument
+  (`logic/models.py::state_to_json`). Das Karten-Feature zeigte „Versuch 0/3"
+  statt des aktuellen Versuchs (`frontend/src/card-feature.ts`), der
+  Aufgaben-Export brach in Firefox ab (die Objekt-URL wurde zu früh
+  freigegeben, `frontend/src/panel-exchange.ts`), eine unlesbare Datei blieb
+  ohne Meldung (`frontend/src/panel.ts`) und die Belohnungsliste trug den
+  Klassennamen des Aufgabensatz-Blocks (`frontend/src/panel-rewards-view.ts`).
+- v1.0.0: **Stabile Version.** Der Stand von v0.34.0 wird als 1.0.0
+  freigegeben: Karten, Panel, WebSocket-API, Konfigurations- und Exportformate
+  bleiben unverändert. Die 1.0 markiert, dass LernTausch im Alltag angekommen
+  ist -- mit zwei Dashboard-Karten, Panel, Übungen, Belohnungen, ChoreOps,
+  Benachrichtigungen und den bisherigen Migrationen.
+- v0.34.0: **Feinschliff an Bedienung und Barrierefreiheit der Karten und des
+  Panels.** Die Kinderkarte öffnet bei Textaufgaben die Text- statt der
+  Zifferntastatur, die Antwort steht direkt unter der Aufgabe statt unten
+  hinter Noten und Abzeichen, und Abzeichen tragen einen Namen für
+  Screenreader. Die Elternkarte fragt vor „Alle freigeben" einmal nach und
+  fasst die Wochenbalken in einer lesbaren Beschreibung zusammen. Im Panel
+  sind die Tabs per `aria-controls`/`aria-labelledby` mit der Seite verbunden
+  und lassen sich mit den Pfeiltasten wechseln; KI-Generator, Tags und
+  Austausch klappen unter die Tabelle, und auf Touch-Geräten erreichen die
+  Tabellenknöpfe 44 px.
+- v0.33.2: **Abgelaufene Aufgaben werden auch ohne Zuteilung als verpasst
+  gespeichert.** Der Weck-Timer und der Dashboard-Abruf räumten offene
+  Challenges ohne Zuteilungen vorher nicht auf. Jetzt wird der Ablauf zuerst
+  verbucht (`auto_offer.py`), der Status-Sensor meldet `expired` weiterhin,
+  und die Karte zeigt den abgelaufenen Zustand statt „Alles erledigt".
+- v0.33.1: **Ein doppeltes Notify-Ziel blockiert den Eintrag nicht mehr.**
+  Hatten zwei Kinder dasselbe Ziel gespeichert, brach schon das Laden mit
+  `ValueError` ab. Jetzt lädt der Eintrag, das Ziel bleibt beim ersten Kind,
+  die übrigen bekommen keine Notiz, und ein Reparaturhinweis
+  (`child_notify_target_shared`) nennt das Ziel. Das Kind-Formular lehnt ein
+  bereits vergebenes Ziel als Formfehler (`notify_target_taken`) ab.
+- v0.33.0: **Aktive Zuteilungen liefern die Aufgabe automatisch.** Eine
+  Zuteilung mit heutigem Datum im Fenster öffnet ohne Eltern-Button die
+  konkrete Aufgabe auf der Kinderkarte (`auto_offer.py`), beim Laden, Speichern,
+  nach Antworten/Freigaben und über den Weck-Timer (Fensterbeginn/-ende,
+  Wiederholung nach Fehlversuch, Periodengrenzen). Ohne aktive Zuteilung gibt
+  es weiterhin keine freien Aufgaben.
+- v0.32.0: **Benachrichtigungen bleiben bei der richtigen Person.** Zwei
+  Fehler führten dazu, dass Meldungen auch bei Nicht-Beteiligten ankamen: Ein
+  Elternteil konnte `persistent_notification` als eigenes Ziel eintragen -- und
+  Core zeigt den generischen Hinweis in der Seitenleiste **jedem** Konto, auch
+  der Nachbarin, die in LernTausch gar nicht registriert ist. Jetzt blockiert
+  der Eltern-Pfad `persistent_notification` (und andere geteilte Dienste) wie
+  schon der Kind-Pfad (`logic/parents.py::parent_receives_notes`). Und ein
+  Notify-Ziel darf nur noch **einem** Kind gehören: Trug dasselbe Ziel mehrere
+  Kinder, sah ein Gerät die Meldungen aller Kinder ohne offene Aufgabe
+  (`coordinator_config.py::configured_children` lehnt ein doppelt vergebenes
+  Ziel ab).
+- v0.31.0: **Benachrichtigungen kommen nur noch bei den Richtigen an.** Zwei
+  Fehler zusammen führten dazu, dass **jeder** jede Meldung bekam: Das
+  Eltern-Formular speicherte die leere Auswahl des Notify-Feldes wörtlich
+  (``"none"``) -- das stand als Text in der Spalte *Benachrichtigung* und ließ
+  den Elternteil intern als erreichbar gelten. Und der **generische** Hinweis in
+  der Seitenleiste (``persistent_notification``) wurde **immer** erzeugt, sobald
+  es etwas zu melden gab; Core zeigt ihn in der Seitenleiste **jedes** Kontos,
+  auch das der Kinder. Jetzt gilt: Das Sentinel wird als *kein Ziel* gelesen
+  (``logic/parents.py::_parent_target``), auch in Einträgen mit dem alten Wert --
+  eine Migration ist nicht nötig. Und der generische Hinweis ist der **letzte
+  Ausweg**: Er entsteht nur noch, wenn *kein* Elternteil ein eigenes Ziel hat
+  (``logic/parents.py::generic_note_needed``). Die Elternverwaltung zeigt die
+  **Wirkung** statt des Schalters (``ws_config_view._parent_view`` sendet
+  ``notify_active``): ein Schalter auf *an* ohne Ziel erreicht niemanden, also
+  steht die Spalte *Benachrichtigung aktiv* auf *aus*.
+- v0.27.0: **Die Klassenstufe is configured and counts up on its own.** The child
+  form gained a **Klassenstufe** field (a `NumberSelector` 1..12, `flow_selectors.py`):
+  a parent names the class the child is in now, and the subentry stores it with the
+  school year it was set for, its **anchor** (`grade`, `grade_school_year`). From the
+  anchor the class is raised by one every school year
+  (`logic/school.py::class_after_school_year_change`), so one setting follows the child
+  through the years at school; `SCHOOL_YEAR_START` moved to `(9, 1)` (1 **September**,
+  not 1 August). The **birth year** stays as the fallback -- a child whose settings
+  name no class still gets it from the birth year, which is what an entry configured
+  before v0.27.0 reads; the **add** step refuses a form naming neither
+  (`flow_errors.py::class_required`). `Child.grade_school_year` is a model field of
+  its own and **config**, never stored in the state document, so the count-up follows
+  `date.today()` and the coordinator needed no change. The **config export** carries
+  both keys now -- JSON (`logic/config_document.py`) and CSV (`CSV_COLUMNS`, plus
+  `CSV_LEGACY_COLUMNS` accepted when reading) -- and pairs the class of **today** with
+  today's anchor, so an import does not count the class up twice. The knob
+  `number.grade` and `lerntausch_set_child_grade` keep working as the correction of
+  one school year. Frontend unchanged -- die card already showed the class.
+- v0.26.0: **Title, school type and tag management.** Optional `title` and `school_type` per task (JSON, schema, CSV, panel); tags may be comma-separated text; the Tasks page has a block to rename, merge and delete tags (`lerntausch/manage_tags`).
+- v0.25.0: **Solution hint and tip.** Optional `solution_hint` (how to enter the result) and `tip` (shown on "Give me a tip") per task, in JSON, schema, CSV, panel and child card.
+- v0.24.0: **Parent card without single-task button.** "Manage exercises" link instead; exercises are what the child works through.
 - v0.23.0: **Reset functions for parents.** A hidden page "Reset values …" (link next to
   the settings link of the panel) resets the grade of one subject or all values of one
   child (`lerntausch/reset_values`, `logic/resets.py`); both ask first, the whole child

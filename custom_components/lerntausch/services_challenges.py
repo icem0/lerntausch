@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING
 from homeassistant.exceptions import ServiceValidationError
 
 from .logic import Workflow
-from .notify_helper import push_approval_notifications
+from .notify.delivery import push_approval_notifications
 from .services_target import resolve_child_id, resolve_coordinator, resolve_entry
 
 if TYPE_CHECKING:

@@ -131,4 +131,38 @@ describe("the task page (December 2026)", () => {
     expect(full).toContain("1–25 von 300");
     expect(full).toContain("Klasse 10");
   });
+
+  it("finds the tasks without a language", () => {
+    const tasks = resolvePanel({
+      tasks: [
+        { task_id: "t-1", kind: "vocab", question: "Apfel", lang: "de" },
+        { task_id: "t-2", kind: "math", question: "Wie viel ist 1 + 1?" },
+      ],
+    }).tasks;
+    const page = queryTasks(tasks, { ...defaultTaskQuery(), lang: NONE });
+    expect(page.matched).toBe(1);
+    expect(page.options.withoutLang).toBe(true);
+    expect(page.options.langs).toEqual(["de"]);
+  });
+
+  it("offers the tasks without a language in the toolbar", () => {
+    // The language filter stands only when the tasks carry a language -- and
+    // then it also names the ones that carry none.
+    const html = renderTaskPage({
+      strings: panelStringsFor("de"),
+      resolution: {
+        ...resolvePanel({}),
+        tasks: resolvePanel({
+          tasks: [
+            { task_id: "t-1", kind: "vocab", question: "Apfel", lang: "de" },
+            { task_id: "t-2", kind: "math", question: "Wie viel ist 1 + 1?" },
+          ],
+        }).tasks,
+      },
+      loading: false,
+      language: "de",
+      taskQuery: defaultTaskQuery(),
+    });
+    expect(html).toContain("Ohne Sprache");
+  });
 });

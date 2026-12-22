@@ -38,7 +38,7 @@ from .logic.badges import badge_def
 from .logic.exercise_runs import assignment_of, exercise_of, open_run
 from .logic.grades import subject_grades
 from .logic.points import level_of
-from .logic.workflow_phases import child_locked, child_phase, deadline_of, is_expired
+from .logic.workflow_phases import child_locked, child_phase, deadline_of
 
 if TYPE_CHECKING:
     from .logic import Child, State
@@ -80,7 +80,7 @@ def child_dashboard_view(
         "attempts_used": challenge.attempts_used if challenge else None,
         "max_attempts": challenge.max_attempts if challenge else None,
         "due_at": deadline_of(challenge) if challenge else None,
-        "expired": bool(challenge and is_expired(challenge, now)),
+        "expired": phase.value == "expired",
         "challenge": _challenge_view(challenge),
         "points": child.points,
         "level": level.level,
@@ -203,6 +203,11 @@ def _challenge_view(challenge: Any | None) -> dict[str, Any] | None:
     image = payload.get("image")
     if isinstance(image, str) and image:
         view["image"] = image
+    hint = payload.get("solution_hint")
+    if isinstance(hint, str) and hint:
+        view["solution_hint"] = hint
+    if payload.get("tip"):
+        view["has_tip"] = True
     return view
 
 

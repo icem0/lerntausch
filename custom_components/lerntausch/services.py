@@ -274,6 +274,7 @@ async def svc_reset_lockout(
     # **and** the strikes, so the child starts over with the configured lockout.
     coordinator.state = reset_lockout(coordinator.state, child_id)
     await coordinator.async_save()
+    await coordinator.async_auto_offer()
     return previous
 
 

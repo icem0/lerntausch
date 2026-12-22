@@ -31,15 +31,21 @@ from custom_components.lerntausch.logic import (
     HA_USER_ID_KEY,
     REWARD_SUBENTRY_TYPE,
     RULE_SUBENTRY_TYPE,
+    Challenge,
     Child,
+    Reward,
+    RewardAction,
     Rule,
     State,
+    TaskResult,
     generate_math_task,
 )
+from custom_components.lerntausch.reward_runner import run_reward_actions
 from custom_components.lerntausch.services import register_services
 from custom_components.lerntausch.storage import async_save_state
 
 T0 = "2026-12-03T16:00:00"
+T1 = "2026-12-03T16:01:00"
 TASK = generate_math_task(3, seed=17)
 TASK_ID = TASK.task_id
 PRIVILEGE = "garden"
@@ -312,3 +318,64 @@ def test_the_value_action_sends_its_value() -> None:
     expect(len(rewards) == 1, "the action ran")
     expect(rewards[0][1] == "set_value", "with the configured service")
     expect(rewards[0][2] == {"entity_id": "input_number.screen_time", "value": "30"}, "and value")
+
+
+def test_the_counter_action_does_not_undo_the_reward_of_the_same_transition() -> None:
+    """A reward the transition earns keeps it -- the counter-action waits."""
+    hass = HomeAssistant()
+    for name in ("turn_on", "turn_off"):
+        hass.services.async_register("homeassistant", name, lambda call: None, None)
+    hass.states.async_set(ENTITY, "off")
+    rule = Rule(
+        rule_id="r1",
+        privilege=PRIVILEGE,
+        task_ids=(TASK_ID,),
+        max_attempts=2,
+        expiry_minutes=30,
+        lockout_minutes=15,
+    )
+    child = Child(child_id="c1", name="Ada", grade=3)
+    challenge = Challenge(
+        challenge_id="ch1",
+        child_id="c1",
+        task=TASK,
+        max_attempts=2,
+        expiry_minutes=30,
+        issued_at=T0,
+    )
+    before = State(children=(child,), tasks=(TASK,), rules=(rule,))
+    # The transition solves the task of the rule -- so the reward runs -- and
+    # the window of an older challenge of the same task closes in it.
+    after = State(
+        children=(child,),
+        tasks=(TASK,),
+        rules=(rule,),
+        challenges=(challenge,),
+        results=(
+            TaskResult(
+                challenge_id="ch2",
+                child_id="c1",
+                task_id=TASK_ID,
+                correct=True,
+                attempts=1,
+                resolved_at=T1,
+            ),
+            TaskResult(
+                challenge_id="ch1",
+                child_id="c1",
+                task_id=TASK_ID,
+                correct=False,
+                attempts=2,
+                resolved_at="2026-12-03T18:00:00",
+            ),
+        ),
+    )
+    reward = Reward(
+        privilege=PRIVILEGE,
+        entity_id=ENTITY,
+        action=RewardAction.TURN_ON,
+        revert_action=RewardAction.TURN_OFF,
+    )
+    asyncio.run(run_reward_actions(hass, (reward,), before, after))
+    actions = [call[1] for call in _calls(hass) if call[0] == "homeassistant"]
+    expect(actions == ["turn_on"], "the reward runs and the counter-action does not")

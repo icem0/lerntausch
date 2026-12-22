@@ -29,6 +29,8 @@ from custom_components.lerntausch.logic import (
     RewardAction,
     Rule,
     State,
+    Task,
+    TaskKind,
     generate_math_task,
 )
 from custom_components.lerntausch.services import register_services
@@ -39,6 +41,7 @@ from custom_components.lerntausch.websocket_api import (
     register_commands,
     set_approvers,
 )
+from custom_components.lerntausch.ws_config_view import config_view
 from custom_components.lerntausch.ws_payload_filter import PermissionsRequired
 
 TASK = generate_math_task(3, seed=17)
@@ -110,7 +113,6 @@ def _setup(hass: HomeAssistant) -> LernTauschCoordinator:
             parent_id="u-mama",
             ha_user_id="u-mama",
             notify_service="notify.mobile_app_mama",
-            notify_enabled=True,
             own_view=False,
         ),
     )
@@ -156,6 +158,30 @@ def test_an_admin_gets_the_configuration() -> None:
         document["repair_issues"] == ["choreops_link_broken: Ada"],  # type: ignore[index]
         "the repair notes travel",
     )
+
+
+def test_the_document_says_whether_a_parent_is_notified() -> None:
+    """The parent record carries the effect, not the switch alone."""
+    hass = HomeAssistant()
+    coordinator = _setup(hass)
+    coordinator.parents = (
+        Parent(
+            parent_id="u-mama",
+            ha_user_id="u-mama",
+            notify_service="notify.mobile_app_mama",
+            own_view=False,
+        ),
+        Parent(
+            parent_id="u-papa",
+            ha_user_id="u-papa",
+            notify_service=None,
+            own_view=False,
+        ),
+    )
+    document = _ws(hass, ADMIN, CMD_GET_CONFIG)  # type: ignore[assignment]
+    parents = document["parents"]  # type: ignore[index]
+    expect(parents[0]["notify_active"] is True, "the targeted parent is notified")  # type: ignore[index]
+    expect(parents[1]["notify_active"] is False, "the targetless one is not")  # type: ignore[index]
 
 
 def test_the_document_names_the_configuration() -> None:
@@ -223,3 +249,17 @@ def test_a_child_is_refused() -> None:
         expect("requires the parent" in str(err), "the refusal names the role")
         return
     raise AssertionError("a child must not read the configuration")
+
+
+def test_a_choice_task_travels_with_its_options_but_not_the_right_one() -> None:
+    """The preview of the panel shows what the child chooses from (v1.2.0)."""
+    task = Task(
+        task_id="fluss",
+        kind=TaskKind.MC,
+        payload={"question": "Welcher Fluss?", "options": ["Rhein", "Elbe"], "correct": 1},
+    )
+    record = config_view(State(tasks=(task,)))["tasks"][0]
+    expect(record["options"] == ["Rhein", "Elbe"], "the options travel")
+    expect("correct" not in record, "the right answer does not")
+    plain = config_view(STATE)["tasks"][0]
+    expect(plain["options"] == [], "a calculation has no options")

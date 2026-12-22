@@ -10,8 +10,10 @@ of it.** The four findings of this file are the four ways that happened:
 * **F14** -- the child view of the WebSocket API was too narrow (id, kind,
   question), so the card fell back to the visible entity attributes, and a
   multiple-choice task was not answerable at all: the options were nowhere;
-* **F7** -- the approver notes (outcome, lockout, repair) travelled through
-  ``persistent_notification``, which **every** account may read;
+* **F7** -- the approver notes travelled through ``persistent_notification``,
+  which **every** account may read. There is no such fallback any more: an
+  entry notifies only the targets its subentries name, and never creates a
+  persistent notification that every account could read;
 * **F8** -- the child notes went to *every* ``notify.*`` service, so the
   children's tablet got the sibling's note.
 
@@ -25,9 +27,11 @@ from __future__ import annotations
 import asyncio
 import json
 from dataclasses import replace
+from datetime import UTC, datetime
 from itertools import count
 from typing import TYPE_CHECKING
 
+from conftest import freeze_now
 from homeassistant import ConfigEntry, HomeAssistant
 from homeassistant.components.websocket_api import Connection, User
 from homeassistant.config_entries import ConfigSubentry
@@ -51,7 +55,6 @@ from custom_components.lerntausch.logic import (
     TaskKind,
     generate_math_task,
 )
-from custom_components.lerntausch.notify_helper import PN_DOMAIN
 from custom_components.lerntausch.storage import async_save_state
 from custom_components.lerntausch.websocket_api import (
     CMD_GET_STATE,
@@ -129,6 +132,7 @@ def expect(condition: object, message: str) -> None:
 def with_children(
     *child_ids: str,
     notify: Mapping[str, str] | None = None,
+    parents: Mapping[str, str] | None = None,
 ) -> ConfigEntry:
     """Return an entry declaring one child subentry per id, with notify targets."""
     entry = ConfigEntry("eid", {"title": "Family"})
@@ -150,6 +154,18 @@ def with_children(
             subentry_type="child",
             title=child_id.title(),
             unique_id=child_id,
+        )
+        entry.subentries[subentry.subentry_id] = subentry
+    for parent_id, parent_target in (parents or {}).items():
+        subentry = ConfigSubentry(
+            data={
+                "ha_user_id": f"user-{parent_id}",
+                "notify_service": parent_target,
+                "own_view": True,
+            },
+            subentry_type="parent",
+            title=parent_id.title(),
+            unique_id=parent_id,
         )
         entry.subentries[subentry.subentry_id] = subentry
     return entry
@@ -191,7 +207,7 @@ def _sidebar(hass: HomeAssistant, entry_id: str) -> dict[str, str]:
     prefix = f"{NOTIFY_TAG_PREFIX}_"
     return {
         notification_id: notification["message"]
-        for notification_id, notification in hass.data.get(PN_DOMAIN, {}).items()
+        for notification_id, notification in hass.data.get("persistent_notification", {}).items()
         if notification_id.startswith(f"{prefix}{entry_id}_")
     }
 
@@ -306,57 +322,58 @@ def test_the_child_view_carries_no_answer_field() -> None:
 # -------------------------------------------------------------------------- F7
 
 
-def test_the_approver_note_carries_no_result_data() -> None:
-    """The persistent note names no child, no outcome and no attempt count."""
-    hass = HomeAssistant()
-    entry = with_children("ada", "bo")
-    coordinator = setup_entry(hass, entry)
-    challenge_id = asyncio.run(
-        hass.services.async_call(
-            DOMAIN,
-            SERVICE_OFFER_CHALLENGE,
-            {"child_id": "ada", "now": T0, "config_entry_id": entry.entry_id},
-            blocking=True,
-        )
-    )
-    # Two wrong answers exhaust the attempt budget: the second one is graded.
-    for _ in range(2):
-        asyncio.run(
+def test_no_persistent_notification_for_results() -> None:
+    """No account gets a sidebar note for a result -- the entry notifies only its own targets."""
+    freeze_now(datetime(2026, 12, 3, 16, 0, tzinfo=UTC))
+    try:
+        hass = HomeAssistant()
+        entry = with_children("ada", "bo")
+        coordinator = setup_entry(hass, entry)
+        challenge_id = asyncio.run(
             hass.services.async_call(
                 DOMAIN,
-                SERVICE_SUBMIT_ANSWER,
-                {
-                    "challenge_id": challenge_id,
-                    "answer": 999999,
-                    "now": T0,
-                    "config_entry_id": entry.entry_id,
-                },
+                SERVICE_OFFER_CHALLENGE,
+                {"child_id": "ada", "now": T0, "config_entry_id": entry.entry_id},
                 blocking=True,
             )
         )
-    expect(coordinator.state.results, "the outcome is in the state")
-    sidebar = _sidebar(hass, entry.entry_id)
-    expect(bool(sidebar), "the approver is pointed at the card")
-    for notification_id, message in sidebar.items():
-        expect("Ada" not in message, "the note names no child")
-        expect("correct" not in message.lower(), "nor the outcome")
-        expect("attempt" not in message.lower(), "nor the attempts")
-        expect("bo" not in notification_id.lower(), "the tag names no child")
+        # Two wrong answers exhaust the attempt budget: the second one is graded.
+        for _ in range(2):
+            asyncio.run(
+                hass.services.async_call(
+                    DOMAIN,
+                    SERVICE_SUBMIT_ANSWER,
+                    {
+                        "challenge_id": challenge_id,
+                        "answer": 999999,
+                        "now": T0,
+                        "config_entry_id": entry.entry_id,
+                    },
+                    blocking=True,
+                )
+            )
+        expect(coordinator.state.results, "the outcome is in the state")
+        sidebar = _sidebar(hass, entry.entry_id)
+        expect(
+            sidebar == {},
+            "no persistent notification was created for any account",
+        )
+    finally:
+        freeze_now(None)
 
 
-def test_the_approver_note_of_a_lockout_names_no_time() -> None:
-    """A running lockout reaches the approver without its end time."""
+def test_no_persistent_notification_for_lockout() -> None:
+    """A running lockout creates no sidebar note for anyone."""
     hass = HomeAssistant()
     entry = with_children("ada", "bo")
     setup_entry(hass, entry)
     coordinator = hass.data[DOMAIN][entry.entry_id]
     coordinator.state = replace(coordinator.state, children=(ADA, LOCKED_BO))
     sidebar = _sidebar(hass, entry.entry_id)
-    expect(bool(sidebar), "the approver is pointed at the card")
-    for notification_id, message in sidebar.items():
-        expect("Bo" not in message, "the note names no child")
-        expect("2027" not in message, "nor the lockout time")
-        expect(not notification_id.endswith("bo"), "the tag names no child")
+    expect(
+        sidebar == {},
+        "no persistent notification was created for any account",
+    )
 
 
 def test_the_approver_details_are_in_the_rights_filtered_parent_view() -> None:
@@ -451,3 +468,38 @@ def test_the_shared_notification_store_is_no_child_target() -> None:
     setup_entry(hass, entry)
     expect(delivered == [], "the shared store is no target of a child")
     expect(_notify_calls(hass) == [], "and no service was called")
+
+
+def _shared_store_receives_nothing(target: str) -> None:
+    """Set an entry up whose parent's target is the shared store and report it."""
+    hass = HomeAssistant()
+    delivered: list[dict[str, object]] = []
+
+    def deliver(call_data: dict[str, object]) -> None:
+        """Record one notification a fake notify target received."""
+        delivered.append(call_data)
+
+    hass.services.async_register(NOTIFY_DOMAIN, "persistent_notification", deliver)
+    entry = with_children("bo", parents={"mum": target})
+    # The locked child is the news the parents hear about: the note would go
+    # out at the setup -- into the store of every account.
+    setup_entry(hass, entry, State(children=(LOCKED_BO,)))
+    expect(delivered == [], f"the shared store is no target of a parent ({target})")
+    expect(_notify_calls(hass) == [], f"and no service was called ({target})")
+
+
+def test_the_shared_notification_store_is_no_parent_target() -> None:
+    """The parent's target is checked **normalised** -- the prefix changes nothing."""
+    _shared_store_receives_nothing("persistent_notification")
+    _shared_store_receives_nothing("notify.persistent_notification")
+
+
+def test_a_shared_target_is_reported_as_a_repair_note() -> None:
+    """The parent sees why the note stays out."""
+    hass = HomeAssistant()
+    entry = with_children("bo", parents={"mum": "notify.persistent_notification"})
+    coordinator = setup_entry(hass, entry, State(children=(LOCKED_BO,)))
+    expect(
+        any("notify_target_shared_service" in one for one in coordinator.repair_issues),
+        f"the shared target is reported: {coordinator.repair_issues}",
+    )

@@ -172,7 +172,7 @@ export function renderSetsBlock(view: ManageView): string {
   const heads = resolution.children
     .map(
       (child) =>
-        `<th class="center">${escapeHtml(child.name)}<br><span class="muted small">${child.setTaskIds.length}/${
+        `<th class="center" data-label="${escapeHtml(child.name)}">${escapeHtml(child.name)}<br><span class="muted small">${child.setTaskIds.length}/${
           child.taskIds.length
         }</span></th>`,
     )
@@ -202,8 +202,7 @@ export function renderSetsBlock(view: ManageView): string {
         strings.importTargetNone,
       )}</select></label></div>`
     : "";
-  return `<h2>${escapeHtml(strings.taskSets)}</h2>
-    <p class="hint">${escapeHtml(strings.taskSetsHint)}</p>
+  return `<p class="hint">${escapeHtml(strings.taskSetsHint)}</p>
     ${status(state, "sets")}${table}
     ${state.editor ? editor(view, state) : `<div class="exchange-row"><button data-action="m-set-new">${escapeHtml(strings.setNew)}</button></div>`}
     ${target}

@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import date
+from datetime import UTC, date, datetime
 
 import pytest
+from conftest import freeze_now
 from homeassistant import ConfigEntry, HomeAssistant
 from homeassistant.config_entries import ConfigSubentry
 
@@ -17,6 +18,7 @@ from custom_components.lerntausch.const import (
 from custom_components.lerntausch.coordinator import LernTauschCoordinator
 from custom_components.lerntausch.logic import (
     MIN_GRADE,
+    RULE_SUBENTRY_TYPE,
     Challenge,
     Child,
     Rule,
@@ -77,6 +79,36 @@ def test_update_reloads_stored_state() -> None:
     expect(coordinator.state == STATE, "async_update reloads the stored state")
 
 
+def test_the_notes_of_a_reload_are_there_when_the_state_is_reported() -> None:
+    """A listener of the push seam sees the notes of the same transition."""
+    hass = HomeAssistant()
+    asyncio.run(async_save_state(hass, STATE))
+    coordinator = LernTauschCoordinator(hass)
+    entry = ConfigEntry("eid", {"title": "Fam"})
+    asyncio.run(hass.config_entries.async_add(entry))
+    # A rule that names a task nobody configures is dropped -- and reported.
+    hass.config_entries.async_add_subentry(
+        entry,
+        ConfigSubentry(
+            {"privilege": "garden", "task_ids": ["unknown-task"]},
+            RULE_SUBENTRY_TYPE,
+            "garden",
+            unique_id="r1",
+        ),
+    )
+    seen: list[tuple[str, ...]] = []
+    coordinator.add_state_listener(lambda: seen.append(coordinator.repair_issues))
+    asyncio.run(coordinator.async_update(entry))
+    expect(seen, "the state was reported")
+    expect(
+        all(
+            any("dropped_rule_without_known_tasks" in note for note in notes)
+            for notes in seen
+        ),
+        f"the notes of the transition are there: {seen}",
+    )
+
+
 def test_request_challenge_unlocks() -> None:
     """A correct request offers a task, grades it and persists the unlock."""
     hass = HomeAssistant()
@@ -97,22 +129,26 @@ def test_request_challenge_unlocks() -> None:
 
 def test_request_then_submit_across_calls() -> None:
     """A wrong request keeps the challenge open; a later submit answers it."""
-    hass = HomeAssistant()
-    asyncio.run(async_save_state(hass, STATE))
-    coordinator = LernTauschCoordinator(hass)
-    asyncio.run(coordinator.async_update())
-    wrong = TASK.payload["target"] + 1
-    challenge_id = asyncio.run(
-        coordinator.async_request_challenge("c1", wrong, T0, seed=17)
-    )
-    expect(coordinator.state.results == (), "no result after a still-open wrong attempt")
-    open_here = [c for c in coordinator.state.challenges if c.challenge_id == challenge_id]
-    expect(len(open_here) == 1, "the challenge is still open")
-    expect(open_here[0].attempts_used == 1, "one attempt burned")
-    asyncio.run(coordinator.async_submit_answer(challenge_id, TASK.payload["target"], T1))
-    child = coordinator.state.children[0]
-    expect(child.privileges == (RULE.privilege,), "the correct submit unlocked the privilege")
-    expect(len(coordinator.state.results) == 1, "the result recorded on submit")
+    freeze_now(datetime(2026, 12, 3, 16, 1, tzinfo=UTC))
+    try:
+        hass = HomeAssistant()
+        asyncio.run(async_save_state(hass, STATE))
+        coordinator = LernTauschCoordinator(hass)
+        asyncio.run(coordinator.async_update())
+        wrong = TASK.payload["target"] + 1
+        challenge_id = asyncio.run(
+            coordinator.async_request_challenge("c1", wrong, T0, seed=17)
+        )
+        expect(coordinator.state.results == (), "no result after a still-open wrong attempt")
+        open_here = [c for c in coordinator.state.challenges if c.challenge_id == challenge_id]
+        expect(len(open_here) == 1, "the challenge is still open")
+        expect(open_here[0].attempts_used == 1, "one attempt burned")
+        asyncio.run(coordinator.async_submit_answer(challenge_id, TASK.payload["target"], T1))
+        child = coordinator.state.children[0]
+        expect(child.privileges == (RULE.privilege,), "the correct submit unlocked the privilege")
+        expect(len(coordinator.state.results) == 1, "the result recorded on submit")
+    finally:
+        freeze_now(None)
 
 
 def test_request_rejects_unknown_child() -> None:
@@ -325,7 +361,6 @@ def parent_subentry(account: str) -> ConfigSubentry:
         data={
             "ha_user_id": account,
             "notify_service": None,
-            "notify_enabled": True,
             "own_view": True,
         },
         subentry_type="parent",

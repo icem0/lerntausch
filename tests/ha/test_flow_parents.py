@@ -2,10 +2,10 @@
 Tests for the parent config-subentry flow (AP55).
 
 **Q14** of ``docs/WORKINGPLAN.md`` §13 gives every parent a ``parent``
-**config subentry**: its account, its own notify target and two switches. Every
-configured parent account holds the parent role and may approve. These tests
-drive the real flow through the Home Assistant shim and pin what the form
-offers and refuses:
+**config subentry**: its account, its own notify target and one switch (whether
+the parent gets their own view). Every configured parent account holds the
+parent role and may approve. These tests drive the real flow through the Home
+Assistant shim and pin what the form offers and refuses:
 
 * the account dropdown is the one the Options dialog offers (**Q12**: no id is
   typed, so ``custom_value`` stays unset), and a child's account is **not offered**
@@ -16,7 +16,9 @@ offers and refuses:
 * the notify target is the dropdown of AP54, the deliverable services of the
   notify domain this Home Assistant has registered -- ``persistent_notification``
   is not one of them;
-* the switches are core's ``boolean`` selector type (``docs/config_ui.md`` §2.3);
+* the switch is core's ``boolean`` selector type (``docs/config_ui.md`` §2.3);
+* there is **no separate switch for notifications**: no notify target, no
+  notification;
 * the ``unique_id`` of the subentry **is** the account id, so reconfiguring keeps
   the handle and tells core to reload the entry.
 
@@ -37,11 +39,6 @@ from homeassistant.helpers import selector
 from custom_components.lerntausch.config_flow import LernTauschConfigFlow
 from custom_components.lerntausch.const import NOTIFY_SERVICE_KEY
 from custom_components.lerntausch.content_store import subentries_of
-from custom_components.lerntausch.flow_notify import (
-    NO_TARGET,
-    NO_TARGET_LABEL,
-    notify_service_options,
-)
 from custom_components.lerntausch.flow_parent_accounts import parent_account_options
 from custom_components.lerntausch.flow_parents import (
     LernTauschParentSubentryFlow,
@@ -50,10 +47,14 @@ from custom_components.lerntausch.flow_parents import (
 from custom_components.lerntausch.logic import (
     CHILD_SUBENTRY_TYPE,
     HA_USER_ID_KEY,
-    NOTIFY_ENABLED_KEY,
     OWN_VIEW_KEY,
     PARENT_DATA_KEYS,
     PARENT_SUBENTRY_TYPE,
+)
+from custom_components.lerntausch.notify.flow import (
+    NO_TARGET,
+    NO_TARGET_LABEL,
+    notify_service_options,
 )
 from custom_components.lerntausch.ws_registry import approver_ids
 
@@ -120,6 +121,7 @@ def family_entry(
     enrolled_child(hass, entry, ADA)
     hass.services.async_register("notify", "mobile_app_cem", lambda call: None, None)
     hass.services.async_register("notify", "persistent_notification", lambda call: None, None)
+    hass.services.async_register("notify", "notify", lambda call: None, None)
     return hass, entry
 
 
@@ -212,13 +214,12 @@ def test_the_notify_dropdown_lists_the_registered_services() -> None:
     )
 
 
-def test_the_switches_are_cores_boolean_selectors() -> None:
+def test_the_switch_is_cores_boolean_selector() -> None:
     """A switch is the selector type core registers as ``boolean`` (§2.3)."""
     schema = parent_schema()
-    for key in (NOTIFY_ENABLED_KEY, OWN_VIEW_KEY):
-        field = _selector_of(schema, key)
-        expect(field.selector_type == "boolean", f"{key} is core's boolean selector")
-        expect(field.config == {}, "a switch has nothing to configure beyond itself")
+    field = _selector_of(schema, OWN_VIEW_KEY)
+    expect(field.selector_type == "boolean", f"{OWN_VIEW_KEY} is core's boolean selector")
+    expect(field.config == {}, "a switch has nothing to configure beyond itself")
 
 
 def test_the_parent_form_stores_one_subentry_named_by_its_account() -> None:
@@ -229,7 +230,6 @@ def test_the_parent_form_stores_one_subentry_named_by_its_account() -> None:
             {
                 HA_USER_ID_KEY: " u-cem ",
                 NOTIFY_SERVICE_KEY: "notify.mobile_app_cem",
-                NOTIFY_ENABLED_KEY: True,
                 OWN_VIEW_KEY: False,
             }
         )
@@ -244,7 +244,7 @@ def test_the_parent_form_stores_one_subentry_named_by_its_account() -> None:
     expect(step["data"][OWN_VIEW_KEY] is False, "the switch is stored as a boolean")
     expect(
         set(step["data"]) == set(PARENT_DATA_KEYS),
-        "the subentry carries the account, the target and the two switches",
+        "the subentry carries the account, the target and the switch",
     )
     hass.config_entries.async_add_subentry(
         entry,
@@ -266,7 +266,7 @@ def test_a_child_account_is_refused_as_a_parent() -> None:
     hass, entry = family_entry()
     step = asyncio.run(
         parent_flow(hass, entry).async_step_user(
-            {HA_USER_ID_KEY: ADA.id, NOTIFY_ENABLED_KEY: True, OWN_VIEW_KEY: True}
+            {HA_USER_ID_KEY: ADA.id, OWN_VIEW_KEY: True}
         )
     )
     expect(step["type"] == "form", "no subentry is created")
@@ -288,7 +288,7 @@ def test_an_account_that_is_required_must_be_chosen() -> None:
 def test_one_account_gives_one_parent_subentry() -> None:
     """A second subentry for an account that has one is a form error."""
     hass, entry = family_entry()
-    form = {HA_USER_ID_KEY: CEM.id, NOTIFY_ENABLED_KEY: True, OWN_VIEW_KEY: True}
+    form = {HA_USER_ID_KEY: CEM.id, OWN_VIEW_KEY: True}
     configure_parent(hass, entry, form)
     step = asyncio.run(parent_flow(hass, entry).async_step_user(form))
     expect(step["type"] == "form", "no second subentry is created")
@@ -299,13 +299,75 @@ def test_one_account_gives_one_parent_subentry() -> None:
     )
 
 
+def test_the_parent_form_stores_no_target_for_the_empty_choice() -> None:
+    """The dropdown's empty choice means *no target* -- not a service named "none"."""
+    hass, entry = family_entry()
+    step = asyncio.run(
+        parent_flow(hass, entry).async_step_user(
+            {
+                HA_USER_ID_KEY: CEM.id,
+                NOTIFY_SERVICE_KEY: NO_TARGET,
+                OWN_VIEW_KEY: True,
+            }
+        )
+    )
+    expect(step["type"] == "create_entry", "the form was accepted")
+    expect(
+        step["data"][NOTIFY_SERVICE_KEY] is None,
+        f"no target is stored, not the sentinel: {step['data'][NOTIFY_SERVICE_KEY]!r}",
+    )
+
+
+def test_the_parent_form_refuses_a_shared_service() -> None:
+    """``persistent_notification`` is read by every account: it is no target."""
+    hass, entry = family_entry()
+    step = asyncio.run(
+        parent_flow(hass, entry).async_step_user(
+            {
+                HA_USER_ID_KEY: CEM.id,
+                NOTIFY_SERVICE_KEY: "notify.persistent_notification",
+                OWN_VIEW_KEY: True,
+            }
+        )
+    )
+    expect(step["type"] == "form", "the form was rejected")
+    expect(
+        step["errors"]["base"] == "invalid_notify_target",
+        f"and the reason is shown: {step.get('errors')}",
+    )
+
+
+def test_the_parent_form_refuses_the_generic_broadcast_service() -> None:
+    """``notify.notify`` reaches every device, so it is no parent target."""
+    for target in ("notify", "notify.notify"):
+        hass, entry = family_entry()
+        step = asyncio.run(
+            parent_flow(hass, entry).async_step_user(
+                {
+                    HA_USER_ID_KEY: CEM.id,
+                    NOTIFY_SERVICE_KEY: target,
+                    OWN_VIEW_KEY: True,
+                }
+            )
+        )
+        expect(step["type"] == "form", f"the form is rejected for {target!r}")
+        expect(
+            step["errors"]["base"] == "invalid_notify_target",
+            f"and the reason is shown for {target!r}: {step.get('errors')}",
+        )
+        expect(
+            subentries_of(entry, PARENT_SUBENTRY_TYPE) == [],
+            f"nothing was configured for {target!r}",
+        )
+
+
 def test_the_parent_form_only_configures_the_subentry() -> None:
     """The form writes no rights registry; the coordinator applies it on reload."""
     hass, entry = family_entry()
     before = approver_ids(hass)
     step = asyncio.run(
         parent_flow(hass, entry).async_step_user(
-            {HA_USER_ID_KEY: CEM.id, NOTIFY_ENABLED_KEY: True, OWN_VIEW_KEY: True}
+            {HA_USER_ID_KEY: CEM.id, OWN_VIEW_KEY: True}
         )
     )
     if step["type"] != "create_entry":
@@ -324,7 +386,6 @@ def test_reconfigure_edits_one_parent() -> None:
         {
             HA_USER_ID_KEY: CEM.id,
             NOTIFY_SERVICE_KEY: "",
-            NOTIFY_ENABLED_KEY: True,
             OWN_VIEW_KEY: True,
         },
     )
@@ -332,14 +393,13 @@ def test_reconfigure_edits_one_parent() -> None:
     flow.context = {"subentry_id": subentry.subentry_id}
     step = asyncio.run(
         flow.async_step_reconfigure(
-            {NOTIFY_SERVICE_KEY: "notify.mobile_app_cem", NOTIFY_ENABLED_KEY: False}
+            {NOTIFY_SERVICE_KEY: "notify.mobile_app_cem"}
         )
     )
     edited = entry.subentries[subentry.subentry_id]
     expect(step["type"] == "abort", "the flow aborts instead of adding a subentry")
     expect(edited.unique_id == "u-cem", "the handle of the parent is kept")
     expect(edited.data[NOTIFY_SERVICE_KEY] == "mobile_app_cem", "the target is stored")
-    expect(edited.data[NOTIFY_ENABLED_KEY] is False, "the switch is stored")
     expect(edited.data[OWN_VIEW_KEY] is True, "the untouched switch stays")
     expect(hass.config_entries.reloads() == ["eid"], "core is told to reload the entry")
 

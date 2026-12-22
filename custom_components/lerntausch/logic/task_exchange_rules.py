@@ -45,6 +45,7 @@ __all__ = [
     "RESERVED_TEXT",
     "check_answer_not_in_id",
     "check_answer_not_in_question",
+    "check_hint_not_answer",
     "exact_number",
     "limited_text",
     "short_answers",
@@ -173,3 +174,26 @@ def check_answer_not_in_question(question: str, answers: Sequence[str], label: s
         if re.search(rf"(?<!\w){re.escape(needle)}(?!\w)", haystack):
             msg = f"{label}: the question already contains the answer {answer!r}"
             raise ValueError(msg)
+
+
+def check_hint_not_answer(hint: str, solution: Sequence[object], label: str) -> None:
+    """
+    Refuse a solution hint that spells out the solution.
+
+    The hint reaches the child with the question: ``12,4 g`` is a fine hint for
+    the answer ``56``, but not for the answer ``12.4``. Numbers are compared by
+    value (``12,40`` equals ``12.4``), words like the other answer rules.
+    """
+    numbers = {_number_value(token) for token in re.findall(r"\d+(?:[.,]\d+)?", hint)}
+    for answer in solution:
+        if isinstance(answer, (int, float)) and not isinstance(answer, bool):
+            if float(answer) in numbers:
+                msg = f"{label}: the hint already contains the answer {answer!r}"
+                raise ValueError(msg)
+        else:
+            check_answer_not_in_question(hint, [str(answer)], label)
+
+
+def _number_value(token: str) -> float:
+    """Return the value of a number written with a decimal comma or point."""
+    return float(token.replace(",", "."))

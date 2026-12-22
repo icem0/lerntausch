@@ -15,6 +15,17 @@ und ab welcher Note sie bestanden ist. Eine Belohnung ist das, was es für eine
 bestandene Übung bekommt.** Mit ChoreOps wird diese Belohnung direkt in ChoreOps
 gebucht.
 
+**Übungen sind neutral:** Eine Übung gehört keinem Kind. Erst die **Zuteilung**
+verbindet eine Übung mit einem Kind, einem Zeitraum, einer Belohnung und der
+Note zum Bestehen. So kannst du dieselbe Übung mehreren Kindern geben, jedem mit
+eigener Belohnung. Aufgaben stellst du nicht einzeln: das Kind bekommt sie
+automatisch aus seiner Übung.
+
+> **Regeln und Privilegien (Abschnitte 4 und 5) sind die ältere Variante ohne
+> Übungen.** Sie gibt es weiterhin in den Einstellungen, und ohne Zuteilung
+> arbeitet LernTausch noch so. Für den normalen Gebrauch brauchst du sie nicht:
+> lege Aufgaben, Belohnung, Übung und Zuteilung an (Schritte 1 bis 5 unten).
+
 ```
 1. Kind anlegen         (mit eigenem HA-Konto)
 2. Aufgaben anlegen      (die Fragen, die das Kind beantwortet)
@@ -143,14 +154,20 @@ ChoreOps mit `approve_reward` für das ChoreOps-Konto des Kindes.
 | Feld | Was du einträgst |
 |------|------------------|
 | **Home Assistant-Konto des Kindes** | Wähle aus der Liste das **eigene Konto deines Kindes**. Leg es vorher unter *Einstellungen → Personen* an (der Name ist wichtig: er wird zum Namen des Kindes und zu seiner internen ID). Konten mit der Rolle „Elternkonto" sind markiert -- die kannst du hier nicht auswählen. |
-| **Geburtsjahr** | Das Jahr, in dem dein Kind geboren wurde. |
+| **Klassenstufe** | Klasse 1 bis 12. Das Schuljahr beginnt am 1. September, deshalb wechselt die Klassenstufe jedes Jahr im September. Die Klassenstufe korrigieren, wenn dein Kind den Jahrgang gewechselt hat. |
+| **Geburtsjahr** | Das Jahr, in dem dein Kind geboren wurde. Ohne Klassenstufe: Einschulung mit 6, Schuljahr ab 1. September. Daraus wird die Klassenstufe berechnet. Ein Kind, das mit sechs Jahren eingeschult wird, ist im Schuljahr 2025/26 im zweiten Schuljahr. |
 | **Schulart** | Grundschule, Mittelschule, Realschule oder Gymnasium. |
 
-**Die Klassenstufe wird nicht abgefragt** — sie folgt aus dem Geburtsjahr:
-Ein Kind, das mit sechs Jahren eingeschult wird, ist im Schuljahr 2025/26 im
-zweiten Schuljahr. Das Schuljahr beginnt am 1. August, deshalb wechselt die
-Klassenstufe jedes Jahr im August. Die Klassenstufe steht in der Karte und in
-den Einstellungen.
+**Die Klassenstufe wird abgefragt** — seit v0.27.0 die Config names the class of
+your Kind in den Settings, and LernTausch counts it up automatically every 1
+September: an anchored class is raised by one per school year, so it follows
+the child as long as they are at school. A child that enters school unusually
+early or late or changes school corrects the class itself. Das Schuljahr
+beginnt am 1. September, deshalb wechselt die Klassenstufe jedes Jahr im
+September. Die Klassenstufe steht in der Karte und in den Einstellungen.
+
+Leave the class empty, and the birth year gives it again — that is the old way
+and what an entry configured before v0.27.0 still reads.
 
 > **Ein Kind braucht ein eigenes Home Assistant-Konto.** Ohne Konto kann es sich
 > nicht anmelden und sieht nichts. Das Konto wird nicht für den Internet
@@ -188,7 +205,7 @@ und Dezimalzahlen ab Klasse 8, Prozente ab Klasse 10.
 
 ---
 
-## 4. Regel anlegen
+## 4. Regel anlegen (ältere Variante, ohne Übungen)
 
 *Einstellungen → Geräte & Dienste → LernTausch → Konfigurieren → Regel hinzufügen*
 
@@ -209,7 +226,7 @@ im Formular sind sie auswählbar.
 
 ---
 
-## 5. Prämie anlegen (optional)
+## 5. Prämie anlegen (ältere Variante, optional)
 
 *Einstellungen → Geräte & Dienste → LernTausch → Konfigurieren → Prämie hinzufügen*
 
@@ -376,8 +393,9 @@ alle Kinder des Eintrags. Sie zeigt
   dem Zeitpunkt und dem Hinweis, **was die Freigabe auslöst** (den Namen der
   Belohnung),
 - **alle Kinder** mit Level, Punkten, Serie, dem Stand der Übung, den Tasks
-  der Woche und zwei schnellen Aktionen: *Nächste Aufgabe starten* (aus der laufenden Übung des Kindes) und (über die
-  Entitäten) *Sperre zurücksetzen*.
+  der Woche und dem Knopf *Übungen verwalten*, der ins Panel auf die Seite „Übungen“ führt.
+  Aufgaben stellst du nicht einzeln: das Kind bekommt sie automatisch aus der Übung,
+  die ihm per Zuteilung zugewiesen ist.
 
 Bei jeder wartenden Antwort stehen zwei Knöpfe:
 
@@ -444,7 +462,7 @@ die in Home Assistant eingestellt ist (Deutsch oder Englisch).
 |--------|-----|--------|
 | **Nächste Aufgabe starten** | Aktionen → LernTausch | Die nächste Aufgabe der laufenden Übung starten, auch wenn das Kind sie sich selbst holen kann. |
 | **Prämie anfordern** | Aktionen → LernTausch | Eine Prämie anfordern: das Kind bekommt die Aufgabe des Privilegs (siehe unten). |
-| **Klassenstufe setzen** | Aktionen → LernTausch | Die Klasse korrigieren, wenn dein Kind den Jahrgang gewechselt hat. |
+| **Klassenstufe setzen** | Aktionen → LernTausch | Die Klasse korrigieren, wenn dein Kind den Jahrgang gewechselt hat. Since v0.27.0 the class counts itself up every 1 September, so the action corrects the running school year only — the next time du storest the child, its class of today is written again. |
 | **Sperre zurücksetzen** | Aktionen → LernTausch | Eine Sperre aufheben. |
 | **Kind mit HA-Benutzer verknüpfen** | Aktionen → LernTausch | Ein Kind einem eigenen Home Assistant-Konto zuordnen, ohne das Kind neu anzulegen. |
 | **Zustand reparieren** | Aktionen → LernTausch | Die gespeicherten Daten prüfen und reparieren, falls etwas kaputt ist. |
@@ -538,7 +556,7 @@ abgelehnt.
 | Nicht im Dokument | Warum |
 |-------------------|-------|
 | **Den Fortschritt der Kinder** | Keine offenen Aufgaben, keine Ergebnisse, keine freigeschalteten Privilegien. Das gehört einem frischen Eintrag nicht. |
-| **Die Klassenstufe** | Sie wird aus dem Geburtsjahr berechnet und folgt dem Schuljahr — ein eingefrorener Wert wäre bald falsch. |
+| **Die Klassenstufe of a child that names none** | Without a class in den Settings follows it from the birth year — a class the settings name stays in the document, with its anchor school year, so it keeps counting up every 1 September. |
 | **Eltern-, Prämien- und ChoreOps-Einträge** | Sie nennen Konten, Geräte und Dienste *dieser* Installation. |
 
 > **Wichtig:** Ein umgezogenes Setup muss seine **Konten neu verknüpfen** (die
