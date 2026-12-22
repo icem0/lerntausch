@@ -3,8 +3,9 @@ The dropdown that picks the **notify target** of a child (AP35/F8).
 
 The target is a Home Assistant **service** of the domain ``notify``: the user
 picks one from the services this installation knows, never types a name. The
-shared ``persistent_notification`` and the entity service ``send_message`` are
-excluded -- a note that every account can read is not a note for one child.
+shared ``persistent_notification``, the generic broadcast ``notify`` and the
+entity service ``send_message`` are excluded -- a note that every account or
+device receives is not a note for one child.
 
 **The empty choice.** The dropdown always carries the entry *„kein Notify-Ziel"*
 (the sentinel :data:`NO_TARGET`): a child without a target gets no note, which
@@ -24,7 +25,7 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.helpers import selector
 
 from ..const import NOTIFY_DOMAIN
-from .targets import SHARED_NOTIFY_SERVICES, notify_service_name
+from .targets import SHARED_NOTIFY_SERVICES, usable_notify_service
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -120,7 +121,7 @@ def notify_service_selector(
     optional at the schema level -- a child without a target gets no note,
     which is the safe default (AP35/F8).
     """
-    stored = notify_service_name(current)
+    stored = usable_notify_service(current)
     return selector.SelectSelector(
         selector.SelectSelectorConfig(
             options=_options(services, stored),

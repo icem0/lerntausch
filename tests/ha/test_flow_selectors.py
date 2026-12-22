@@ -415,12 +415,13 @@ def test_notify_service_options_read_and_filter_the_real_services() -> None:
     """
     The list comes from Home Assistant, minus the services a note cannot use.
 
-    ``persistent_notification`` is read by every account (AP35/F7) and
-    ``send_message`` is an entity service that needs an entity this integration
-    does not have, so neither is offered.
+    ``persistent_notification`` is read by every account (AP35/F7), the generic
+    ``notify`` broadcasts to every device, and ``send_message`` is an entity
+    service that needs an entity this integration does not have, so none is
+    offered.
     """
     hass = HomeAssistant()
-    for name in ("mobile_app_ada", "persistent_notification", "send_message"):
+    for name in ("mobile_app_ada", "persistent_notification", "notify", "send_message"):
         hass.services.async_register("notify", name, lambda call: None, None)
     options = asyncio.run(notify_service_options(hass))
     expect(
@@ -428,7 +429,8 @@ def test_notify_service_options_read_and_filter_the_real_services() -> None:
         "only the deliverable service is offered",
     )
     expect(
-        UNUSABLE_NOTIFY_SERVICES == {"persistent_notification", "send_message"},
+        UNUSABLE_NOTIFY_SERVICES
+        == {"persistent_notification", "notify", "send_message"},
         "the excluded services are named once",
     )
 
@@ -441,6 +443,7 @@ def test_child_flow_form_carries_the_notify_dropdown() -> None:
     hass = HomeAssistant()
     hass.auth.async_add_user(User("user-ada", name="Ada"))
     hass.services.async_register("notify", "mobile_app_ada", lambda call: None, None)
+    hass.services.async_register("notify", "notify", lambda call: None, None)
     entry = ConfigEntry("eid", {"title": "Familie"})
     asyncio.run(hass.config_entries.async_add(entry))
     flow = LernTauschChildSubentryFlow(hass)

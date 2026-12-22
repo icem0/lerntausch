@@ -24,7 +24,10 @@ from custom_components.lerntausch.notify.flow import (
     NO_TARGET,
     notify_service_selector,
 )
-from custom_components.lerntausch.notify.targets import usable_notify_service
+from custom_components.lerntausch.notify.targets import (
+    notify_service_name,
+    usable_notify_service,
+)
 
 pytest.importorskip("homeassistant")
 
@@ -153,3 +156,40 @@ def test_the_parent_form_shows_the_target_the_delivery_uses() -> None:
         expect(shown in choices, f"the parent form shows {stored!r} as selected, got {shown!r}")
         parent = Parent(parent_id="u1", ha_user_id="u1", notify_service=stored, own_view=True)
         expect(parent_receives_notes(parent), "the delivery uses the service the form shows")
+
+
+def test_the_generic_broadcast_service_is_never_a_target() -> None:
+    """``notify.notify`` reaches every device when called without a target."""
+    for stored in ("notify", "notify.notify"):
+        expect(
+            notify_service_name(stored) == "notify",
+            f"{stored!r} is the generic notify service",
+        )
+        expect(
+            usable_notify_service(stored) is None,
+            f"the broadcast service {stored!r} is no personal target",
+        )
+        data = {"name": "Ada", NOTIFY_SERVICE_KEY: stored}
+        shown = child_form_values(data)[NOTIFY_SERVICE_KEY]
+        expect(shown == NO_TARGET, f"the child form shows no target for {stored!r}")
+        parent_shown = parent_form_values({"ha_user_id": "u1", NOTIFY_SERVICE_KEY: stored})[
+            NOTIFY_SERVICE_KEY
+        ]
+        expect(parent_shown == NO_TARGET, f"the parent form shows no target for {stored!r}")
+        choices = _choices(
+            _dropdown(
+                child_schema(notify_services=SERVICES, current_notify=stored),
+                "notify_service",
+            )
+        )
+        expect("notify" not in choices, f"the broadcast service {stored!r} is not offered")
+        parent_choices = _choices(
+            _dropdown(
+                parent_schema(notify_services=SERVICES, current_notify=stored),
+                "notify_service",
+            )
+        )
+        expect(
+            "notify" not in parent_choices,
+            f"the parent form does not keep {stored!r} selectable",
+        )

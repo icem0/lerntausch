@@ -220,6 +220,19 @@ def test_a_shared_service_is_not_a_parent_target() -> None:
     expect(parent_notify_targets((parent,)) == {}, "and it is not in the mapping")
 
 
+def test_the_generic_broadcast_service_is_not_a_parent_target() -> None:
+    """``notify.notify`` broadcasts to every push device when called without a target."""
+    for target in ("notify", "notify.notify"):
+        parent = Parent("u-mum", "u-mum", target, True)
+        expect(not parent_receives_notes(parent), f"the broadcast service {target!r} is refused")
+        expect(parent_notify_targets((parent,)) == {}, "and it is not in the mapping")
+        expect(
+            parent_shared_target_notes((parent,))
+            == ("notify_target_shared_service: notify",),
+            f"the broadcast target is reported for {target!r}",
+        )
+
+
 def test_the_prefix_does_not_hide_a_shared_service() -> None:
     """``notify.persistent_notification`` is the same service -- and no target."""
     data = normalise_parent_data(

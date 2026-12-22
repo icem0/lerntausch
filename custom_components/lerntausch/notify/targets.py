@@ -108,8 +108,9 @@ def notify_target_error(value: object) -> str | None:
         )
     if name in SHARED_NOTIFY_SERVICES:
         return (
-            "notify_service: persistent_notification is read by every account, "
-            "so it cannot be the target of a child or a parent"
+            "notify_service: persistent_notification and the generic notify "
+            "service reach more than one account, so they cannot be the "
+            "target of a child or a parent"
         )
     return None
 
@@ -119,11 +120,12 @@ def usable_notify_service(value: object) -> str | None:
     Return the name of a notify service a note may go to, ``None`` for none.
 
     The name is **normalised** (the prefix ``notify.`` is optional) and the
-    **shared** services are refused: the store of ``persistent_notification``
-    is read by **every** account of the Home Assistant -- the neighbour, the
-    guest, every account that has nothing to do with LernTausch. A note there
-    is not a note for one person, so a target that names a shared service
-    means **no note at all**: *lieber gar keine Nachricht als eine an alle*.
+    **shared/broadcast** services are refused: the store of
+    ``persistent_notification`` is read by **every** account of the Home
+    Assistant, and ``notify`` broadcasts to every registered push device when
+    called without a target. A note there is not a note for one person, so
+    such a target means **no note at all**: *lieber gar keine Nachricht als eine
+    an alle*.
 
     This is the last line of defence of the delivery: whatever a subentry
     carries -- a name with its prefix, a name a hand-written document brought

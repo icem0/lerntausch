@@ -567,6 +567,30 @@ def test_the_delivery_refuses_the_shared_store_whatever_the_mapping_says() -> No
     expect(_notify_calls(hass) == [], "and no service was called")
 
 
+def test_the_generic_broadcast_service_is_never_called() -> None:
+    """A stored target ``notify``/``notify.notify`` broadcast; the delivery refuses it."""
+    for target in ("notify", "notify.notify"):
+        hass = HomeAssistant()
+        delivered: list = []
+        hass.services.async_register(NOTIFY_DOMAIN, "notify", delivered.append)
+        entry = with_children(
+            "ada",
+            "bo",
+            notify={"ada": target},
+            parents={"pap": target},
+        )
+        coordinator = setup(hass, entry, LOCKED_STATE)
+        expect(delivered == [], f"the generic broadcast service got no note ({target!r})")
+        expect(_notify_calls(hass) == [], f"and no notify service was called ({target!r})")
+        expect(
+            any(
+                issue == "notify_target_shared_service: notify"
+                for issue in coordinator.repair_issues
+            ),
+            f"the broadcast target is reported ({target!r}): {coordinator.repair_issues}",
+        )
+
+
 def test_a_legacy_parent_switch_reaches_nobody_new() -> None:
     """Old parent data with notify_enabled keeps working -- only real targets hear notes."""
     hass = HomeAssistant()
@@ -1058,3 +1082,22 @@ def test_the_shared_store_reaches_no_exercise_note() -> None:
             hass, entry.entry_id, [("passed", "ada", "Ada", RECORD)], coordinator.clock()
         ))
         expect(not got, f"no note reaches the shared store ({target})")
+
+
+def test_the_broadcast_service_reaches_no_exercise_note() -> None:
+    """The generic ``notify`` service is refused for exercise notes too."""
+    for target in ("notify", "notify.notify"):
+        hass = HomeAssistant()
+        got: list = []
+        hass.services.async_register(NOTIFY_DOMAIN, "notify", got.append)
+        entry = with_children(
+            "ada",
+            notify={"ada": target},
+            parents={"mama": target},
+        )
+        coordinator = setup(hass, entry, ONE_CHILD_STATE)
+        got.clear()
+        asyncio.run(push_exercise_notifications(
+            hass, entry.entry_id, [("passed", "ada", "Ada", RECORD)], coordinator.clock()
+        ))
+        expect(not got, f"no note reaches the broadcast service ({target})")

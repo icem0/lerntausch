@@ -96,7 +96,7 @@
         "class_out_of_range": "Mit diesem Geburtsjahr wäre das Kind nicht in Klasse 1 bis 12. Bitte prüfe das Geburtsjahr.",
         "invalid_school_type": "Bitte wähle eine der angebotenen Schularten.",
         "invalid_name": "Bitte gib einen Namen ein.",
-        "invalid_notify_target": "Dieses Benachrichtigungsziel ist nicht erlaubt. Wähle einen notify-Dienst, aber nicht persistent_notification.",
+        "invalid_notify_target": "Dieses Benachrichtigungsziel ist nicht erlaubt. Wähle einen notify-Dienst, aber weder persistent_notification noch den allgemeinen Dienst notify.notify.",
         "already_enrolled": "Dieses Kind ist schon eingeschrieben.",
         "notify_target_taken": "Dieses Benachrichtigungsziel gehört schon einem anderen Kind. Jedes Kind braucht ein eigenes Ziel.",
         "parent_account": "Das gewählte Konto ist ein Elternkonto. Wähle das eigene Konto des Kindes.",
@@ -155,7 +155,7 @@
         "invalid_account": "Dieses Home Assistant-Konto ist der Integration nicht bekannt.",
         "parent_is_child": "Das gewählte Konto gehört einem Kind. Ein Kindkonto kann kein Elternkonto sein. Wähle das eigene Konto des Elternteils.",
         "already_configured": "Dieses Elternkonto ist bereits angelegt.",
-        "invalid_notify_target": "Dieses Benachrichtigungsziel ist nicht erlaubt. Wähle einen Notify-Dienst, aber nicht persistent_notification.",
+        "invalid_notify_target": "Dieses Benachrichtigungsziel ist nicht erlaubt. Wähle einen Notify-Dienst, aber weder persistent_notification noch den allgemeinen Dienst notify.notify.",
         "invalid_switch": "Bitte wähle einen der angebotenen Schalter."
       },
       "abort": {
