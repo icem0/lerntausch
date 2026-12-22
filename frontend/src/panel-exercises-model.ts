@@ -23,7 +23,6 @@ export function isRepeatMode(value: unknown): value is RepeatMode {
 export interface ExerciseItem {
   id: string;
   name: string;
-  enabled: boolean;
   source: "filter" | "tasks";
   taskIds: string[];
   filterSubject: string;
@@ -99,7 +98,6 @@ function item(exercise: PanelExercise): ExerciseItem {
   return {
     id: text(exercise.exercise_id),
     name: text(exercise.name) || text(exercise.exercise_id),
-    enabled: exercise.enabled !== false,
     source: exercise.source === "tasks" ? "tasks" : "filter",
     taskIds: texts(exercise.task_ids),
     filterSubject: text(exercise.filter_subject),

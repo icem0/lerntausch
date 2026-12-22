@@ -463,7 +463,7 @@ assignment, a child is only offered tasks of its open run.
 
 | Command | Fields | Answer |
 | --- | --- | --- |
-| `lerntausch/save_exercise` | `exercise_id` (none: new), `name`, `enabled`, `source` (`filter` or `tasks`), `task_ids`, `filter_subject`, `filter_grade` (`null`: any), `filter_tags`, `filter_set_ids`, `filter_lang`, `count` (1..50), `repeat` (`once`, `again`, `daily`, `weekly`, `monthly`), `retry_minutes` (0..10080), `require_approval`, `max_attempts`, `expiry_minutes`, `period_weekday` (0 = Monday), `period_day` (1..28), `period_time` (`HH:MM`, local), `config_entry_id` | `exercise_id` and the stored fields |
+| `lerntausch/save_exercise` | `exercise_id` (none: new), `name`, `source` (`filter` or `tasks`), `task_ids`, `filter_subject`, `filter_grade` (`null`: any), `filter_tags`, `filter_set_ids`, `filter_lang`, `count` (1..50), `repeat` (`once`, `again`, `daily`, `weekly`, `monthly`), `retry_minutes` (0..10080), `require_approval`, `max_attempts`, `expiry_minutes`, `period_weekday` (0 = Monday), `period_day` (1..28), `period_time` (`HH:MM`, local), `config_entry_id` | `exercise_id` and the stored fields |
 | `lerntausch/delete_exercise` | `exercise_id`, `config_entry_id` | `exercise_id` |
 | `lerntausch/preview_exercise` | the fields of `save_exercise` | `count`, `children: {child_id: matching tasks}` |
 | `lerntausch/reset_exercise_run` | `exercise_id`, `child_id`, `config_entry_id` | `exercise_id`, `child_id`, `removed` |
@@ -492,9 +492,9 @@ whose period or the assignment's dates ran out gets the status `expired`
 (neither passed nor failed). The last 30 finished runs per child and exercise
 are kept.
 
-**Pausing (v1.3.1):** an exercise with `enabled: false` starts no run for anybody,
-like an assignment with `enabled: false` does for its child; an open run gets the
-status `expired`. Switched on again, a new run starts.
+**Pausing (v1.3.2):** only an assignment is paused (`enabled: false`): it starts no
+run for its child, and an open run gets the status `expired`. The `enabled` of an
+exercise is gone; `save_exercise` still accepts it and ignores it.
 
 **The subject grade (v0.20.0):** the grade of a child in a subject is the
 average of the last finished runs in it. The entry option `grade_window` says

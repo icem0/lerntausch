@@ -1,6 +1,6 @@
 /*! LernTausch dashboard module -- built from frontend/src by tsup.
- * Version 1.3.1: the integration registers it as
- * /lerntausch/frontend/lerntausch-cards.js?v=1.3.1, and that query is the
+ * Version 1.3.2: the integration registers it as
+ * /lerntausch/frontend/lerntausch-cards.js?v=1.3.2, and that query is the
  * cache handle, since the file is served with long-lived cache headers. */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -25,7 +25,7 @@ var __spreadProps = (a3, b3) => __defProps(a3, __getOwnPropDescs(b3));
 // src/card-model.ts
 var CARD_TYPE = "lerntausch-cards";
 var DOMAIN = "lerntausch";
-var MODULE_VERSION = "1.3.1";
+var MODULE_VERSION = "1.3.2";
 function escapeHtml(value) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
@@ -2952,7 +2952,6 @@ function item(exercise) {
   return {
     id: text2(exercise.exercise_id),
     name: text2(exercise.name) || text2(exercise.exercise_id),
-    enabled: exercise.enabled !== false,
     source: exercise.source === "tasks" ? "tasks" : "filter",
     taskIds: texts(exercise.task_ids),
     filterSubject: text2(exercise.filter_subject),
@@ -3166,26 +3165,25 @@ function emptyExercises() {
   return { busy: false };
 }
 function exerciseForm(item3) {
-  var _a6, _b2, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r;
+  var _a6, _b2, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q;
   return {
     id: (_a6 = item3 == null ? void 0 : item3.id) != null ? _a6 : "",
     name: (_b2 = item3 == null ? void 0 : item3.name) != null ? _b2 : "",
-    enabled: (_c = item3 == null ? void 0 : item3.enabled) != null ? _c : true,
-    source: (_d = item3 == null ? void 0 : item3.source) != null ? _d : "filter",
-    taskIds: (_e = item3 == null ? void 0 : item3.taskIds) != null ? _e : [],
-    filterSubject: (_f = item3 == null ? void 0 : item3.filterSubject) != null ? _f : "",
-    filterGrade: (_g = item3 == null ? void 0 : item3.filterGrade) != null ? _g : "",
-    filterSchoolType: (_h = item3 == null ? void 0 : item3.filterSchoolType) != null ? _h : "",
-    filterTags: (_i = item3 == null ? void 0 : item3.filterTags) != null ? _i : [],
-    filterSetIds: (_j = item3 == null ? void 0 : item3.filterSetIds) != null ? _j : [],
-    filterLang: (_k = item3 == null ? void 0 : item3.filterLang) != null ? _k : "",
-    count: String((_l = item3 == null ? void 0 : item3.count) != null ? _l : 10),
-    repeat: (_m = item3 == null ? void 0 : item3.repeat) != null ? _m : "once",
-    retryMinutes: String((_n = item3 == null ? void 0 : item3.retryMinutes) != null ? _n : 0),
-    requireApproval: (_o = item3 == null ? void 0 : item3.requireApproval) != null ? _o : false,
-    periodWeekday: String((_p = item3 == null ? void 0 : item3.periodWeekday) != null ? _p : 0),
-    periodDay: String((_q = item3 == null ? void 0 : item3.periodDay) != null ? _q : 1),
-    periodTime: (_r = item3 == null ? void 0 : item3.periodTime) != null ? _r : "00:00",
+    source: (_c = item3 == null ? void 0 : item3.source) != null ? _c : "filter",
+    taskIds: (_d = item3 == null ? void 0 : item3.taskIds) != null ? _d : [],
+    filterSubject: (_e = item3 == null ? void 0 : item3.filterSubject) != null ? _e : "",
+    filterGrade: (_f = item3 == null ? void 0 : item3.filterGrade) != null ? _f : "",
+    filterSchoolType: (_g = item3 == null ? void 0 : item3.filterSchoolType) != null ? _g : "",
+    filterTags: (_h = item3 == null ? void 0 : item3.filterTags) != null ? _h : [],
+    filterSetIds: (_i = item3 == null ? void 0 : item3.filterSetIds) != null ? _i : [],
+    filterLang: (_j = item3 == null ? void 0 : item3.filterLang) != null ? _j : "",
+    count: String((_k = item3 == null ? void 0 : item3.count) != null ? _k : 10),
+    repeat: (_l = item3 == null ? void 0 : item3.repeat) != null ? _l : "once",
+    retryMinutes: String((_m = item3 == null ? void 0 : item3.retryMinutes) != null ? _m : 0),
+    requireApproval: (_n = item3 == null ? void 0 : item3.requireApproval) != null ? _n : false,
+    periodWeekday: String((_o = item3 == null ? void 0 : item3.periodWeekday) != null ? _o : 0),
+    periodDay: String((_p = item3 == null ? void 0 : item3.periodDay) != null ? _p : 1),
+    periodTime: (_q = item3 == null ? void 0 : item3.periodTime) != null ? _q : "00:00",
     search: "",
     onlyChosen: false,
     shown: PICK_STEP
@@ -3200,7 +3198,6 @@ function exerciseFields(form) {
   const grade = filter ? form.filterGrade.trim() : "";
   return {
     name: form.name.trim(),
-    enabled: form.enabled,
     source: form.source,
     task_ids: form.source === "tasks" ? form.taskIds : [],
     filter_subject: filter ? form.filterSubject : "",
@@ -3295,7 +3292,6 @@ var ExerciseEditor = class {
     else if (field === "all") this.tickMatches(form, checked, ctx);
     else if (field === "addSet") this.patchForm({ filterSetIds: toggle(form.filterSetIds, value, true), shown: PICK_STEP });
     else if (field === "addTag") this.patchForm({ filterTags: toggle(form.filterTags, value, true), shown: PICK_STEP });
-    else if (field === "enabled") this.patchForm({ enabled: checked });
     else if (field === "approval") this.patchForm({ requireApproval: value === "yes" });
     else if (field === "repeat") this.patchForm({ repeat: isRepeatMode(value) ? value : "once" });
     else if (["filterSubject", "filterLang", "filterGrade", "filterSchoolType", "periodWeekday"].includes(field)) {
@@ -3436,7 +3432,7 @@ function standing(item3, child, strings, state) {
           <button class="danger small" data-action="x-reset-yes" data-exercise-id="${esc2(item3.id)}" data-child="${esc2(child.id)}"${busy ? " disabled" : ""}>${esc2(strings.resetYes)}</button>
           <button class="plain small" data-action="x-reset-no">${esc2(strings.resetCancel)}</button>
         </span></div>` : "";
-  const short = item3.enabled && ((_c = item3.available[child.id]) != null ? _c : item3.count) < item3.count ? `<div class="error small">${esc2(
+  const short = ((_c = item3.available[child.id]) != null ? _c : item3.count) < item3.count ? `<div class="error small">${esc2(
     fill(strings.exShort, { name: child.name, available: (_d = item3.available[child.id]) != null ? _d : 0, count: item3.count })
   )}</div>` : "";
   return `<div>${esc2(line)}${reset}${confirm}${short}</div>`;
@@ -3500,7 +3496,7 @@ function itemRow(item3, page, view, state) {
   )}</button> <button class="plain small" data-action="x-cancel">${esc2(strings.exCancel)}</button></div></td></tr>` : "";
   const scope = `${strings.exCount}: ${item3.count}`;
   return `<tr>
-      <td><strong>${esc2(item3.name)}</strong>${item3.enabled ? "" : ` <span class="chip">${esc2(strings.exPaused)}</span>`}</td>
+      <td><strong>${esc2(item3.name)}</strong></td>
       <td>${esc2(source(item3, view))}${item3.legacySets ? `<div class="notice small">${esc2(strings.exLegacySets)}</div>` : ""}</td>
       <td>${esc2(scope)}<div class="muted small">${esc2(schedule(item3, view))}</div></td>
       <td>${children.map((child) => standing(item3, child, strings, state)).join("")}${historyBlock(item3, children, view)}</td>
@@ -3532,7 +3528,6 @@ function editor(view, state) {
       <h3>${esc2(form.id ? strings.exEdit : strings.exNew)}</h3>
       <div class="toolbar">
         <label>${esc2(strings.exName)}<input type="text" maxlength="80" data-exercise="name" value="${esc2(form.name)}"></label>
-        <label class="check"><input type="checkbox" data-exercise="enabled"${form.enabled ? " checked" : ""}> ${esc2(strings.exEnabled)}</label>
       </div>
       ${legacy ? `<p class="notice small">${esc2(strings.exLegacyForm)}</p>` : ""}
       ${renderPick(form, view)}
@@ -7012,8 +7007,6 @@ var EXERCISES_DE = {
   exSaved: "\xDCbung \u201E%name%\u201C gespeichert.",
   exDeleted: "\xDCbung gel\xF6scht.",
   exName: "Name der \xDCbung",
-  exEnabled: "Aktiv",
-  exPaused: "pausiert",
   exSource: "Aufgaben",
   exSourceFilter: "Alle Treffer",
   exSourceTasks: "Einzeln ausw\xE4hlen",
@@ -7102,8 +7095,6 @@ var EXERCISES_EN = {
   exSaved: "Exercise \u201C%name%\u201D saved.",
   exDeleted: "Exercise deleted.",
   exName: "Name of the exercise",
-  exEnabled: "Active",
-  exPaused: "paused",
   exSource: "Tasks",
   exSourceFilter: "Every match",
   exSourceTasks: "Pick single tasks",

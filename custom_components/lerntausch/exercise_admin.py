@@ -39,7 +39,7 @@ __all__ = ["EXERCISE_FIELDS", "delete_exercise", "preview_exercise", "reset_runs
 
 #: The fields of the form (everything of the subentry data).
 EXERCISE_FIELDS = (
-    "name", "enabled", "source", "task_ids", "filter_subject", "filter_grade",
+    "name", "source", "task_ids", "filter_subject", "filter_grade",
     "filter_school_type", "filter_tags",
     "filter_set_ids", "filter_lang", "count", "repeat", "retry_minutes", "require_approval",
     "max_attempts", "expiry_minutes", "period_weekday", "period_day", "period_time",

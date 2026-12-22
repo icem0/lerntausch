@@ -1171,8 +1171,6 @@
         "ex_saved": "Exercise “%name%” saved.",
         "ex_deleted": "Exercise deleted.",
         "ex_name": "Name of the exercise",
-        "ex_enabled": "Active",
-        "ex_paused": "paused",
         "ex_source": "Tasks",
         "ex_source_filter": "Every match",
         "ex_source_tasks": "Pick single tasks",

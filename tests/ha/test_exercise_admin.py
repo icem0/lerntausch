@@ -252,7 +252,7 @@ def test_a_filter_exercise_carries_no_hidden_tasks() -> None:
     shown = _ws(hass, ADMIN, CMD_GET_CONFIG)["exercises"][0]
     expect(shown["task_ids"] == [], f"the document shows no hidden tasks: {shown}")
     # The page of v0.19.4 still sends what the form held: that saves too.
-    keys = ("name", "enabled", "source", "filter_subject", "count", "repeat")
+    keys = ("name", "source", "filter_subject", "count", "repeat")
     saved = _ws(hass, ADMIN, CMD_SAVE_EXERCISE, exercise_id="uebung-brueche",
                 task_ids=gone, **{key: shown[key] for key in keys})
     expect(saved["task_ids"] == [] and saved["source"] == "filter", f"{saved}")

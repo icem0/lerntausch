@@ -6,6 +6,14 @@ Alle nennenswerten Änderungen an LernTausch. Format nach
 Version stehen in `docs/RELEASE-v<version>.md` und auf der
 [Release-Seite](https://github.com/icem0/lerntausch/releases).
 
+## [1.3.2] - 2026-12-22
+
+### Entfernt
+
+- **Der Schalter „Aktiv“ an einer Übung ist weg.** Übungen, die dort als „pausiert“
+  standen, laufen weiter wie vor v1.3.1. Pausieren geht nur noch je Kind an der
+  Zuteilung.
+
 ## [1.3.1] - 2026-12-22
 
 ### Behoben

@@ -1171,8 +1171,6 @@
         "ex_saved": "Übung „%name%“ gespeichert.",
         "ex_deleted": "Übung gelöscht.",
         "ex_name": "Name der Übung",
-        "ex_enabled": "Aktiv",
-        "ex_paused": "pausiert",
         "ex_source": "Aufgaben",
         "ex_source_filter": "Alle Treffer",
         "ex_source_tasks": "Einzeln auswählen",

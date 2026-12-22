@@ -47,9 +47,8 @@ Zuteilungsformular einfach unter „oder neue Belohnung“ einen Namen eintragen
 
 Eine Übung bringt deinem Kind gezielt einen Schwerpunkt nahe:
 
-1. **Neue Übung**: Name (z. B. „Mathe-Woche“). Ohne Haken bei **Aktiv** pausiert die
-   Übung für alle Kinder: eine laufende Runde verfällt, ohne als „nicht bestanden“ zu
-   zählen. Für ein einzelnes Kind pausierst du die Zuteilung.
+1. **Neue Übung**: Name (z. B. „Mathe-Woche“). Pausieren kannst du eine
+   Übung je Kind, in ihrer Zuteilung.
 2. **Aufgaben finden und übernehmen**: Oben filterst du nach Fach, Klasse, Themen oder
    Sätzen, darunter stehen sofort die Treffer. **„Alle Treffer“** nimmt sie alle, auch
    Aufgaben, die später dazukommen. **„Einzeln auswählen“** nimmt nur, was du anhakst;
