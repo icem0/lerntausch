@@ -34,8 +34,8 @@ def test_the_complete_example_uses_every_note_type_and_every_optional_field() ->
     if kinds != {"math", "mc", "vocab"} or not extras <= keys:
         msg = f"the complete example misses a task kind or an optional field: {kinds} {keys}"
         raise AssertionError(msg)
-    if len(tasks) != 8:
-        msg = f"expected 8 tasks (6 plain notes + 2 cloze gaps), got {len(tasks)}"
+    if len(tasks) != 9:
+        msg = f"expected 9 tasks (7 plain notes + 2 cloze gaps), got {len(tasks)}"
         raise AssertionError(msg)
 
 

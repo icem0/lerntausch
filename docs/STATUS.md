@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `1.2.0`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `1.2.1`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,6 +22,10 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
+- v1.2.1: **Task ids are optional on import.** A note without `id` takes the id of the
+  existing task with the same kind, question and subject, else gets a new id derived
+  from its content (`logic/task_exchange_ids.py`); the CSV `id` column is optional.
+  Documented in `docs/task-format.md`.
 - v1.2.0: **Panel auf dem Handy und neue Aufgabenseite.** Reiter schrumpfen
   nicht mehr ineinander, Tabellen werden unter 720 px zu Karten
   (`panel-style-mobile.ts`, `panel-dom.ts`), die Aufgabenliste hat vier statt

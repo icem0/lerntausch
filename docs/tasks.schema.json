@@ -25,7 +25,14 @@
     }
   },
   "$defs": {
-    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._:-]{0,79}$"},
+    "id": {
+      "description": "Optional. Missing, null or empty: the import reuses the id of the existing task with the same kind, question and subject, or derives a new one from the content.",
+      "anyOf": [
+        {"type": "null"},
+        {"const": ""},
+        {"type": "string", "pattern": "^[a-z0-9][a-z0-9._:-]{0,79}$"}
+      ]
+    },
     "question": {"type": "string", "minLength": 1, "maxLength": 500},
     "shortAnswer": {"type": "string", "minLength": 1, "maxLength": 50},
     "grade": {"type": "integer", "minimum": 1, "maximum": 12},
@@ -69,7 +76,7 @@
     "number": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "type", "question", "answer"],
+      "required": ["type", "question", "answer"],
       "properties": {
         "id": {"$ref": "#/$defs/id"},
         "type": {"const": "number"},
@@ -89,7 +96,7 @@
     "choice": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "type", "question", "options", "correct"],
+      "required": ["type", "question", "options", "correct"],
       "properties": {
         "id": {"$ref": "#/$defs/id"},
         "type": {"const": "choice"},
@@ -118,7 +125,7 @@
     "text": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "type", "question", "answers"],
+      "required": ["type", "question", "answers"],
       "properties": {
         "id": {"$ref": "#/$defs/id"},
         "type": {"const": "text"},
@@ -138,7 +145,7 @@
     "cloze": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "type", "text"],
+      "required": ["type", "text"],
       "properties": {
         "id": {"$ref": "#/$defs/id"},
         "type": {"const": "cloze"},
