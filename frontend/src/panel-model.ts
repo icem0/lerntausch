@@ -135,6 +135,8 @@ export interface PanelTask {
   solution_hint?: string | null;
   /** The tip the child can ask for. */
   tip?: string | null;
+  /** The options of a choice task, without which one is right. */
+  options?: string[];
   /** The task sets the task belongs to. */
   sets?: string[];
 }
@@ -292,6 +294,8 @@ export interface PanelTaskRow {
   solutionHint: string;
   /** The tip the child can ask for -- empty when the task has none. */
   tip: string;
+  /** What the child chooses from -- empty when the task is answered with text. */
+  options: string[];
   /** The privileges of the rules that name this task. */
   privileges: string[];
   /** The ids of the task sets the task belongs to. */
@@ -431,6 +435,7 @@ function taskRow(task: PanelTask, privileges: Map<string, string[]>): PanelTaskR
     image: text(task.image),
     solutionHint: text(task.solution_hint),
     tip: text(task.tip),
+    options: list<unknown>(task.options).map((one) => String(one)),
     privileges: privileges.get(id) ?? [],
     sets: ids(task.sets),
   };

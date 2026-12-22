@@ -109,7 +109,6 @@ describe("the task sets of the panel", () => {
 
   it("shows the table of sets and children, the orphans and what each child practises", () => {
     const html = renderSetsBlock({ strings: DE, resolution: resolution() });
-    expect(html).toContain("Aufgabensätze");
     expect(html).toContain("Mathe 3");
     expect(html).toContain("Alle (auch neue Kinder)");
     expect(html).toContain("inaktiv");

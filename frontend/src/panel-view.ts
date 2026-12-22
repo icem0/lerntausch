@@ -71,6 +71,10 @@ export interface PanelViewState {
   strings: PanelStrings;
   resolution: PanelResolution;
   loading: boolean;
+  /** The configuration is read again while the page stays on screen. */
+  refreshing?: boolean;
+  /** The folded blocks the parent opened: they stay open when the page renders again. */
+  open?: ReadonlySet<string>;
   error?: string;
   /**
    * The viewer is not a parent.
@@ -153,11 +157,12 @@ export function renderPanel(view: PanelViewState): string {
     <div class="panel">
       <div class="head">
         <h1>${escapeHtml(strings.heading)} <span class="muted small">v${escapeHtml(MODULE_VERSION)}</span></h1>
-        <button data-action="reload">${escapeHtml(strings.reload)}</button>
+        <button data-action="reload"${view.refreshing ? " disabled" : ""}>${escapeHtml(view.refreshing ? strings.loading : strings.reload)}</button>
       </div>
-      <p class="hint">${escapeHtml(strings.hint)}
+      <p class="hint">${escapeHtml(strings.hint)}</p>
+      <div class="head-links">
         <a class="settings" href="${SETTINGS_PATH}" data-action="settings">${escapeHtml(strings.openSettings)}</a>
-        <button class="plain small" data-action="tab" data-tab="reset">${escapeHtml(strings.resetLink)}</button></p>
+        <button class="plain small" data-action="tab" data-tab="reset">${escapeHtml(strings.resetLink)}</button></div>
       ${error}${loading}${body}
     </div>`;
 }

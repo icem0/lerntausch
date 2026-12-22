@@ -167,8 +167,37 @@ describe("the config panel element (AP21, AP80, AP93b)", () => {
     const panel = await build(hass);
     await clickTab(panel, "tasks");
     const details = panel.shadowRoot?.querySelectorAll("details.block") || [];
-    expect(details.length).toBe(3);
+    expect(details.length).toBe(4);
+    expect(Array.from(details).every((one) => !(one as HTMLDetailsElement).open)).toBe(true);
     expect(panel.shadowRoot?.querySelector(".task-exchange textarea")).toBeTruthy();
+  });
+
+  it("opens and closes the preview of a task and names the columns (v1.2.0)", async () => {
+    const { hass } = hassWithDocument({
+      ...configDocument,
+      tasks: [{ task_id: "t-1", kind: "mc", question: "Welcher Fluss?", options: ["Rhein", "Elbe"] }],
+    });
+    const panel = await build(hass);
+    await clickTab(panel, "tasks");
+    const root = panel.shadowRoot as ShadowRoot;
+    expect(root.querySelector("table.tasks td[data-label]")).toBeTruthy();
+    await clickAction(panel, "task-preview");
+    expect(root.querySelectorAll(".preview-option").length).toBe(2);
+    await clickAction(panel, "task-preview");
+    expect(root.querySelector(".task-preview")).toBeNull();
+  });
+
+  it("keeps a block open that the parent opened (v1.2.0)", async () => {
+    const { hass } = hassWithDocument(configDocument);
+    const panel = await build(hass);
+    await clickTab(panel, "tasks");
+    const fold = panel.shadowRoot?.querySelector<HTMLDetailsElement>('[data-fold="sets"]');
+    if (!fold) throw new Error("the block of the sets is there");
+    fold.open = true;
+    fold.dispatchEvent(new Event("toggle"));
+    await clickTab(panel, "children");
+    await clickTab(panel, "tasks");
+    expect(panel.shadowRoot?.querySelector<HTMLDetailsElement>('[data-fold="sets"]')?.open).toBe(true);
   });
 
   it("offers the task exchange on the task page and imports through it (AP81)", async () => {

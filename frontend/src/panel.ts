@@ -47,7 +47,7 @@ import {
   renderPanel,
 } from "./panel-view";
 import { panelStringsFor } from "./panel-strings";
-import { type TaskGrouping, type TaskQuery, defaultTaskQuery } from "./panel-tasks";
+import { type TaskGrouping, type TaskQuery, NONE, defaultTaskQuery } from "./panel-tasks";
 import { renderTaskResults } from "./panel-tasks-view";
 import {
   type ExchangeFormat,
@@ -55,6 +55,7 @@ import {
   readExchangeFile,
   renderExchange,
 } from "./panel-exchange";
+import { labelCells, revealTab } from "./panel-dom";
 import { TaskGenerator, aiTaskEntities, renderGenerate } from "./panel-generate";
 import { setTaskImage } from "./panel-images";
 import { TagManager, renderTags } from "./panel-tags";
@@ -124,6 +125,8 @@ export class LernTauschPanel extends LitElement {
   private _taskQuery: TaskQuery = defaultTaskQuery();
   /** The task whose preview is open in the task table (not saved anywhere). */
   private _previewTask?: string;
+  /** The folded blocks (``data-fold``) the parent opened. */
+  private readonly _open = new Set<string>();
   /** The task exchange (AP81): an import that wrote reads the configuration again. */
   private readonly _exchange = new TaskExchange(
     () => this._renderExchange(),
@@ -179,6 +182,20 @@ export class LernTauschPanel extends LitElement {
     root.addEventListener("input", (event) => this._onInput(event));
     root.addEventListener("change", (event) => this._onInput(event));
     root.addEventListener("keydown", (event) => this._onKeyDown(event));
+    // ``toggle`` does not bubble: the capture phase sees it.
+    root.addEventListener("toggle", (event) => {
+      const fold = event.target as HTMLDetailsElement;
+      const name = fold.dataset?.fold;
+      if (!name) return;
+      if (fold.open) this._open.add(name);
+      else this._open.delete(name);
+    }, true);
+  }
+
+  /** The names of the columns and the tab in view: both need the finished DOM. */
+  protected override updated(): void {
+    labelCells(this.renderRoot);
+    revealTab(this.renderRoot);
   }
 
   /**
@@ -336,7 +353,10 @@ export class LernTauschPanel extends LitElement {
     return {
       strings: panelStringsFor(this._language(), this._strings.overrides),
       resolution: this._resolution,
-      loading: this._pending || this._waiting,
+      // A page that is on screen stays there while it is read again.
+      loading: (this._pending || this._waiting) && !this._loaded,
+      refreshing: this._pending && this._loaded,
+      open: this._open,
       error: this._error,
       noRights: this._noRights,
       language: this._language(),
@@ -415,6 +435,17 @@ export class LernTauschPanel extends LitElement {
         return;
       }
       container.innerHTML = renderTaskResults(this._view());
+      labelCells(container);
+    });
+  }
+
+  /** Open or close the preview of a task; the focus stays on the button of its row. */
+  private _showPreview(taskId: string | undefined, focus: string | undefined): void {
+    this._previewTask = taskId;
+    this._renderResults();
+    void this.updateComplete.then(() => {
+      const buttons = this.renderRoot.querySelectorAll<HTMLElement>('[data-action="task-preview"]');
+      Array.from(buttons).find((one) => one.dataset.task === focus)?.focus({ preventScroll: true });
     });
   }
 
@@ -429,6 +460,7 @@ export class LernTauschPanel extends LitElement {
       const container = this.shadowRoot?.querySelector<HTMLElement>(selector);
       if (container) {
         container.innerHTML = markup();
+        labelCells(container);
         return;
       }
       this._render();
@@ -484,11 +516,14 @@ export class LernTauschPanel extends LitElement {
       this._taskQuery = { ...this._taskQuery, child: element?.dataset.child ?? "", page: 1 };
       this._render();
     } else if (action === "task-preview") {
-      this._previewTask = element?.dataset.task || undefined;
-      this._renderResults();
+      // The same button opens and closes the preview below its row.
+      const id = element?.dataset.task;
+      this._showPreview(id && id !== this._previewTask ? id : undefined, id);
     } else if (action === "task-preview-close") {
-      this._previewTask = undefined;
-      this._renderResults();
+      this._showPreview(undefined, this._previewTask);
+    } else if (action === "filter-orphans") {
+      this._taskQuery = { ...defaultTaskQuery(), group: this._taskQuery.group, set: NONE };
+      this._render();
     } else if (action === "image-remove") void this._setImage(element?.dataset.task ?? "", null);
     else if (action === "tab" && isPanelTab(element?.dataset.tab)) this._showTab(element.dataset.tab);
     else if (action === "page") {

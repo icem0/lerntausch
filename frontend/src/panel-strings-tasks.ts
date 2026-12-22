@@ -33,6 +33,11 @@ export interface TaskToolStrings {
   previewHint: string;
   previewAnswer: string;
   previewClose: string;
+  /** What only the parent sees beside the preview. */
+  taskDetails: string;
+  taskId: string;
+  /** The fold of the filters that are needed less often. */
+  moreFilters: string;
   /** A name that is no tag. */
   tagInvalid: string;
   /** Delete question; %tag% and %count% are replaced. */
@@ -101,6 +106,9 @@ export const TASK_TOOLS_DE: TaskToolStrings = {
   previewHint: "So sieht das Kind die Aufgabe auf der Kinderkarte. Nichts wird gespeichert.",
   previewAnswer: "Antwort des Kindes",
   previewClose: "Schließen",
+  taskDetails: "Nur für Eltern",
+  taskId: "Kennung",
+  moreFilters: "Weitere Filter und Ansicht",
   tagInvalid: "Ein Tag besteht aus Buchstaben, Ziffern und _ . - (ohne Leerzeichen, höchstens 40 Zeichen).",
   tagDeleteConfirm: "Tag „%tag%“ von %count% Aufgaben entfernen?",
   tagRenamed: "Tag „%tag%“ heißt jetzt „%target%“.",
@@ -157,6 +165,9 @@ export const TASK_TOOLS_EN: TaskToolStrings = {
   previewHint: "This is how the child sees the task on the child card. Nothing is saved.",
   previewAnswer: "The child's answer",
   previewClose: "Close",
+  taskDetails: "For parents only",
+  taskId: "Id",
+  moreFilters: "More filters and view",
   tagInvalid: "A tag has letters, digits and _ . - only (no spaces, at most 40 characters).",
   tagDeleteConfirm: "Remove the tag \"%tag%\" from %count% tasks?",
   tagRenamed: "The tag \"%tag%\" is now \"%target%\".",

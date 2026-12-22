@@ -55,7 +55,17 @@ describe("the task preview (v0.27.0)", () => {
     expect(html).not.toContain("<img src=x");
   });
 
-  it("renders the preview above the table when a task is picked", () => {
+  it("shows the options of a choice task instead of the answer field (v1.2.0)", () => {
+    const html = renderTaskPreview(task({ kind: "mc", options: ["Rhein", "<b>Elbe</b>"] }), strings);
+    expect(html).toContain('<span class="key">B</span><span>&lt;b&gt;Elbe&lt;/b&gt;</span>');
+    expect(html).not.toContain("<input");
+  });
+
+  it("uses the words of the child card in its language", () => {
+    expect(renderTaskPreview(task(), strings, "de")).toContain("Antwort senden");
+  });
+
+  it("renders the preview below its row when a task is picked", () => {
     const resolution = resolvePanel({
       tasks: [{ task_id: "t-1", kind: "text", question: "Frage eins" }],
       rules: [],
@@ -68,5 +78,8 @@ describe("the task preview (v0.27.0)", () => {
     } as unknown as PanelViewState;
     expect(renderTaskPage(base)).not.toContain('class="task-preview"');
     expect(renderTaskPage({ ...base, preview: "t-1" } as PanelViewState)).toContain('class="task-preview"');
+    const open = renderTaskPage({ ...base, preview: "t-1" } as PanelViewState);
+    expect(open.indexOf('class="task-title"')).toBeLessThan(open.indexOf('class="preview-row"'));
+    expect(open).toContain('aria-expanded="true"');
   });
 });

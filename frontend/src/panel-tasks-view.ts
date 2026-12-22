@@ -10,6 +10,9 @@ import { escapeHtml } from "./card-model";
 import { emptyExchange, renderExchange } from "./panel-exchange";
 import { emptyTags, renderTags } from "./panel-tags";
 import { schoolTypeLabel } from "./card-school";
+import { taskImage } from "./child-card/child-view";
+import type { PanelTaskRow } from "./panel-model";
+import { orphanIds } from "./panel-sets-model";
 import { emptyGenerate, renderGenerate } from "./panel-generate";
 import { IMAGE_ACCEPT } from "./panel-images";
 import { fill, kindLabel, languageLabel, subjectLabel, topicLabel } from "./panel-labels";
@@ -88,20 +91,39 @@ export function renderTaskToolbar(view: PanelViewState, options: TaskOptions): s
   const sizes = PAGE_SIZES.map((size) =>
     option(String(size), `${size} ${strings.perPage}`, String(query.pageSize)),
   ).join("");
-  return `<div class="toolbar" role="search">
-      <label>${escapeHtml(strings.search)}<input type="search" data-filter="search"
-        value="${escapeHtml(query.search)}" placeholder="${escapeHtml(strings.searchPlaceholder)}"></label>
-      ${select("subject", strings.subject, subjects)}
-      ${select("grade", strings.grade, grades)}
-      ${select("kind", strings.kind, kinds)}
-      ${options.topics.length ? select("topic", strings.topics, topics) : ""}
-      ${options.langs.length ? select("lang", strings.language, langs) : ""}
-      ${view.resolution.taskSets.length ? select("set", strings.setColumn, sets) : ""}
-      ${view.resolution.children.length ? select("child", strings.childFilter, children) : ""}
-      ${select("group", strings.groupBy, group)}
-      ${select("pageSize", strings.perPage, sizes)}
+  // The three filters a parent uses first are in sight, the others in a fold
+  // that is open as long as one of them is set.
+  const extra =
+    [query.kind, query.topic, query.lang, query.child].some((value) => value !== ALL) || isOpen(view, "filters");
+  return `<div role="search">
+      <div class="toolbar">
+        <label>${escapeHtml(strings.search)}<input type="search" data-filter="search"
+          value="${escapeHtml(query.search)}" placeholder="${escapeHtml(strings.searchPlaceholder)}"></label>
+        ${select("subject", strings.subject, subjects)}
+        ${select("grade", strings.grade, grades)}
+        ${view.resolution.taskSets.length ? select("set", strings.setColumn, sets) : ""}
+      </div>
+      <details class="filters" data-fold="filters"${extra ? " open" : ""}>
+        <summary>${escapeHtml(strings.moreFilters)}</summary>
+        <div class="toolbar">
+          ${select("kind", strings.kind, kinds)}
+          ${options.topics.length ? select("topic", strings.topics, topics) : ""}
+          ${options.langs.length ? select("lang", strings.language, langs) : ""}
+          ${view.resolution.children.length ? select("child", strings.childFilter, children) : ""}
+          ${select("group", strings.groupBy, group)}
+          ${select("pageSize", strings.perPage, sizes)}
+        </div>
+      </details>
     </div>`;
 }
+
+/** Whether the parent opened a folded block. */
+function isOpen(view: PanelViewState, fold: string): boolean {
+  return view.open?.has(fold) === true;
+}
+
+/** The number of columns of the task table. */
+const COLUMNS = 4;
 
 /** The heading row of one group. */
 function groupHeading(group: TaskGroup, grouping: TaskGrouping, view: PanelViewState): string {
@@ -115,7 +137,7 @@ function groupHeading(group: TaskGroup, grouping: TaskGrouping, view: PanelViewS
   } else {
     label = kindLabel(group.key, strings);
   }
-  return `<tr class="group"><td colspan="9">${escapeHtml(label)}<span class="count">${group.total}</span></td></tr>`;
+  return `<tr class="group"><td colspan="${COLUMNS}">${escapeHtml(label)}<span class="count">${group.total}</span></td></tr>`;
 }
 
 /** The grouped, paged table and the pager. */
@@ -140,59 +162,18 @@ export function renderTaskResults(view: PanelViewState): string {
         groupHeading(group, view.taskQuery.group, view) +
         group.rows
           .map(
-            (task) => `<tr>
-        <td class="pick">${renderRowCheckbox(view, task)}</td>
-        <td>${escapeHtml(task.title || task.question || task.id)}${
-          task.title ? `<div class="muted small">${escapeHtml(task.question)}</div>` : ""
-        }<div class="muted small">${escapeHtml(task.id)}${
-          task.lang ? ` · ${escapeHtml(languageLabel(task.lang, view.language))}` : ""
-        }${
-          task.schoolType ? ` · ${escapeHtml(schoolTypeLabel(task.schoolType, view.language))}` : ""
-        }</div>${
-          task.solutionHint
-            ? `<div class="muted small">${escapeHtml(strings.solutionHint)}: ${escapeHtml(task.solutionHint)}</div>`
-            : ""
-        }${
-          task.tip
-            ? `<div class="muted small">${escapeHtml(strings.tip)}: ${escapeHtml(task.tip)}</div>`
-            : ""
-        }</td>
-        <td class="number">${task.grade === undefined ? "" : escapeHtml(String(task.grade))}</td>
-        <td>${escapeHtml(task.subject ? subjectLabel(task.subject, view.language, view.labels) : strings.none)}
-          ${task.tags.map((tag) => `<span class="chip">${escapeHtml(topicLabel(tag, view.labels))}</span>`).join("")}</td>
-        <td>${escapeHtml(kindLabel(task.kind, strings))}</td>
-        <td>${
-          task.privileges.length
-            ? task.privileges.map((name) => `<span class="chip">${escapeHtml(name)}</span>`).join("")
-            : `<span class="muted">${escapeHtml(strings.notUsed)}</span>`
-        }</td>
-        <td>${renderSetChips(view, task)}</td>
-        <td>${imageCell(task.id, task.image, strings)}</td>
-        <td><button class="plain small" data-action="task-preview" data-task="${escapeHtml(task.id)}">${escapeHtml(strings.preview)}</button>
-          <button class="plain small" data-action="m-delete" data-task="${escapeHtml(task.id)}"
-          aria-label="${escapeHtml(`${strings.delete}: ${task.question || task.id}`)}">${escapeHtml(strings.delete)}</button></td>
-      </tr>`,
+            (task) => taskRow(task, view),
           )
           .join(""),
     )
     .join("");
-  const imageError = view.imageError
-    ? `<pre class="error" role="alert">${escapeHtml(view.imageError)}</pre>`
-    : "";
-  const previewed = view.preview ? tasks.find((task) => task.id === view.preview) : undefined;
-  const preview = previewed ? renderTaskPreview(previewed, strings) : "";
-  return `${imageError}${preview}<div class="pager"><span class="muted">${escapeHtml(summary)}</span>${reset}</div>
+  return `<div class="pager"><span class="muted">${escapeHtml(summary)}</span>${reset}</div>
     ${renderSelectionBar(view, page)}
-    <div class="scroll"><table>
+    <div class="scroll"><table class="tasks">
       <thead><tr>
         <th class="pick">${renderPageCheckbox(view, page)}</th>
         <th>${escapeHtml(strings.question)}</th>
-        <th class="number">${escapeHtml(strings.grade)}</th>
-        <th>${escapeHtml(strings.subject)} / ${escapeHtml(strings.topics)}</th>
-        <th>${escapeHtml(strings.kind)}</th>
-        <th>${escapeHtml(strings.usedBy)}</th>
         <th>${escapeHtml(strings.setColumn)}</th>
-        <th>${escapeHtml(strings.image)}</th>
         <th></th>
       </tr></thead>
       <tbody>${rows}</tbody>
@@ -207,43 +188,108 @@ export function renderTaskResults(view: PanelViewState): string {
     </div>`;
 }
 
-/** The picture of one task: a thumbnail with "remove", or the upload. */
-function imageCell(taskId: string, image: string, strings: PanelStrings): string {
-  const id = escapeHtml(taskId);
-  const upload = `<label class="file small">${escapeHtml(strings.imageAdd)}
-    <input type="file" accept="${IMAGE_ACCEPT}" data-image="${id}"></label>`;
-  if (!image) return upload;
-  return `<img class="thumb" src="${escapeHtml(image)}" alt="" loading="lazy"
-      style="max-width:64px;max-height:48px;border-radius:4px;display:block">
-    <button class="plain small" data-action="image-remove" data-task="${id}">${escapeHtml(strings.imageRemove)}</button>`;
+/** One task: what it is, its sets and its buttons -- and its preview below it, when it is open. */
+function taskRow(task: PanelTaskRow, view: PanelViewState): string {
+  const { strings } = view;
+  const id = escapeHtml(task.id);
+  const name = task.title || task.question || task.id;
+  const open = view.preview === task.id;
+  const image = taskImage(task.image);
+  const facts = [
+    task.subject ? subjectLabel(task.subject, view.language, view.labels) : strings.noSubject,
+    task.grade === undefined ? "" : fill(strings.gradeN, { grade: task.grade }),
+    kindLabel(task.kind, strings),
+    task.lang ? languageLabel(task.lang, view.language) : "",
+    task.schoolType ? schoolTypeLabel(task.schoolType, view.language) : "",
+  ].filter((fact) => fact);
+  const tags = task.tags.map((tag) => `<span class="chip">${escapeHtml(topicLabel(tag, view.labels))}</span>`).join("");
+  const sets = renderSetChips(view, task) || `<span class="muted small">${escapeHtml(strings.noSet)}</span>`;
+  const row = `<tr>
+      <td class="pick">${renderRowCheckbox(view, task)}</td>
+      <td><div class="task-line">${image ? `<img class="thumb" src="${escapeHtml(image)}" alt="" loading="lazy">` : ""}<div>
+        <div class="task-title">${escapeHtml(name)}</div>
+        ${task.title ? `<div class="small">${escapeHtml(task.question)}</div>` : ""}
+        <div class="task-meta"><span>${escapeHtml(facts.join(" · "))}</span><span>${tags}</span></div>
+      </div></div></td>
+      <td>${sets}</td>
+      <td class="actions"><button class="plain small" data-action="task-preview" data-task="${id}" aria-expanded="${open}"
+          aria-label="${escapeHtml(`${strings.preview}: ${name}`)}">${escapeHtml(open ? strings.previewClose : strings.preview)}</button><button class="plain small" data-action="m-delete" data-task="${id}"
+          aria-label="${escapeHtml(`${strings.delete}: ${name}`)}">${escapeHtml(strings.delete)}</button></td>
+    </tr>`;
+  if (!open) return row;
+  return `${row}<tr class="preview-row"><td colspan="${COLUMNS}">${renderTaskPreview(
+    task,
+    strings,
+    view.language,
+    parentDetails(task, view),
+  )}</td></tr>`;
 }
 
-/** The whole task page: the toolbar and, in its own container, the results. */
+/** What only the parent sees beside the preview: the id, the tip, where it is used, the picture. */
+function parentDetails(task: PanelTaskRow, view: PanelViewState): string {
+  const { strings } = view;
+  const facts: Array<[string, string]> = [
+    [strings.title, task.title],
+    [strings.solutionHint, task.solutionHint],
+    [strings.tip, task.tip],
+    [strings.usedBy, task.privileges.join(", ")],
+    [strings.taskId, task.id],
+  ];
+  const lines = facts
+    .filter(([, value]) => value)
+    .map(([label, value]) => `<dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd>`)
+    .join("");
+  const error = view.imageError ? `<pre class="error" role="alert">${escapeHtml(view.imageError)}</pre>` : "";
+  return `<div class="preview-parent small"><strong>${escapeHtml(strings.taskDetails)}</strong>
+      <dl>${lines}</dl>${imageControl(task, strings)}${error}</div>`;
+}
+
+/** The picture of one task: "remove", or the upload. */
+function imageControl(task: PanelTaskRow, strings: PanelStrings): string {
+  const id = escapeHtml(task.id);
+  if (task.image) {
+    return `<div><button class="plain small" data-action="image-remove" data-task="${id}">${escapeHtml(strings.imageRemove)}</button></div>`;
+  }
+  return `<label class="file small">${escapeHtml(strings.imageAdd)}
+    <input type="file" accept="${IMAGE_ACCEPT}" data-image="${id}"></label>`;
+}
+
+/** A folded block of the task page; it stays open when the page renders again. */
+function fold(view: PanelViewState, name: string, title: string, body: string): string {
+  return `<details class="block" data-fold="${name}"${isOpen(view, name) ? " open" : ""}>
+      <summary>${escapeHtml(title)}</summary>
+      ${body}
+    </details>`;
+}
+
+/** The tasks that reach nobody, with the way to them. */
+function orphanNotice(view: PanelViewState): string {
+  const { strings, resolution } = view;
+  const count = orphanIds(resolution.tasks.map((task) => task.id), resolution.taskSets).length;
+  if (!count) return "";
+  return `<div class="notice small"><span>${escapeHtml(fill(strings.orphanHint, { count }))}</span>
+      <button class="plain small" data-action="filter-orphans">${escapeHtml(strings.showTasks)}</button></div>`;
+}
+
+/** The whole task page: the tasks first, then the sets and the tools, each folded. */
 export function renderTaskPage(view: PanelViewState): string {
   const { strings } = view;
-  const toolbar = view.resolution.tasks.length
-    ? renderTaskToolbar(view, taskOptions(view.resolution.tasks))
-    : "";
-  return `<section class="block task-sets">${renderSetsBlock(view)}</section>
-    <section class="block">
+  const toolbar = view.resolution.tasks.length ? renderTaskToolbar(view, taskOptions(view.resolution.tasks)) : "";
+  const sets = view.resolution.taskSets.length;
+  return `<section class="block">
       <h2>${escapeHtml(strings.tasks)}</h2>
       ${toolbar}
+      ${orphanNotice(view)}
       <div class="task-results">${renderTaskResults(view)}</div>
     </section>
-    <details class="block">
-      <summary>${escapeHtml(strings.generate)}</summary>
-      <div class="task-generate">${renderGenerate(
-        view.generate ?? emptyGenerate(), strings, view.aiEntities ?? [], view.language, view.labels,
-      )}</div>
-    </details>
-    <details class="block">
-      <summary>${escapeHtml(strings.tagsManage)}</summary>
-      <div class="task-tags">${renderTags(
-        view.tags ?? emptyTags(), view.resolution.tasks, strings,
-      )}</div>
-    </details>
-    <details class="block">
-      <summary>${escapeHtml(strings.exchange)}</summary>
-      <div class="task-exchange">${renderExchange(view.exchange ?? emptyExchange(), strings)}</div>
-    </details>`;
+    ${fold(view, "sets", `${strings.taskSets} (${sets})`, `<div class="task-sets">${renderSetsBlock(view)}</div>`)}
+    ${fold(view, "generate", strings.generate, `<div class="task-generate">${renderGenerate(
+      view.generate ?? emptyGenerate(), strings, view.aiEntities ?? [], view.language, view.labels,
+    )}</div>`)}
+    ${fold(view, "tags", strings.tagsManage, `<div class="task-tags">${renderTags(
+      view.tags ?? emptyTags(), view.resolution.tasks, strings,
+    )}</div>`)}
+    ${fold(view, "exchange", strings.exchange, `<div class="task-exchange">${renderExchange(
+      view.exchange ?? emptyExchange(), strings,
+    )}</div>`)}`;
 }

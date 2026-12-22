@@ -170,6 +170,7 @@ def _task_view(task: Task, sets: tuple[TaskSet, ...] = ()) -> dict[str, Any]:
     grade = task.payload.get("grade")
     tags = task.payload.get("tags")
     own_tags = [str(tag) for tag in tags] if isinstance(tags, list) else []
+    options = payload.get("options")
     return {
         "task_id": task.task_id,
         "kind": task.kind.value,
@@ -186,6 +187,8 @@ def _task_view(task: Task, sets: tuple[TaskSet, ...] = ()) -> dict[str, Any]:
         "image": _text(payload.get("image")),
         "solution_hint": _text(payload.get("solution_hint")),
         "tip": _text(payload.get("tip")),
+        # What the child chooses from (the preview shows it), never which one is right.
+        "options": [str(one) for one in options] if isinstance(options, (list, tuple)) else [],
         "sets": [one.set_id for one in sets_of_task(sets, task.task_id)],
     }
 

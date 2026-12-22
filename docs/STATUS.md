@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `1.1.3`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `1.2.0`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,6 +22,11 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
+- v1.2.0: **Panel auf dem Handy und neue Aufgabenseite.** Reiter schrumpfen
+  nicht mehr ineinander, Tabellen werden unter 720 px zu Karten
+  (`panel-style-mobile.ts`, `panel-dom.ts`), die Aufgabenliste hat vier statt
+  neun Spalten, und die Vorschau öffnet sich unter der Zeile mit den
+  Antwortmöglichkeiten (`options` in `lerntausch/get_config`).
 - v1.1.3: **Der allgemeine Dienst `notify.notify` wird nie mehr benutzt.**
   Home Assistant registriert mit der Mobile-App einen allgemeinen Dienst
   `notify.notify`; Home Assistant schickt ihn ohne Ziel an alle angemeldeten

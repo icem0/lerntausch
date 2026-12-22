@@ -96,7 +96,7 @@ function row(item: TagCount, state: TagState, strings: PanelStrings): string {
       <button class="plain small" data-action="t-cancel">${escapeHtml(strings.setCancel)}</button></div>`;
   }
   return `<tr><td><span class="chip">${tag}</span></td><td class="number">${item.count}</td>
-    <td>${buttons}${form}</td></tr>`;
+    <td><div class="tag-actions">${buttons}</div>${form}</td></tr>`;
 }
 
 /** The markup of the tag block. */

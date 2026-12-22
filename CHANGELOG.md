@@ -6,6 +6,31 @@ Alle nennenswerten Änderungen an LernTausch. Format nach
 Version stehen in `docs/RELEASE-v<version>.md` und auf der
 [Release-Seite](https://github.com/icem0/lerntausch/releases).
 
+## [1.2.0] - 2026-12-22
+
+### Neu
+
+- **Vorschau direkt an jeder Aufgabe.** Sie öffnet sich unter der Zeile statt
+  oben auf der Seite und zeigt bei Auswahlaufgaben die Antwortmöglichkeiten so,
+  wie das Kind sie sieht. Daneben stehen Lösungshinweis, Tipp, Kennung und Bild
+  nur für Eltern.
+- **Hinweis auf Aufgaben ohne Satz** mit einem Knopf, der genau diese zeigt.
+
+### Geändert
+
+- **Übersichtlichere Aufgabenseite.** Die Aufgaben stehen oben, die Tabelle hat
+  vier statt neun Spalten, seltene Filter, Aufgabensätze und Werkzeuge sind
+  eingeklappt. Aufgeklappte Bereiche bleiben nach dem Speichern offen, und die
+  Seite verschwindet beim Neuladen nicht mehr kurz.
+
+### Behoben
+
+- **Überlappende Texte auf dem Handy.** Die Reiter des Panels wurden auf
+  schmalen Bildschirmen zusammengedrückt, bis die Namen übereinanderlagen. Die
+  Leiste lässt sich jetzt seitlich wischen.
+- **Schaltflächen außerhalb des Bildschirms.** Tabellen werden auf dem Handy zu
+  Karten; alle Schaltflächen sind sichtbar und groß genug zum Antippen.
+
 ## [1.1.3] - 2026-12-22
 
 ### Behoben
