@@ -567,6 +567,42 @@ def test_the_delivery_refuses_the_shared_store_whatever_the_mapping_says() -> No
     expect(_notify_calls(hass) == [], "and no service was called")
 
 
+def test_a_legacy_parent_switch_reaches_nobody_new() -> None:
+    """Old parent data with notify_enabled keeps working -- only real targets hear notes."""
+    hass = HomeAssistant()
+    got: dict[str, list[dict[str, object]]] = {"mom_app": [], "dad_app": []}
+    for name, bucket in got.items():
+        hass.services.async_register(NOTIFY_DOMAIN, name, bucket.append)
+    entry = with_children(
+        "ada", "bo",
+        parents={"mom": "mom_app", "dad": "none"},
+    )
+    for subentry_id, subentry in list(entry.subentries.items()):
+        if subentry.subentry_type == "parent":
+            entry.subentries[subentry_id] = ConfigSubentry(
+                data={**subentry.data, "notify_enabled": True},
+                subentry_type=subentry.subentry_type,
+                title=subentry.title,
+                unique_id=subentry.unique_id,
+                subentry_id=subentry_id,
+            )
+    coordinator = setup(hass, entry, LOCKED_STATE)
+    expect(
+        coordinator.parent_targets == {"mom": "mom_app"},
+        "the sentinel stays no target and the real target is taken over",
+    )
+    expect(
+        {service for _, service in _notify_calls(hass)} == {"mom_app"},
+        "only the parent with a target received the lockout note",
+    )
+    expect(got["mom_app"], "and that parent was really notified")
+    expect(got["dad_app"] == [], "the parent without a target received nothing")
+    expect(
+        hass.data.get("persistent_notification", {}) == {},
+        "and the store every account reads stayed empty",
+    )
+
+
 def test_the_startup_notifies_nobody_but_the_configured_targets() -> None:
     """The report of a user: at the startup nobody else hears anything."""
     hass = HomeAssistant()
