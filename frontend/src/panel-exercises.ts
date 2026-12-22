@@ -27,7 +27,6 @@ export const CMD_RESET_EXERCISE_RUN = "lerntausch/reset_exercise_run";
 export interface ExerciseForm {
   id: string;
   name: string;
-  enabled: boolean;
   source: "filter" | "tasks";
   taskIds: string[];
   filterSubject: string;
@@ -71,7 +70,6 @@ export function exerciseForm(item?: ExerciseItem): ExerciseForm {
   return {
     id: item?.id ?? "",
     name: item?.name ?? "",
-    enabled: item?.enabled ?? true,
     source: item?.source ?? "filter",
     taskIds: item?.taskIds ?? [],
     filterSubject: item?.filterSubject ?? "",
@@ -106,7 +104,6 @@ export function exerciseFields(form: ExerciseForm): Record<string, unknown> {
   const grade = filter ? form.filterGrade.trim() : "";
   return {
     name: form.name.trim(),
-    enabled: form.enabled,
     source: form.source,
     task_ids: form.source === "tasks" ? form.taskIds : [],
     filter_subject: filter ? form.filterSubject : "",
@@ -223,7 +220,6 @@ export class ExerciseEditor {
     else if (field === "all") this.tickMatches(form, checked, ctx);
     else if (field === "addSet") this.patchForm({ filterSetIds: toggle(form.filterSetIds, value, true), shown: PICK_STEP });
     else if (field === "addTag") this.patchForm({ filterTags: toggle(form.filterTags, value, true), shown: PICK_STEP });
-    else if (field === "enabled") this.patchForm({ enabled: checked });
     else if (field === "approval") this.patchForm({ requireApproval: value === "yes" });
     else if (field === "repeat") this.patchForm({ repeat: isRepeatMode(value) ? value : "once" });
     else if (["filterSubject", "filterLang", "filterGrade", "filterSchoolType", "periodWeekday"].includes(field)) {

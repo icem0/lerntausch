@@ -243,7 +243,6 @@ describe("the exercises page", () => {
     expect(messages[0]).toEqual({
       type: CMD_SAVE_EXERCISE,
       name: "Deutsch",
-      enabled: true,
       source: "filter",
       task_ids: [],
       filter_subject: "german",

@@ -6,7 +6,7 @@ tasks the child gets, or a fixed list) and *how many* (``count``); *who* gets
 it, *when*, *what for* and *how good* it has to be lives in an **assignment**
 (:mod:`.assignments`):
 
-    {"name": "Mathe-Woche", "enabled": true, "source": "filter",
+    {"name": "Mathe-Woche", "source": "filter",
      "filter_subject": "math", "count": 10,
      "repeat": "once", "retry_minutes": 60}
 
@@ -30,7 +30,8 @@ id, ``uebung-<slug>``). The coordinator copies the exercises into
 
 The legacy fields of v0.17 (``required``, ``reward``, ``child_ids``,
 ``all_children``, ``start_date``, ``end_date``) are ignored on load and leave
-the subentry on the next save.
+the subentry on the next save. So is ``enabled``, the switch of the exercise
+that v1.3.2 removed: only an assignment can be paused.
 """
 
 from __future__ import annotations
@@ -68,15 +69,17 @@ REPEAT_MODES = ("once", "again", "daily", "weekly", "monthly")
 _LISTS = ("task_ids", "filter_tags", "filter_set_ids")
 _TEXTS = ("filter_subject", "filter_school_type", "filter_lang")
 #: ``legacy_sets`` defaults to true: stored data without the key is older than v1.3.0.
-_SWITCHES = {"enabled": True, "require_approval": False, "legacy_sets": True}
+_SWITCHES = {"require_approval": False, "legacy_sets": True}
 _OPTIONAL_INTS = {"filter_grade": (1, 13), "max_attempts": (1, 20), "expiry_minutes": (1, 10080)}
 _PERIOD = ("period_weekday", "period_day", "period_time")
 _KEYS = (
     "name", "source", "count", "repeat", "retry_minutes",
     *_LISTS, *_TEXTS, *_SWITCHES, *_OPTIONAL_INTS, *_PERIOD,
 )
-#: Fields of the v0.17 definition that now live on an assignment; dropped on load.
-_LEGACY_KEYS = ("required", "reward", "all_children", "child_ids", "start_date", "end_date")
+#: Fields that now live on an assignment only; dropped on load.
+_LEGACY_KEYS = (
+    "required", "reward", "all_children", "child_ids", "start_date", "end_date", "enabled",
+)
 
 
 @dataclass(frozen=True)
@@ -86,7 +89,6 @@ class Exercise:
     exercise_id: str
     name: str
     count: int
-    enabled: bool = True
     source: str = "filter"
     task_ids: tuple[str, ...] = ()
     filter_subject: str = ""

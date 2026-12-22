@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `1.3.1`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `1.3.2`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,7 +22,9 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
-- v1.3.1: the switch `enabled` of an exercise works: a paused exercise starts no run and
+- v1.3.2: the switch `enabled` of an exercise is gone from the panel, the data and the
+  rules; stored values are ignored. Only an assignment can be paused.
+- v1.3.1 (superseded by v1.3.2): the switch `enabled` of an exercise works: a paused exercise starts no run and
   its open runs expire (`logic/exercise_runs.py`, `logic/wakeups.py`).
 - v1.3.0: **One task picker for exercises.** Filters with the list of matches, "every
   match" or single ticks (`panel-exercise-pick.ts`); an exercise can be started from

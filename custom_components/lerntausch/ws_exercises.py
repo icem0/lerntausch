@@ -50,6 +50,7 @@ CMD_RESET_EXERCISE_RUN = "lerntausch/reset_exercise_run"
 _INT = probatio.Any(None, int)
 _FORM: dict[object, object] = {
     probatio.Optional("name"): str,
+    #: Ignored since v1.3.2; a panel page still open from before the update sends it.
     probatio.Optional("enabled"): bool,
     probatio.Optional("source"): str,
     probatio.Optional("task_ids"): [str],

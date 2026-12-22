@@ -50,9 +50,7 @@ def _retry_moments(state: State) -> list[datetime]:
             continue
         exercise = exercise_of(state, run)
         assignment = assignment_of(state, run)
-        if exercise is None or assignment is None:
-            continue
-        if not (exercise.enabled and assignment.enabled):
+        if exercise is None or assignment is None or not assignment.enabled:
             continue
         if exercise.repeat == "once" and not exercise.retry_minutes:
             continue
@@ -68,7 +66,7 @@ def _period_moments(state: State, moment: datetime) -> list[datetime]:
     }
     candidates: list[datetime] = []
     for exercise in state.exercises:
-        if not exercise.enabled or exercise.exercise_id not in assigned_exercises:
+        if exercise.exercise_id not in assigned_exercises:
             continue
         boundary = next_period_start(exercise, moment.isoformat())
         if boundary is not None:

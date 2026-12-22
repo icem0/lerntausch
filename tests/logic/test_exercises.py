@@ -23,7 +23,7 @@ from custom_components.lerntausch.logic import (
     Workflow,
     solved_pairs,
 )
-from custom_components.lerntausch.logic.exercise_runs import due_assignment, open_run, sync_runs
+from custom_components.lerntausch.logic.exercise_runs import due_assignment, open_run
 from custom_components.lerntausch.logic.exercises import (
     exercise_from_subentry,
     exercise_id_for_name,
@@ -92,7 +92,7 @@ def test_the_subentry_data_is_normalised_and_legacy_fields_drop() -> None:
                                     "count": 10, "required": 2, "reward": "Eis",
                                     "all_children": True, "child_ids": ["anna"]})
     expect(data["count"] == 2, f"capped: {data}")
-    expect(data["repeat"] == "once" and data["enabled"] is True, "defaults")
+    expect(data["repeat"] == "once" and "enabled" not in data, "defaults")
     expect("required" not in data and "reward" not in data, "legacy fields leave")
     expect(exercise_to_subentry(exercise_from_subentry("x", data)) == data, "roundtrip")
     expect(exercise_id_for_name("Mathe Woche") == "uebung-mathe-woche", "the id")
@@ -201,20 +201,11 @@ def test_an_exercise_loses_the_tasks_the_entry_does_not_know() -> None:
     expect(untouched == (exercise,) and not notes, "nothing to repair")
 
 
-def _switched(state: State, *, on: bool) -> State:
-    (exercise,) = state.exercises
-    return replace(state, exercises=(replace(exercise, enabled=on),))
-
-
-def test_a_paused_exercise_starts_no_run_and_its_open_run_expires() -> None:
-    """The switch "Aktiv" of the exercise pauses it; switched on, a new run starts."""
-    paused = _state(enabled=False)
-    expect(due_assignment(paused, "anna", NOW) is None, "nothing is due")
-    with pytest.raises(ValueError, match="no exercise task"):
-        Workflow().start_challenge(paused, "anna", NOW)
-    running = Workflow().start_challenge(_state(), "anna", NOW)
-    stopped = sync_runs(_switched(running, on=False), NOW)
-    expect(open_run(stopped, "anna") is None, "no open run")
-    expect([run.status for run in stopped.exercise_runs] == ["expired"], "not failed")
-    expect(due_assignment(stopped, "anna", LATER) is None, "still paused")
-    expect(due_assignment(_switched(stopped, on=True), "anna", LATER) is not None, "due again")
+def test_the_old_switch_of_an_exercise_is_ignored() -> None:
+    """Stored ``enabled: false`` (before v1.3.2) neither pauses nor stays in the data."""
+    stored = {"name": "Mathe", "count": 2, "enabled": False}
+    expect("enabled" not in normalise_exercise_data(stored), "dropped")
+    state = _state()
+    exercise = exercise_from_subentry(state.exercises[0].exercise_id, stored)
+    state = replace(state, exercises=(exercise,))
+    expect(due_assignment(state, "anna", NOW) is not None, "it runs on")

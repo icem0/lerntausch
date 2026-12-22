@@ -102,7 +102,7 @@ function standing(item: ExerciseItem, child: ExerciseChild, strings: PanelString
           <button class="plain small" data-action="x-reset-no">${esc(strings.resetCancel)}</button>
         </span></div>`
     : "";
-  const short = item.enabled && (item.available[child.id] ?? item.count) < item.count
+  const short = (item.available[child.id] ?? item.count) < item.count
     ? `<div class="error small">${esc(
         fill(strings.exShort, { name: child.name, available: item.available[child.id] ?? 0, count: item.count }),
       )}</div>`
@@ -181,7 +181,7 @@ function itemRow(item: ExerciseItem, page: ExercisePage, view: PanelViewState, s
       : "";
   const scope = `${strings.exCount}: ${item.count}`;
   return `<tr>
-      <td><strong>${esc(item.name)}</strong>${item.enabled ? "" : ` <span class="chip">${esc(strings.exPaused)}</span>`}</td>
+      <td><strong>${esc(item.name)}</strong></td>
       <td>${esc(source(item, view))}${item.legacySets ? `<div class="notice small">${esc(strings.exLegacySets)}</div>` : ""}</td>
       <td>${esc(scope)}<div class="muted small">${esc(schedule(item, view))}</div></td>
       <td>${children.map((child) => standing(item, child, strings, state)).join("")}${historyBlock(item, children, view)}</td>
@@ -227,7 +227,6 @@ function editor(view: PanelViewState, state: ExerciseState): string {
       <h3>${esc(form.id ? strings.exEdit : strings.exNew)}</h3>
       <div class="toolbar">
         <label>${esc(strings.exName)}<input type="text" maxlength="80" data-exercise="name" value="${esc(form.name)}"></label>
-        <label class="check"><input type="checkbox" data-exercise="enabled"${form.enabled ? " checked" : ""}> ${esc(strings.exEnabled)}</label>
       </div>
       ${legacy ? `<p class="notice small">${esc(strings.exLegacyForm)}</p>` : ""}
       ${renderPick(form, view)}
