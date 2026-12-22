@@ -61,6 +61,9 @@ export const PANEL_STYLE = `
   /* The type: a heading per area, one readable size in the tables. */
   h1 { font-size: 1.4rem; font-weight: 700; margin: 0; }
   h2 { font-size: 1.15rem; font-weight: 600; margin: 0 0 6px; }
+  /* A title with the button of its page; the button wraps below it on a phone. */
+  .block-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 8px; }
+  .block-head h2 { margin: 0; }
   h3 { font-size: 1.02rem; font-weight: 600; margin: 0 0 6px; }
   .hint { color: var(--lt-text-muted); font-size: 0.92rem; margin: 0; }
   /* The way to the destructive reset page is kept quiet, but visible as a warning. */

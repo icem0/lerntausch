@@ -23,6 +23,17 @@ import type { PanelViewState } from "./panel-view";
 /** How many task questions a rule shows before it says "… and N more". */
 const RULE_TASKS_SHOWN = 3;
 
+/**
+ * The head of a page whose entries are config subentries: its title and the
+ * button that opens the integration's settings page, where they are edited.
+ */
+function settingsHead(title: string, label: string): string {
+  return `<div class="block-head">
+        <h2>${escapeHtml(title)}</h2>
+        <button data-action="settings">${escapeHtml(label)}</button>
+      </div>`;
+}
+
 /** The children of the entry: name, account, class, birth year and school type. */
 export function renderChildren(children: PanelChildRow[], view: PanelViewState): string {
   const { strings } = view;
@@ -42,7 +53,7 @@ export function renderChildren(children: PanelChildRow[], view: PanelViewState):
     )
     .join("");
   return `<section class="block">
-      <h2>${escapeHtml(strings.children)}</h2>
+      ${settingsHead(strings.children, strings.editChildren)}
       <div class="scroll"><table>
         <thead><tr>
           <th>${escapeHtml(strings.name)}</th>
@@ -223,7 +234,7 @@ export function renderParents(parents: PanelParentRow[], view: PanelViewState): 
     )
     .join("");
   return `<section class="block">
-      <h2>${escapeHtml(strings.parents)}</h2>
+      ${settingsHead(strings.parents, strings.editParents)}
       <div class="scroll"><table>
         <thead><tr>
           <th>${escapeHtml(strings.account)}</th>
