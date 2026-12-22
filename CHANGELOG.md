@@ -6,6 +6,15 @@ Alle nennenswerten Änderungen an LernTausch. Format nach
 Version stehen in `docs/RELEASE-v<version>.md` und auf der
 [Release-Seite](https://github.com/icem0/lerntausch/releases).
 
+## [1.2.2] - 2026-12-22
+
+### Neu
+
+- **Direkt zu Kindern und Eltern.** Die Seiten „Kinder“ und „Elternteile“ haben
+  jetzt einen Knopf, der die Einstellungsseite von LernTausch in Home Assistant
+  öffnet, auf der beide bearbeitet werden. Der Link oben auf der Seite sagt nun
+  ebenfalls, dass man dort bearbeiten kann.
+
 ## [1.2.1] - 2026-12-22
 
 ### Changed

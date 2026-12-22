@@ -118,6 +118,10 @@ export interface PanelStrings
   pages: string;
   /** The link to the integration's settings page. */
   openSettings: string;
+  /** The button of the children's page that leads to the settings. */
+  editChildren: string;
+  /** The button of the parents' page that leads to the settings. */
+  editParents: string;
   /** What the overview page says above its tiles. */
   overviewHint: string;
   /** The search field of the task page. */
@@ -267,7 +271,9 @@ const DE: PanelStrings = {
   tabOverview: "Übersicht",
   tabChoreops: "ChoreOps",
   pages: "Bereiche",
-  openSettings: "Kinder und Eltern anlegen: auf der Integrationsseite",
+  openSettings: "Kinder und Eltern in den Einstellungen bearbeiten",
+  editChildren: "Kinder in den Einstellungen bearbeiten",
+  editParents: "Eltern in den Einstellungen bearbeiten",
   overviewHint: "Wähle einen Bereich, um alle Einträge zu sehen.",
   search: "Suchen",
   searchPlaceholder: "Frage, Id oder Thema …",
@@ -375,7 +381,9 @@ const EN: PanelStrings = {
   tabOverview: "Overview",
   tabChoreops: "ChoreOps",
   pages: "Sections",
-  openSettings: "Add children and parents: on the integration page",
+  openSettings: "Edit children and parents in the settings",
+  editChildren: "Edit children in the settings",
+  editParents: "Edit parents in the settings",
   overviewHint: "Pick a section to see all of its entries.",
   search: "Search",
   searchPlaceholder: "Question, id or topic …",
