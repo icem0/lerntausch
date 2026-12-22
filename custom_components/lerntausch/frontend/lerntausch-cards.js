@@ -2731,6 +2731,12 @@ function parseNote(note) {
 
 // src/panel-pages.ts
 var RULE_TASKS_SHOWN = 3;
+function settingsHead(title, label) {
+  return `<div class="block-head">
+        <h2>${escapeHtml(title)}</h2>
+        <button data-action="settings">${escapeHtml(label)}</button>
+      </div>`;
+}
 function renderChildren(children, view) {
   const { strings } = view;
   const rows = children.map(
@@ -2743,7 +2749,7 @@ function renderChildren(children, view) {
       </tr>`
   ).join("");
   return `<section class="block">
-      <h2>${escapeHtml(strings.children)}</h2>
+      ${settingsHead(strings.children, strings.editChildren)}
       <div class="scroll"><table>
         <thead><tr>
           <th>${escapeHtml(strings.name)}</th>
@@ -2886,7 +2892,7 @@ function renderParents(parents, view) {
       </tr>`
   ).join("");
   return `<section class="block">
-      <h2>${escapeHtml(strings.parents)}</h2>
+      ${settingsHead(strings.parents, strings.editParents)}
       <div class="scroll"><table>
         <thead><tr>
           <th>${escapeHtml(strings.account)}</th>
@@ -4508,6 +4514,9 @@ var PANEL_STYLE = `
   /* The type: a heading per area, one readable size in the tables. */
   h1 { font-size: 1.4rem; font-weight: 700; margin: 0; }
   h2 { font-size: 1.15rem; font-weight: 600; margin: 0 0 6px; }
+  /* A title with the button of its page; the button wraps below it on a phone. */
+  .block-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 8px; }
+  .block-head h2 { margin: 0; }
   h3 { font-size: 1.02rem; font-weight: 600; margin: 0 0 6px; }
   .hint { color: var(--lt-text-muted); font-size: 0.92rem; margin: 0; }
   /* The way to the destructive reset page is kept quiet, but visible as a warning. */
@@ -7635,6 +7644,8 @@ var PANEL_STRING_NAMES = __spreadProps(__spreadValues(__spreadValues(__spreadVal
   tabChoreops: "tab_choreops",
   pages: "pages",
   openSettings: "open_settings",
+  editChildren: "edit_children",
+  editParents: "edit_parents",
   overviewHint: "overview_hint",
   search: "search",
   searchPlaceholder: "search_placeholder",
@@ -7783,7 +7794,9 @@ var DE2 = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadVal
   tabOverview: "\xDCbersicht",
   tabChoreops: "ChoreOps",
   pages: "Bereiche",
-  openSettings: "Kinder und Eltern anlegen: auf der Integrationsseite",
+  openSettings: "Kinder und Eltern in den Einstellungen bearbeiten",
+  editChildren: "Kinder in den Einstellungen bearbeiten",
+  editParents: "Eltern in den Einstellungen bearbeiten",
   overviewHint: "W\xE4hle einen Bereich, um alle Eintr\xE4ge zu sehen.",
   search: "Suchen",
   searchPlaceholder: "Frage, Id oder Thema \u2026",
@@ -7882,7 +7895,9 @@ var EN2 = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadVal
   tabOverview: "Overview",
   tabChoreops: "ChoreOps",
   pages: "Sections",
-  openSettings: "Add children and parents: on the integration page",
+  openSettings: "Edit children and parents in the settings",
+  editChildren: "Edit children in the settings",
+  editParents: "Edit parents in the settings",
   overviewHint: "Pick a section to see all of its entries.",
   search: "Search",
   searchPlaceholder: "Question, id or topic \u2026",

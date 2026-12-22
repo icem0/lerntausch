@@ -23,6 +23,15 @@ Version stehen in `docs/RELEASE-v<version>.md` und auf der
   Häkchen an den Sätzen einen Unterschied machen, gelten sie weiter, bis die Übung
   neu gespeichert wird.
 
+## [1.2.2] - 2026-12-22
+
+### Neu
+
+- **Direkt zu Kindern und Eltern.** Die Seiten „Kinder“ und „Elternteile“ haben
+  jetzt einen Knopf, der die Einstellungsseite von LernTausch in Home Assistant
+  öffnet, auf der beide bearbeitet werden. Der Link oben auf der Seite sagt nun
+  ebenfalls, dass man dort bearbeiten kann.
+
 ## [1.2.1] - 2026-12-22
 
 ### Changed

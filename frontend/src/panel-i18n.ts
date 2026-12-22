@@ -123,6 +123,8 @@ export const PANEL_STRING_NAMES: Record<keyof PanelStrings, string> = {
   tabChoreops: "tab_choreops",
   pages: "pages",
   openSettings: "open_settings",
+  editChildren: "edit_children",
+  editParents: "edit_parents",
   overviewHint: "overview_hint",
   search: "search",
   searchPlaceholder: "search_placeholder",
