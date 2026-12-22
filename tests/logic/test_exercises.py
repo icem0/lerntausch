@@ -23,7 +23,7 @@ from custom_components.lerntausch.logic import (
     Workflow,
     solved_pairs,
 )
-from custom_components.lerntausch.logic.exercise_runs import due_assignment, open_run
+from custom_components.lerntausch.logic.exercise_runs import due_assignment, open_run, sync_runs
 from custom_components.lerntausch.logic.exercises import (
     exercise_from_subentry,
     exercise_id_for_name,
@@ -199,3 +199,22 @@ def test_an_exercise_loses_the_tasks_the_entry_does_not_know() -> None:
     expect(len(notes) == 1, f"{notes}")
     untouched, notes = reconcile_exercises([exercise], {"t1", "t2", "t3"})
     expect(untouched == (exercise,) and not notes, "nothing to repair")
+
+
+def _switched(state: State, *, on: bool) -> State:
+    (exercise,) = state.exercises
+    return replace(state, exercises=(replace(exercise, enabled=on),))
+
+
+def test_a_paused_exercise_starts_no_run_and_its_open_run_expires() -> None:
+    """The switch "Aktiv" of the exercise pauses it; switched on, a new run starts."""
+    paused = _state(enabled=False)
+    expect(due_assignment(paused, "anna", NOW) is None, "nothing is due")
+    with pytest.raises(ValueError, match="no exercise task"):
+        Workflow().start_challenge(paused, "anna", NOW)
+    running = Workflow().start_challenge(_state(), "anna", NOW)
+    stopped = sync_runs(_switched(running, on=False), NOW)
+    expect(open_run(stopped, "anna") is None, "no open run")
+    expect([run.status for run in stopped.exercise_runs] == ["expired"], "not failed")
+    expect(due_assignment(stopped, "anna", LATER) is None, "still paused")
+    expect(due_assignment(_switched(stopped, on=True), "anna", LATER) is not None, "due again")
