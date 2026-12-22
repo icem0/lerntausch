@@ -95,6 +95,12 @@ export class AssignmentEditor {
     private readonly changed: () => void,
   ) {}
 
+  /** Open the form for an exercise that was just saved. */
+  start(exerciseId: string): void {
+    this.state = { busy: false, form: { ...assignmentForm(), exerciseId } };
+    this.render();
+  }
+
   private set(patch: Partial<AssignmentState>): void {
     this.state = { ...this.state, ...patch };
     this.render();

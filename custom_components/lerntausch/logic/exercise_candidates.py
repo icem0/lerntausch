@@ -2,8 +2,8 @@
 Which tasks a run of an exercise may draw for a child.
 
 An exercise says *which* tasks by a fixed list or by a filter over the tasks
-the child gets through its task sets; this module turns that into the list of
-candidate tasks. The draw itself happens live in :mod:`.exercise_runs`.
+of the entry; *who* gets it says the assignment alone (v1.3.0). This module
+turns that into the list of candidate tasks. The draw itself happens live in :mod:`.exercise_runs`.
 """
 
 from __future__ import annotations
@@ -58,8 +58,10 @@ def candidates_for(state: State, exercise: Exercise, child: Child) -> list[Task]
     Return the tasks a run of this exercise may draw for this child.
 
     A fixed list is taken as the parent chose it (only the child's exceptions
-    take a task away); a filter works on what the child gets through its task
-    sets (class switch and exceptions included).
+    take a task away), and so is every match of a filter: the parent sees the
+    same tasks on the form. Only a filter from before v1.3.0 (``legacy_sets``)
+    still works on what the child gets through its task sets, class switch
+    included.
     """
     tasks = [task for task in state.tasks if not is_generated(task)]
     hidden = set(child.blocked_task_ids)
@@ -69,6 +71,12 @@ def candidates_for(state: State, exercise: Exercise, child: Child) -> list[Task]
             by_id[task_id]
             for task_id in exercise.task_ids
             if task_id in by_id and task_id not in hidden
+        ]
+    if not exercise.legacy_sets:
+        return [
+            task
+            for task in tasks
+            if task.task_id not in hidden and _matches(state, exercise, task)
         ]
     from .selector import next_grade  # noqa: PLC0415 -- the selector imports this module's peers
 

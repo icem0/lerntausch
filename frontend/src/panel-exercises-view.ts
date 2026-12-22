@@ -25,6 +25,7 @@ import {
   subjectLabel,
   topicLabel,
 } from "./panel-labels";
+import { renderPick, renderPickSummary } from "./panel-exercise-pick";
 import type { PanelStrings } from "./panel-strings";
 import type { PanelViewState } from "./panel-view";
 
@@ -178,117 +179,16 @@ function itemRow(item: ExerciseItem, page: ExercisePage, view: PanelViewState, s
           strings.exDelete,
         )}</button> <button class="plain small" data-action="x-cancel">${esc(strings.exCancel)}</button></div></td></tr>`
       : "";
-  const scope = fill(strings.exFixedTasks, { count: item.count });
+  const scope = `${strings.exCount}: ${item.count}`;
   return `<tr>
       <td><strong>${esc(item.name)}</strong>${item.enabled ? "" : ` <span class="chip">${esc(strings.exPaused)}</span>`}</td>
-      <td>${esc(source(item, view))}</td>
+      <td>${esc(source(item, view))}${item.legacySets ? `<div class="notice small">${esc(strings.exLegacySets)}</div>` : ""}</td>
       <td>${esc(scope)}<div class="muted small">${esc(schedule(item, view))}</div></td>
       <td>${children.map((child) => standing(item, child, strings, state)).join("")}${historyBlock(item, children, view)}</td>
       <td class="actions"><button class="plain small" data-action="x-edit"${id}>${esc(strings.exEdit)}</button><button class="plain small" data-action="x-delete"${id}>${esc(
         strings.exDelete,
       )}</button></td>
     </tr>${confirm}`;
-}
-
-function choices(values: string[], selected: string, label: (value: string) => string, first: string): string {
-  const all = selected && !values.includes(selected) ? [selected, ...values] : values;
-  return (
-    `<option value="">${esc(first)}</option>` +
-    all.map((value) => `<option value="${esc(value)}"${value === selected ? " selected" : ""}>${esc(label(value))}</option>`).join("")
-  );
-}
-
-function unique(values: string[]): string[] {
-  return [...new Set(values.filter((one) => one !== ""))].sort();
-}
-
-function filterFields(form: ExerciseForm, view: PanelViewState): string {
-  const { strings, resolution } = view;
-  const subjects = unique(resolution.tasks.map((task) => task.subject));
-  const grades = unique(
-    resolution.tasks
-      .map((task) => (typeof task.grade === "number" ? String(task.grade) : ""))
-  );
-  const schoolTypes = unique(resolution.tasks.map((task) => task.schoolType));
-  const tags: string[] = [];
-  for (const task of resolution.tasks) for (const tag of task.tags) tags.push(tag);
-  const tagList = unique(tags);
-  const langs = unique(resolution.tasks.map((task) => task.lang));
-  const sets = resolution.taskSets
-    .map(
-      (set) => `<label class="check"><input type="checkbox" data-exercise="filterSet" data-set="${esc(set.id)}"${
-        form.filterSetIds.includes(set.id) ? " checked" : ""
-      }> ${esc(set.name)}</label>`,
-    )
-    .join(" ");
-  const tagBoxes = tagList
-    .map(
-      (tag) => `<label class="check"><input type="checkbox" data-exercise="filterTag" data-tag="${esc(tag)}"${
-        form.filterTags.includes(tag) ? " checked" : ""
-      }> ${esc(topicLabel(tag, view.labels))}</label>`,
-    )
-    .join(" ");
-  return `<div class="toolbar">
-      <label>${esc(strings.subject)}<select data-exercise="filterSubject">${choices(
-        subjects,
-        form.filterSubject,
-        (key) => subjectLabel(key, view.language, view.labels),
-        strings.exAny,
-      )}</select></label>
-      <label>${esc(strings.exGrade)}<select data-exercise="filterGrade">${choices(
-        grades,
-        form.filterGrade,
-        (grade) => fill(strings.gradeN, { grade }),
-        strings.exAny,
-      )}</select></label>
-      <label>${esc(strings.schoolType)}<select data-exercise="filterSchoolType">${choices(
-        schoolTypes,
-        form.filterSchoolType,
-        (key) => schoolTypeLabel(key, view.labels),
-        strings.exAny,
-      )}</select></label>
-      ${tagBoxes
-        ? `<div class="toolbar"><strong>${esc(strings.exTags)}</strong> ${tagBoxes}</div>`
-        : ""}
-      <label>${esc(strings.language)}<select data-exercise="filterLang">${choices(
-        langs,
-        form.filterLang,
-        (code) => languageLabel(code, view.language),
-        strings.exAny,
-      )}</select></label>
-    </div>
-    ${sets ? `<div class="toolbar"><strong>${esc(strings.exSets)}</strong> ${sets}</div>` : ""}
-    <p class="hint small">${esc(strings.exFilterHint)}</p>`;
-}
-
-function taskFields(form: ExerciseForm, view: PanelViewState): string {
-  const { strings, resolution } = view;
-  const chosen = new Set(form.taskIds);
-  const tasks = [...resolution.tasks].sort((a, b) => Number(chosen.has(b.id)) - Number(chosen.has(a.id)));
-  const boxes = tasks
-    .map(
-      (task) => `<label class="check"><input type="checkbox" data-exercise="task" data-task="${esc(task.id)}"${
-        chosen.has(task.id) ? " checked" : ""
-      }> ${esc(task.question || task.id)}</label>`,
-    )
-    .join("");
-  const sets = resolution.taskSets.length
-    ? `<label>${esc(strings.exFromSet)}<select data-exercise="set"><option value="">—</option>${resolution.taskSets
-        .map((set) => `<option value="${esc(set.id)}"${set.id === form.set ? " selected" : ""}>${esc(set.name)}</option>`)
-        .join("")}</select></label>
-      <button class="plain small" data-action="x-take-set">${esc(strings.exTakeSet)}</button>`
-    : "";
-  return `<div class="exchange-row"><span class="muted">${esc(fill(strings.exTasksCount, { count: form.taskIds.length }))}</span></div>
-    <div class="toolbar">${sets}<button class="plain small" data-action="x-clear">${esc(strings.exClearTasks)}</button></div>
-    <div class="task-pick">${boxes || `<span class="muted">${esc(strings.noTasks)}</span>`}</div>`;
-}
-
-function previewLine(state: ExerciseState, page: ExercisePage, strings: PanelStrings): string {
-  if (!state.preview) return "";
-  const lines = page.children
-    .filter((child) => child.id in (state.preview ?? {}))
-    .map((child) => fill(strings.exPreviewResult, { name: child.name, count: state.preview?.[child.id] ?? 0 }));
-  return lines.length ? `<p class="hint small" role="status">${esc(lines.join(" · "))}</p>` : "";
 }
 
 /** When a period of a recurring exercise begins (v0.17.1). */
@@ -315,7 +215,12 @@ function editor(view: PanelViewState, state: ExerciseState): string {
   const form = state.form;
   if (!form) return "";
   const { strings } = view;
-  const page = view.resolution.exercisePage;
+  const legacy = view.resolution.exercisePage.items.some((one) => one.id === form.id && one.legacySets);
+  const off = state.busy ? " disabled" : "";
+  const save = form.id
+    ? `<button data-action="x-save"${off}>${esc(strings.exSave)}</button>`
+    : `<button data-action="x-save-assign"${off}>${esc(strings.exSaveAssign)}</button>
+        <button class="plain small" data-action="x-save"${off}>${esc(strings.exSaveOnly)}</button>`;
   const option = (value: string, label: string, on: boolean): string =>
     `<option value="${value}"${on ? " selected" : ""}>${esc(label)}</option>`;
   return `<div class="set-editor">
@@ -324,10 +229,9 @@ function editor(view: PanelViewState, state: ExerciseState): string {
         <label>${esc(strings.exName)}<input type="text" maxlength="80" data-exercise="name" value="${esc(form.name)}"></label>
         <label class="check"><input type="checkbox" data-exercise="enabled"${form.enabled ? " checked" : ""}> ${esc(strings.exEnabled)}</label>
       </div>
-      <div class="toolbar"><label>${esc(strings.exSource)}<select data-exercise="source">
-        ${option("filter", strings.exSourceFilter, form.source === "filter")}${option("tasks", strings.exSourceTasks, form.source === "tasks")}
-      </select></label></div>
-      ${form.source === "tasks" ? taskFields(form, view) : filterFields(form, view)}
+      ${legacy ? `<p class="notice small">${esc(strings.exLegacyForm)}</p>` : ""}
+      ${renderPick(form, view)}
+      <h4>${esc(strings.exStepScope)}</h4>
       <div class="toolbar">
         <label>${esc(strings.exCount)}<input type="text" inputmode="numeric" data-exercise="count" value="${esc(form.count)}" style="min-width:60px"></label>
       </div>
@@ -344,10 +248,9 @@ function editor(view: PanelViewState, state: ExerciseState): string {
       <div class="toolbar"><label>${esc(strings.exApproval)}<select data-exercise="approval">
         ${option("no", strings.exApprovalNo, !form.requireApproval)}${option("yes", strings.exApprovalYes, form.requireApproval)}
       </select></label></div>
-      ${previewLine(state, page, strings)}
+      <div class="pick-sum">${renderPickSummary(form, view)}</div>
       <div class="exchange-row">
-        <button data-action="x-save"${state.busy ? " disabled" : ""}>${esc(strings.exSave)}</button>
-        <button class="plain small" data-action="x-preview"${state.busy ? " disabled" : ""}>${esc(strings.exPreview)}</button>
+        ${save}
         <button class="plain small" data-action="x-cancel">${esc(strings.exCancel)}</button>
       </div>
     </div>`;

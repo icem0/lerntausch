@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `1.2.2`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `1.3.0`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,6 +22,11 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
+- v1.3.0: **One task picker for exercises.** Filters with the list of matches, "every
+  match" or single ticks (`panel-exercise-pick.ts`); an exercise can be started from
+  ticked tasks or a task set. The assignment alone says who practises; filters from
+  before keep the ticks on the sets where they matter (`legacy_sets`,
+  `exercise_sets_migration.py`).
 - v1.2.2: the children's and the parents' page of the panel have a button to the
   integration's settings page (`SETTINGS_PATH`), where both are edited.
 - v1.2.1: **Task ids are optional on import.** A note without `id` takes the id of the

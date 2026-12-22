@@ -11,8 +11,9 @@ it, *when*, *what for* and *how good* it has to be lives in an **assignment**
      "repeat": "once", "retry_minutes": 60}
 
 * **which tasks** -- a filter (Fach, class, school type, tags, task sets,
-  language) over the tasks the child gets through its task sets, or a fixed list
-  (``task_ids``);
+  language) over the tasks of the entry, or a fixed list (``task_ids``).
+  ``legacy_sets`` marks a filter exercise from before v1.3.0: it also asks
+  which task sets are ticked for the child, until it is saved again;
 * **how many** -- ``count`` tasks per run, drawn live from the filtered pool;
 * **again?** -- ``repeat`` ``once`` (one passed run is enough), ``again`` (a
   new run starts right after each one) or ``daily``/``weekly``/``monthly``
@@ -66,7 +67,8 @@ REPEAT_MODES = ("once", "again", "daily", "weekly", "monthly")
 
 _LISTS = ("task_ids", "filter_tags", "filter_set_ids")
 _TEXTS = ("filter_subject", "filter_school_type", "filter_lang")
-_SWITCHES = {"enabled": True, "require_approval": False}
+#: ``legacy_sets`` defaults to true: stored data without the key is older than v1.3.0.
+_SWITCHES = {"enabled": True, "require_approval": False, "legacy_sets": True}
 _OPTIONAL_INTS = {"filter_grade": (1, 13), "max_attempts": (1, 20), "expiry_minutes": (1, 10080)}
 _PERIOD = ("period_weekday", "period_day", "period_time")
 _KEYS = (
@@ -96,6 +98,8 @@ class Exercise:
     repeat: str = "once"
     retry_minutes: int = 0
     require_approval: bool = False
+    #: A filter from before v1.3.0 that also follows the children ticked on the sets.
+    legacy_sets: bool = False
     max_attempts: int | None = None
     expiry_minutes: int | None = None
     #: The period of ``daily``/``weekly``/``monthly`` (v0.17.1).
@@ -184,6 +188,7 @@ def _source_count(data: dict[str, object], count: int) -> int:
     if data["source"] != "tasks":
         data["task_ids"] = []
         return count
+    data["legacy_sets"] = False
     task_ids = data["task_ids"]
     if not isinstance(task_ids, list) or not task_ids:
         msg = "task_ids: an exercise of fixed tasks needs at least one task"
@@ -249,7 +254,8 @@ def reconcile_exercises(
         if task_ids:
             kept.append(replace(exercise, task_ids=task_ids))
         else:
-            kept.append(replace(exercise, source="filter", task_ids=()))
+            # An empty filter would mean every task of the entry: the sets still narrow it.
+            kept.append(replace(exercise, source="filter", task_ids=(), legacy_sets=True))
         notes.append(
             f"exercise_task_ids_without_task: {exercise.exercise_id}: {sorted(unknown)}"
         )

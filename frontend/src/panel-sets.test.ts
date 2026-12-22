@@ -124,6 +124,16 @@ describe("the task sets of the panel", () => {
     expect(html).toContain('data-manage="target"');
   });
 
+  it("shows a set as a folder once an exercise exists (v1.3.0)", () => {
+    const document = { ...resolution(), exercisePage: resolvePanel({ exercises: [{ exercise_id: "u", name: "U" }] }).exercisePage };
+    const html = renderSetsBlock({ strings: DE, resolution: document });
+    expect(html).toContain("Ein Satz ist ein Ordner");
+    expect(html).not.toContain('data-manage="set-child"');
+    expect(html).not.toContain('data-manage="set-enabled"');
+    expect(html).toContain('data-action="m-set-exercise"');
+    expect(html).toContain("Ausgeblendet (1)");
+  });
+
   it("ticks a child for a set, switches the class match and all children", async () => {
     const { instance } = manager();
     const { hass, messages } = fakeHass();

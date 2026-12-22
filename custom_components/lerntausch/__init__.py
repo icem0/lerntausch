@@ -150,6 +150,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     migrate_rewards(hass, entry)
     coordinator = LernTauschCoordinator(hass)
     await coordinator.async_new(entry)
+    # v1.3.0: the assignment alone says who practises, not the ticks on the sets.
+    from .exercise_sets_migration import migrate_exercise_sets
+
+    if migrate_exercise_sets(hass, entry, coordinator.state):
+        await coordinator.async_update(entry)
     await async_register_frontend(hass)
     # The task pictures: served from the first upload on, without a restart.
     await async_register_media(hass)

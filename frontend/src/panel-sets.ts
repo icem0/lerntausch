@@ -13,6 +13,7 @@ import { emptyManage } from "./panel-manage";
 import type { PanelResolution, PanelTaskRow } from "./panel-model";
 import type { PanelChildRow } from "./panel-model";
 import { type PanelTaskSetRow, orphanIds, setReaches } from "./panel-sets-model";
+import { setTicksMatter } from "./panel-exercises-model";
 import type { PanelStrings } from "./panel-strings";
 import type { TaskPage } from "./panel-tasks";
 
@@ -44,12 +45,14 @@ function check(field: string, attrs: string, label: string, checked: boolean, di
 
 function setRow(set: PanelTaskSetRow, view: ManageView, state: ManageState): string {
   const { strings } = view;
-  const children = view.resolution.children;
+  // Once an exercise exists a set is a folder: only the assignment says who practises.
+  const ticks = setTicksMatter(view.resolution.exercisePage);
+  const children = ticks ? view.resolution.children : [];
   const id = ` data-set="${escapeHtml(set.id)}"`;
   const confirm =
     state.confirmSet === set.id
-      ? `<tr><td colspan="${children.length + 6}"><div class="confirm" role="alertdialog">${escapeHtml(
-          fill(strings.setDeleteConfirm, { name: set.name }),
+      ? `<tr><td colspan="${children.length + (ticks ? 6 : 3)}"><div class="confirm" role="alertdialog">${escapeHtml(
+          fill(ticks ? strings.setDeleteConfirm : strings.setDeleteFolder, { name: set.name }),
         )} ${button("m-set-delete-yes", strings.delete, `${id} class="danger"`, state.busy)}
           ${button("m-set-cancel", strings.setCancel)}</div></td></tr>`
       : "";
@@ -65,14 +68,17 @@ function setRow(set: PanelTaskSetRow, view: ManageView, state: ManageState): str
         )}</td>`,
     )
     .join("");
-  return `<tr${set.enabled ? "" : ' class="inactive"'}>
-      <td>${escapeHtml(set.name)}${set.enabled ? "" : ` <span class="chip">${escapeHtml(strings.setInactive)}</span>`}</td>
-      <td class="number">${set.taskIds.length}</td>
-      <td class="pick">${check("set-enabled", id, strings.setActive, set.enabled, state.busy)}</td>
+  const active = set.enabled || !ticks;
+  const switches = ticks
+    ? `<td class="pick">${check("set-enabled", id, strings.setActive, set.enabled, state.busy)}</td>
       <td class="pick">${check("set-match", id, strings.setMatchGrade, set.matchGrade, state.busy)}</td>
-      <td class="pick">${check("set-all", id, strings.setAllColumn, set.allChildren, state.busy)}</td>
-      ${cells}
-      <td class="actions">${button("m-set-edit", strings.setEdit, id)}${button("m-set-export", strings.setExport, id)}${button(
+      <td class="pick">${check("set-all", id, strings.setAllColumn, set.allChildren, state.busy)}</td>`
+    : "";
+  return `<tr${active ? "" : ' class="inactive"'}>
+      <td>${escapeHtml(set.name)}${active ? "" : ` <span class="chip">${escapeHtml(strings.setInactive)}</span>`}</td>
+      <td class="number">${set.taskIds.length}</td>
+      ${switches}${cells}
+      <td class="actions">${set.taskIds.length ? button("m-set-exercise", strings.exFromTasks, id) : ""}${button("m-set-edit", strings.setEdit, id)}${button("m-set-export", strings.setExport, id)}${button(
         "m-set-delete",
         strings.delete,
         id,
@@ -84,19 +90,20 @@ function editor(view: ManageView, state: ManageState): string {
   const form = state.editor;
   if (!form) return "";
   const { strings } = view;
+  const ticks = setTicksMatter(view.resolution.exercisePage);
   return `<div class="set-editor">
       <h3>${escapeHtml(form.setId ? strings.setEdit : strings.setNew)}</h3>
       <div class="toolbar">
         <label>${escapeHtml(strings.setName)}<input type="text" maxlength="80" data-manage="editor-name"
           value="${escapeHtml(form.name)}"></label>
-        <label class="check"><input type="checkbox" data-manage="editor-enabled"${form.enabled ? " checked" : ""}> ${escapeHtml(
+        ${ticks ? `<label class="check"><input type="checkbox" data-manage="editor-enabled"${form.enabled ? " checked" : ""}> ${escapeHtml(
           strings.setActive,
         )}</label>
         <label class="check"><input type="checkbox" data-manage="editor-match"${form.matchGrade ? " checked" : ""}> ${escapeHtml(
           strings.setMatchGrade,
-        )}</label>
+        )}</label>` : ""}
       </div>
-      <p class="hint small">${escapeHtml(strings.setChildrenHint)}</p>
+      ${ticks ? `<p class="hint small">${escapeHtml(strings.setChildrenHint)}</p>` : ""}
       <div class="exchange-row">
         <button data-action="m-set-save"${state.busy ? " disabled" : ""}>${escapeHtml(strings.setSave)}</button>
         ${button("m-set-cancel", strings.setCancel)}
@@ -127,6 +134,13 @@ function exceptionList(child: PanelChildRow, view: ManageView, busy: boolean): s
 function whoGets(view: ManageView, state: ManageState): string {
   const { strings, resolution } = view;
   if (!resolution.children.length) return "";
+  if (!setTicksMatter(resolution.exercisePage)) {
+    // Who practises stands on the assignments; only the hidden tasks are kept here.
+    return resolution.children
+      .filter((child) => child.exceptions.length)
+      .map((child) => `<div><strong>${escapeHtml(child.name)}</strong>${exceptionList(child, view, state.busy)}</div>`)
+      .join("");
+  }
   const items = resolution.children
     .map((child) => {
       const sets = resolution.taskSets.filter((set) => setReaches(set, child.id)).map((set) => set.name);
@@ -169,7 +183,8 @@ export function renderSetsBlock(view: ManageView): string {
   const { strings, resolution } = view;
   const state = view.manage ?? emptyManage();
   const sets = resolution.taskSets;
-  const heads = resolution.children
+  const ticks = setTicksMatter(resolution.exercisePage);
+  const heads = (ticks ? resolution.children : [])
     .map(
       (child) =>
         `<th class="center" data-label="${escapeHtml(child.name)}">${escapeHtml(child.name)}<br><span class="muted small">${child.setTaskIds.length}/${
@@ -181,7 +196,7 @@ export function renderSetsBlock(view: ManageView): string {
     resolution.tasks.map((task) => task.id),
     sets,
   );
-  const orphanRow = orphans.length
+  const orphanRow = orphans.length && ticks
     ? `<tr class="inactive"><td>${escapeHtml(strings.orphanRow)}</td><td>${orphans.length}</td>
         <td colspan="${resolution.children.length + 4}" class="muted">${escapeHtml(
           fill(strings.orphanHint, { count: orphans.length }),
@@ -190,8 +205,8 @@ export function renderSetsBlock(view: ManageView): string {
   const table = sets.length
     ? `<div class="scroll"><table>
         <thead><tr><th>${escapeHtml(strings.setName)}</th><th class="number">${escapeHtml(strings.tasks)}</th>
-          <th>${escapeHtml(strings.setActive)}</th><th>${escapeHtml(strings.setMatchGrade)}</th>
-          <th>${escapeHtml(strings.setAllColumn)}</th>${heads}<th></th></tr></thead>
+          ${ticks ? `<th>${escapeHtml(strings.setActive)}</th><th>${escapeHtml(strings.setMatchGrade)}</th>
+          <th>${escapeHtml(strings.setAllColumn)}</th>` : ""}${heads}<th></th></tr></thead>
         <tbody>${sets.map((set) => setRow(set, view, state)).join("")}${orphanRow}</tbody>
       </table></div>`
     : `<p class="muted">${escapeHtml(strings.noTaskSets)}</p>`;
@@ -202,7 +217,7 @@ export function renderSetsBlock(view: ManageView): string {
         strings.importTargetNone,
       )}</select></label></div>`
     : "";
-  return `<p class="hint">${escapeHtml(strings.taskSetsHint)}</p>
+  return `<p class="hint">${escapeHtml(ticks ? strings.taskSetsHint : strings.taskSetsFolder)}</p>
     ${status(state, "sets")}${table}
     ${state.editor ? editor(view, state) : `<div class="exchange-row"><button data-action="m-set-new">${escapeHtml(strings.setNew)}</button></div>`}
     ${target}
@@ -219,7 +234,8 @@ export function renderSelectionBar(view: ManageView, page: TaskPage): string {
       ? button("m-select-matches", fill(strings.selectMatches, { count: page.matched }))
       : "";
   const tools = count
-    ? `<select data-manage="bulk-set" aria-label="${escapeHtml(strings.chooseSet)}">${setOptions(
+    ? `<button class="small" data-action="m-exercise">${escapeHtml(strings.exFromTasks)}</button>
+      <select data-manage="bulk-set" aria-label="${escapeHtml(strings.chooseSet)}">${setOptions(
         resolution.taskSets,
         state.bulkSet,
         strings.chooseSet,
@@ -285,11 +301,12 @@ export function renderRowCheckbox(view: ManageView, task: PanelTaskRow): string 
 /** The task sets of one row, as chips. */
 export function renderSetChips(view: ManageView, task: PanelTaskRow): string {
   const names = new Map(view.resolution.taskSets.map((set) => [set.id, set]));
+  const ticks = setTicksMatter(view.resolution.exercisePage);
   return task.sets
     .map((id) => {
       const set = names.get(id);
       const label = set ? set.name : id;
-      return `<span class="chip${set && !set.enabled ? " off" : ""}">${escapeHtml(label)}</span>`;
+      return `<span class="chip${set && ticks && !set.enabled ? " off" : ""}">${escapeHtml(label)}</span>`;
     })
     .join("");
 }

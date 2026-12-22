@@ -1,6 +1,6 @@
 /*! LernTausch dashboard module -- built from frontend/src by tsup.
- * Version 1.2.2: the integration registers it as
- * /lerntausch/frontend/lerntausch-cards.js?v=1.2.2, and that query is the
+ * Version 1.3.0: the integration registers it as
+ * /lerntausch/frontend/lerntausch-cards.js?v=1.3.0, and that query is the
  * cache handle, since the file is served with long-lived cache headers. */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -25,7 +25,7 @@ var __spreadProps = (a3, b3) => __defProps(a3, __getOwnPropDescs(b3));
 // src/card-model.ts
 var CARD_TYPE = "lerntausch-cards";
 var DOMAIN = "lerntausch";
-var MODULE_VERSION = "1.2.2";
+var MODULE_VERSION = "1.3.0";
 function escapeHtml(value) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
@@ -2968,6 +2968,7 @@ function item(exercise) {
     periodWeekday: count(exercise.period_weekday),
     periodDay: count(exercise.period_day, 1),
     periodTime: text2(exercise.period_time) || "00:00",
+    legacySets: exercise.source !== "tasks" && exercise.legacy_sets === true,
     available
   };
 }
@@ -2998,6 +2999,9 @@ function resolveExercisePage(document2) {
   }));
   return { items, children };
 }
+function setTicksMatter(page) {
+  return !page.items.length || page.items.some((one) => one.legacySets);
+}
 function periodic(mode) {
   return mode === "daily" || mode === "weekly" || mode === "monthly";
 }
@@ -3008,10 +3012,155 @@ function latestRun(child, exerciseId) {
   return child.runs.find((one) => one.exerciseId === exerciseId);
 }
 
+// src/panel-exercise-pick.ts
+var PICK_STEP = 50;
+function esc(value) {
+  return escapeHtml(value);
+}
+function pickable(tasks) {
+  return tasks.filter((task) => task.grade !== void 0 || !/^math:g\d+:/.test(task.id));
+}
+function fits(task, form, words) {
+  var _a6;
+  if (form.filterSubject && task.subject !== form.filterSubject) return false;
+  if (form.filterGrade && String((_a6 = task.grade) != null ? _a6 : "") !== form.filterGrade) return false;
+  if (form.filterSchoolType && task.schoolType !== form.filterSchoolType) return false;
+  if (form.filterLang && task.lang !== form.filterLang) return false;
+  if (form.filterTags.length && !form.filterTags.some((tag) => task.tags.includes(tag))) return false;
+  if (form.filterSetIds.length && !form.filterSetIds.some((set) => task.sets.includes(set))) return false;
+  const text6 = `${task.title} ${task.question} ${task.id} ${task.tags.join(" ")}`.toLowerCase();
+  return words.every((word) => text6.includes(word));
+}
+function pickMatches(tasks, form) {
+  const words = form.source === "tasks" ? form.search.toLowerCase().split(/\s+/).filter((word) => word) : [];
+  return pickable(tasks).filter((task) => fits(task, form, words)).sort(
+    (a3, b3) => {
+      var _a6, _b2;
+      return a3.subject.localeCompare(b3.subject) || ((_a6 = a3.grade) != null ? _a6 : 0) - ((_b2 = b3.grade) != null ? _b2 : 0) || a3.question.localeCompare(b3.question, void 0, { numeric: true });
+    }
+  );
+}
+function choices(values, selected, label, first) {
+  const all = selected && !values.includes(selected) ? [selected, ...values] : values;
+  return `<option value="">${esc(first)}</option>` + all.map((value) => `<option value="${esc(value)}"${value === selected ? " selected" : ""}>${esc(label(value))}</option>`).join("");
+}
+function unique(values) {
+  return [...new Set(values.filter((one) => one !== ""))].sort((a3, b3) => a3.localeCompare(b3, void 0, { numeric: true }));
+}
+function chosenChips(action, values, label, view) {
+  return values.map(
+    (value) => `<button class="plain small" data-action="${action}" data-value="${esc(value)}" aria-label="${esc(
+      fill(view.strings.exDropFilter, { name: label(value) })
+    )}">${esc(label(value))} \u2715</button>`
+  ).join("");
+}
+function filters(form, view) {
+  const { strings, resolution } = view;
+  const tasks = pickable(resolution.tasks);
+  const field = (name, label, options2) => `<label>${esc(label)}<select data-exercise="${name}">${options2}</select></label>`;
+  const tags = unique(tasks.reduce((all, task) => all.concat(task.tags), []));
+  const setName = (id) => {
+    var _a6, _b2;
+    return (_b2 = (_a6 = resolution.taskSets.find((set) => set.id === id)) == null ? void 0 : _a6.name) != null ? _b2 : id;
+  };
+  const tagName = (tag) => topicLabel(tag, view.labels);
+  const adder = (name, label, all, chosen, text6) => all.length ? field(name, label, choices(all.filter((one) => !chosen.includes(one)), "", text6, chosen.length ? strings.exAddMore : strings.exAny)) : "";
+  const schoolTypes = unique(tasks.map((task) => task.schoolType));
+  const langs = unique(tasks.map((task) => task.lang));
+  const chips = chosenChips("x-drop-tag", form.filterTags, tagName, view) + chosenChips("x-drop-set", form.filterSetIds, setName, view);
+  return `<div class="toolbar">
+      ${field("filterSubject", strings.subject, choices(unique(tasks.map((task) => task.subject)), form.filterSubject, (key) => subjectLabel2(key, view.language, view.labels), strings.exAny))}
+      ${field("filterGrade", strings.exGrade, choices(unique(tasks.map((task) => {
+    var _a6;
+    return String((_a6 = task.grade) != null ? _a6 : "");
+  })), form.filterGrade, (grade) => fill(strings.gradeN, { grade }), strings.exAny))}
+      ${adder("addTag", strings.exTags, tags, form.filterTags, tagName)}
+      ${adder("addSet", strings.setColumn, resolution.taskSets.map((set) => set.id), form.filterSetIds, setName)}
+      ${schoolTypes.length || form.filterSchoolType ? field("filterSchoolType", strings.schoolType, choices(schoolTypes, form.filterSchoolType, (key) => schoolTypeLabel2(key, view.labels), strings.exAny)) : ""}
+      ${langs.length > 1 || form.filterLang ? field("filterLang", strings.language, choices(langs, form.filterLang, (code) => languageLabel(code, view.language), strings.exAny)) : ""}
+    </div>
+    ${chips ? `<div class="exchange-row">${chips}</div>` : ""}`;
+}
+function renderPickHead(form, view) {
+  const { strings } = view;
+  const matches2 = pickMatches(view.resolution.tasks, form);
+  if (form.source !== "tasks") return `<strong>${esc(fill(strings.exMatches, { count: matches2.length }))}</strong>`;
+  const chosen = new Set(form.taskIds);
+  const all = matches2.length > 0 && matches2.every((task) => chosen.has(task.id));
+  return `<label class="check"><input type="checkbox" data-exercise="all"${all ? " checked" : ""}${matches2.length ? "" : " disabled"}> <strong>${esc(fill(strings.exTickMatches, { count: matches2.length }))}</strong></label>
+    <span class="exchange-row">
+      <label class="check"><input type="checkbox" data-exercise="onlyChosen"${form.onlyChosen ? " checked" : ""}> ${esc(strings.exOnlyChosen)} (${chosen.size})</label>
+      ${chosen.size ? `<button class="plain small" data-action="x-clear">${esc(strings.exClearTasks)}</button>` : ""}
+    </span>`;
+}
+function renderPickList(form, view) {
+  const { strings, resolution } = view;
+  const chosen = new Set(form.taskIds);
+  const ticks = form.source === "tasks";
+  const tasks = ticks && form.onlyChosen ? pickable(resolution.tasks).filter((task) => chosen.has(task.id)) : pickMatches(resolution.tasks, form);
+  if (!tasks.length) return `<p class="muted pick-row">${esc(resolution.tasks.length ? strings.noMatch : strings.noTasks)}</p>`;
+  const names2 = new Map(resolution.taskSets.map((set) => [set.id, set.name]));
+  const rows = tasks.slice(0, form.shown).map((task) => {
+    const facts = [
+      task.subject ? subjectLabel2(task.subject, view.language, view.labels) : "",
+      task.grade === void 0 ? "" : fill(strings.gradeN, { grade: task.grade }),
+      task.tags.map((tag2) => topicLabel(tag2, view.labels)).join(", "),
+      task.sets.map((id) => {
+        var _a6;
+        return (_a6 = names2.get(id)) != null ? _a6 : id;
+      }).join(", ")
+    ].filter((fact) => fact);
+    const box = ticks ? `<input type="checkbox" data-exercise="task" data-task="${esc(task.id)}"${chosen.has(task.id) ? " checked" : ""}>` : "";
+    const tag = ticks ? "label" : "div";
+    return `<${tag} class="pick-row">${box}<span class="pick-text">${esc(
+      task.title || task.question || task.id
+    )}</span><span class="muted small">${esc(facts.join(" \xB7 "))}</span></${tag}>`;
+  }).join("");
+  const rest = tasks.length - form.shown;
+  const more = rest > 0 ? `<div class="pick-row"><button class="plain small" data-action="x-more">${esc(fill(strings.exShowMore, { count: rest }))}</button></div>` : "";
+  return rows + more;
+}
+function renderPickSummary(form, view) {
+  const { strings } = view;
+  const ticks = form.source === "tasks";
+  const matches2 = pickMatches(view.resolution.tasks, form);
+  const available = ticks ? form.taskIds.length : matches2.length;
+  const count3 = Number.parseInt(form.count, 10) || 0;
+  const parts = [fill(ticks ? strings.exSumTasks : strings.exSumFilter, { available, count: count3 })];
+  if (ticks && !available) parts.push(strings.exNeedTasks);
+  else if (available < count3) parts.push(ticks ? fill(strings.exSumShort, { available }) : strings.exSumWaits);
+  const found = new Set(matches2.map((task) => task.id));
+  const outside = ticks ? form.taskIds.filter((id) => !found.has(id)).length : 0;
+  if (outside) parts.push(fill(strings.exSumOutside, { count: outside }));
+  return `<p class="${available < count3 || !available ? "notice" : "pick-ok"}" role="status">${esc(parts.join(" "))}</p>`;
+}
+function renderPick(form, view) {
+  const { strings } = view;
+  const way = (source2, label, hint) => `<button data-action="x-source" data-source="${source2}" aria-pressed="${form.source === source2}"><strong>${esc(
+    label
+  )}</strong><span class="small">${esc(hint)}</span></button>`;
+  const search = form.source === "tasks" ? `<div class="toolbar"><label>${esc(strings.search)}<input type="text" data-exercise="search" value="${esc(
+    form.search
+  )}" placeholder="${esc(strings.searchPlaceholder)}"></label></div>` : "";
+  return `<h4>${esc(strings.exStepFind)}</h4>
+    ${filters(form, view)}
+    <p class="hint small">${esc(strings.exFilterHint)}</p>
+    <h4>${esc(strings.exStepTake)}</h4>
+    <div class="ways">${way("filter", strings.exSourceFilter, strings.exSourceFilterHint)}${way(
+    "tasks",
+    strings.exSourceTasks,
+    strings.exSourceTasksHint
+  )}</div>
+    ${search}
+    <div class="pick">
+      <div class="pick-head">${renderPickHead(form, view)}</div>
+      <div class="pick-list">${renderPickList(form, view)}</div>
+    </div>`;
+}
+
 // src/panel-exercises.ts
 var CMD_SAVE_EXERCISE = "lerntausch/save_exercise";
 var CMD_DELETE_EXERCISE = "lerntausch/delete_exercise";
-var CMD_PREVIEW_EXERCISE = "lerntausch/preview_exercise";
 var CMD_RESET_EXERCISE_RUN = "lerntausch/reset_exercise_run";
 function emptyExercises() {
   return { busy: false };
@@ -3037,7 +3186,9 @@ function exerciseForm(item3) {
     periodWeekday: String((_p = item3 == null ? void 0 : item3.periodWeekday) != null ? _p : 0),
     periodDay: String((_q = item3 == null ? void 0 : item3.periodDay) != null ? _q : 1),
     periodTime: (_r = item3 == null ? void 0 : item3.periodTime) != null ? _r : "00:00",
-    set: ""
+    search: "",
+    onlyChosen: false,
+    shown: PICK_STEP
   };
 }
 function whole(value) {
@@ -3045,18 +3196,19 @@ function whole(value) {
   return Number.isFinite(number) ? number : 0;
 }
 function exerciseFields(form) {
-  const grade = form.filterGrade.trim();
+  const filter = form.source === "filter";
+  const grade = filter ? form.filterGrade.trim() : "";
   return {
     name: form.name.trim(),
     enabled: form.enabled,
     source: form.source,
     task_ids: form.source === "tasks" ? form.taskIds : [],
-    filter_subject: form.filterSubject,
+    filter_subject: filter ? form.filterSubject : "",
     filter_grade: grade === "" ? null : whole(grade),
-    filter_school_type: form.filterSchoolType.trim(),
-    filter_tags: form.filterTags.filter((one) => one !== ""),
-    filter_set_ids: form.filterSetIds,
-    filter_lang: form.filterLang,
+    filter_school_type: filter ? form.filterSchoolType.trim() : "",
+    filter_tags: filter ? form.filterTags.filter((one) => one !== "") : [],
+    filter_set_ids: filter ? form.filterSetIds : [],
+    filter_lang: filter ? form.filterLang : "",
     count: whole(form.count),
     repeat: form.repeat,
     retry_minutes: whole(form.retryMinutes),
@@ -3066,12 +3218,24 @@ function exerciseFields(form) {
     period_time: form.periodTime.trim() || "00:00"
   };
 }
-var TYPED = ["name", "count", "retryMinutes", "periodDay", "periodTime"];
+var TYPED = ["name", "count", "search", "retryMinutes", "periodDay", "periodTime"];
 var ExerciseEditor = class {
-  constructor(render, changed) {
+  constructor(render, changed, renderPick2 = () => render(), assign = () => void 0) {
     this.render = render;
     this.changed = changed;
+    this.renderPick = renderPick2;
+    this.assign = assign;
     this.state = emptyExercises();
+  }
+  /** Open the form with tasks chosen elsewhere (the task page, a task set). */
+  start(patch) {
+    this.state = { busy: false, form: __spreadValues(__spreadValues({}, exerciseForm()), patch) };
+    this.render();
+  }
+  /** Change the choice of tasks and render the picker only. */
+  pick(patch, part = "all") {
+    this.patchForm(patch, false);
+    this.renderPick(part);
   }
   set(patch) {
     this.state = __spreadValues(__spreadValues({}, this.state), patch);
@@ -3085,53 +3249,65 @@ var ExerciseEditor = class {
   }
   /** A button of the page. */
   action(action, element, ctx) {
-    var _a6, _b2, _c;
+    var _a6, _b2, _c, _d, _e, _f, _g;
     const id = (_a6 = element.dataset.exerciseId) != null ? _a6 : "";
-    const fresh = { message: void 0, error: void 0, preview: void 0 };
+    const fresh = { message: void 0, error: void 0 };
     if (action === "x-new") this.set(__spreadValues({ form: exerciseForm() }, fresh));
     else if (action === "x-edit") {
       const item3 = ctx.resolution.exercisePage.items.find((one) => one.id === id);
       if (item3) this.set(__spreadValues({ form: exerciseForm(item3) }, fresh));
     } else if (action === "x-cancel") {
-      this.set({ form: void 0, confirmDelete: void 0, confirmReset: void 0, preview: void 0 });
-    } else if (action === "x-take-set") this.takeSet(ctx);
-    else if (action === "x-clear") this.patchForm({ taskIds: [] });
+      this.set({ form: void 0, confirmDelete: void 0, confirmReset: void 0 });
+    } else if (action === "x-source") {
+      const source2 = element.dataset.source === "tasks" ? "tasks" : "filter";
+      this.patchForm({ source: source2, search: "", onlyChosen: false, shown: PICK_STEP });
+    } else if (action === "x-drop-tag" || action === "x-drop-set") {
+      const key = action === "x-drop-tag" ? "filterTags" : "filterSetIds";
+      const rest = ((_c = (_b2 = this.state.form) == null ? void 0 : _b2[key]) != null ? _c : []).filter((one) => one !== element.dataset.value);
+      this.patchForm({ [key]: rest, shown: PICK_STEP });
+    } else if (action === "x-clear") this.pick({ taskIds: [], onlyChosen: false });
+    else if (action === "x-more") this.pick({ shown: ((_e = (_d = this.state.form) == null ? void 0 : _d.shown) != null ? _e : 0) + PICK_STEP });
     else if (action === "x-save") void this.save(ctx);
-    else if (action === "x-preview") void this.preview(ctx);
+    else if (action === "x-save-assign") void this.save(ctx, true);
     else if (action === "x-delete") this.set({ confirmDelete: id });
     else if (action === "x-delete-yes") void this.remove(ctx, id);
-    else if (action === "x-reset") this.set({ confirmReset: { exerciseId: id, childId: (_b2 = element.dataset.child) != null ? _b2 : "" } });
+    else if (action === "x-reset") this.set({ confirmReset: { exerciseId: id, childId: (_f = element.dataset.child) != null ? _f : "" } });
     else if (action === "x-reset-no") this.set({ confirmReset: void 0 });
-    else if (action === "x-reset-yes") void this.reset(ctx, id, (_c = element.dataset.child) != null ? _c : "");
+    else if (action === "x-reset-yes") void this.reset(ctx, id, (_g = element.dataset.child) != null ? _g : "");
   }
   /** A field of the page changed; ``typing`` is an input event of a text field. */
-  input(field, target2, typing) {
+  input(field, target2, typing, ctx) {
     var _a6;
     const value = String((_a6 = target2.value) != null ? _a6 : "");
     const checked = target2.checked === true;
     const form = this.state.form;
     if (!form) return;
     if (TYPED.includes(field)) {
-      if (typing) this.patchForm({ [field]: value }, false);
+      if (!typing) return;
+      this.patchForm({ [field]: value }, false);
+      if (field === "search") this.pick({ shown: PICK_STEP, onlyChosen: false });
+      else if (field === "count") this.renderPick("sums");
       return;
     }
     if (typing) return;
-    if (field === "task") this.patchForm({ taskIds: toggle(form.taskIds, target2.dataset.task, checked) });
-    else if (field === "filterSet") this.patchForm({ filterSetIds: toggle(form.filterSetIds, target2.dataset.set, checked) });
-    else if (field === "filterTag") this.patchForm({ filterTags: toggle(form.filterTags, target2.dataset.tag, checked) });
+    if (field === "task") this.pick({ taskIds: toggle(form.taskIds, target2.dataset.task, checked) }, "sums");
+    else if (field === "onlyChosen") this.pick({ onlyChosen: checked, shown: PICK_STEP });
+    else if (field === "all") this.tickMatches(form, checked, ctx);
+    else if (field === "addSet") this.patchForm({ filterSetIds: toggle(form.filterSetIds, value, true), shown: PICK_STEP });
+    else if (field === "addTag") this.patchForm({ filterTags: toggle(form.filterTags, value, true), shown: PICK_STEP });
     else if (field === "enabled") this.patchForm({ enabled: checked });
     else if (field === "approval") this.patchForm({ requireApproval: value === "yes" });
-    else if (field === "source") this.patchForm({ source: value === "tasks" ? "tasks" : "filter", set: "" });
     else if (field === "repeat") this.patchForm({ repeat: isRepeatMode(value) ? value : "once" });
-    else if (["filterSubject", "filterLang", "filterGrade", "filterSchoolType", "set", "periodWeekday"].includes(field)) {
-      this.patchForm({ [field]: value });
+    else if (["filterSubject", "filterLang", "filterGrade", "filterSchoolType", "periodWeekday"].includes(field)) {
+      this.patchForm({ [field]: value, shown: PICK_STEP });
     }
   }
-  takeSet(ctx) {
-    const form = this.state.form;
-    const set = ctx.resolution.taskSets.find((one) => one.id === (form == null ? void 0 : form.set));
-    if (!form || !set) return;
-    this.patchForm({ taskIds: [.../* @__PURE__ */ new Set([...form.taskIds, ...set.taskIds])] });
+  /** Tick or untick every task that matches the filters and the search. */
+  tickMatches(form, on, ctx) {
+    var _a6;
+    const ids2 = pickMatches((_a6 = ctx == null ? void 0 : ctx.resolution.tasks) != null ? _a6 : [], form).map((task) => task.id);
+    const rest = form.taskIds.filter((id) => !ids2.includes(id));
+    this.pick({ taskIds: on ? [...rest, ...ids2] : rest });
   }
   async call(ctx, message) {
     var _a6;
@@ -3153,28 +3329,19 @@ var ExerciseEditor = class {
     if (form.source === "tasks" && !form.taskIds.length) return strings.exNeedTasks;
     return "";
   }
-  async save(ctx) {
+  async save(ctx, assign = false) {
     const form = this.state.form;
     if (!form) return;
     const refusal = this.check(form, ctx.strings);
     if (refusal) return this.set({ error: refusal });
     const message = __spreadValues({ type: CMD_SAVE_EXERCISE }, exerciseFields(form));
     if (form.id) message.exercise_id = form.id;
-    if (await this.call(ctx, message)) {
-      this.set({ form: void 0, preview: void 0, message: fill(ctx.strings.exSaved, { name: form.name.trim() }) });
+    const saved = await this.call(ctx, message);
+    if (saved) {
+      this.set({ form: void 0, message: fill(ctx.strings.exSaved, { name: form.name.trim() }) });
       this.changed();
+      if (assign && saved.exercise_id) this.assign(saved.exercise_id);
     }
-  }
-  async preview(ctx) {
-    var _a6;
-    const form = this.state.form;
-    if (!form) return;
-    const fields = exerciseFields(form);
-    delete fields.name;
-    const answer = await this.call(ctx, __spreadValues({
-      type: CMD_PREVIEW_EXERCISE
-    }, fields));
-    if (answer) this.set({ preview: (_a6 = answer.children) != null ? _a6 : {} });
   }
   async remove(ctx, id) {
     if (await this.call(ctx, { type: CMD_DELETE_EXERCISE, exercise_id: id })) {
@@ -3196,20 +3363,32 @@ function toggle(values, value, on) {
   const rest = values.filter((one) => one !== value);
   return on ? [...rest, value] : rest;
 }
+function formOfTasks(taskIds, resolution) {
+  const known = new Set(pickable(resolution.tasks).map((task) => task.id));
+  const chosen = taskIds.filter((id) => known.has(id));
+  const count3 = String(Math.min(10, Math.max(1, chosen.length)));
+  return { source: "tasks", taskIds: chosen, count: count3, onlyChosen: true };
+}
+function formOfSet(setId, resolution) {
+  const set = resolution.taskSets.find((one) => one.id === setId);
+  if (!set) return {};
+  const count3 = String(Math.min(10, Math.max(1, set.taskIds.length)));
+  return { source: "filter", filterSetIds: [set.id], name: set.name, count: count3 };
+}
 
 // src/panel-exercises-view.ts
-function esc(value) {
+function esc2(value) {
   return escapeHtml(value);
 }
 function status(state) {
-  const message = state.message ? `<p class="ok" role="status">${esc(state.message)}</p>` : "";
-  const error = state.error ? `<pre class="error" role="alert">${esc(state.error)}</pre>` : "";
+  const message = state.message ? `<p class="ok" role="status">${esc2(state.message)}</p>` : "";
+  const error = state.error ? `<pre class="error" role="alert">${esc2(state.error)}</pre>` : "";
   return message + error;
 }
 function how(strings) {
   return `<section class="block">
-      <h2>${esc(strings.exHowTitle)}</h2>
-      <ol class="list"><li>${esc(strings.exHowTasks)}</li><li>${esc(strings.exHowNote)}</li><li>${esc(strings.exHowOnly)}</li></ol>
+      <h2>${esc2(strings.exHowTitle)}</h2>
+      <ol class="list"><li>${esc2(strings.exHowTasks)}</li><li>${esc2(strings.exHowNote)}</li><li>${esc2(strings.exHowOnly)}</li></ol>
     </section>`;
 }
 function source(item3, view) {
@@ -3250,17 +3429,17 @@ function standing(item3, child, strings, state) {
     const template = (_a6 = templates[run2.status]) != null ? _a6 : strings.exProgress;
     line = fill(template, values);
   }
-  const reset = run2 && run2.status !== "passed" ? ` <button class="plain small" data-action="x-reset" data-exercise-id="${esc(item3.id)}" data-child="${esc(child.id)}"${busy ? " disabled" : ""}>${esc(strings.exReset)}</button>` : "";
+  const reset = run2 && run2.status !== "passed" ? ` <button class="plain small" data-action="x-reset" data-exercise-id="${esc2(item3.id)}" data-child="${esc2(child.id)}"${busy ? " disabled" : ""}>${esc2(strings.exReset)}</button>` : "";
   const asking = ((_b2 = state.confirmReset) == null ? void 0 : _b2.exerciseId) === item3.id && state.confirmReset.childId === child.id;
-  const confirm = asking ? `<div class="confirm" role="alertdialog"><span>${esc(fill(strings.exResetConfirm, { name: child.name }))}</span>
+  const confirm = asking ? `<div class="confirm" role="alertdialog"><span>${esc2(fill(strings.exResetConfirm, { name: child.name }))}</span>
         <span class="buttons">
-          <button class="danger small" data-action="x-reset-yes" data-exercise-id="${esc(item3.id)}" data-child="${esc(child.id)}"${busy ? " disabled" : ""}>${esc(strings.resetYes)}</button>
-          <button class="plain small" data-action="x-reset-no">${esc(strings.resetCancel)}</button>
+          <button class="danger small" data-action="x-reset-yes" data-exercise-id="${esc2(item3.id)}" data-child="${esc2(child.id)}"${busy ? " disabled" : ""}>${esc2(strings.resetYes)}</button>
+          <button class="plain small" data-action="x-reset-no">${esc2(strings.resetCancel)}</button>
         </span></div>` : "";
-  const short = item3.enabled && ((_c = item3.available[child.id]) != null ? _c : item3.count) < item3.count ? `<div class="error small">${esc(
+  const short = item3.enabled && ((_c = item3.available[child.id]) != null ? _c : item3.count) < item3.count ? `<div class="error small">${esc2(
     fill(strings.exShort, { name: child.name, available: (_d = item3.available[child.id]) != null ? _d : 0, count: item3.count })
   )}</div>` : "";
-  return `<div>${esc(line)}${reset}${confirm}${short}</div>`;
+  return `<div>${esc2(line)}${reset}${confirm}${short}</div>`;
 }
 function when(value, language2, time = true) {
   const moment = new Date(time ? value : `${value}T12:00:00`);
@@ -3295,7 +3474,7 @@ function historyBlock(item3, children, view) {
   const lines = rows.map(
     ({ child, run: run2 }) => {
       var _a6;
-      return `<li>${esc(
+      return `<li>${esc2(
         fill(strings.exHistoryLine, {
           date: when(run2.finishedAt || run2.startedAt, view.language),
           name: child.name,
@@ -3305,156 +3484,79 @@ function historyBlock(item3, children, view) {
       )}</li>`;
     }
   ).join("");
-  return `<details class="small"><summary>${esc(strings.exHistory)}</summary>${lines ? `<ul class="list">${lines}</ul>` : `<p class="muted">${esc(strings.exHistoryNone)}</p>`}</details>`;
+  return `<details class="small"><summary>${esc2(strings.exHistory)}</summary>${lines ? `<ul class="list">${lines}</ul>` : `<p class="muted">${esc2(strings.exHistoryNone)}</p>`}</details>`;
 }
 function itemRow(item3, page, view, state) {
   const { strings } = view;
-  const id = ` data-exercise-id="${esc(item3.id)}"`;
+  const id = ` data-exercise-id="${esc2(item3.id)}"`;
   const assigned = new Set(
     view.resolution.assignmentPage.items.filter((one) => one.exerciseId === item3.id).map((one) => one.childId)
   );
   const children = page.children.filter((child) => assigned.has(child.id));
-  const confirm = state.confirmDelete === item3.id ? `<tr><td colspan="5"><div class="confirm" role="alertdialog">${esc(
+  const confirm = state.confirmDelete === item3.id ? `<tr><td colspan="5"><div class="confirm" role="alertdialog">${esc2(
     fill(strings.exDeleteConfirm, { name: item3.name })
-  )} <button class="danger" data-action="x-delete-yes"${id}${state.busy ? " disabled" : ""}>${esc(
+  )} <button class="danger" data-action="x-delete-yes"${id}${state.busy ? " disabled" : ""}>${esc2(
     strings.exDelete
-  )}</button> <button class="plain small" data-action="x-cancel">${esc(strings.exCancel)}</button></div></td></tr>` : "";
-  const scope = fill(strings.exFixedTasks, { count: item3.count });
+  )}</button> <button class="plain small" data-action="x-cancel">${esc2(strings.exCancel)}</button></div></td></tr>` : "";
+  const scope = `${strings.exCount}: ${item3.count}`;
   return `<tr>
-      <td><strong>${esc(item3.name)}</strong>${item3.enabled ? "" : ` <span class="chip">${esc(strings.exPaused)}</span>`}</td>
-      <td>${esc(source(item3, view))}</td>
-      <td>${esc(scope)}<div class="muted small">${esc(schedule(item3, view))}</div></td>
+      <td><strong>${esc2(item3.name)}</strong>${item3.enabled ? "" : ` <span class="chip">${esc2(strings.exPaused)}</span>`}</td>
+      <td>${esc2(source(item3, view))}${item3.legacySets ? `<div class="notice small">${esc2(strings.exLegacySets)}</div>` : ""}</td>
+      <td>${esc2(scope)}<div class="muted small">${esc2(schedule(item3, view))}</div></td>
       <td>${children.map((child) => standing(item3, child, strings, state)).join("")}${historyBlock(item3, children, view)}</td>
-      <td class="actions"><button class="plain small" data-action="x-edit"${id}>${esc(strings.exEdit)}</button><button class="plain small" data-action="x-delete"${id}>${esc(
+      <td class="actions"><button class="plain small" data-action="x-edit"${id}>${esc2(strings.exEdit)}</button><button class="plain small" data-action="x-delete"${id}>${esc2(
     strings.exDelete
   )}</button></td>
     </tr>${confirm}`;
 }
-function choices(values, selected, label, first) {
-  const all = selected && !values.includes(selected) ? [selected, ...values] : values;
-  return `<option value="">${esc(first)}</option>` + all.map((value) => `<option value="${esc(value)}"${value === selected ? " selected" : ""}>${esc(label(value))}</option>`).join("");
-}
-function unique(values) {
-  return [...new Set(values.filter((one) => one !== ""))].sort();
-}
-function filterFields(form, view) {
-  const { strings, resolution } = view;
-  const subjects = unique(resolution.tasks.map((task) => task.subject));
-  const grades = unique(
-    resolution.tasks.map((task) => typeof task.grade === "number" ? String(task.grade) : "")
-  );
-  const schoolTypes = unique(resolution.tasks.map((task) => task.schoolType));
-  const tags = [];
-  for (const task of resolution.tasks) for (const tag of task.tags) tags.push(tag);
-  const tagList = unique(tags);
-  const langs = unique(resolution.tasks.map((task) => task.lang));
-  const sets = resolution.taskSets.map(
-    (set) => `<label class="check"><input type="checkbox" data-exercise="filterSet" data-set="${esc(set.id)}"${form.filterSetIds.includes(set.id) ? " checked" : ""}> ${esc(set.name)}</label>`
-  ).join(" ");
-  const tagBoxes = tagList.map(
-    (tag) => `<label class="check"><input type="checkbox" data-exercise="filterTag" data-tag="${esc(tag)}"${form.filterTags.includes(tag) ? " checked" : ""}> ${esc(topicLabel(tag, view.labels))}</label>`
-  ).join(" ");
-  return `<div class="toolbar">
-      <label>${esc(strings.subject)}<select data-exercise="filterSubject">${choices(
-    subjects,
-    form.filterSubject,
-    (key) => subjectLabel2(key, view.language, view.labels),
-    strings.exAny
-  )}</select></label>
-      <label>${esc(strings.exGrade)}<select data-exercise="filterGrade">${choices(
-    grades,
-    form.filterGrade,
-    (grade) => fill(strings.gradeN, { grade }),
-    strings.exAny
-  )}</select></label>
-      <label>${esc(strings.schoolType)}<select data-exercise="filterSchoolType">${choices(
-    schoolTypes,
-    form.filterSchoolType,
-    (key) => schoolTypeLabel2(key, view.labels),
-    strings.exAny
-  )}</select></label>
-      ${tagBoxes ? `<div class="toolbar"><strong>${esc(strings.exTags)}</strong> ${tagBoxes}</div>` : ""}
-      <label>${esc(strings.language)}<select data-exercise="filterLang">${choices(
-    langs,
-    form.filterLang,
-    (code) => languageLabel(code, view.language),
-    strings.exAny
-  )}</select></label>
-    </div>
-    ${sets ? `<div class="toolbar"><strong>${esc(strings.exSets)}</strong> ${sets}</div>` : ""}
-    <p class="hint small">${esc(strings.exFilterHint)}</p>`;
-}
-function taskFields(form, view) {
-  const { strings, resolution } = view;
-  const chosen = new Set(form.taskIds);
-  const tasks = [...resolution.tasks].sort((a3, b3) => Number(chosen.has(b3.id)) - Number(chosen.has(a3.id)));
-  const boxes = tasks.map(
-    (task) => `<label class="check"><input type="checkbox" data-exercise="task" data-task="${esc(task.id)}"${chosen.has(task.id) ? " checked" : ""}> ${esc(task.question || task.id)}</label>`
-  ).join("");
-  const sets = resolution.taskSets.length ? `<label>${esc(strings.exFromSet)}<select data-exercise="set"><option value="">\u2014</option>${resolution.taskSets.map((set) => `<option value="${esc(set.id)}"${set.id === form.set ? " selected" : ""}>${esc(set.name)}</option>`).join("")}</select></label>
-      <button class="plain small" data-action="x-take-set">${esc(strings.exTakeSet)}</button>` : "";
-  return `<div class="exchange-row"><span class="muted">${esc(fill(strings.exTasksCount, { count: form.taskIds.length }))}</span></div>
-    <div class="toolbar">${sets}<button class="plain small" data-action="x-clear">${esc(strings.exClearTasks)}</button></div>
-    <div class="task-pick">${boxes || `<span class="muted">${esc(strings.noTasks)}</span>`}</div>`;
-}
-function previewLine(state, page, strings) {
-  if (!state.preview) return "";
-  const lines = page.children.filter((child) => {
-    var _a6;
-    return child.id in ((_a6 = state.preview) != null ? _a6 : {});
-  }).map((child) => {
-    var _a6, _b2;
-    return fill(strings.exPreviewResult, { name: child.name, count: (_b2 = (_a6 = state.preview) == null ? void 0 : _a6[child.id]) != null ? _b2 : 0 });
-  });
-  return lines.length ? `<p class="hint small" role="status">${esc(lines.join(" \xB7 "))}</p>` : "";
-}
 function periodFields(form, strings) {
   if (!periodic(form.repeat)) return "";
   const days = strings.exWeekdays.split(",");
-  const weekday = form.repeat === "weekly" ? `<label>${esc(strings.exPeriodWeekday)}<select data-exercise="periodWeekday">${days.map((day2, index) => `<option value="${index}"${String(index) === form.periodWeekday ? " selected" : ""}>${esc(day2)}</option>`).join("")}</select></label>` : "";
-  const day = form.repeat === "monthly" ? `<label>${esc(strings.exPeriodDay)}<input type="text" inputmode="numeric" data-exercise="periodDay" value="${esc(form.periodDay)}" style="min-width:50px"></label>` : "";
+  const weekday = form.repeat === "weekly" ? `<label>${esc2(strings.exPeriodWeekday)}<select data-exercise="periodWeekday">${days.map((day2, index) => `<option value="${index}"${String(index) === form.periodWeekday ? " selected" : ""}>${esc2(day2)}</option>`).join("")}</select></label>` : "";
+  const day = form.repeat === "monthly" ? `<label>${esc2(strings.exPeriodDay)}<input type="text" inputmode="numeric" data-exercise="periodDay" value="${esc2(form.periodDay)}" style="min-width:50px"></label>` : "";
   return `<div class="toolbar">${weekday}${day}
-      <label>${esc(strings.exPeriodTime)}<input type="text" data-exercise="periodTime" value="${esc(form.periodTime)}" placeholder="00:00" style="min-width:70px"></label>
+      <label>${esc2(strings.exPeriodTime)}<input type="text" data-exercise="periodTime" value="${esc2(form.periodTime)}" placeholder="00:00" style="min-width:70px"></label>
     </div>
-    <p class="hint small">${esc(strings.exPeriodHint)}</p>`;
+    <p class="hint small">${esc2(strings.exPeriodHint)}</p>`;
 }
 function editor(view, state) {
   const form = state.form;
   if (!form) return "";
   const { strings } = view;
-  const page = view.resolution.exercisePage;
-  const option3 = (value, label, on) => `<option value="${value}"${on ? " selected" : ""}>${esc(label)}</option>`;
+  const legacy = view.resolution.exercisePage.items.some((one) => one.id === form.id && one.legacySets);
+  const off = state.busy ? " disabled" : "";
+  const save = form.id ? `<button data-action="x-save"${off}>${esc2(strings.exSave)}</button>` : `<button data-action="x-save-assign"${off}>${esc2(strings.exSaveAssign)}</button>
+        <button class="plain small" data-action="x-save"${off}>${esc2(strings.exSaveOnly)}</button>`;
+  const option3 = (value, label, on) => `<option value="${value}"${on ? " selected" : ""}>${esc2(label)}</option>`;
   return `<div class="set-editor">
-      <h3>${esc(form.id ? strings.exEdit : strings.exNew)}</h3>
+      <h3>${esc2(form.id ? strings.exEdit : strings.exNew)}</h3>
       <div class="toolbar">
-        <label>${esc(strings.exName)}<input type="text" maxlength="80" data-exercise="name" value="${esc(form.name)}"></label>
-        <label class="check"><input type="checkbox" data-exercise="enabled"${form.enabled ? " checked" : ""}> ${esc(strings.exEnabled)}</label>
+        <label>${esc2(strings.exName)}<input type="text" maxlength="80" data-exercise="name" value="${esc2(form.name)}"></label>
+        <label class="check"><input type="checkbox" data-exercise="enabled"${form.enabled ? " checked" : ""}> ${esc2(strings.exEnabled)}</label>
       </div>
-      <div class="toolbar"><label>${esc(strings.exSource)}<select data-exercise="source">
-        ${option3("filter", strings.exSourceFilter, form.source === "filter")}${option3("tasks", strings.exSourceTasks, form.source === "tasks")}
-      </select></label></div>
-      ${form.source === "tasks" ? taskFields(form, view) : filterFields(form, view)}
+      ${legacy ? `<p class="notice small">${esc2(strings.exLegacyForm)}</p>` : ""}
+      ${renderPick(form, view)}
+      <h4>${esc2(strings.exStepScope)}</h4>
       <div class="toolbar">
-        <label>${esc(strings.exCount)}<input type="text" inputmode="numeric" data-exercise="count" value="${esc(form.count)}" style="min-width:60px"></label>
+        <label>${esc2(strings.exCount)}<input type="text" inputmode="numeric" data-exercise="count" value="${esc2(form.count)}" style="min-width:60px"></label>
       </div>
       <div class="toolbar">
-        <label>${esc(strings.exRepeat)}<select data-exercise="repeat">
+        <label>${esc2(strings.exRepeat)}<select data-exercise="repeat">
           ${option3("once", strings.exRepeatOnce, form.repeat === "once")}${option3("again", strings.exRepeatAgain, form.repeat === "again")}
           ${option3("daily", strings.exRepeatDaily, form.repeat === "daily")}${option3("weekly", strings.exRepeatWeekly, form.repeat === "weekly")}
           ${option3("monthly", strings.exRepeatMonthly, form.repeat === "monthly")}
         </select></label>
-        <label>${esc(strings.exRetry)}<input type="text" inputmode="numeric" data-exercise="retryMinutes" value="${esc(form.retryMinutes)}" style="min-width:60px"></label>
+        <label>${esc2(strings.exRetry)}<input type="text" inputmode="numeric" data-exercise="retryMinutes" value="${esc2(form.retryMinutes)}" style="min-width:60px"></label>
       </div>
-      <p class="hint small">${esc(strings.exRetryHint)} ${esc(form.repeat === "once" ? strings.exRetryNever : "")}</p>
+      <p class="hint small">${esc2(strings.exRetryHint)} ${esc2(form.repeat === "once" ? strings.exRetryNever : "")}</p>
       ${periodFields(form, strings)}
-      <div class="toolbar"><label>${esc(strings.exApproval)}<select data-exercise="approval">
+      <div class="toolbar"><label>${esc2(strings.exApproval)}<select data-exercise="approval">
         ${option3("no", strings.exApprovalNo, !form.requireApproval)}${option3("yes", strings.exApprovalYes, form.requireApproval)}
       </select></label></div>
-      ${previewLine(state, page, strings)}
+      <div class="pick-sum">${renderPickSummary(form, view)}</div>
       <div class="exchange-row">
-        <button data-action="x-save"${state.busy ? " disabled" : ""}>${esc(strings.exSave)}</button>
-        <button class="plain small" data-action="x-preview"${state.busy ? " disabled" : ""}>${esc(strings.exPreview)}</button>
-        <button class="plain small" data-action="x-cancel">${esc(strings.exCancel)}</button>
+        ${save}
+        <button class="plain small" data-action="x-cancel">${esc2(strings.exCancel)}</button>
       </div>
     </div>`;
 }
@@ -3464,14 +3566,14 @@ function renderExercisePage(view) {
   const state = (_a6 = view.exercises) != null ? _a6 : emptyExercises();
   const page = view.resolution.exercisePage;
   const table = page.items.length ? `<div class="scroll"><table>
-        <thead><tr><th>${esc(strings.exName)}</th><th>${esc(strings.exSource)}</th><th>${esc(strings.exGoal)}</th>
-          <th>${esc(strings.exProgressTitle)}</th><th></th></tr></thead>
+        <thead><tr><th>${esc2(strings.exName)}</th><th>${esc2(strings.exSource)}</th><th>${esc2(strings.exGoal)}</th>
+          <th>${esc2(strings.exProgressTitle)}</th><th></th></tr></thead>
         <tbody>${page.items.map((item3) => itemRow(item3, page, view, state)).join("")}</tbody>
-      </table></div>` : `<p class="muted">${esc(strings.exNone)}</p>`;
-  const create = state.form ? "" : `<div class="exchange-row"><button data-action="x-new">${esc(strings.exNew)}</button></div>`;
+      </table></div>` : `<p class="muted">${esc2(strings.exNone)}</p>`;
+  const create = state.form ? "" : `<div class="exchange-row"><button data-action="x-new">${esc2(strings.exNew)}</button></div>`;
   return `${how(strings)}
     <section class="block exercises">
-      <h2>${esc(strings.exListTitle)}</h2>
+      <h2>${esc2(strings.exListTitle)}</h2>
       ${status(state)}${table}${create}${editor(view, state)}
     </section>`;
 }
@@ -3517,6 +3619,11 @@ var AssignmentEditor = class {
     this.render = render;
     this.changed = changed;
     this.state = emptyAssignments();
+  }
+  /** Open the form for an exercise that was just saved. */
+  start(exerciseId) {
+    this.state = { busy: false, form: __spreadProps(__spreadValues({}, assignmentForm()), { exerciseId }) };
+    this.render();
   }
   set(patch) {
     this.state = __spreadValues(__spreadValues({}, this.state), patch);
@@ -3660,18 +3767,18 @@ function childName(page, childId) {
 }
 
 // src/panel-assignments-view.ts
-function esc2(value) {
+function esc3(value) {
   return escapeHtml(value);
 }
 function status2(state) {
-  const message = state.message ? `<p class="ok" role="status">${esc2(state.message)}</p>` : "";
-  const error = state.error ? `<pre class="error" role="alert">${esc2(state.error)}</pre>` : "";
+  const message = state.message ? `<p class="ok" role="status">${esc3(state.message)}</p>` : "";
+  const error = state.error ? `<pre class="error" role="alert">${esc3(state.error)}</pre>` : "";
   return message + error;
 }
 function how2(strings) {
   return `<section class="block">
-      <h2>${esc2(strings.asHowTitle)}</h2>
-      <p class="hint">${esc2(strings.asHowText)}</p>
+      <h2>${esc3(strings.asHowTitle)}</h2>
+      <p class="hint">${esc3(strings.asHowText)}</p>
     </section>`;
 }
 var GRADES = ["1", "2", "3", "4", "5", "6"];
@@ -3684,20 +3791,20 @@ function windowText(item3, strings) {
 }
 function itemRow2(item3, page, view, state) {
   const { strings } = view;
-  const id = ` data-assignment-id="${esc2(item3.id)}"`;
+  const id = ` data-assignment-id="${esc3(item3.id)}"`;
   const name = exerciseName(page, item3.exerciseId);
-  const confirm = state.confirmDelete === item3.id ? `<tr><td colspan="5"><div class="confirm" role="alertdialog">${esc2(
+  const confirm = state.confirmDelete === item3.id ? `<tr><td colspan="5"><div class="confirm" role="alertdialog">${esc3(
     fill(strings.asDeleteConfirm, { name })
-  )} <button class="danger" data-action="z-delete-yes"${id}${state.busy ? " disabled" : ""}>${esc2(
+  )} <button class="danger" data-action="z-delete-yes"${id}${state.busy ? " disabled" : ""}>${esc3(
     strings.asDelete
-  )}</button> <button class="plain small" data-action="z-cancel">${esc2(strings.asCancel)}</button></div></td></tr>` : "";
-  const reward = item3.reward ? `<div class="muted small">${esc2(strings.asReward)}: ${esc2(item3.reward)}</div>` : `<div class="muted small">${esc2(strings.asReward)}: ${esc2(strings.asRewardNone)}</div>`;
+  )}</button> <button class="plain small" data-action="z-cancel">${esc3(strings.asCancel)}</button></div></td></tr>` : "";
+  const reward = item3.reward ? `<div class="muted small">${esc3(strings.asReward)}: ${esc3(item3.reward)}</div>` : `<div class="muted small">${esc3(strings.asReward)}: ${esc3(strings.asRewardNone)}</div>`;
   return `<tr>
-      <td><strong>${esc2(name)}</strong>${item3.enabled ? "" : ` <span class="chip">${esc2(strings.asPaused)}</span>`}${reward}</td>
-      <td>${esc2(childName(page, item3.childId))}</td>
-      <td>${esc2(String(item3.passGrade))}</td>
-      <td>${esc2(windowText(item3, strings))}</td>
-      <td class="actions"><button class="plain small" data-action="z-edit"${id}>${esc2(strings.asEdit)}</button><button class="plain small" data-action="z-delete"${id}>${esc2(
+      <td><strong>${esc3(name)}</strong>${item3.enabled ? "" : ` <span class="chip">${esc3(strings.asPaused)}</span>`}${reward}</td>
+      <td>${esc3(childName(page, item3.childId))}</td>
+      <td>${esc3(String(item3.passGrade))}</td>
+      <td>${esc3(windowText(item3, strings))}</td>
+      <td class="actions"><button class="plain small" data-action="z-edit"${id}>${esc3(strings.asEdit)}</button><button class="plain small" data-action="z-delete"${id}>${esc3(
     strings.asDelete
   )}</button></td>
     </tr>${confirm}`;
@@ -3710,14 +3817,14 @@ function gradesBlock(page, view) {
     const text6 = grades.length ? grades.map(
       (one) => `${subjectLabel2(one.subject, view.language, view.labels)}: ${one.grade.toFixed(2)}`
     ).join(" \xB7 ") : strings.asNoGrades;
-    return `<tr><td>${esc2(child.name)}</td><td>${esc2(text6)}</td></tr>`;
+    return `<tr><td>${esc3(child.name)}</td><td>${esc3(text6)}</td></tr>`;
   }).join("");
   if (!rows) return "";
   return `<section class="block">
-      <h2>${esc2(strings.asGrades)}</h2>
-      <p class="hint">${esc2(strings.asGradeHint)}</p>
+      <h2>${esc3(strings.asGrades)}</h2>
+      <p class="hint">${esc3(strings.asGradeHint)}</p>
       <div class="scroll"><table>
-        <thead><tr><th>${esc2(strings.asChild)}</th><th>${esc2(strings.asGrades)}</th></tr></thead>
+        <thead><tr><th>${esc3(strings.asChild)}</th><th>${esc3(strings.asGrades)}</th></tr></thead>
         <tbody>${rows}</tbody>
       </table></div>
     </section>`;
@@ -3727,40 +3834,40 @@ function editor2(view, state) {
   if (!form) return "";
   const { strings } = view;
   const page = view.resolution.assignmentPage;
-  const option3 = (value, label, on) => `<option value="${esc2(value)}"${on ? " selected" : ""}>${esc2(label)}</option>`;
+  const option3 = (value, label, on) => `<option value="${esc3(value)}"${on ? " selected" : ""}>${esc3(label)}</option>`;
   const exercises = page.exercises.map((one) => option3(one.id, one.name, one.id === form.exerciseId)).join("");
   const children = page.children.map((one) => option3(one.id, one.name, one.id === form.childId)).join("");
   const rewards = page.rewards.map((name) => option3(name, name, name === form.reward)).join("");
   return `<div class="set-editor">
-      <h3>${esc2(form.id ? strings.asEdit : strings.asNew)}</h3>
+      <h3>${esc3(form.id ? strings.asEdit : strings.asNew)}</h3>
       <div class="toolbar">
-        <label>${esc2(strings.asExercise)}<select data-assignment="exerciseId">
+        <label>${esc3(strings.asExercise)}<select data-assignment="exerciseId">
           ${option3("", strings.asExercise, form.exerciseId === "")}${exercises}
         </select></label>
-        <label>${esc2(strings.asChild)}<select data-assignment="childId">
+        <label>${esc3(strings.asChild)}<select data-assignment="childId">
           ${option3("", strings.asChild, form.childId === "")}${children}
         </select></label>
       </div>
       <div class="toolbar">
-        <label>${esc2(strings.asReward)}<select data-assignment="reward">${option3("", strings.asRewardNone, form.reward === "")}${rewards}</select></label>
-        <label>${esc2(strings.asRewardNew)}<input type="text" maxlength="80" data-assignment="newReward" value="${esc2(form.newReward)}"></label>
+        <label>${esc3(strings.asReward)}<select data-assignment="reward">${option3("", strings.asRewardNone, form.reward === "")}${rewards}</select></label>
+        <label>${esc3(strings.asRewardNew)}<input type="text" maxlength="80" data-assignment="newReward" value="${esc3(form.newReward)}"></label>
       </div>
-      <p class="hint small">${esc2(strings.asRewardHint)}</p>
+      <p class="hint small">${esc3(strings.asRewardHint)}</p>
       <div class="toolbar">
-        <label>${esc2(strings.asPassGrade)}<select data-assignment="passGrade">
+        <label>${esc3(strings.asPassGrade)}<select data-assignment="passGrade">
           ${GRADES.map((grade) => option3(grade, grade, grade === form.passGrade)).join("")}
         </select></label>
-        <label class="check"><input type="checkbox" data-assignment="enabled"${form.enabled ? " checked" : ""}> ${esc2(strings.asEnabled)}</label>
+        <label class="check"><input type="checkbox" data-assignment="enabled"${form.enabled ? " checked" : ""}> ${esc3(strings.asEnabled)}</label>
       </div>
-      <p class="hint small">${esc2(strings.asPassGradeHint)}</p>
+      <p class="hint small">${esc3(strings.asPassGradeHint)}</p>
       <div class="toolbar">
-        <label>${esc2(strings.asStartDate)}<input type="date" data-assignment="startDate" value="${esc2(form.startDate)}"></label>
-        <label>${esc2(strings.asEndDate)}<input type="date" data-assignment="endDate" value="${esc2(form.endDate)}"></label>
+        <label>${esc3(strings.asStartDate)}<input type="date" data-assignment="startDate" value="${esc3(form.startDate)}"></label>
+        <label>${esc3(strings.asEndDate)}<input type="date" data-assignment="endDate" value="${esc3(form.endDate)}"></label>
       </div>
-      <p class="hint small">${esc2(strings.asDatesHint)}</p>
+      <p class="hint small">${esc3(strings.asDatesHint)}</p>
       <div class="exchange-row">
-        <button data-action="z-save"${state.busy ? " disabled" : ""}>${esc2(strings.asSave)}</button>
-        <button class="plain small" data-action="z-cancel">${esc2(strings.asCancel)}</button>
+        <button data-action="z-save"${state.busy ? " disabled" : ""}>${esc3(strings.asSave)}</button>
+        <button class="plain small" data-action="z-cancel">${esc3(strings.asCancel)}</button>
       </div>
     </div>`;
 }
@@ -3770,14 +3877,14 @@ function renderAssignmentPage(view) {
   const state = (_a6 = view.assignments) != null ? _a6 : emptyAssignments();
   const page = view.resolution.assignmentPage;
   const table = page.items.length ? `<div class="scroll"><table>
-        <thead><tr><th>${esc2(strings.asExercise)}</th><th>${esc2(strings.asChild)}</th>
-          <th>${esc2(strings.asPassGrade)}</th><th>${esc2(strings.asWindow)}</th><th></th></tr></thead>
+        <thead><tr><th>${esc3(strings.asExercise)}</th><th>${esc3(strings.asChild)}</th>
+          <th>${esc3(strings.asPassGrade)}</th><th>${esc3(strings.asWindow)}</th><th></th></tr></thead>
         <tbody>${page.items.map((item3) => itemRow2(item3, page, view, state)).join("")}</tbody>
-      </table></div>` : `<p class="muted">${esc2(strings.asNone)}</p>`;
-  const create = state.form ? "" : `<div class="exchange-row"><button data-action="z-new">${esc2(strings.asNew)}</button></div>`;
+      </table></div>` : `<p class="muted">${esc3(strings.asNone)}</p>`;
+  const create = state.form ? "" : `<div class="exchange-row"><button data-action="z-new">${esc3(strings.asNew)}</button></div>`;
   return `${how2(strings)}
     <section class="block assignments">
-      <h2>${esc2(strings.asListTitle)}</h2>
+      <h2>${esc3(strings.asListTitle)}</h2>
       ${status2(state)}${table}${create}${editor2(view, state)}
     </section>
     ${gradesBlock(page, view)}`;
@@ -4000,45 +4107,45 @@ var RewardEditor = class {
 };
 
 // src/panel-rewards-view.ts
-function esc3(value) {
+function esc4(value) {
   return escapeHtml(value);
 }
 function options(values, selected, first) {
-  const head = first === void 0 ? "" : `<option value="">${esc3(first)}</option>`;
+  const head = first === void 0 ? "" : `<option value="">${esc4(first)}</option>`;
   const all = selected && !values.includes(selected) ? [selected, ...values] : values;
-  return head + all.map((value) => `<option value="${esc3(value)}"${value === selected ? " selected" : ""}>${esc3(value)}</option>`).join("");
+  return head + all.map((value) => `<option value="${esc4(value)}"${value === selected ? " selected" : ""}>${esc4(value)}</option>`).join("");
 }
 function instanceOf(page, id) {
   var _a6;
   return (_a6 = page.instances.find((one) => one.id === id)) != null ? _a6 : page.instances.length === 1 ? page.instances[0] : void 0;
 }
 function status3(state) {
-  const message = state.message ? `<p class="ok" role="status">${esc3(state.message)}</p>` : "";
-  const error = state.error ? `<pre class="error" role="alert">${esc3(state.error)}</pre>` : "";
+  const message = state.message ? `<p class="ok" role="status">${esc4(state.message)}</p>` : "";
+  const error = state.error ? `<pre class="error" role="alert">${esc4(state.error)}</pre>` : "";
   return message + error;
 }
 function how3(strings, page) {
-  const choreops = page.installed ? `<li>${esc3(strings.rwHowChoreops)}</li>` : "";
+  const choreops = page.installed ? `<li>${esc4(strings.rwHowChoreops)}</li>` : "";
   return `<section class="block">
-      <h2>${esc3(strings.rwHowTitle)}</h2>
-      <ol class="list"><li>${esc3(strings.rwHowTask)}</li><li>${esc3(strings.rwHowReward)}</li>${choreops}</ol>
-      ${page.installed ? "" : `<p class="hint small">${esc3(strings.rwNoChoreops)}</p>`}
+      <h2>${esc4(strings.rwHowTitle)}</h2>
+      <ol class="list"><li>${esc4(strings.rwHowTask)}</li><li>${esc4(strings.rwHowReward)}</li>${choreops}</ol>
+      ${page.installed ? "" : `<p class="hint small">${esc4(strings.rwNoChoreops)}</p>`}
     </section>`;
 }
 function itemRow3(item3, view, state) {
   const { strings } = view;
-  const id = ` data-privilege="${esc3(item3.privilege)}"`;
+  const id = ` data-privilege="${esc4(item3.privilege)}"`;
   const booked = item3.choreopsReward ? `${item3.choreopsReward}${item3.cost ? ` (${strings.rwCost}: ${item3.cost})` : ""}` : strings.none;
-  const confirm = state.confirmDelete === item3.privilege ? `<tr><td colspan="4"><div class="confirm" role="alertdialog">${esc3(
+  const confirm = state.confirmDelete === item3.privilege ? `<tr><td colspan="4"><div class="confirm" role="alertdialog">${esc4(
     fill(strings.rwDeleteConfirm, { name: item3.privilege })
-  )} <button class="danger" data-action="r-delete-yes"${id}${state.busy ? " disabled" : ""}>${esc3(
+  )} <button class="danger" data-action="r-delete-yes"${id}${state.busy ? " disabled" : ""}>${esc4(
     strings.rwDelete
-  )}</button> <button class="plain small" data-action="r-cancel">${esc3(strings.rwCancel)}</button></div></td></tr>` : "";
+  )}</button> <button class="plain small" data-action="r-cancel">${esc4(strings.rwCancel)}</button></div></td></tr>` : "";
   return `<tr>
-      <td><strong>${esc3(item3.privilege)}</strong>${item3.device ? `<div class="muted small">${esc3(strings.rwDevice)}: ${esc3(item3.device)}</div>` : ""}</td>
-      <td>${item3.exercises.length ? esc3(fill(strings.rwUsedBy, { names: item3.exercises.join(", ") })) : `<span class="error small">${esc3(strings.rwUnused)}</span>`}</td>
-      <td>${esc3(booked)}</td>
-      <td class="actions"><button class="plain small" data-action="r-edit"${id}>${esc3(strings.rwEdit)}</button><button class="plain small" data-action="r-delete"${id}>${esc3(
+      <td><strong>${esc4(item3.privilege)}</strong>${item3.device ? `<div class="muted small">${esc4(strings.rwDevice)}: ${esc4(item3.device)}</div>` : ""}</td>
+      <td>${item3.exercises.length ? esc4(fill(strings.rwUsedBy, { names: item3.exercises.join(", ") })) : `<span class="error small">${esc4(strings.rwUnused)}</span>`}</td>
+      <td>${esc4(booked)}</td>
+      <td class="actions"><button class="plain small" data-action="r-edit"${id}>${esc4(strings.rwEdit)}</button><button class="plain small" data-action="r-delete"${id}>${esc4(
     strings.rwDelete
   )}</button></td>
     </tr>${confirm}`;
@@ -4046,33 +4153,33 @@ function itemRow3(item3, view, state) {
 function choreopsChoice(form, page, strings) {
   var _a6;
   if (!page.installed) return "";
-  if (!page.instances.length) return `<p class="hint small">${esc3(strings.rwChoreopsEmpty)}</p>`;
+  if (!page.instances.length) return `<p class="hint small">${esc4(strings.rwChoreopsEmpty)}</p>`;
   const instance = instanceOf(page, form.choreopsEntry);
-  const pickInstance = page.instances.length > 1 ? `<label>${esc3(strings.rwInstance)}<select data-reward="choreopsEntry">${page.instances.map((one) => `<option value="${esc3(one.id)}"${one.id === (instance == null ? void 0 : instance.id) ? " selected" : ""}>${esc3(one.title)}</option>`).join("")}</select></label>` : "";
-  const empty = instance && !instance.rewards.length ? `<p class="hint small">${esc3(strings.rwChoreopsEmpty)}</p>` : "";
+  const pickInstance = page.instances.length > 1 ? `<label>${esc4(strings.rwInstance)}<select data-reward="choreopsEntry">${page.instances.map((one) => `<option value="${esc4(one.id)}"${one.id === (instance == null ? void 0 : instance.id) ? " selected" : ""}>${esc4(one.title)}</option>`).join("")}</select></label>` : "";
+  const empty = instance && !instance.rewards.length ? `<p class="hint small">${esc4(strings.rwChoreopsEmpty)}</p>` : "";
   return `<div class="toolbar">${pickInstance}
-      <label>${esc3(strings.rwChoreops)}<select data-reward="choreopsReward">${options(
+      <label>${esc4(strings.rwChoreops)}<select data-reward="choreopsReward">${options(
     (_a6 = instance == null ? void 0 : instance.rewards) != null ? _a6 : [],
     form.choreopsReward,
     strings.rwChoreopsNone
   )}</select></label>
-      <label>${esc3(strings.rwCost)}<input type="text" inputmode="decimal" data-reward="cost" value="${esc3(form.cost)}" style="min-width:80px"></label>
+      <label>${esc4(strings.rwCost)}<input type="text" inputmode="decimal" data-reward="cost" value="${esc4(form.cost)}" style="min-width:80px"></label>
     </div>
-    <p class="hint small">${esc3(strings.rwCostHint)}</p>${empty}`;
+    <p class="hint small">${esc4(strings.rwCostHint)}</p>${empty}`;
 }
 function editor3(view, state) {
   const form = state.form;
   if (!form) return "";
   const { strings, resolution } = view;
-  const name = form.existing ? `<p><strong>${esc3(form.privilege)}</strong></p>` : `<label>${esc3(strings.rwName)}<input type="text" maxlength="80" data-reward="privilege" value="${esc3(form.privilege)}"></label>`;
+  const name = form.existing ? `<p><strong>${esc4(form.privilege)}</strong></p>` : `<label>${esc4(strings.rwName)}<input type="text" maxlength="80" data-reward="privilege" value="${esc4(form.privilege)}"></label>`;
   return `<div class="set-editor">
-      <h3>${esc3(form.existing ? strings.rwEdit : strings.rwNew)}</h3>
+      <h3>${esc4(form.existing ? strings.rwEdit : strings.rwNew)}</h3>
       <div class="toolbar">${name}</div>
-      ${form.existing ? "" : `<p class="hint small">${esc3(strings.rwNameHint)}</p>`}
+      ${form.existing ? "" : `<p class="hint small">${esc4(strings.rwNameHint)}</p>`}
       ${choreopsChoice(form, resolution.rewardPage, strings)}
       <div class="exchange-row">
-        <button data-action="r-save"${state.busy ? " disabled" : ""}>${esc3(strings.rwSave)}</button>
-        <button class="plain small" data-action="r-cancel">${esc3(strings.rwCancel)}</button>
+        <button data-action="r-save"${state.busy ? " disabled" : ""}>${esc4(strings.rwSave)}</button>
+        <button class="plain small" data-action="r-cancel">${esc4(strings.rwCancel)}</button>
       </div>
     </div>`;
 }
@@ -4081,31 +4188,31 @@ function childrenBlock(view, state) {
   const page = view.resolution.rewardPage;
   if (!page.installed || !page.children.length) return "";
   if (!page.instances.length) {
-    return `<section class="block" id="rw-children" tabindex="-1"><h2>${esc3(strings.rwChildrenTitle)}</h2><p class="hint">${esc3(strings.rwChoreopsEmpty)}</p></section>`;
+    return `<section class="block" id="rw-children" tabindex="-1"><h2>${esc4(strings.rwChildrenTitle)}</h2><p class="hint">${esc4(strings.rwChoreopsEmpty)}</p></section>`;
   }
   const rows = page.children.map((child) => {
     var _a6;
     const form = childForm(state, page, child);
     const instance = instanceOf(page, form.entry);
-    const id = ` data-child="${esc3(child.childId)}"`;
-    const pickInstance = page.instances.length > 1 ? `<select data-reward="child-entry"${id}>${page.instances.map((one) => `<option value="${esc3(one.id)}"${one.id === (instance == null ? void 0 : instance.id) ? " selected" : ""}>${esc3(one.title)}</option>`).join("")}</select> ` : "";
+    const id = ` data-child="${esc4(child.childId)}"`;
+    const pickInstance = page.instances.length > 1 ? `<select data-reward="child-entry"${id}>${page.instances.map((one) => `<option value="${esc4(one.id)}"${one.id === (instance == null ? void 0 : instance.id) ? " selected" : ""}>${esc4(one.title)}</option>`).join("")}</select> ` : "";
     return `<tr>
-        <td><strong>${esc3(child.name)}</strong>${child.user ? "" : ` <span class="chip">${esc3(strings.rwNotConnected)}</span>`}</td>
-        <td>${pickInstance}<select data-reward="child-user"${id} aria-label="${esc3(strings.rwUser)}">${options(
+        <td><strong>${esc4(child.name)}</strong>${child.user ? "" : ` <span class="chip">${esc4(strings.rwNotConnected)}</span>`}</td>
+        <td>${pickInstance}<select data-reward="child-user"${id} aria-label="${esc4(strings.rwUser)}">${options(
       (_a6 = instance == null ? void 0 : instance.users) != null ? _a6 : [],
       form.user,
       strings.rwNotConnected
     )}</select></td>
-        <td class="actions"><button class="plain small" data-action="r-connect"${id}${state.busy ? " disabled" : ""}>${esc3(
+        <td class="actions"><button class="plain small" data-action="r-connect"${id}${state.busy ? " disabled" : ""}>${esc4(
       strings.rwConnect
     )}</button></td>
       </tr>`;
   }).join("");
   return `<section class="block" id="rw-children" tabindex="-1">
-      <h2>${esc3(strings.rwChildrenTitle)}</h2>
-      <p class="hint">${esc3(strings.rwChildrenHint)}</p>
+      <h2>${esc4(strings.rwChildrenTitle)}</h2>
+      <p class="hint">${esc4(strings.rwChildrenHint)}</p>
       <div class="scroll"><table>
-        <thead><tr><th>${esc3(strings.child)}</th><th>${esc3(strings.rwUser)}</th><th></th></tr></thead>
+        <thead><tr><th>${esc4(strings.child)}</th><th>${esc4(strings.rwUser)}</th><th></th></tr></thead>
         <tbody>${rows}</tbody>
       </table></div>
     </section>`;
@@ -4114,8 +4221,8 @@ function missing(page, strings) {
   if (!page.installed || !page.instances.length) return "";
   const names2 = page.children.filter((child) => page.bookingChildren.includes(child.childId) && !child.user).map((child) => child.name);
   if (!names2.length) return "";
-  return `<div class="error small" role="status">${esc3(fill(strings.rwMissingChild, { name: names2.join(", ") }))}
-      <button class="plain small" data-action="r-goto-children">${esc3(strings.rwGotoChildren)}</button></div>`;
+  return `<div class="error small" role="status">${esc4(fill(strings.rwMissingChild, { name: names2.join(", ") }))}
+      <button class="plain small" data-action="r-goto-children">${esc4(strings.rwGotoChildren)}</button></div>`;
 }
 function renderRewardPage(view) {
   var _a6;
@@ -4123,19 +4230,19 @@ function renderRewardPage(view) {
   const state = (_a6 = view.rewards) != null ? _a6 : emptyRewards();
   const page = resolution.rewardPage;
   const table = page.items.length ? `<div class="scroll"><table>
-        <thead><tr><th>${esc3(strings.rwName)}</th><th>${esc3(strings.tabExercises)}</th>
-          <th>${esc3(strings.rwChoreops)}</th><th></th></tr></thead>
+        <thead><tr><th>${esc4(strings.rwName)}</th><th>${esc4(strings.tabExercises)}</th>
+          <th>${esc4(strings.rwChoreops)}</th><th></th></tr></thead>
         <tbody>${page.items.map((item3) => itemRow3(item3, view, state)).join("")}</tbody>
-      </table></div>` : `<p class="muted">${esc3(strings.rwNone)}</p>`;
-  const create = state.form ? "" : `<div class="exchange-row"><button data-action="r-new">${esc3(strings.rwNew)}</button></div>`;
+      </table></div>` : `<p class="muted">${esc4(strings.rwNone)}</p>`;
+  const create = state.form ? "" : `<div class="exchange-row"><button data-action="r-new">${esc4(strings.rwNew)}</button></div>`;
   return `${how3(strings, page)}
     <section class="block reward-list">
-      <h2>${esc3(strings.rwListTitle)}</h2>
+      <h2>${esc4(strings.rwListTitle)}</h2>
       ${status3(state)}${missing(page, strings)}${table}${create}${editor3(view, state)}
     </section>
     ${childrenBlock(view, state)}
-    <details class="block"><summary>${esc3(strings.rwDetails)}</summary>
-      <p class="hint small">${esc3(strings.rwDetailsHint)}</p>
+    <details class="block"><summary>${esc4(strings.rwDetails)}</summary>
+      <p class="hint small">${esc4(strings.rwDetailsHint)}</p>
       ${renderRules(resolution.rules, view)}${renderRewards(resolution.rewards, view)}
       ${renderLinks(resolution.choreopsLinks, view)}${renderChoreOpsRewards(resolution.choreopsRewards, view)}
     </details>`;
@@ -4223,7 +4330,7 @@ var ResetEditor = class {
 };
 
 // src/panel-reset-view.ts
-function esc4(value) {
+function esc5(value) {
   return escapeHtml(value);
 }
 function renderResetPage(view) {
@@ -4232,39 +4339,39 @@ function renderResetPage(view) {
   const state = (_a6 = view.reset) != null ? _a6 : emptyReset();
   const children = resolution.exercisePage.children;
   const child = children.find((one) => one.id === state.childId);
-  const message = state.message ? `<p class="ok" role="status">${esc4(state.message)}</p>` : "";
-  const error = state.error ? `<pre class="error" role="alert">${esc4(state.error)}</pre>` : "";
-  const options2 = children.map((one) => `<option value="${esc4(one.id)}"${one.id === state.childId ? " selected" : ""}>${esc4(one.name)}</option>`).join("");
-  const picker = children.length ? `<label>${esc4(strings.resetChild)}
-        <select data-reset="child"><option value="">${esc4(strings.resetPickChild)}</option>${options2}</select></label>` : `<p class="muted">${esc4(strings.resetNoChildren)}</p>`;
+  const message = state.message ? `<p class="ok" role="status">${esc5(state.message)}</p>` : "";
+  const error = state.error ? `<pre class="error" role="alert">${esc5(state.error)}</pre>` : "";
+  const options2 = children.map((one) => `<option value="${esc5(one.id)}"${one.id === state.childId ? " selected" : ""}>${esc5(one.name)}</option>`).join("");
+  const picker = children.length ? `<label>${esc5(strings.resetChild)}
+        <select data-reset="child"><option value="">${esc5(strings.resetPickChild)}</option>${options2}</select></label>` : `<p class="muted">${esc5(strings.resetNoChildren)}</p>`;
   return `<section class="block">
-      <h2>${esc4(strings.resetTitle)}</h2>
-      <p class="hint">${esc4(strings.resetHint)}</p>
+      <h2>${esc5(strings.resetTitle)}</h2>
+      <p class="hint">${esc5(strings.resetHint)}</p>
       ${message}${error}${picker}
     </section>${child ? renderChild(view, state, child.name) : ""}
-    <p><button class="plain" data-action="tab" data-tab="overview">${esc4(strings.resetBack)}</button></p>`;
+    <p><button class="plain" data-action="tab" data-tab="overview">${esc5(strings.resetBack)}</button></p>`;
 }
 function renderChild(view, state, name) {
   return renderSubject(view, state, name) + renderAll(view, state, name);
 }
 function confirmBox(text6, strings, yes, extra, ready, busy) {
-  return `<div class="confirm" role="alertdialog"><span>${esc4(text6)}</span>${extra}
+  return `<div class="confirm" role="alertdialog"><span>${esc5(text6)}</span>${extra}
       <span class="buttons">
-        <button class="danger small" data-action="${yes}"${!busy ? "" : " disabled"}>${esc4(strings.resetYes)}</button>
-        <button class="plain small" data-action="v-cancel">${esc4(strings.resetCancel)}</button>
+        <button class="danger small" data-action="${yes}"${!busy ? "" : " disabled"}>${esc5(strings.resetYes)}</button>
+        <button class="plain small" data-action="v-cancel">${esc5(strings.resetCancel)}</button>
       </span></div>`;
 }
 function renderSubject(view, state, name) {
   const { strings, resolution } = view;
   const subjects = subjectsOf(resolution, state.childId);
   const options2 = subjects.map(
-    (one) => `<option value="${esc4(one)}"${one === state.subject ? " selected" : ""}>${esc4(
+    (one) => `<option value="${esc5(one)}"${one === state.subject ? " selected" : ""}>${esc5(
       subjectLabel2(one, view.language, view.labels)
     )}</option>`
   ).join("");
-  const body = subjects.length ? `<label>${esc4(strings.resetSubject)}
-        <select data-reset="subject"><option value="">${esc4(strings.resetPickSubject)}</option>${options2}</select></label>
-       <button data-action="v-subject"${state.subject && !state.busy ? "" : " disabled"}>${esc4(strings.resetSubjectButton)}</button>` : `<p class="muted">${esc4(strings.resetNoSubjects)}</p>`;
+  const body = subjects.length ? `<label>${esc5(strings.resetSubject)}
+        <select data-reset="subject"><option value="">${esc5(strings.resetPickSubject)}</option>${options2}</select></label>
+       <button data-action="v-subject"${state.subject && !state.busy ? "" : " disabled"}>${esc5(strings.resetSubjectButton)}</button>` : `<p class="muted">${esc5(strings.resetNoSubjects)}</p>`;
   const ask = state.ask === "subject" && state.subject ? confirmBox(
     fill(strings.resetSubjectConfirm, {
       name,
@@ -4278,19 +4385,19 @@ function renderSubject(view, state, name) {
     state.busy
   ) : "";
   return `<section class="block">
-      <h2>${esc4(strings.resetSubjectTitle)}</h2>
-      <p class="hint">${esc4(strings.resetSubjectText)}</p>${body}${ask}
+      <h2>${esc5(strings.resetSubjectTitle)}</h2>
+      <p class="hint">${esc5(strings.resetSubjectText)}</p>${body}${ask}
     </section>`;
 }
 function renderAll(view, state, name) {
   const { strings } = view;
-  const field = `<label>${esc4(strings.resetAllTyped)}
-      <input type="text" data-reset="typed" value="${esc4(state.typed)}" autocomplete="off"></label>`;
+  const field = `<label>${esc5(strings.resetAllTyped)}
+      <input type="text" data-reset="typed" value="${esc5(state.typed)}" autocomplete="off"></label>`;
   const ask = state.ask === "child" ? confirmBox(fill(strings.resetAllConfirm, { name }), strings, "v-yes", field, true, state.busy) : "";
   return `<section class="block">
-      <h2>${esc4(strings.resetAllTitle)}</h2>
-      <p class="hint">${esc4(strings.resetAllText)}</p>
-      <button class="danger" data-action="v-child"${state.busy ? " disabled" : ""}>${esc4(strings.resetAllButton)}</button>${ask}
+      <h2>${esc5(strings.resetAllTitle)}</h2>
+      <p class="hint">${esc5(strings.resetAllText)}</p>
+      <button class="danger" data-action="v-child"${state.busy ? " disabled" : ""}>${esc5(strings.resetAllButton)}</button>${ask}
     </section>`;
 }
 
@@ -4320,6 +4427,10 @@ var PANEL_STYLE_MOBILE = `
     .bulk > select { flex: 1 1 100%; }
     .bulk > .muted { flex: 1 1 100%; }
     .pager .buttons { flex: 1 1 100%; justify-content: space-between; }
+
+    .pick-row { flex-wrap: wrap; }
+    .pick-row .pick-text { flex: 1 1 60%; }
+    .pick-row .muted { flex: 1 1 100%; text-align: left; }
 
     /* A row is a card. */
     table, tbody, tr, td { display: block; width: auto; }
@@ -4507,8 +4618,24 @@ var PANEL_STYLE = `
   .bulk select { min-width: 150px; }
 
   /* The task page: the sets above the table, the picker, the pager. */
-  .task-pick { display: flex; flex-wrap: wrap; align-content: start; max-height: 300px; overflow-y: auto; padding: 10px 12px; border: 1px solid var(--lt-border); border-radius: var(--lt-radius-small); }
-  .task-pick label.check { flex: 0 1 auto; }
+  .set-editor h4 { margin: 6px 0 0; font-size: 0.98rem; }
+  /* The two ways to take tasks: one of them is pressed. */
+  .ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--lt-gap-small); }
+  .ways button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 14px; text-align: left; font-weight: 400; background: var(--lt-surface); color: var(--lt-text); border: 1.5px solid var(--lt-border); }
+  .ways button[aria-pressed="true"] { border-color: var(--lt-primary); box-shadow: inset 0 -3px 0 var(--lt-primary); }
+  /* The tasks to choose from: one line each, what they are on the right. */
+  .pick { border: 1px solid var(--lt-border); border-radius: var(--lt-radius-small); background: var(--lt-surface); overflow: hidden; }
+  .pick-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; padding: 8px 14px; border-bottom: 1px solid var(--lt-border); }
+  .pick-list { max-height: 380px; overflow-y: auto; }
+  .pick-row { display: flex; align-items: center; gap: 4px 12px; margin: 0; padding: 7px 14px; border-top: 1px solid var(--lt-border); }
+  .pick-row:first-child { border-top: none; }
+  label.pick-row { cursor: pointer; }
+  label.pick-row:hover { background: var(--lt-tint); }
+  .pick-row input { flex: none; }
+  .pick-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+  .pick-row .muted { flex: 0 1 auto; text-align: right; }
+  .pick-ok { margin: 0; padding: 8px 12px; border-radius: var(--lt-radius-small); background: rgba(67, 160, 71, 0.14); }
+  .set-editor p.notice { margin: 0; }
   .pager { display: flex; align-items: center; gap: var(--lt-gap); flex-wrap: wrap; margin-top: 12px; }
   .pager .buttons { display: flex; gap: var(--lt-gap-small); align-items: center; }
   .pager button { min-height: 36px; }
@@ -5495,10 +5622,11 @@ function check(field, attrs, label, checked, disabled) {
 }
 function setRow(set, view, state) {
   const { strings } = view;
-  const children = view.resolution.children;
+  const ticks = setTicksMatter(view.resolution.exercisePage);
+  const children = ticks ? view.resolution.children : [];
   const id = ` data-set="${escapeHtml(set.id)}"`;
-  const confirm = state.confirmSet === set.id ? `<tr><td colspan="${children.length + 6}"><div class="confirm" role="alertdialog">${escapeHtml(
-    fill(strings.setDeleteConfirm, { name: set.name })
+  const confirm = state.confirmSet === set.id ? `<tr><td colspan="${children.length + (ticks ? 6 : 3)}"><div class="confirm" role="alertdialog">${escapeHtml(
+    fill(ticks ? strings.setDeleteConfirm : strings.setDeleteFolder, { name: set.name })
   )} ${button("m-set-delete-yes", strings.delete, `${id} class="danger"`, state.busy)}
           ${button("m-set-cancel", strings.setCancel)}</div></td></tr>` : "";
   const cells = children.map(
@@ -5510,14 +5638,15 @@ function setRow(set, view, state) {
       state.busy || set.allChildren
     )}</td>`
   ).join("");
-  return `<tr${set.enabled ? "" : ' class="inactive"'}>
-      <td>${escapeHtml(set.name)}${set.enabled ? "" : ` <span class="chip">${escapeHtml(strings.setInactive)}</span>`}</td>
-      <td class="number">${set.taskIds.length}</td>
-      <td class="pick">${check("set-enabled", id, strings.setActive, set.enabled, state.busy)}</td>
+  const active = set.enabled || !ticks;
+  const switches = ticks ? `<td class="pick">${check("set-enabled", id, strings.setActive, set.enabled, state.busy)}</td>
       <td class="pick">${check("set-match", id, strings.setMatchGrade, set.matchGrade, state.busy)}</td>
-      <td class="pick">${check("set-all", id, strings.setAllColumn, set.allChildren, state.busy)}</td>
-      ${cells}
-      <td class="actions">${button("m-set-edit", strings.setEdit, id)}${button("m-set-export", strings.setExport, id)}${button(
+      <td class="pick">${check("set-all", id, strings.setAllColumn, set.allChildren, state.busy)}</td>` : "";
+  return `<tr${active ? "" : ' class="inactive"'}>
+      <td>${escapeHtml(set.name)}${active ? "" : ` <span class="chip">${escapeHtml(strings.setInactive)}</span>`}</td>
+      <td class="number">${set.taskIds.length}</td>
+      ${switches}${cells}
+      <td class="actions">${set.taskIds.length ? button("m-set-exercise", strings.exFromTasks, id) : ""}${button("m-set-edit", strings.setEdit, id)}${button("m-set-export", strings.setExport, id)}${button(
     "m-set-delete",
     strings.delete,
     id
@@ -5528,19 +5657,20 @@ function editor4(view, state) {
   const form = state.editor;
   if (!form) return "";
   const { strings } = view;
+  const ticks = setTicksMatter(view.resolution.exercisePage);
   return `<div class="set-editor">
       <h3>${escapeHtml(form.setId ? strings.setEdit : strings.setNew)}</h3>
       <div class="toolbar">
         <label>${escapeHtml(strings.setName)}<input type="text" maxlength="80" data-manage="editor-name"
           value="${escapeHtml(form.name)}"></label>
-        <label class="check"><input type="checkbox" data-manage="editor-enabled"${form.enabled ? " checked" : ""}> ${escapeHtml(
+        ${ticks ? `<label class="check"><input type="checkbox" data-manage="editor-enabled"${form.enabled ? " checked" : ""}> ${escapeHtml(
     strings.setActive
   )}</label>
         <label class="check"><input type="checkbox" data-manage="editor-match"${form.matchGrade ? " checked" : ""}> ${escapeHtml(
     strings.setMatchGrade
-  )}</label>
+  )}</label>` : ""}
       </div>
-      <p class="hint small">${escapeHtml(strings.setChildrenHint)}</p>
+      ${ticks ? `<p class="hint small">${escapeHtml(strings.setChildrenHint)}</p>` : ""}
       <div class="exchange-row">
         <button data-action="m-set-save"${state.busy ? " disabled" : ""}>${escapeHtml(strings.setSave)}</button>
         ${button("m-set-cancel", strings.setCancel)}
@@ -5564,6 +5694,9 @@ function exceptionList(child, view, busy) {
 function whoGets(view, state) {
   const { strings, resolution } = view;
   if (!resolution.children.length) return "";
+  if (!setTicksMatter(resolution.exercisePage)) {
+    return resolution.children.filter((child) => child.exceptions.length).map((child) => `<div><strong>${escapeHtml(child.name)}</strong>${exceptionList(child, view, state.busy)}</div>`).join("");
+  }
   const items = resolution.children.map((child) => {
     const sets = resolution.taskSets.filter((set) => setReaches(set, child.id)).map((set) => set.name);
     const practises = sets.length ? fill(strings.childSets, { sets: sets.join(", ") }) : strings.childNoSets;
@@ -5597,21 +5730,22 @@ function renderSetsBlock(view) {
   const { strings, resolution } = view;
   const state = (_a6 = view.manage) != null ? _a6 : emptyManage();
   const sets = resolution.taskSets;
-  const heads = resolution.children.map(
+  const ticks = setTicksMatter(resolution.exercisePage);
+  const heads = (ticks ? resolution.children : []).map(
     (child) => `<th class="center" data-label="${escapeHtml(child.name)}">${escapeHtml(child.name)}<br><span class="muted small">${child.setTaskIds.length}/${child.taskIds.length}</span></th>`
   ).join("");
   const orphans = orphanIds(
     resolution.tasks.map((task) => task.id),
     sets
   );
-  const orphanRow = orphans.length ? `<tr class="inactive"><td>${escapeHtml(strings.orphanRow)}</td><td>${orphans.length}</td>
+  const orphanRow = orphans.length && ticks ? `<tr class="inactive"><td>${escapeHtml(strings.orphanRow)}</td><td>${orphans.length}</td>
         <td colspan="${resolution.children.length + 4}" class="muted">${escapeHtml(
     fill(strings.orphanHint, { count: orphans.length })
   )}</td></tr>` : "";
   const table = sets.length ? `<div class="scroll"><table>
         <thead><tr><th>${escapeHtml(strings.setName)}</th><th class="number">${escapeHtml(strings.tasks)}</th>
-          <th>${escapeHtml(strings.setActive)}</th><th>${escapeHtml(strings.setMatchGrade)}</th>
-          <th>${escapeHtml(strings.setAllColumn)}</th>${heads}<th></th></tr></thead>
+          ${ticks ? `<th>${escapeHtml(strings.setActive)}</th><th>${escapeHtml(strings.setMatchGrade)}</th>
+          <th>${escapeHtml(strings.setAllColumn)}</th>` : ""}${heads}<th></th></tr></thead>
         <tbody>${sets.map((set) => setRow(set, view, state)).join("")}${orphanRow}</tbody>
       </table></div>` : `<p class="muted">${escapeHtml(strings.noTaskSets)}</p>`;
   const target2 = sets.length ? `<div class="toolbar"><label>${escapeHtml(strings.importTarget)}<select data-manage="target">${setOptions(
@@ -5619,7 +5753,7 @@ function renderSetsBlock(view) {
     state.target,
     strings.importTargetNone
   )}</select></label></div>` : "";
-  return `<p class="hint">${escapeHtml(strings.taskSetsHint)}</p>
+  return `<p class="hint">${escapeHtml(ticks ? strings.taskSetsHint : strings.taskSetsFolder)}</p>
     ${status4(state, "sets")}${table}
     ${state.editor ? editor4(view, state) : `<div class="exchange-row"><button data-action="m-set-new">${escapeHtml(strings.setNew)}</button></div>`}
     ${target2}
@@ -5631,7 +5765,8 @@ function renderSelectionBar(view, page) {
   const state = (_a6 = view.manage) != null ? _a6 : emptyManage();
   const count3 = state.selected.length;
   const matches2 = page.matched > count3 || !page.matchedIds.every((id) => state.selected.includes(id)) ? button("m-select-matches", fill(strings.selectMatches, { count: page.matched })) : "";
-  const tools = count3 ? `<select data-manage="bulk-set" aria-label="${escapeHtml(strings.chooseSet)}">${setOptions(
+  const tools = count3 ? `<button class="small" data-action="m-exercise">${escapeHtml(strings.exFromTasks)}</button>
+      <select data-manage="bulk-set" aria-label="${escapeHtml(strings.chooseSet)}">${setOptions(
     resolution.taskSets,
     state.bulkSet,
     strings.chooseSet
@@ -5685,10 +5820,11 @@ function renderRowCheckbox(view, task) {
 }
 function renderSetChips(view, task) {
   const names2 = new Map(view.resolution.taskSets.map((set) => [set.id, set]));
+  const ticks = setTicksMatter(view.resolution.exercisePage);
   return task.sets.map((id) => {
     const set = names2.get(id);
     const label = set ? set.name : id;
-    return `<span class="chip${set && !set.enabled ? " off" : ""}">${escapeHtml(label)}</span>`;
+    return `<span class="chip${set && ticks && !set.enabled ? " off" : ""}">${escapeHtml(label)}</span>`;
   }).join("");
 }
 
@@ -5892,6 +6028,7 @@ function fold(view, name, title, body) {
 }
 function orphanNotice(view) {
   const { strings, resolution } = view;
+  if (!setTicksMatter(resolution.exercisePage)) return "";
   const count3 = orphanIds(resolution.tasks.map((task) => task.id), resolution.taskSets).length;
   if (!count3) return "";
   return `<div class="notice small"><span>${escapeHtml(fill(strings.orphanHint, { count: count3 }))}</span>
@@ -6861,9 +6998,9 @@ var REWARD_STRING_NAMES = Object.keys(REWARDS_EN).reduce(
 var EXERCISES_DE = {
   tabExercises: "\xDCbungen",
   exHowTitle: "So funktionieren \xDCbungen",
-  exHowTasks: "Eine \xDCbung legt fest, welche Aufgaben dein Kind bekommt: alle, die zu einem Filter passen (z. B. Fach Mathematik), oder eine feste Liste.",
-  exHowNote: "Daraus zieht LernTausch X Aufgaben pro Runde. Es z\xE4hlt nur der erste Versuch. Am Ende steht eine Note von 1 bis 6; ob die \xDCbung bestanden ist, entscheidet die Zuteilung.",
-  exHowOnly: "Dein Kind bekommt nur Aufgaben aus den \xDCbungen, die ihm zugeteilt sind. Abgelaufene Aufgaben z\xE4hlen nicht als falsch.",
+  exHowTasks: "Eine \xDCbung legt fest, welche Aufgaben drankommen: alle Treffer eines Filters (z. B. Fach Mathematik) oder einzeln angehakte Aufgaben.",
+  exHowNote: "Daraus zieht LernTausch die Aufgaben einer Runde. Es z\xE4hlt nur der erste Versuch. Am Ende steht eine Note von 1 bis 6; ob die \xDCbung bestanden ist, entscheidet die Zuteilung.",
+  exHowOnly: "Welches Kind \xFCbt, legst du allein unter \u201EZuteilungen\u201C fest. Abgelaufene Aufgaben z\xE4hlen nicht als falsch.",
   exListTitle: "\xDCbungen",
   exNone: "Noch keine \xDCbung. Lege eine an.",
   exNew: "Neue \xDCbung",
@@ -6878,18 +7015,14 @@ var EXERCISES_DE = {
   exEnabled: "Aktiv",
   exPaused: "pausiert",
   exSource: "Aufgaben",
-  exSourceFilter: "Nach Filter",
-  exSourceTasks: "Feste Aufgaben",
+  exSourceFilter: "Alle Treffer",
+  exSourceTasks: "Einzeln ausw\xE4hlen",
   exAny: "beliebig",
   exGrade: "Klasse",
   exTags: "Themen",
-  exSets: "Nur aus diesen S\xE4tzen",
-  exFilterHint: "Leer gelassene Felder schr\xE4nken nicht ein. Es kommen nur Aufgaben in Frage, die dem Kind zugewiesen sind.",
-  exTasksCount: "%count% Aufgaben gew\xE4hlt",
-  exFromSet: "Aufgaben aus einem Satz \xFCbernehmen",
-  exTakeSet: "\xDCbernehmen",
+  exFilterHint: "Leer gelassene Felder schr\xE4nken nicht ein.",
   exClearTasks: "Alle abw\xE4hlen",
-  exCount: "Anzahl Aufgaben (X)",
+  exCount: "Aufgaben pro Runde",
   exRepeat: "Wiederholen",
   exRepeatOnce: "Einmal: nach dem Bestehen ist Schluss",
   exRepeatAgain: "Immer wieder: nach dem Bestehen startet die n\xE4chste Runde",
@@ -6899,8 +7032,6 @@ var EXERCISES_DE = {
   exApproval: "Best\xE4tigung",
   exApprovalYes: "Ein Elternteil best\xE4tigt jede Antwort",
   exApprovalNo: "Ohne Best\xE4tigung",
-  exPreview: "Passende Aufgaben z\xE4hlen",
-  exPreviewResult: "%name%: %count% passende Aufgaben",
   exShort: "Zu wenig Aufgaben f\xFCr %name%: %available% passen, %count% werden gebraucht. F\xFCr dieses Kind startet die \xDCbung erst, wenn es genug gibt.",
   exNeedName: "Gib der \xDCbung einen Namen.",
   exNeedTasks: "W\xE4hle mindestens eine Aufgabe.",
@@ -6913,7 +7044,7 @@ var EXERCISES_DE = {
   exGoal: "Umfang",
   exProgressTitle: "Stand",
   exFixedTasks: "%count% feste Aufgaben",
-  exFilterAll: "alle zugewiesenen Aufgaben",
+  exFilterAll: "alle Aufgaben",
   exRepeatDaily: "T\xE4glich: einmal pro Tag",
   exRepeatWeekly: "W\xF6chentlich: einmal pro Woche",
   exRepeatMonthly: "Monatlich: einmal pro Monat",
@@ -6931,14 +7062,35 @@ var EXERCISES_DE = {
   exRunPassed: "bestanden",
   exRunFailed: "nicht bestanden",
   exRunExpired: "verfallen",
-  exHistoryLine: "%date% \xB7 %name%: %status% (Note %grade%)"
+  exHistoryLine: "%date% \xB7 %name%: %status% (Note %grade%)",
+  exSourceFilterHint: "Neue passende Aufgaben kommen automatisch dazu",
+  exSourceTasksHint: "Nur die angehakten Aufgaben",
+  exStepFind: "1. Aufgaben finden",
+  exStepTake: "2. \xDCbernehmen",
+  exStepScope: "3. Umfang",
+  exAddMore: "weitere \u2026",
+  exDropFilter: "Filter \u201E%name%\u201C entfernen",
+  exMatches: "%count% Treffer",
+  exTickMatches: "Alle %count% Treffer anhaken",
+  exOnlyChosen: "Nur ausgew\xE4hlte zeigen",
+  exShowMore: "Weitere anzeigen (%count%)",
+  exSumFilter: "%available% Aufgaben passen, %count% pro Runde.",
+  exSumTasks: "%available% Aufgaben ausgew\xE4hlt, %count% pro Runde.",
+  exSumWaits: "Das sind zu wenige: Die \xDCbung startet erst, wenn genug Aufgaben passen.",
+  exSumShort: "Eine Runde hat dann nur %available% Aufgaben.",
+  exSumOutside: "%count% davon liegen au\xDFerhalb der Treffer oben.",
+  exSaveAssign: "Speichern und Kind zuteilen",
+  exSaveOnly: "Nur speichern",
+  exFromTasks: "\xDCbung daraus erstellen",
+  exLegacySets: "Beachtet noch die Kinder-H\xE4kchen an den Aufgabens\xE4tzen. Einmal bearbeiten und speichern, dann z\xE4hlt nur die Zuteilung.",
+  exLegacyForm: "Bisher bekam ein Kind hier nur Aufgaben aus S\xE4tzen, die f\xFCr es angehakt sind. Nach dem Speichern bekommt jedes zugeteilte Kind alle Treffer unten."
 };
 var EXERCISES_EN = {
   tabExercises: "Exercises",
   exHowTitle: "How exercises work",
-  exHowTasks: "An exercise says which tasks your child gets: all that match a filter (e.g. the subject mathematics), or a fixed list.",
-  exHowNote: "LernTausch draws X tasks per round from them. Only the first try counts. At the end there is a grade from 1 to 6; the assignment says which grade passes.",
-  exHowOnly: "Your child only gets tasks of the exercises that are assigned to them. Expired tasks do not count as wrong.",
+  exHowTasks: "An exercise says which tasks come up: every match of a filter (e.g. the subject mathematics) or single ticked tasks.",
+  exHowNote: "LernTausch draws the tasks of a round from them. Only the first try counts. At the end there is a grade from 1 to 6; the assignment says which grade passes.",
+  exHowOnly: "Which child practises is decided under \u201CAssignments\u201D alone. Expired tasks do not count as wrong.",
   exListTitle: "Exercises",
   exNone: "No exercise yet. Create one.",
   exNew: "New exercise",
@@ -6953,18 +7105,14 @@ var EXERCISES_EN = {
   exEnabled: "Active",
   exPaused: "paused",
   exSource: "Tasks",
-  exSourceFilter: "By filter",
-  exSourceTasks: "Fixed tasks",
+  exSourceFilter: "Every match",
+  exSourceTasks: "Pick single tasks",
   exAny: "any",
   exGrade: "Class",
   exTags: "Topics",
-  exSets: "Only from these sets",
-  exFilterHint: "Empty fields do not narrow anything. Only tasks assigned to the child qualify.",
-  exTasksCount: "%count% tasks chosen",
-  exFromSet: "Take the tasks of a set",
-  exTakeSet: "Take",
+  exFilterHint: "Empty fields do not narrow anything.",
   exClearTasks: "Clear",
-  exCount: "Number of tasks (X)",
+  exCount: "Tasks per round",
   exRepeat: "Repeat",
   exRepeatOnce: "Once: it ends when passed",
   exRepeatAgain: "Again and again: a passed round starts the next one",
@@ -6974,8 +7122,6 @@ var EXERCISES_EN = {
   exApproval: "Confirmation",
   exApprovalYes: "A parent confirms every answer",
   exApprovalNo: "Without confirmation",
-  exPreview: "Count matching tasks",
-  exPreviewResult: "%name%: %count% matching tasks",
   exShort: "Too few tasks for %name%: %available% match, %count% are needed. The exercise starts for this child once there are enough.",
   exNeedName: "Give the exercise a name.",
   exNeedTasks: "Choose at least one task.",
@@ -6988,7 +7134,7 @@ var EXERCISES_EN = {
   exGoal: "Scope",
   exProgressTitle: "Progress",
   exFixedTasks: "%count% fixed tasks",
-  exFilterAll: "all assigned tasks",
+  exFilterAll: "all tasks",
   exRepeatDaily: "Daily: once a day",
   exRepeatWeekly: "Weekly: once a week",
   exRepeatMonthly: "Monthly: once a month",
@@ -7006,7 +7152,28 @@ var EXERCISES_EN = {
   exRunPassed: "passed",
   exRunFailed: "not passed",
   exRunExpired: "expired",
-  exHistoryLine: "%date% \xB7 %name%: %status% (grade %grade%)"
+  exHistoryLine: "%date% \xB7 %name%: %status% (grade %grade%)",
+  exSourceFilterHint: "New matching tasks join automatically",
+  exSourceTasksHint: "Only the ticked tasks",
+  exStepFind: "1. Find tasks",
+  exStepTake: "2. Take them",
+  exStepScope: "3. Scope",
+  exAddMore: "more \u2026",
+  exDropFilter: "Remove the filter \u201C%name%\u201D",
+  exMatches: "%count% matches",
+  exTickMatches: "Tick all %count% matches",
+  exOnlyChosen: "Show ticked only",
+  exShowMore: "Show more (%count%)",
+  exSumFilter: "%available% tasks match, %count% per round.",
+  exSumTasks: "%available% tasks ticked, %count% per round.",
+  exSumWaits: "That is too few: the exercise starts once enough tasks match.",
+  exSumShort: "A round then has only %available% tasks.",
+  exSumOutside: "%count% of them are outside the matches above.",
+  exSaveAssign: "Save and assign to a child",
+  exSaveOnly: "Save only",
+  exFromTasks: "Make an exercise of it",
+  exLegacySets: "Still follows the children ticked on the task sets. Edit and save it once, then only the assignment counts.",
+  exLegacyForm: "Until now a child only got tasks here from sets ticked for it. After saving, every assigned child gets all matches below."
 };
 function snake3(field) {
   return field.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
@@ -7168,6 +7335,8 @@ var ASSIGNMENT_STRING_NAMES = Object.keys(ASSIGNMENTS_EN).reduce(
 var TASK_SETS_DE = {
   taskSets: "Aufgabens\xE4tze",
   taskSetsHint: "Ein Kind bekommt genau die Aufgaben der aktiven S\xE4tze, die in seiner Spalte angehakt sind. \u201EAn Klasse anpassen\u201C gibt nur Aufgaben passend zur Klasse (\xB11), sonst alle des Satzes. Aufgaben ohne Satz bekommt niemand.",
+  taskSetsFolder: "Ein Satz ist ein Ordner f\xFCr Aufgaben. Wer \xFCbt, legst du unter \u201EZuteilungen\u201C fest.",
+  setDeleteFolder: "Aufgabensatz \u201E%name%\u201C l\xF6schen? Die Aufgaben bleiben erhalten. \xDCbungen, die nur diesen Satz nutzen, finden dann keine Aufgaben mehr.",
   noTaskSets: "Noch keine Aufgabens\xE4tze. Lege einen an und ordne ihm oben Aufgaben zu, oder importiere eine Datei mit Deck-Namen.",
   setName: "Name",
   setChildren: "Kinder",
@@ -7229,6 +7398,8 @@ var TASK_SETS_DE = {
 var TASK_SETS_EN = {
   taskSets: "Task sets",
   taskSetsHint: "A child gets exactly the tasks of the active sets ticked in its column. \u201CMatch the class\u201D gives only tasks that fit the class (\xB11), otherwise every task of the set. Tasks in no set go to nobody.",
+  taskSetsFolder: "A set is a folder of tasks. Who practises is decided under \u201CAssignments\u201D.",
+  setDeleteFolder: "Delete the task set \u201C%name%\u201D? The tasks stay. Exercises that only use this set find no tasks any more.",
   noTaskSets: "No task sets yet. Create one and add tasks to it above, or import a file with a deck name.",
   setName: "Name",
   setChildren: "Children",
@@ -7871,7 +8042,15 @@ var LernTauschPanel = class extends i4 {
     );
     /** The rewards, exercises and assignments pages: a write reads again. */
     this._rewards = new RewardEditor(() => this._rerender(), () => void this._load(true));
-    this._exercises = new ExerciseEditor(() => this._rerender(), () => void this._load(true));
+    this._exercises = new ExerciseEditor(
+      () => this._rerender(),
+      () => void this._load(true),
+      (part) => this._renderPick(part),
+      (exerciseId) => {
+        this._assignments.start(exerciseId);
+        this._showForm("assignments");
+      }
+    );
     this._reset = new ResetEditor(() => this._rerender(), () => void this._load(true));
     this._assignments = new AssignmentEditor(
       () => this._rerender(),
@@ -8145,6 +8324,38 @@ var LernTauschPanel = class extends i4 {
       this._render();
     });
   }
+  /** Render the head and the summary of the task picker, and its list when the tasks change. */
+  _renderPick(part) {
+    var _a6, _b2;
+    const form = this._exercises.state.form;
+    if (!form) return;
+    const focus = (_b2 = (_a6 = this.shadowRoot) == null ? void 0 : _a6.activeElement) == null ? void 0 : _b2.dataset.exercise;
+    this._renderBlock(".pick-head", () => renderPickHead(form, this._view()));
+    if (part === "all") this._renderBlock(".pick-list", () => renderPickList(form, this._view()));
+    this._renderBlock(".pick-sum", () => renderPickSummary(form, this._view()));
+    if (focus !== "all" && focus !== "onlyChosen") return;
+    void this.updateComplete.then(
+      () => {
+        var _a7;
+        return (_a7 = this.renderRoot.querySelector(`[data-exercise="${focus}"]`)) == null ? void 0 : _a7.focus({ preventScroll: true });
+      }
+    );
+  }
+  /** Open the exercise form with tasks chosen on the task page. */
+  _startExercise(patch) {
+    this._exercises.start(patch);
+    this._showForm("exercises");
+  }
+  /** Show a page with its form in view: the form stands below the list. */
+  _showForm(tab) {
+    this._showTab(tab);
+    void this.updateComplete.then(
+      () => {
+        var _a6, _b2;
+        return (_b2 = (_a6 = this.renderRoot.querySelector(".set-editor")) == null ? void 0 : _a6.scrollIntoView) == null ? void 0 : _b2.call(_a6, { block: "start" });
+      }
+    );
+  }
   /** Store (a picked file) or remove (``null``) the picture of a task, then read again. */
   async _setImage(taskId, file) {
     const hass = this._hass;
@@ -8167,7 +8378,7 @@ var LernTauschPanel = class extends i4 {
     }
   }
   _onClick(event) {
-    var _a6, _b2;
+    var _a6, _b2, _c;
     const target2 = event.target;
     if (!target2) return;
     const element = target2.closest("[data-action]");
@@ -8182,13 +8393,15 @@ var LernTauschPanel = class extends i4 {
     } else if (action === "gen-discard") this._generator.discard();
     else if ((action == null ? void 0 : action.startsWith("t-")) && element) {
       this._tags.action(action, element, this._hass, this._entryId(), this._view().strings);
-    } else if ((action == null ? void 0 : action.startsWith("m-")) && element) this._manager.action(action, element, this._manageContext());
+    } else if (action === "m-exercise") this._startExercise(formOfTasks(this._manager.state.selected, this._resolution));
+    else if (action === "m-set-exercise") this._startExercise(formOfSet((_a6 = element == null ? void 0 : element.dataset.set) != null ? _a6 : "", this._resolution));
+    else if ((action == null ? void 0 : action.startsWith("m-")) && element) this._manager.action(action, element, this._manageContext());
     else if ((action == null ? void 0 : action.startsWith("r-")) && element) this._rewards.action(action, element, this._rewardContext());
     else if ((action == null ? void 0 : action.startsWith("x-")) && element) this._exercises.action(action, element, this._rewardContext());
     else if (action == null ? void 0 : action.startsWith("v-")) this._reset.action(action, __spreadProps(__spreadValues({}, this._rewardContext()), { language: this._language() }));
     else if ((action == null ? void 0 : action.startsWith("z-")) && element) this._assignments.action(action, element, this._assignmentContext());
     else if (action === "filter-child") {
-      this._taskQuery = __spreadProps(__spreadValues({}, this._taskQuery), { child: (_a6 = element == null ? void 0 : element.dataset.child) != null ? _a6 : "", page: 1 });
+      this._taskQuery = __spreadProps(__spreadValues({}, this._taskQuery), { child: (_b2 = element == null ? void 0 : element.dataset.child) != null ? _b2 : "", page: 1 });
       this._render();
     } else if (action === "task-preview") {
       const id = element == null ? void 0 : element.dataset.task;
@@ -8198,7 +8411,7 @@ var LernTauschPanel = class extends i4 {
     } else if (action === "filter-orphans") {
       this._taskQuery = __spreadProps(__spreadValues({}, defaultTaskQuery()), { group: this._taskQuery.group, set: NONE });
       this._render();
-    } else if (action === "image-remove") void this._setImage((_b2 = element == null ? void 0 : element.dataset.task) != null ? _b2 : "", null);
+    } else if (action === "image-remove") void this._setImage((_c = element == null ? void 0 : element.dataset.task) != null ? _c : "", null);
     else if (action === "tab" && isPanelTab(element == null ? void 0 : element.dataset.tab)) this._showTab(element.dataset.tab);
     else if (action === "page") {
       this._taskQuery = __spreadProps(__spreadValues({}, this._taskQuery), { page: Number(element == null ? void 0 : element.dataset.page) || 1 });
@@ -8270,7 +8483,7 @@ var LernTauschPanel = class extends i4 {
       const typing = target2.tagName === "INPUT" && target2.type === "text";
       if (event.type !== (typing ? "input" : "change")) return;
       if (reset) this._reset.input(reset, target2, typing);
-      else if (exercise) this._exercises.input(exercise, target2, typing);
+      else if (exercise) this._exercises.input(exercise, target2, typing, this._rewardContext());
       else if (assignment) this._assignments.input(assignment, target2, typing);
       else if (reward) this._rewards.input(reward, target2, this._rewardContext());
       return;
