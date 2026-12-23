@@ -473,7 +473,7 @@ die in Home Assistant eingestellt ist (Deutsch oder Englisch).
 | **Konfiguration exportieren** | Aktionen → LernTausch | Die Konfiguration des Eintrags als Dokument (JSON oder CSV) holen. |
 | **Konfiguration importieren** | Aktionen → LernTausch | Ein solches Dokument wieder einlesen. |
 | **Globale Einstellungen** | Konfigurieren → Einstellungen | Gültigkeit der Aufgaben, Versuche, Sperre und Aufbewahrung der Ergebnisse — **Vorgaben**; eine Regel mit eigenen Werten gewinnt. |
-| **Die Konfigurationsseite** | Einstellungen → Geräte & Dienste → LernTausch | Kinder, Aufgaben und Regeln auf einen Blick — nur lesend (siehe unten). |
+| **Die Konfigurationsseite** | Einstellungen → Geräte & Dienste → LernTausch | Kinder, Aufgaben und Regeln auf einen Blick; Kinder und Eltern hinzufügen und ändern (siehe unten). |
 
 ### Prämie anfordern
 
@@ -522,11 +522,12 @@ musst:
 | **Elternteile** | Das Konto, sein Benachrichtigungsziel und seine Schalter |
 | **Hinweise** | Was beim letzten Laden repariert oder bemängelt wurde |
 
-Die Seite ist **nur lesend**. Geändert wird weiterhin über die Formulare der
-Unterpunkte (*Konfigurieren → Kind hinzufügen*, *Aufgabe hinzufügen*,
-*Regel hinzufügen*, *Prämie hinzufügen*, *ChoreOps-Zuordnung hinzufügen*,
-*ChoreOps-Prämie hinzufügen*, *Elternteil hinzufügen*) — dort liegen auch die
-ganzen Einstellungen. Die Seite zeigt dir nur, **was** konfiguriert ist.
+**Kinder und Eltern** legst du dort mit „Kind hinzufügen" und „Elternteil
+hinzufügen" an und änderst sie mit „Bearbeiten". Dafür brauchst du ein
+Administratorkonto. Entfernen kannst du sie in den Einstellungen der Integration.
+
+**Auf dem Handy** hat die Seite oben eine Leiste: ☰ öffnet das Menü von Home
+Assistant, der Pfeil führt zurück zur Übersicht und das Haus zur Startseite.
 
 > **Wichtig:** Die Seite gehört einem Elternteil. Ein Kind sieht dort nichts.
 > Fehlt in deinem Home Assistant die Integration `panel_custom`, gibt es die

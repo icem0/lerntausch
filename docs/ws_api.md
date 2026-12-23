@@ -470,6 +470,13 @@ assignment, a child is only offered tasks of its open run.
 | `lerntausch/reset_values` | `scope` (`subject` or `child`), `child_id`, `subject` (for `subject`), `config_entry_id` | `scope`, `child_id`, `subject`, `removed` (rounds) |
 | `lerntausch/save_assignment` | `assignment_id` (none: new), `exercise_id`, `child_id`, `reward` (a new name creates the reward), `pass_grade` (1..6), `start_date`/`end_date` (`YYYY-MM-DD`, empty: open), `enabled`, `config_entry_id` | `assignment_id` and the stored fields |
 | `lerntausch/delete_assignment` | `assignment_id`, `config_entry_id` | `assignment_id` |
+| `lerntausch/save_child` (**admin**) | `child_id` (none: new), `ha_user_id`, `grade`, `birth_year`, `school_type`, `notify_service` (`null`: none), `config_entry_id` | `child_id`, `name` |
+| `lerntausch/save_parent` (**admin**) | `parent_id` (none: new), `ha_user_id`, `notify_service`, `own_view`, `config_entry_id` | `parent_id`, `name` |
+
+`save_child` and `save_parent` (v1.4.0) refuse what the subentry forms refuse, with the
+message `<key>: <detail>` (keys of `flow_errors.py`). For an admin `get_config` carries
+`people`: `accounts` (`id`, `name`, `admin`), `notify_services` (`id`, `name`) and
+`child_notify` (child id to notify service).
 
 Candidates are the tasks that match the filter, or the fixed `task_ids`, minus the
 child's exceptions. Since v1.3.0 the assignment alone says who practises; the

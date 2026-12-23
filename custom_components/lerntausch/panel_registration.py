@@ -7,12 +7,10 @@ frontend integration registers a panel with ``config_panel_domain``, the domain
 of the integration, and the settings page then offers the panel at the config
 entry.
 
-The panel is a **read-only overview**: it shows the children, the tasks and the
-rules of the entry at once, because the config subentries of AP15/AP16 -- one
-little form per object -- make a parent open every single one to see what is
-configured here. The subentries stay the way the configuration is **changed**:
-a second editor in the panel could drift away from them, and the panel would
-then write something the forms do not know.
+The panel shows the whole configuration at once, and its pages change it. The
+children and parents pages (v1.4.0, ``people_admin.py``) write the same
+subentries as the subentry flows, through the same validators, so the two ways
+cannot drift apart.
 
 **The panel is optional.** The frontend module is the same one the cards use
 (``frontend_resources.py``), the panel's web component is a part of it, and

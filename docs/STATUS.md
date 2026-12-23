@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `1.3.2`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `1.4.0`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,6 +22,11 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
+- v1.4.0: **A way out of the panel on a phone and forms for children and parents.** Where Home
+  Assistant hides its sidebar the panel has a top bar (`panel-bar.ts`: menu, back, reload);
+  a page opened from the overview gets one history entry (`panel-nav.ts`). Children and
+  parents are added and changed in the panel (`panel-people*.ts`, `people_admin.py`,
+  `ws_people.py`, admin-only); removing them stays in the integration's settings.
 - v1.3.2: the switch `enabled` of an exercise is gone from the panel, the data and the
   rules; stored values are ignored. Only an assignment can be paused.
 - v1.3.1 (superseded by v1.3.2): the switch `enabled` of an exercise works: a paused exercise starts no run and

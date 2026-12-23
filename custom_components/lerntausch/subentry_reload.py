@@ -51,7 +51,7 @@ from .content_store import content_records, content_signature
 if TYPE_CHECKING:
     from homeassistant import ConfigEntry, HomeAssistant
 
-__all__ = ["async_reload_on_subentry_change"]
+__all__ = ["async_reload_on_subentry_change", "reload_entry_soon"]
 
 
 def async_reload_on_subentry_change(hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -87,6 +87,12 @@ def async_reload_on_subentry_change(hass: HomeAssistant, entry: ConfigEntry) -> 
 
     unsubscribe = async_dispatcher_connect(hass, SIGNAL_CONFIG_ENTRY_CHANGED, changed)
     entry.async_on_unload(stop)
+
+
+def reload_entry_soon(hass: HomeAssistant, entry_id: str) -> None:
+    """Reload the entry after a write that kept its ids; it stays answerable meanwhile."""
+    _stash_coordinator(hass, entry_id)
+    _schedule_reload(hass, entry_id)
 
 
 def _schedule_reload(hass: HomeAssistant, entry_id: str) -> None:

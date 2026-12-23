@@ -29,6 +29,7 @@ from homeassistant.components import websocket_api
 
 from .logic import normalise_options
 from .logic.options_knobs import GRADE_WINDOW_KEY
+from .people_admin import people_choices
 from .reward_links import choreops_choices, reward_names
 from .services_target import resolve_entry
 from .ws_commands import call_data as message_data
@@ -36,6 +37,7 @@ from .ws_commands import sends_result
 from .ws_commands import viewer as target_viewer
 from .ws_config_view import config_view
 from .ws_payload_filter import require_role
+from .ws_people import is_admin
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -84,4 +86,8 @@ async def handle_get_config(
     document["choreops"] = choreops_choices(hass)
     # The rewards of v0.17.0: names of their own, an exercise earns them.
     document["reward_defs"] = reward_names(entry) if entry is not None else []
+    if is_admin(connection):
+        # The accounts and notify services of the children and parents forms:
+        # only an admin may save those, so only an admin gets the list.
+        document["people"] = await people_choices(hass, entry)
     return document

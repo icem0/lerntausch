@@ -6,6 +6,25 @@ Alle nennenswerten Änderungen an LernTausch. Format nach
 Version stehen in `docs/RELEASE-v<version>.md` und auf der
 [Release-Seite](https://github.com/icem0/lerntausch/releases).
 
+## [1.4.0] - 2026-12-23
+
+### Neu
+
+- **Kinder und Eltern direkt im Panel:** „Kind hinzufügen“, „Elternteil hinzufügen“ und
+  „Bearbeiten“ an jedem Eintrag. Das geht mit einem Administratorkonto.
+- **Leiste oben auf dem Handy:** Menü von Home Assistant, Zurück, Neu laden. Sie bleibt
+  beim Scrollen sichtbar.
+
+### Geändert
+
+- Die Zurück-Taste des Handys führt von einem Bereich zur Übersicht statt aus LernTausch hinaus.
+- Auf dem Handy beginnt jeder Bereich gleich mit seinem Inhalt.
+- Die Elternliste zeigt den Namen des Kontos statt seiner Id.
+
+### Behoben
+
+- In der mobilen Ansicht kam man aus LernTausch nicht mehr zurück zu Home Assistant.
+
 ## [1.3.2] - 2026-12-22
 
 ### Entfernt

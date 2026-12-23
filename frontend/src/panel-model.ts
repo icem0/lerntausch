@@ -29,6 +29,7 @@ import {
 import { type PanelTaskSet, type PanelTaskSetRow, ids, taskSetRow } from "./panel-sets-model";
 import { type PanelChoreOps, type RewardPage, resolveRewardPage } from "./panel-rewards";
 import { type ExercisePage, resolveExercisePage } from "./panel-exercises-model";
+import { type PanelPeople, type PeopleChoices, resolvePeople } from "./panel-people-model";
 
 /**
  * The tag name of the panel's web component.
@@ -212,6 +213,8 @@ export interface PanelDocument {
   choreops?: PanelChoreOps;
   /** The rewards (v0.17.0): names only, an exercise gives them. */
   reward_defs?: string[];
+  /** What the children and parents forms offer; admins only (v1.4.0). */
+  people?: PanelPeople;
   exercises?: PanelExercise[];
   /** The assignments of the entry (v0.20.0). */
   assignments?: PanelAssignment[];
@@ -228,6 +231,8 @@ export interface PanelHass {
    * for the connection instead of asking into the void (**AP80**).
    */
   connected?: boolean;
+  /** How Home Assistant shows its sidebar: "docked", "auto" or "always_hidden". */
+  dockedSidebar?: string;
   callWS<T = unknown>(message: Record<string, unknown>): Promise<T>;
   loadBackendTranslation?(
     category: string,
@@ -345,6 +350,7 @@ export interface PanelChoreOpsRewardRow {
 
 /** One parent, ready to be shown. */
 export interface PanelParentRow {
+  id: string;
   account: string;
   notify: string;
   notifyEnabled: boolean;
@@ -376,6 +382,8 @@ export interface PanelResolution {
   exercisePage: ExercisePage;
   /** The assignments page (v0.20.0). */
   assignmentPage: AssignmentPage;
+  /** What the children and parents forms offer; only an admin gets it (v1.4.0). */
+  people?: PeopleChoices;
 }
 
 function text(value: unknown): string {
@@ -498,6 +506,7 @@ function choreopsRewardRow(reward: PanelChoreOpsReward): PanelChoreOpsRewardRow 
 /** One parent of the document, ready to be shown. */
 function parentRow(parent: PanelParent): PanelParentRow {
   return {
+    id: text(parent.parent_id) || text(parent.ha_user_id),
     account: text(parent.ha_user_id),
     notify: text(parent.notify_service),
     // The switch on its own would say "on" for a parent without a target, which
@@ -553,5 +562,6 @@ export function resolvePanel(document?: PanelDocument): PanelResolution {
     rewardPage: resolveRewardPage(document),
     exercisePage: resolveExercisePage(document),
     assignmentPage: resolveAssignmentPage(document),
+    people: resolvePeople(document),
   };
 }

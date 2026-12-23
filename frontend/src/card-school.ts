@@ -40,3 +40,6 @@ export function schoolTypeLabel(key: string, language?: string): string {
   if (label === undefined) return key;
   return (language || "en").toLowerCase().startsWith("de") ? label.de : label.en;
 }
+
+/** The keys of the school types, in the order of the form. */
+export const SCHOOL_TYPE_KEYS = Object.keys(SCHOOL_TYPE_LABELS);

@@ -30,11 +30,31 @@ export function readTab(): PanelTab {
   return isPanelTab(hash) && hash !== "reset" ? hash : "overview";
 }
 
-/** Remember the page in the URL's hash without a new history entry. */
-export function writeTab(tab: PanelTab): void {
-  if (tab === "reset") return;
+/** The mark of the history entry a page got when it was opened from the overview. */
+const PAGE_MARK = "lerntauschPage";
+
+function hasPageEntry(): boolean {
+  return (history.state as Record<string, unknown> | null)?.[PAGE_MARK] === true;
+}
+
+/**
+ * Remember the page in the URL's hash.
+ *
+ * Opening a page from the overview adds **one** history entry, so the back
+ * button of the phone leads to the overview and not out of LernTausch
+ * (v1.4.0). Changing from page to page adds none, and returning to the
+ * overview takes the entry off again.
+ */
+export function writeTab(tab: PanelTab, from?: PanelTab): void {
   if (typeof history === "undefined" || typeof location === "undefined") return;
-  history.replaceState(history.state, "", `${location.pathname}${location.search}#${tab}`);
+  if (tab === "overview" && hasPageEntry()) {
+    history.back();
+    return;
+  }
+  // The reset page is not remembered by its address, only by its entry.
+  const url = tab === "reset" ? undefined : `${location.pathname}${location.search}#${tab}`;
+  if (from === "overview" && tab !== "overview") history.pushState({ [PAGE_MARK]: true }, "", url);
+  else history.replaceState(history.state, "", url);
 }
 
 /** Navigate inside the Home Assistant frontend (its own ``location-changed`` event). */
@@ -42,4 +62,9 @@ export function navigate(path: string): void {
   if (typeof history === "undefined" || typeof window === "undefined") return;
   history.pushState(null, "", path);
   window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+}
+
+/** Open the sidebar of Home Assistant: the event its own menu button sends. */
+export function toggleMenu(element: HTMLElement): void {
+  element.dispatchEvent(new CustomEvent("hass-toggle-menu", { bubbles: true, composed: true }));
 }

@@ -26,7 +26,7 @@ for example screen time or a ChoreOps reward -- and confirm the results with one
 - **Optional [ChoreOps](https://github.com/ccpk1/ChoreOps) link**: a reward the child claims there becomes a learning task.
 - Works with entities (switches, scripts, ...) as rewards, and sends notifications to parents.
 
-> **Status:** v1.3.2. The dashboard has **two cards** -- the card of the
+> **Status:** v1.4.0. The dashboard has **two cards** -- the card of the
 > child (level, points, streak, badges and the open task) and the card of the
 > parent (the open approvals and the state of every child). Setup, options,
 > child/task/rule/parent/reward subentries, per-child entities, the task
@@ -126,8 +126,8 @@ account that is no parent account gets a sentence instead of an empty card.
 - **The config panel** -- under **Settings > Devices & services > LernTausch**
   there is a page that shows the whole configuration at once: the children, the
   tasks, the rules, the rewards, the ChoreOps mappings, the ChoreOps rewards
-  and the parents. It is **read-only**: the subentry forms stay the way the
-  configuration is changed.
+  and the parents. Children and parents are added and changed there as well (by an
+  admin); removing them stays in the integration's settings.
 - **Export and import** -- two parent-only actions write the entry's
   configuration to a document (JSON or CSV) and read such a document back.
   The document carries the configuration only -- no progress, no class and no

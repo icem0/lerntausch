@@ -16,8 +16,9 @@
  *    parent-only, so the refusal is what the panel shows -- in words, not as an
  *    empty page.
  *
- * Most of the configuration is changed in the config subentries. The task page
- * writes too (``panel-manage.ts``), and so do the rewards and exercises pages.
+ * The pages write through their own editors (``panel-manage.ts``,
+ * ``panel-people.ts`` and so on); removing a child or a parent and the options
+ * stay in the integration's settings.
  *
  * **Pages**: one page at a time, remembered in the URL's hash; typing on the task
  * page re-renders only the results. Attaching the panel again reads again.
@@ -42,6 +43,7 @@ import { PanelStringsLoader } from "./panel-i18n";
 import {
   type PanelTab,
   type PanelViewState,
+  ACCOUNTS_PATH,
   SETTINGS_PATH,
   isPanelTab,
   renderPanel,
@@ -60,7 +62,8 @@ import { TaskGenerator, aiTaskEntities, renderGenerate } from "./panel-generate"
 import { setTaskImage } from "./panel-images";
 import { TagManager, renderTags } from "./panel-tags";
 import { type ManageContext, TaskManager, manageContext } from "./panel-manage";
-import { isUnauthorized, navigate, readTab, writeTab } from "./panel-nav";
+import { isUnauthorized, navigate, readTab, toggleMenu, writeTab } from "./panel-nav";
+import { PeopleEditor } from "./panel-people";
 import { renderSetsBlock } from "./panel-sets";
 import { type RewardContext, RewardEditor } from "./panel-rewards";
 import { type AssignmentContext } from "./panel-assignments";
@@ -122,6 +125,10 @@ export class LernTauschPanel extends LitElement {
   private readonly _strings = new PanelStringsLoader();
   /** The page the parent is on. */
   private _tab: PanelTab = readTab();
+  /** Home Assistant is in its narrow (phone) layout and hides its sidebar. */
+  private _narrow = false;
+  /** The address of the panel while it is attached. */
+  private _path = "";
   /** The search and filters of the task page. */
   private _taskQuery: TaskQuery = defaultTaskQuery();
   /** The task whose preview is open in the task table (not saved anywhere). */
@@ -177,6 +184,20 @@ export class LernTauschPanel extends LitElement {
     () => void this._load(true),
   );
 
+  /** The children and parents pages (v1.4.0): a write reads again. */
+  private readonly _children = new PeopleEditor("child", () => this._rerender(), () => void this._load(true));
+  private readonly _parents = new PeopleEditor("parent", () => this._rerender(), () => void this._load(true));
+
+  /** The back button of the browser or the phone: show the page of the address. */
+  private readonly _onPopState = (): void => {
+    if (location.pathname !== this._path) return; // Home Assistant left the panel.
+    const tab = readTab();
+    if (tab === this._tab) return;
+    this._reset.leave();
+    this._tab = tab;
+    this._render();
+  };
+
   /**
    * The events of the panel come from the shadow root: the page renders its
    * buttons and fields with \`data-action\`, \`data-filter\` and friends.
@@ -216,12 +237,27 @@ export class LernTauschPanel extends LitElement {
    */
   override connectedCallback(): void {
     super.connectedCallback();
+    this._path = location.pathname;
+    window.addEventListener("popstate", this._onPopState);
     if (this._loaded) void this._load(true);
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    window.removeEventListener("popstate", this._onPopState);
+  }
+
+  /** Home Assistant says whether it is in its narrow layout (a phone). */
+  set narrow(narrow: boolean) {
+    if (this._narrow === narrow) return;
+    this._narrow = narrow;
+    this._render();
   }
 
   /** Home Assistant hands the panel a fresh ``hass`` on every change. */
   set hass(hass: PanelHass) {
     const wasConnected = this._hass?.connected !== false;
+    if (this._hass?.dockedSidebar !== hass.dockedSidebar) this._render();
     this._hass = hass;
     void this._loadStrings();
     // Only the first read fetches: a new ``hass`` is not a reason to read the
@@ -383,6 +419,9 @@ export class LernTauschPanel extends LitElement {
       exercises: this._exercises.state,
       assignments: this._assignments.state,
       reset: this._reset.state,
+      childForm: this._children.state,
+      parentForm: this._parents.state,
+      bar: this._narrow || this._hass?.dockedSidebar === "always_hidden",
     };
   }
 
@@ -552,6 +591,15 @@ export class LernTauschPanel extends LitElement {
     else if (action?.startsWith("x-") && element) this._exercises.action(action, element, this._rewardContext());
     else if (action?.startsWith("v-")) this._reset.action(action, { ...this._rewardContext(), language: this._language() });
     else if (action?.startsWith("z-") && element) this._assignments.action(action, element, this._assignmentContext());
+    else if ((action?.startsWith("c-") || action?.startsWith("p-")) && element) {
+      const editor = action.startsWith("c-") ? this._children : this._parents;
+      editor.action(action.slice(2), element, this._rewardContext());
+      if (editor.state.form && /-(new|edit)$/.test(action)) this._showForm(this._tab);
+    } else if (action === "menu") toggleMenu(this);
+    else if (action === "back") {
+      if (this._tab === "overview") navigate("/");
+      else this._showTab("overview");
+    } else if (action === "accounts") navigate(ACCOUNTS_PATH);
     else if (action === "filter-child") {
       this._taskQuery = { ...this._taskQuery, child: element?.dataset.child ?? "", page: 1 };
       this._render();
@@ -605,8 +653,9 @@ export class LernTauschPanel extends LitElement {
   /** Show one page and remember it in the URL's hash. */
   private _showTab(tab: PanelTab): void {
     if (tab !== "reset") this._reset.leave();
+    const from = this._tab;
     this._tab = tab;
-    writeTab(tab);
+    if (tab !== from) writeTab(tab, from);
     this._render();
   }
 
@@ -632,14 +681,15 @@ export class LernTauschPanel extends LitElement {
       this._manager.input(manage, target, this._manageContext(), event.type);
       return;
     }
-    const { reward, exercise, assignment, reset } = (target as HTMLElement | null)?.dataset ?? {};
-    if (target && (reward || exercise || assignment || reset)) {
+    const { reward, exercise, assignment, reset, person } = (target as HTMLElement | null)?.dataset ?? {};
+    if (target && (reward || exercise || assignment || reset || person)) {
       // A text field changes the state while typing (it keeps its focus); a pick renders.
       const typing = target.tagName === "INPUT" && (target as HTMLInputElement).type === "text";
       if (event.type !== (typing ? "input" : "change")) return;
       if (reset) this._reset.input(reset, target, typing);
       else if (exercise) this._exercises.input(exercise, target, typing, this._rewardContext());
       else if (assignment) this._assignments.input(assignment, target, typing);
+      else if (person) (this._tab === "children" ? this._children : this._parents).input(person, target, typing);
       else if (reward) this._rewards.input(reward, target, this._rewardContext());
       return;
     }
