@@ -6,6 +6,13 @@ Alle nennenswerten Änderungen an LernTausch. Format nach
 Version stehen in `docs/RELEASE-v<version>.md` und auf der
 [Release-Seite](https://github.com/icem0/lerntausch/releases).
 
+## [1.4.1] - 2026-12-23
+
+### Behoben
+
+- **Schnelles Speichern hintereinander:** Das Panel konnte danach einen alten Stand zeigen,
+  zum Beispiel ohne die eben gespeicherte Zuteilung.
+
 ## [1.4.0] - 2026-12-23
 
 ### Neu

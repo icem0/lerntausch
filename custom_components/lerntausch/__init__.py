@@ -117,6 +117,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     (``contributors.home-assistant.io`` 2026-10-23). A failure is a raised
     ``ConfigEntryError``; the optional ChoreOps bridge never is one.
     """
+    from .content_store import content_signature, content_snapshot, migrate_content
     from .coordinator import LernTauschCoordinator
     from .devices import register_child_devices
     from .entry_guard import ensure_store_owner
@@ -124,7 +125,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     from .notify.cleanup import dismiss_legacy_notifications
     from .notify.delivery import push_child_notifications
     from .panel_registration import async_register_config_panel
-    from .subentry_reload import async_reload_on_subentry_change
+    from .subentry_reload import async_reload_on_subentry_change, catch_up
     from .task_images import async_register_media
     from .texts import async_load_texts
     from .wakeup_timer import WakeupTimer
@@ -137,8 +138,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     ensure_store_owner(hass, entry)
     # v0.19.0: tasks, sets, exercises and rewards leave the subentries, so
     # the integration page lists only children and parents.
-    from .content_store import migrate_content
-
     migrate_content(hass, entry)
     # v0.16.0: every assignment goes through task sets -- migrated once.
     from .assignment_migration import migrate_assignment
@@ -149,6 +148,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
     migrate_rewards(hass, entry)
     coordinator = LernTauschCoordinator(hass)
+    before = content_snapshot(entry)
     await coordinator.async_new(entry)
     # v1.3.0: the assignment alone says who practises, not the ticks on the sets.
     from .exercise_sets_migration import migrate_exercise_sets
@@ -162,6 +162,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     # Devices & services. It is optional, so a failure to register it is
     # reported and the entry still sets up.
     await async_register_config_panel(hass, entry)
+    # A write during the setup went to the coordinator in the stash. No ``await``
+    # between this and the bucket below, or the next one would be lost again.
+    await catch_up(entry, coordinator, before)
+    known = content_signature(entry)
     register_child_devices(hass, entry)
     entry.runtime_data = coordinator
     bucket = hass.data.setdefault(DOMAIN, {})
@@ -190,7 +194,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     await _async_setup_bridge(hass, entry, coordinator)
     # A subentry added or removed in the UI reloads the entry: core only calls
     # update listeners for that, and this integration has none.
-    async_reload_on_subentry_change(hass, entry)
+    async_reload_on_subentry_change(hass, entry, known)
 
 
 async def _async_setup_bridge(

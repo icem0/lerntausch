@@ -1,6 +1,6 @@
 # STATUS
 
-Current state of LernTausch, version `1.4.0`; see `CHANGELOG.md` for what each
+Current state of LernTausch, version `1.4.1`; see `CHANGELOG.md` for what each
 release changed and `docs/WORKINGPLAN.md` for the work packages (AP) and their
 reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 `docs/archive/STATUS-2026-12.md`.
@@ -22,6 +22,8 @@ reasoning. The per-AP notes up to December 2026 (2,400 lines) are archived in
 
 ## Where things stand
 
+- v1.4.1: a write of the panel during a reload reaches the new coordinator (`catch_up` in
+  `subentry_reload.py`); before, the page could show the state from before the write.
 - v1.4.0: **A way out of the panel on a phone and forms for children and parents.** Where Home
   Assistant hides its sidebar the panel has a top bar (`panel-bar.ts`: menu, back, reload);
   a page opened from the overview gets one history entry (`panel-nav.ts`). Children and

@@ -46,17 +46,46 @@ from homeassistant.core import callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from .const import DOMAIN, RELOADING_KEY
-from .content_store import content_records, content_signature
+from .content_store import content_records, content_signature, content_snapshot
 
 if TYPE_CHECKING:
     from homeassistant import ConfigEntry, HomeAssistant
 
-__all__ = ["async_reload_on_subentry_change", "reload_entry_soon"]
+    from .coordinator import LernTauschCoordinator
+
+__all__ = ["async_reload_on_subentry_change", "catch_up", "reload_entry_soon"]
 
 
-def async_reload_on_subentry_change(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Reload ``entry`` once the set of its subentries changes (add or remove)."""
-    known = content_signature(entry)
+async def catch_up(
+    entry: ConfigEntry, coordinator: LernTauschCoordinator, before: tuple[object, object]
+) -> None:
+    """
+    Give a new coordinator every write that came in since ``before``, its first read.
+
+    While the entry is set up again a write of the panel goes to the coordinator
+    in the stash, and the new one had read the entry before it: the page showed
+    the state from before the write (v1.4.1). The entry is therefore read again
+    until it did not change; the caller publishes the coordinator without another
+    ``await``.
+    """
+    while (now := content_snapshot(entry)) != before:
+        before = now
+        await coordinator.async_update(entry)
+
+
+def async_reload_on_subentry_change(
+    hass: HomeAssistant, entry: ConfigEntry, known: frozenset[str] | None = None
+) -> None:
+    """
+    Reload ``entry`` once the set of its subentries changes (add or remove).
+
+    ``known`` is the set the entities were created from: a change since then
+    reloads the entry right away.
+    """
+    known = content_signature(entry) if known is None else known
+    if content_signature(entry) != known:
+        reload_entry_soon(hass, entry.entry_id)
+        return
     known_records = content_records(entry)
     listening = True
 
