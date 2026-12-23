@@ -7,12 +7,25 @@
  * buttons stood outside the screen and had to be found by scrolling sideways.
  */
 export const PANEL_STYLE_MOBILE = `
+  /* The top bar where Home Assistant shows no sidebar (v1.4.0): the menu, the
+     way back and the name of the page stay in view while the page scrolls. */
+  .bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 4px; margin: -16px -16px 0; padding: 4px 8px; background: var(--app-header-background-color, var(--lt-primary)); color: var(--app-header-text-color, var(--lt-on-primary)); }
+  .bar h1 { flex: 1 1 auto; min-width: 0; padding: 0 4px; font-size: 1.15rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar h1 .muted { color: inherit; opacity: 0.8; font-weight: 400; }
+  .bar button { flex: none; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; background: transparent; border-color: transparent; border-radius: 50%; color: inherit; }
+  .bar button:focus-visible { outline-color: currentColor; }
+  .bar svg { width: 24px; height: 24px; fill: currentColor; }
+  /* The last visible tab fades: the row goes on. */
+  .with-bar .tabs { scrollbar-width: none; padding-right: 32px; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); }
+  .with-bar .set-editor { scroll-margin-top: 64px; }
+
   @media (max-width: 720px) {
     .panel { padding: 10px; gap: var(--lt-gap-small); }
+    .bar { margin: -10px -10px 0; }
     h1 { font-size: 1.2rem; }
     .block { padding: 12px; }
     .tabpanel { display: flex; flex-direction: column; gap: var(--lt-gap-small); min-width: 0; }
-    .tabs { margin: 0 -10px; padding: 0 10px; scrollbar-width: none; }
+    .tabs { margin: 0 -10px; padding: 0 32px 0 10px; scrollbar-width: none; }
     .tabs::-webkit-scrollbar { display: none; }
 
     /* Two fields side by side, a tick on a line of its own. */

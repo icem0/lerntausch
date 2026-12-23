@@ -21,6 +21,7 @@ import {
   ASSIGNMENTS_EN,
   type AssignmentStrings,
 } from "./panel-strings-assignments";
+import { PEOPLE_DE, PEOPLE_EN, type PeopleStrings } from "./panel-strings-people";
 import { TASK_SETS_DE, TASK_SETS_EN, type TaskSetStrings } from "./panel-strings-sets";
 import { TASK_TOOLS_DE, TASK_TOOLS_EN, type TaskToolStrings } from "./panel-strings-tasks";
 
@@ -33,6 +34,7 @@ export interface PanelStrings
     ExerciseStrings,
     ResetStrings,
     AssignmentStrings,
+    PeopleStrings,
     NoteStrings {
   /** The heading of the page. */
   heading: string;
@@ -118,10 +120,6 @@ export interface PanelStrings
   pages: string;
   /** The link to the integration's settings page. */
   openSettings: string;
-  /** The button of the children's page that leads to the settings. */
-  editChildren: string;
-  /** The button of the parents' page that leads to the settings. */
-  editParents: string;
   /** What the overview page says above its tiles. */
   overviewHint: string;
   /** The search field of the task page. */
@@ -212,6 +210,7 @@ const DE: PanelStrings = {
   ...EXERCISES_DE,
   ...RESET_DE,
   ...ASSIGNMENTS_DE,
+  ...PEOPLE_DE,
   heading: "LernTausch",
   reload: "Neu laden",
   hint:
@@ -271,9 +270,7 @@ const DE: PanelStrings = {
   tabOverview: "Übersicht",
   tabChoreops: "ChoreOps",
   pages: "Bereiche",
-  openSettings: "Kinder und Eltern in den Einstellungen bearbeiten",
-  editChildren: "Kinder in den Einstellungen bearbeiten",
-  editParents: "Eltern in den Einstellungen bearbeiten",
+  openSettings: "Einstellungen der Integration",
   overviewHint: "Wähle einen Bereich, um alle Einträge zu sehen.",
   search: "Suchen",
   searchPlaceholder: "Frage, Id oder Thema …",
@@ -324,6 +321,7 @@ const EN: PanelStrings = {
   ...EXERCISES_EN,
   ...RESET_EN,
   ...ASSIGNMENTS_EN,
+  ...PEOPLE_EN,
   heading: "LernTausch",
   reload: "Reload",
   hint:
@@ -381,9 +379,7 @@ const EN: PanelStrings = {
   tabOverview: "Overview",
   tabChoreops: "ChoreOps",
   pages: "Sections",
-  openSettings: "Edit children and parents in the settings",
-  editChildren: "Edit children in the settings",
-  editParents: "Edit parents in the settings",
+  openSettings: "Integration settings",
   overviewHint: "Pick a section to see all of its entries.",
   search: "Search",
   searchPlaceholder: "Question, id or topic …",

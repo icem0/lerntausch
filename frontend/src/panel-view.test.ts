@@ -142,7 +142,7 @@ describe("the markup of the panel (AP21, AP80)", () => {
 
   it("points at the forms that change the configuration", () => {
     const html = renderPanel(view());
-    expect(html).toContain("Edit children and parents in the settings");
+    expect(html).toContain("Integration settings");
   });
 
   it("shows the empty state for a document that is not one", () => {
@@ -247,11 +247,11 @@ describe("the markup of the panel (AP21, AP80)", () => {
     }
   });
 
-  it("leads from the children and the parents to the settings that edit them", () => {
-    const button = (label: string) => `<button data-action="settings">${label}</button>`;
-    expect(renderPanel(view({ tab: "children" }))).toContain(button("Edit children in the settings"));
-    expect(renderPanel(view({ tab: "parents" }))).toContain(button("Edit parents in the settings"));
-    expect(renderPanel(view({ tab: "rewards" }))).not.toContain("<button data-action=\"settings\"");
+  it("leads from the children and the parents to the settings that remove them", () => {
+    const button = '<button class="plain small" data-action="settings">Integration settings</button>';
+    expect(renderPanel(view({ tab: "children" }))).toContain(button);
+    expect(renderPanel(view({ tab: "parents" }))).toContain(button);
+    expect(renderPanel(view({ tab: "rewards" }))).not.toContain(button);
   });
 
   it("shows one page at a time, with a tab per area", () => {

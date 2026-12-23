@@ -6,13 +6,10 @@
  */
 
 import { escapeHtml } from "./card-model";
-import { schoolTypeLabel } from "./card-school";
 import { fill } from "./panel-labels";
 import type {
-  PanelChildRow,
   PanelChoreOpsRewardRow,
   PanelLinkRow,
-  PanelParentRow,
   PanelRewardRow,
   PanelRuleRow,
 } from "./panel-model";
@@ -22,65 +19,6 @@ import type { PanelViewState } from "./panel-view";
 
 /** How many task questions a rule shows before it says "… and N more". */
 const RULE_TASKS_SHOWN = 3;
-
-/**
- * The head of a page whose entries are config subentries: its title and the
- * button that opens the integration's settings page, where they are edited.
- */
-function settingsHead(title: string, label: string): string {
-  return `<div class="block-head">
-        <h2>${escapeHtml(title)}</h2>
-        <button data-action="settings">${escapeHtml(label)}</button>
-      </div>`;
-}
-
-/** The children of the entry: name, account, class, birth year and school type. */
-export function renderChildren(children: PanelChildRow[], view: PanelViewState): string {
-  const { strings } = view;
-  const rows = children
-    .map(
-      (child) => `<tr>
-        <td>${escapeHtml(child.name)}${scoreOf(child)}</td>
-        <td>${
-          child.account ? escapeHtml(child.account) : escapeHtml(strings.noAccount)
-        }</td>
-        <td>${child.grade === undefined ? "" : escapeHtml(String(child.grade))}</td>
-        <td>${
-          child.birthYear === undefined ? "" : escapeHtml(String(child.birthYear))
-        }</td>
-        <td>${escapeHtml(schoolTypeLabel(child.schoolType || "", view.language))}</td>
-      </tr>`,
-    )
-    .join("");
-  return `<section class="block">
-      ${settingsHead(strings.children, strings.editChildren)}
-      <div class="scroll"><table>
-        <thead><tr>
-          <th>${escapeHtml(strings.name)}</th>
-          <th>${escapeHtml(strings.account)}</th>
-          <th>${escapeHtml(strings.grade)}</th>
-          <th>${escapeHtml(strings.birthYear)}</th>
-          <th>${escapeHtml(strings.schoolType)}</th>
-        </tr></thead>
-        <tbody>${rows || emptyRow(5, strings.noChildren)}</tbody>
-      </table></div>
-    </section>`;
-}
-
-/**
- * The score of a child (AP87): the level and the points next to its name.
- *
- * The panel is a page of parents -- the level of a child belongs next to its
- * name. The streak (the days in a row) is a number of its own.
- */
-function scoreOf(child: PanelChildRow): string {
-  if (child.points === undefined && child.level === undefined) return "";
-  const level = child.level === undefined ? "" : `L${child.level}`;
-  const points = child.points === undefined ? "" : `${child.points}`;
-  const streak = child.dayStreak ? ` 🔥 ${child.dayStreak}` : "";
-  return `<span class="score"><span class="level">${escapeHtml(level)}</span
-    ><span class="points">${escapeHtml(points)}${streak}</span></span>`;
-}
 
 /** The rules of the entry: the privilege, its tasks, its budgets and the approval. */
 export function renderRules(rules: PanelRuleRow[], view: PanelViewState): string {
@@ -216,37 +154,6 @@ export function renderChoreOpsRewards(
     </section>`;
 }
 
-/** The parents of the entry: their account, their target and their switches. */
-export function renderParents(parents: PanelParentRow[], view: PanelViewState): string {
-  const { strings } = view;
-  const rows = parents
-    .map(
-      (parent) => `<tr>
-        <td>${escapeHtml(parent.account)}</td>
-        <td>${escapeHtml(parent.notify || strings.none)}</td>
-        <td class="center"><span class="flag${parent.notifyEnabled ? " yes" : " no"}">${escapeHtml(
-          parent.notifyEnabled ? strings.on : strings.off,
-        )}</span></td>
-        <td class="center"><span class="flag${parent.ownView ? " yes" : " no"}">${escapeHtml(
-          parent.ownView ? strings.on : strings.off,
-        )}</span></td>
-      </tr>`,
-    )
-    .join("");
-  return `<section class="block">
-      ${settingsHead(strings.parents, strings.editParents)}
-      <div class="scroll"><table>
-        <thead><tr>
-          <th>${escapeHtml(strings.account)}</th>
-          <th>${escapeHtml(strings.notify)}</th>
-          <th class="center">${escapeHtml(strings.notifyEnabled)}</th>
-          <th class="center">${escapeHtml(strings.ownView)}</th>
-        </tr></thead>
-        <tbody>${rows || emptyRow(4, strings.noParents)}</tbody>
-      </table></div>
-    </section>`;
-}
-
 /** The repair notes of the entry, if the coordinator found any. */
 export function renderIssues(issues: string[], view: PanelViewState): string {
   if (!issues.length) return "";
@@ -275,6 +182,6 @@ export function noteHtml(note: string, strings: PanelStrings, names: Map<string,
 }
 
 /** One row that says that a list is empty. */
-function emptyRow(columns: number, text: string): string {
+export function emptyRow(columns: number, text: string): string {
   return `<tr><td colspan="${columns}" class="muted">${escapeHtml(text)}</td></tr>`;
 }

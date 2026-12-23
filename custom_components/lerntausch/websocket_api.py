@@ -90,6 +90,7 @@ from .ws_payload_filter import (
     transition_events,
     visible_events,
 )
+from .ws_people import PEOPLE_COMMANDS, PEOPLE_HANDLERS
 from .ws_registry import (
     WS_APPROVERS_KEY,
     WS_CONNECTIONS_KEY,
@@ -206,6 +207,8 @@ COMMANDS: tuple[str, ...] = (
     *EXERCISE_COMMANDS,
     # The assignments page of the config panel (v0.20.0).
     *ASSIGNMENT_COMMANDS,
+    # The children and parents pages of the config panel (v1.4.0).
+    *PEOPLE_COMMANDS,
     # The reset page of the config panel (v0.23.0).
     *RESET_COMMANDS,
     # The child's "Give me a tip".
@@ -376,6 +379,7 @@ def register_commands(hass: HomeAssistant) -> None:
         handle_save_choreops_child,
         *EXERCISE_HANDLERS,
         *ASSIGNMENT_HANDLERS,
+        *PEOPLE_HANDLERS,
         *RESET_HANDLERS,
         *TIP_HANDLERS,
     ):

@@ -15,15 +15,17 @@
  * and paging (``panel-tasks-view.ts``), because an entry may hold hundreds of
  * tasks for many Fächer and classes.
  *
- * The panel is a **read-only overview**: it shows what is configured and
- * points at the forms that change it. It never writes anything -- the config
- * subentries are the one place where the configuration changes.
+ * The markup never writes: every button names an action, and the element and
+ * its page editors do the work.
  */
 
 import { MODULE_VERSION, escapeHtml } from "./card-model";
 import { type PanelLabels } from "./panel-labels";
 import { type PanelResolution } from "./panel-model";
-import { renderChildren, renderIssues, renderParents } from "./panel-pages";
+import { renderBar } from "./panel-bar";
+import { renderIssues } from "./panel-pages";
+import type { PeopleState } from "./panel-people";
+import { renderChildren, renderParents } from "./panel-people-view";
 import type { ExerciseState } from "./panel-exercises";
 import { renderExercisePage } from "./panel-exercises-view";
 import type { AssignmentState } from "./panel-assignments";
@@ -65,6 +67,9 @@ export function isPanelTab(value: unknown): value is PanelTab {
 
 /** Where the configuration is changed: the integration's page in the settings. */
 export const SETTINGS_PATH = "/config/integrations/integration/lerntausch";
+
+/** Where Home Assistant manages its people and their accounts. */
+export const ACCOUNTS_PATH = "/config/person";
 
 /** Everything the panel's markup needs; resolved by the element before render. */
 export interface PanelViewState {
@@ -113,6 +118,11 @@ export interface PanelViewState {
   assignments?: AssignmentState;
   /** The reset page (v0.23.0): the child, the subject, the question before a reset. */
   reset?: ResetState;
+  /** The children and parents pages (v1.4.0): their form and their message. */
+  childForm?: PeopleState;
+  parentForm?: PeopleState;
+  /** Home Assistant shows no sidebar (a phone): the panel brings its own top bar (v1.4.0). */
+  bar?: boolean;
 }
 
 /** The key that decides whether the panel has to be rendered again. */
@@ -130,6 +140,9 @@ export function panelRenderKey(view: PanelViewState): string {
     exercises: view.exercises,
     assignments: view.assignments,
     reset: view.reset,
+    childForm: view.childForm,
+    parentForm: view.parentForm,
+    bar: view.bar,
   });
 }
 
@@ -153,16 +166,24 @@ export function renderPanel(view: PanelViewState): string {
       : view.error
         ? ""
         : renderBody(resolution, view);
-  return `<style>${PANEL_STYLE}</style>
-    <div class="panel">
-      <div class="head">
-        <h1>${escapeHtml(strings.heading)} <span class="muted small">v${escapeHtml(MODULE_VERSION)}</span></h1>
+  const tab = view.tab ?? "overview";
+  const version = `<span class="muted small">v${escapeHtml(MODULE_VERSION)}</span>`;
+  const head = view.bar
+    ? renderBar(tab === "overview", tab === "overview" ? `${escapeHtml(strings.heading)} ${version}` : escapeHtml(tabLabel(tab, strings)), view)
+    : `<div class="head">
+        <h1>${escapeHtml(strings.heading)} ${version}</h1>
         <button data-action="reload"${view.refreshing ? " disabled" : ""}>${escapeHtml(view.refreshing ? strings.loading : strings.reload)}</button>
-      </div>
-      <p class="hint">${escapeHtml(strings.hint)}</p>
+      </div>`;
+  // With the top bar only the overview carries the hint and the links: a page
+  // of a phone starts with its own content.
+  const links = view.bar && tab !== "overview" ? "" : `<p class="hint">${escapeHtml(strings.hint)}</p>
       <div class="head-links">
         <a class="settings" href="${SETTINGS_PATH}" data-action="settings">${escapeHtml(strings.openSettings)}</a>
-        <button class="plain small" data-action="tab" data-tab="reset">${escapeHtml(strings.resetLink)}</button></div>
+        <button class="plain small" data-action="tab" data-tab="reset">${escapeHtml(strings.resetLink)}</button></div>`;
+  return `<style>${PANEL_STYLE}</style>
+    <div class="panel${view.bar ? " with-bar" : ""}">
+      ${head}
+      ${links}
       ${error}${loading}${body}
     </div>`;
 }
@@ -181,7 +202,8 @@ function counts(resolution: PanelResolution): Record<BarTab, number> {
 }
 
 /** The name of a page. */
-function tabLabel(tab: BarTab, strings: PanelStrings): string {
+function tabLabel(tab: PanelTab, strings: PanelStrings): string {
+  if (tab === "reset") return strings.resetTitle;
   if (tab === "overview") return strings.tabOverview;
   if (tab === "rewards") return strings.tabRewards;
   if (tab === "exercises") return strings.tabExercises;
@@ -196,13 +218,13 @@ function renderBody(resolution: PanelResolution, view: PanelViewState): string {
     return `<div class="muted">${escapeHtml(strings.noRights)}</div>`;
   }
   const numbers = counts(resolution);
-  const empty = Object.values(numbers).every((count) => count === 0);
-  if (empty) {
-    return `<div class="block"><div class="muted">${escapeHtml(strings.empty)}</div></div>`;
-  }
   const active = view.tab ?? "overview";
   if (active === "reset") {
     return `<div class="tabpanel" role="tabpanel" id="panel-page">${renderResetPage(view)}</div>`;
+  }
+  if (view.bar && active === "overview") {
+    // The tiles are the menu there: the tab bar would only say it twice.
+    return `<div class="tabpanel" id="panel-page">${renderPage(active, resolution, view, numbers)}</div>`;
   }
   const tabs = PANEL_TABS.map((tab) => {
     const count = tab === "overview" ? "" : `<span class="count">${numbers[tab]}</span>`;
@@ -259,7 +281,9 @@ function renderOverview(
       </button>`,
     )
     .join("");
-  return `<p class="hint">${escapeHtml(strings.overviewHint)}</p>
+  const empty = Object.values(numbers).every((count) => count === 0);
+  const hint = empty ? `${strings.empty} ${strings.pplStart}` : strings.overviewHint;
+  return `<p class="hint">${escapeHtml(hint)}</p>
     <div class="tiles">${tiles}</div>
     ${renderIssues(resolution.repairIssues, view)}`;
 }

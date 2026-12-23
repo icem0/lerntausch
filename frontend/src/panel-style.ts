@@ -191,6 +191,10 @@ export const PANEL_STYLE = `
      layout -- but not the class: the panel renders the sets block on its own
      and finds it by its class, so a second block with the same name would
      take the place of the wrong one. */
+  .people { display: flex; flex-direction: column; align-items: stretch; gap: var(--lt-gap-small); }
+  .people .block-head { margin-bottom: 0; }
+  .people .ok { align-self: flex-start; }
+  .people-foot { margin-top: 10px; }
   .task-sets, .reward-list { display: flex; flex-direction: column; gap: var(--lt-gap-small); }
 
   /* The preview of a task: the card as the child sees it, with the title above it. */

@@ -28,6 +28,7 @@ import { NOTE_STRING_NAMES } from "./panel-strings-notes";
 import { REWARD_STRING_NAMES } from "./panel-strings-rewards";
 import { EXERCISE_STRING_NAMES } from "./panel-strings-exercises";
 import { RESET_STRING_NAMES } from "./panel-strings-reset";
+import { PEOPLE_STRING_NAMES } from "./panel-strings-people";
 import { ASSIGNMENT_STRING_NAMES } from "./panel-strings-assignments";
 import { TASK_SET_STRING_NAMES } from "./panel-strings-sets";
 import { TASK_TOOL_STRING_NAMES } from "./panel-strings-tasks";
@@ -65,6 +66,7 @@ export const PANEL_STRING_NAMES: Record<keyof PanelStrings, string> = {
   ...EXERCISE_STRING_NAMES,
   ...RESET_STRING_NAMES,
   ...ASSIGNMENT_STRING_NAMES,
+  ...PEOPLE_STRING_NAMES,
   ...NOTE_STRING_NAMES,
   heading: "heading",
   reload: "reload",
@@ -123,8 +125,6 @@ export const PANEL_STRING_NAMES: Record<keyof PanelStrings, string> = {
   tabChoreops: "tab_choreops",
   pages: "pages",
   openSettings: "open_settings",
-  editChildren: "edit_children",
-  editParents: "edit_parents",
   overviewHint: "overview_hint",
   search: "search",
   searchPlaceholder: "search_placeholder",
