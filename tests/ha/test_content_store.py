@@ -12,6 +12,7 @@ stored content still reloads the entry (the exercise sensors depend on it).
 from __future__ import annotations
 
 import asyncio
+from typing import TYPE_CHECKING
 
 from homeassistant import ConfigEntry, HomeAssistant
 from homeassistant.config_entries import ConfigSubentry
@@ -30,6 +31,7 @@ from custom_components.lerntausch.content_store import (
     subentries_of,
     write_item,
 )
+from custom_components.lerntausch.coordinator import LernTauschCoordinator
 from custom_components.lerntausch.logic import (
     CHILD_SUBENTRY_TYPE,
     PARENT_SUBENTRY_TYPE,
@@ -37,6 +39,9 @@ from custom_components.lerntausch.logic import (
     TASK_SUBENTRY_TYPE,
 )
 from custom_components.lerntausch.services_target import resolve_entry
+
+if TYPE_CHECKING:
+    import pytest
 
 
 def expect(condition: object, message: str) -> None:
@@ -191,3 +196,25 @@ def test_a_new_title_keeps_the_content() -> None:
     asyncio.run(flow.async_step_reconfigure({"title": "Neu"}))
     expect(entry.data["title"] == "Neu", "the title changed")
     expect(set(entry.data[CONTENT_KEY][TASK_SUBENTRY_TYPE]) == {"t1", "t2"}, "the tasks stay")
+
+
+def test_a_write_during_the_setup_is_not_lost(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    A write that comes in while the entry is set up again reaches the new coordinator.
+
+    It goes to the coordinator in the stash; the new one had read the entry
+    before, and the page showed the state from before the write (v1.4.1).
+    """
+    hass = HomeAssistant()
+    entry = _old_entry()
+    asyncio.run(hass.config_entries.async_add(entry))
+    new = LernTauschCoordinator.async_new
+
+    async def write_after_the_read(self: LernTauschCoordinator, one: ConfigEntry) -> None:
+        await new(self, one)
+        write_item(hass, one, TASK_SUBENTRY_TYPE, "late", _task(9), "late")
+
+    monkeypatch.setattr(LernTauschCoordinator, "async_new", write_after_the_read)
+    asyncio.run(async_setup_entry(hass, entry))
+    tasks = {task.task_id for task in entry.runtime_data.state.tasks}
+    expect("late" in tasks, f"the late task: {tasks}")

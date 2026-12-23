@@ -140,6 +140,15 @@ def content_signature(entry: ConfigEntry) -> frozenset[str]:
     return frozenset(entry.subentries) | stored
 
 
+def content_snapshot(entry: ConfigEntry) -> tuple[object, object]:
+    """Return everything the coordinator derives from the entry, to compare it later."""
+    # Core changes a subentry in place, so its data is copied, not the record.
+    subentries = {
+        key: (one.unique_id, one.title, dict(one.data)) for key, one in entry.subentries.items()
+    }
+    return dict(entry.data or {}), subentries
+
+
 def content_records(entry: ConfigEntry) -> frozenset[str]:
     """
     Return the ids of the stored records -- the content of the entry, without the subentries.
