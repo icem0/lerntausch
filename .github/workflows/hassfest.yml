@@ -23,4 +23,4 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       # Pinned to a commit of master; dependabot (github-actions) proposes newer ones.
-      - uses: home-assistant/actions/hassfest@9e9565e68f5a70d874202871f4c4064d23814235 # master 2026-12
+      - uses: home-assistant/actions/hassfest@edeabbe599813c3fe3fedaca2291cb63968e4311 # master 2026-12
